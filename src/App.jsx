@@ -577,7 +577,7 @@ const USER_SESSION_KEY = 'namtruc_kpi_user_session_v1';
 
 // Dán trực tiếp đường dẫn Web App Google Apps Script của trường vào cặp dấu nháy bên dưới (hoặc cấu hình ngay trong giao diện web)
 
-const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbwoayFZOKWvOx4BbN1LOIu1pVzKIeTnUCqD5UAbqrBPukhZ8FnCDhj0liL_laShNZ2J1g/exec';
+const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxUGvh0L2_KYUEXOuZBbYgSql-2ps03-LCd0CFLCYHB67_6W6gWIG4QXghv3-eFeJToWQ/exec';
 
 const GAS_BACKEND_TEMPLATE = `// MÃ NGUỒN GOOGLE APPS SCRIPT - CƠ SỞ DỮ LIỆU TẬP TRUNG KPI THPT NAM TRỰC
 function doGet(e) {
