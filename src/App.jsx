@@ -255,7 +255,7 @@ const VP_TASKS_BASE = [
 ];
 
 // ============================================================================
-// 3. TIỆN ÍCH XUẤT EXCEL (.XLS CHUẨN HÀNH CHÍNH) & CSV (.CSV UTF-8 BOM)
+// 3. TIỆN ÍCH XUẤT WORD (.DOC), EXCEL (.XLS) & CSV (.CSV UTF-8 BOM)
 // ============================================================================
 
 const escapeCSV = (val) => {
@@ -343,6 +343,381 @@ function exportToExcel(filename, docTitle, subTitle, bodyHtml, leftSign = 'NGƯ�
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+function exportToWord(
+  filename,
+  docTitle,
+  subTitle,
+  bodyHtml,
+  leftSign = 'NGƯỜI LẬP BẢNG / TỔ TRƯỞNG',
+  rightSign = 'HIỆU TRƯỞNG',
+  isLandscape = false,
+  customSignHtml = ''
+) {
+  const signBlock =
+    customSignHtml ||
+    `<table class="no-border" style="margin-top:18pt;">
+      <tr>
+        <td style="width:50%; text-align:center; vertical-align:top;">
+          <b>${leftSign}</b><br/>
+          <i>(Ký, ghi rõ họ tên)</i>
+        </td>
+        <td style="width:50%; text-align:center; vertical-align:top;">
+          <i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/>
+          <b>${rightSign}</b><br/>
+          <i>(Ký, ghi rõ họ tên)</i>
+        </td>
+      </tr>
+    </table>`;
+
+  const html = `
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="UTF-8" />
+<title>${docTitle}</title>
+<style>
+  @page WordSection1 {
+    size: ${isLandscape ? '29.7cm 21.0cm' : '21.0cm 29.7cm'};
+    margin: ${isLandscape ? '1.5cm 1.5cm 1.5cm 2.0cm' : '2.0cm 1.5cm 2.0cm 2.5cm'};
+    mso-header-margin: 35.4pt;
+    mso-footer-margin: 35.4pt;
+    mso-paper-source: 0;
+  }
+  div.WordSection1 { page: WordSection1; }
+  body { font-family: "Times New Roman", serif; font-size: 12.5pt; line-height: 1.35; color: #000000; }
+  table { border-collapse: collapse; width: 100%; font-size: 11pt; }
+  .no-border td { border: none !important; padding: 2px 4px; }
+  th, td { border: 1px solid #000000; padding: 4px 6px; vertical-align: middle; }
+  th { background-color: #e2e8f0; font-weight: bold; text-align: center; }
+  .text-center { text-align: center; }
+  .text-right { text-align: right; }
+  .font-bold { font-weight: bold; }
+  .italic { font-style: italic; }
+  .doc-title { font-size: 14pt; font-weight: bold; text-align: center; text-transform: uppercase; margin: 10pt 0 4pt 0; }
+  .doc-subtitle { font-size: 11.5pt; font-style: italic; text-align: center; margin: 0 0 10pt 0; }
+  .sec-title { font-size: 13pt; font-weight: bold; text-transform: uppercase; margin: 14pt 0 6pt 0; }
+  .sub-title { font-size: 12pt; font-weight: bold; margin: 10pt 0 4pt 0; }
+  p { margin: 4pt 0; }
+  ul { margin: 4pt 0 6pt 18pt; padding: 0; }
+  li { margin: 2pt 0; }
+</style>
+</head>
+<body>
+  <div class="WordSection1">
+    <table class="no-border" style="margin-bottom:6pt;">
+      <tr>
+        <td style="width:45%; text-align:center; vertical-align:top;">
+          <div style="font-size:11.5pt;">SỞ GIÁO DỤC VÀ ĐÀO TẠO TỈNH NINH BÌNH</div>
+          <div style="font-size:12pt; font-weight:bold;">TRƯỜNG THPT NAM TRỰC</div>
+          <div style="font-size:11pt;">Số: …… /THPTNT</div>
+        </td>
+        <td style="width:55%; text-align:center; vertical-align:top;">
+          <div style="font-size:12pt; font-weight:bold;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <div style="font-size:12pt; font-weight:bold; text-decoration:underline;">Độc lập - Tự do - Hạnh phúc</div>
+          <div style="font-size:11pt; font-style:italic; margin-top:2pt;">Nam Trực, ngày …… tháng …… năm 2026</div>
+        </td>
+      </tr>
+    </table>
+    <div class="doc-title">${docTitle}</div>
+    <div class="doc-subtitle">${subTitle}</div>
+    ${bodyHtml}
+    ${signBlock}
+  </div>
+</body>
+</html>`;
+  const blob = new Blob(['\uFEFF', html], { type: 'application/msword;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename.endsWith('.doc') ? filename : `${filename}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportJobCatalogWord() {
+  const bodyHtml = `
+    <div class="sec-title">PHẦN I. CẤU TRÚC THANG ĐIỂM 100 VÀ PHÂN NHÓM VỊ TRÍ VIỆC LÀM</div>
+    <div class="sub-title">1. Cấu trúc tổng điểm đánh giá năm học (Thang điểm 100)</div>
+    <p>Kết quả theo dõi, đánh giá chất lượng hằng năm của từng viên chức, người lao động được xác định trên thang điểm <b>100,00 điểm</b>, gồm hai hợp phần:</p>
+    <p><b>a) Phần A – Tiêu chí chung (Tối đa 30,00 điểm, đánh giá cuối năm theo Biểu mẫu 07)</b></p>
+    <ul>
+      <li><b>Nhóm 1 (10,00 điểm):</b> Phẩm chất chính trị, phẩm chất đạo đức và ý thức kỷ luật, kỷ cương (gồm 10 nội dung từ <code>1.a</code> đến <code>1.k</code>, mỗi nội dung tối đa 1,00 điểm).</li>
+      <li><b>Nhóm 2 (10,00 điểm):</b> Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (gồm 04 nội dung: <code>2.a</code> tối đa 3,00đ; <code>2.b</code> tối đa 2,00đ; <code>2.c</code> tối đa 3,00đ; <code>2.d</code> tối đa 2,00đ).</li>
+      <li><b>Nhóm 3 (10,00 điểm):</b> Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm (gồm 03 nội dung: <code>3.a</code> Sản phẩm, giải pháp đột phá, sáng tạo tối đa 4,00đ; <code>3.b</code> tối đa 3,00đ; <code>3.c</code> tối đa 3,00đ).</li>
+    </ul>
+
+    <p><b>Bảng 1.1. Quy đổi mức chấm Tiêu chí chung (trừ nội dung 3.a – Bảng 2.2 Quy chế)</b></p>
+    <table>
+      <thead>
+        <tr><th style="width:18%;">Mức chấm</th><th>Biểu hiện cụ thể</th><th style="width:20%;">Tỷ lệ điểm tối đa</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center font-bold">Tốt</td><td>Thực hiện đầy đủ, thường xuyên; là tấm gương trong tổ; không có vi phạm, nhắc nhở</td><td class="text-center font-bold">100%</td></tr>
+        <tr><td class="text-center font-bold">Khá</td><td>Thực hiện đầy đủ; có hạn chế nhỏ đã tự khắc phục ngay, không ảnh hưởng kết quả công việc</td><td class="text-center font-bold">75%</td></tr>
+        <tr><td class="text-center font-bold">Đạt</td><td>Thực hiện cơ bản đầy đủ; bị nhắc nhở bằng văn bản 01 lần và đã khắc phục</td><td class="text-center font-bold">50%</td></tr>
+        <tr><td class="text-center font-bold">Chưa đạt</td><td>Vi phạm nhiều lần hoặc vi phạm bị kỷ luật; không khắc phục sau khi nhắc nhở</td><td class="text-center font-bold">0%</td></tr>
+      </tbody>
+    </table>
+
+    <p style="margin-top:8pt;"><b>Bảng 1.2. Thang điểm nội dung 3.a – Sản phẩm, giải pháp đột phá, sáng tạo (Tối đa 4,00 điểm – Bảng 2.3 Quy chế)</b></p>
+    <table>
+      <thead>
+        <tr><th>Mức độ công nhận, phạm vi áp dụng trong năm đánh giá</th><th style="width:18%;">Điểm đạt</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Sáng kiến được cấp tỉnh, Sở Giáo dục và Đào tạo công nhận; hoặc giải pháp được Hiệu trưởng công nhận áp dụng có hiệu quả trong toàn Trường</td><td class="text-center font-bold">4,00</td></tr>
+        <tr><td>Giải pháp được áp dụng có hiệu quả trong tổ, được tổ trưởng xác nhận bằng văn bản</td><td class="text-center font-bold">3,00</td></tr>
+        <tr><td>Có cải tiến cách làm, sản phẩm mới được tổ ghi nhận tại biên bản sinh hoạt</td><td class="text-center font-bold">2,00</td></tr>
+        <tr><td>Có đề xuất cải tiến bằng văn bản nhưng chưa được áp dụng</td><td class="text-center font-bold">1,00</td></tr>
+        <tr><td>Không có sản phẩm, giải pháp mới</td><td class="text-center font-bold">0,00</td></tr>
+      </tbody>
+    </table>
+
+    <p style="margin-top:6pt;"><b>b) Phần B – Tiêu chí kết quả thực hiện nhiệm vụ theo 06 trục (Tối đa 70,00 điểm/quý, Biểu mẫu 02 &amp; 03)</b></p>
+    <ul>
+      <li><b>Trục T1:</b> Nhiệm vụ chính theo vị trí việc làm (<b>25,00 điểm</b>)</li>
+      <li><b>Trục T2:</b> Kế hoạch, hồ sơ, kiểm tra, đánh giá (<b>10,00 điểm</b>)</li>
+      <li><b>Trục T3:</b> Tổ chức hoạt động, hỗ trợ, bảo đảm chất lượng (<b>10,00 điểm</b>)</li>
+      <li><b>Trục T4:</b> Phát triển chuyên môn, nguồn lực (<b>10,00 điểm</b>)</li>
+      <li><b>Trục T5:</b> Nghiên cứu, đổi mới, chuyển đổi số (<b>8,00 điểm</b>)</li>
+      <li><b>Trục T6:</b> Kiểm tra, báo cáo, công tác chung (<b>7,00 điểm</b>)</li>
+    </ul>
+
+    <p><b>c) Công thức tính tỷ lệ hoàn thành KPI và Điểm tổng hợp năm (Điều 18 &amp; Điều 23 Quy chế)</b></p>
+    <ul>
+      <li><b>Số lượng (SL – trọng số 20%):</b> Vượt yêu cầu = 100%; Đạt yêu cầu = 90%; Chưa đạt = 90% × tỷ lệ đáp ứng.</li>
+      <li><b>Chất lượng (CL – trọng số 65%):</b> Vượt yêu cầu = 100%; Đạt yêu cầu = 90%; Phải sửa nội dung chính thì CL ≤ 70%.</li>
+      <li><b>Tiến độ (TĐ – trọng số 15%):</b> Vượt/trước hạn = 100%; Đúng hạn = 90%; Chậm mốc = 90% × tỷ lệ mốc đúng hạn.</li>
+      <li><i>Lưu ý:</i> Không có sản phẩm hoặc không nộp minh chứng thì KPI = 0%.</li>
+      <li><b>KPI (%) = SL × 20% + CL × 65% + TĐ × 15%</b> &nbsp;|&nbsp; <b>Điểm đạt = (Điểm giao × KPI) ÷ 100</b> &nbsp;|&nbsp; <b>B năm = (B Quý I + B Quý II + B Quý III) ÷ 3</b> &nbsp;|&nbsp; <b>Tổng điểm năm = Điểm A + Điểm B năm</b>.</li>
+    </ul>
+
+    <div class="sub-title">2. Bảng Phân nhóm Vị trí việc làm &amp; Thẩm quyền Đánh giá (84 nhân sự toàn trường)</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:6%;">TT</th>
+          <th style="width:28%;">Vị trí việc làm (Mã chuẩn)</th>
+          <th style="width:9%;">Quân số</th>
+          <th style="width:17%;">Nhóm mã SP-CV</th>
+          <th style="width:20%;">Người đánh giá trực tiếp</th>
+          <th style="width:20%;">Nhóm xét trần HTXS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center">1</td><td><b>Hiệu trưởng</b> (VCQL 01/GD-THPT)</td><td class="text-center">01</td><td class="text-center">Theo QĐ của Sở</td><td>Giám đốc Sở GD&amp;ĐT</td><td>Không tính tại Trường</td></tr>
+        <tr><td class="text-center">2</td><td><b>Phó Hiệu trưởng</b> (VCQL 02/GD-THPT)</td><td class="text-center">02</td><td class="text-center">QL1 – QL7</td><td>Hiệu trưởng</td><td><b>Nhóm 1</b> (14 người)</td></tr>
+        <tr><td class="text-center">3</td><td><b>Tổ trưởng CM, Tổ trưởng VP</b> (VCQL 03)</td><td class="text-center">07</td><td class="text-center">TC1 – TC6, GD1/KT1</td><td>Hiệu trưởng</td><td><b>Nhóm 1</b> (14 người)</td></tr>
+        <tr><td class="text-center">4</td><td><b>Phó Tổ trưởng CM</b> (VCQL 04)</td><td class="text-center">05</td><td class="text-center">TC, GD1 được giao</td><td>Tổ trưởng chuyên môn</td><td><b>Nhóm 1</b> (14 người)</td></tr>
+        <tr><td class="text-center">5</td><td><b>Giáo viên THPT</b> (CMNV 01 – Bậc 3, Bậc 4)</td><td class="text-center">62</td><td class="text-center">PT, CL, TX, SC</td><td>Tổ trưởng chuyên môn</td><td><b>Nhóm 2</b> (62 người)</td></tr>
+        <tr><td class="text-center">6</td><td><b>Viên chức hỗ trợ tại Tổ CM:</b> Thư viện (VCHT07); Thiết bị (VCHT04)</td><td class="text-center">02</td><td class="text-center">TV, TBT, HT2 – HT6</td><td>Tổ trưởng tổ CM</td><td><b>Nhóm 3</b> (04 người)</td></tr>
+        <tr><td class="text-center">7</td><td><b>Viên chức hỗ trợ tại Tổ VP:</b> Y tế (VCHT06); Văn thư – Thủ quỹ (VCHT14)</td><td class="text-center">02</td><td class="text-center">YT, VT, TQ, HT2 – HT6</td><td>Tổ trưởng Tổ Văn phòng</td><td><b>Nhóm 3</b> (04 người)</td></tr>
+        <tr><td class="text-center">8</td><td><b>Người lao động hợp đồng:</b> Bảo vệ (02), Phục vụ (01)</td><td class="text-center">03</td><td class="text-center">HĐ1 – HĐ6</td><td>Tổ trưởng Tổ Văn phòng</td><td>Tổng hợp riêng (Điều 2.3)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sec-title">PHẦN II. BẢNG DANH MỤC CÔNG VIỆC VÀ ĐIỂM ĐỊNH ĐÁNH GIÁ THEO VỊ TRÍ VIỆC LÀM (70,00 ĐIỂM/QUÝ)</div>
+
+    <div class="sub-title">Bảng 2.1. Vị trí: Phó Hiệu trưởng (VCQL 02/GD-THPT – Nhóm 1)</div>
+    <table>
+      <thead>
+        <tr><th style="width:12%;">Trục</th><th style="width:10%;">Mã SP</th><th style="width:36%;">Danh mục sản phẩm, công việc giao theo quý</th><th style="width:32%;">Yêu cầu chất lượng &amp; Minh chứng</th><th style="width:10%;">Điểm giao</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">QL1</td><td>Chỉ đạo, điều hành toàn diện các lĩnh vực công tác và các tổ được phân công phụ trách</td><td>Đảm bảo 100% kế hoạch tuần/tháng/quý vận hành thông suốt; lịch công tác, văn bản chỉ đạo</td><td class="text-center font-bold">15,00</td></tr>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">QL2</td><td>Trực tiếp giảng dạy bộ môn theo định mức quy định đối với cán bộ quản lý (04 tiết/tuần)</td><td>Đủ số tiết thực dạy theo TKB; sổ đầu bài điện tử, kế hoạch bài dạy, sổ điểm vnEdu</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T2 (10đ)</td><td class="text-center font-bold">QL3</td><td>Xây dựng kế hoạch lĩnh vực; rà soát phiếu giao việc (BM 02) và thẩm định điểm KPI quý (BM 03)</td><td>Rà soát, trình duyệt đúng mốc trước hạn; hồ sơ kiểm tra, đối chiếu điểm trên hệ thống</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T3 (10đ)</td><td class="text-center font-bold">QL4</td><td>Tổ chức các hoạt động giáo dục, thi cử, ôn thi tốt nghiệp THPT, bồi dưỡng HSG</td><td>Tỷ lệ học sinh đạt yêu cầu, kết quả khảo sát/thi đạt hoặc vượt chỉ tiêu kế hoạch</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T4 (10đ)</td><td class="text-center font-bold">QL5</td><td>Chỉ đạo sinh hoạt chuyên môn, dự giờ thăm lớp, bồi dưỡng đội ngũ giáo viên và CSVC</td><td>Dự giờ đủ định mức; biên bản dự giờ, sổ theo dõi bồi dưỡng chuyên môn</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T5 (8đ)</td><td class="text-center font-bold">QL6</td><td>Chủ trì giải pháp đổi mới quản trị nhà trường, chuyển đổi số, khai thác học bạ số</td><td>Triển khai ít nhất 01 giải pháp cải tiến quản lý hoặc số hóa quy trình hiệu quả</td><td class="text-center font-bold">8,00</td></tr>
+        <tr><td class="text-center font-bold">T6 (7đ)</td><td class="text-center font-bold">QL7</td><td>Thực hiện báo cáo định kỳ/đột xuất với Hiệu trưởng, Sở GD&amp;ĐT; trực lãnh đạo</td><td>Nộp báo cáo chính xác, đúng hạn 100%; thực hiện đầy đủ các phiên trực</td><td class="text-center font-bold">7,00</td></tr>
+        <tr><td colspan="4" class="text-center font-bold">TỔNG ĐIỂM ĐỊNH GIAO CỦA QUÝ (06 TRỤC)</td><td class="text-center font-bold">70,00</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sub-title">Bảng 2.2. Vị trí: Tổ trưởng CM/VP (VCQL 03) &amp; Phó Tổ trưởng (VCQL 04) – Nhóm 1</div>
+    <table>
+      <thead>
+        <tr><th style="width:12%;">Trục</th><th style="width:10%;">Mã SP</th><th style="width:36%;">Danh mục sản phẩm, công việc giao theo quý</th><th style="width:32%;">Yêu cầu chất lượng &amp; Minh chứng</th><th style="width:10%;">Điểm giao</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">TC1</td><td>Quản lý, điều hành hoạt động của Tổ; phân công chuyên môn và kiểm tra hồ sơ thành viên</td><td>Hoàn thành 100% kế hoạch tổ đúng tiến độ; sổ theo dõi hoạt động tổ (TC-03)</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">GD1/KT1</td><td>Trực tiếp giảng dạy theo định mức (TTCM: 14 tiết/tuần; TPCM: 15 tiết/tuần) hoặc Kế toán (TTVP)</td><td>Đủ số tiết giảng dạy, chất lượng bộ môn đạt chỉ tiêu; hoặc sổ sách tài chính chính xác</td><td class="text-center font-bold">15,00</td></tr>
+        <tr><td class="text-center font-bold">T2 (10đ)</td><td class="text-center font-bold">TC2</td><td>Duyệt kế hoạch bài dạy, ma trận – đề kiểm tra định kỳ; lập BM 02 &amp; thẩm định BM 03</td><td>Thẩm định công bằng, đúng quy trình và đúng mốc hạn; hồ sơ duyệt đề, bảng điểm KPI</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T3 (10đ)</td><td class="text-center font-bold">TC3</td><td>Tổ chức phụ đạo HS chưa đạt, ôn tập lớp 12, bồi dưỡng HSG hoặc bảo đảm CSVC, chế độ</td><td>Chất lượng mũi nhọn/đại trà bộ môn tăng tiến; thanh toán chế độ kịp thời, đúng quy định</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T4 (10đ)</td><td class="text-center font-bold">TC4</td><td>Chủ trì sinh hoạt tổ định kỳ (CM: ≥1 lần/2 tuần; VP: ≥1 lần/tháng), dự giờ, bồi dưỡng</td><td>Đủ số buổi sinh hoạt và tiết dự giờ theo quy chế; sổ nghị quyết/biên bản sinh hoạt tổ</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T5 (8đ)</td><td class="text-center font-bold">TC5</td><td>Tổ chức nghiên cứu bài học, xây dựng kho học liệu số dùng chung và sáng kiến quản lý</td><td>Có chuyên đề nghiên cứu bài học, kho học liệu số của tổ hoạt động hiệu quả</td><td class="text-center font-bold">8,00</td></tr>
+        <tr><td class="text-center font-bold">T6 (7đ)</td><td class="text-center font-bold">TC6</td><td>Tổng hợp số liệu sơ kết/tổng kết tổ, lập hồ sơ đánh giá tổ (TC-02, TC-04, TC-06)</td><td>Báo cáo tổ đầy đủ, chính xác, nộp đúng thời hạn; tham gia coi/chấm thi và công tác chung</td><td class="text-center font-bold">7,00</td></tr>
+        <tr><td colspan="4" class="text-center font-bold">TỔNG ĐIỂM ĐỊNH GIAO CỦA QUÝ (06 TRỤC)</td><td class="text-center font-bold">70,00</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sub-title">Bảng 2.3A. Vị trí: Giáo viên THPT CÓ làm Công tác Chủ nhiệm lớp (CMNV 01/GD-THPT – Nhóm 2)</div>
+    <p><i>(Áp dụng đối với GV được phân công làm GVCN: định mức giảng dạy 13 tiết/tuần đã giảm trừ 4 tiết/tuần công tác chủ nhiệm)</i></p>
+    <table>
+      <thead>
+        <tr><th style="width:12%;">Trục</th><th style="width:10%;">Mã SP</th><th style="width:36%;">Danh mục sản phẩm, công việc giao theo quý</th><th style="width:32%;">Phân hóa yêu cầu theo Bậc &amp; Minh chứng</th><th style="width:10%;">Điểm giao</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">PT1</td><td>Giảng dạy bộ môn theo phân công TKB (định mức 13 tiết/tuần – đã giảm 4 tiết CN)</td><td><b>Bậc 3:</b> Dạy đủ, đúng chuẩn kiến thức. <b>Bậc 4:</b> Đạt mức tiêu biểu, vượt chỉ tiêu. MC: Sổ đầu bài, sổ điểm vnEdu</td><td class="text-center font-bold">18,00</td></tr>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">PT2</td><td>Công tác giáo viên chủ nhiệm lớp (quản lý sĩ số, giáo dục đạo đức, rèn luyện &amp; phối hợp CMHS)</td><td>Duy trì sĩ số, tỷ lệ rèn luyện Tốt/Khá đạt chỉ tiêu. MC: Sổ chủ nhiệm, biên bản họp CMHS</td><td class="text-center font-bold">7,00</td></tr>
+        <tr><td class="text-center font-bold">T2 (10đ)</td><td class="text-center font-bold">CL1</td><td>Xây dựng kế hoạch giáo dục cá nhân; biên soạn ma trận – đề kiểm tra; chấm và nhập điểm vnEdu</td><td>Đề đúng chuẩn, chấm và nhập điểm đúng mốc. MC: Ma trận – đề – đáp án, sổ điểm điện tử</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T3 (10đ)</td><td class="text-center font-bold">CL2</td><td>Phụ đạo học sinh chưa đạt; ôn tập thi tốt nghiệp THPT lớp 12; bồi dưỡng HSG, hướng dẫn KHKT</td><td>Hoàn thành kế hoạch phụ đạo/ôn tập/bồi dưỡng được giao. MC: Kế hoạch, giáo án, kết quả thi</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T4 (10đ)</td><td class="text-center font-bold">TX1</td><td>Tham gia sinh hoạt chuyên môn (≥1 lần/2 tuần), dự giờ đồng nghiệp, BDTX và khai thác thiết bị</td><td>Dự giờ đủ định mức quy chế; hoàn thành mô-đun BDTX. MC: Sổ dự giờ, phiếu BDTX</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T5 (8đ)</td><td class="text-center font-bold">SC1</td><td>Nghiên cứu bài học, xây dựng học liệu số, ứng dụng CNTT/AI trong dạy học và viết sáng kiến</td><td>Có học liệu số/bài giảng điện tử áp dụng hiệu quả hoặc sáng kiến cấp Trường/Tỉnh</td><td class="text-center font-bold">8,00</td></tr>
+        <tr><td class="text-center font-bold">T6 (7đ)</td><td class="text-center font-bold">TX2</td><td>Thống kê, phân tích chất lượng bộ môn; coi thi, chấm thi và thực hiện nhiệm vụ chung của Trường</td><td>Báo cáo phân tích điểm chính xác, đúng hạn; chấp hành nghiêm quy chế coi thi và trực tuần</td><td class="text-center font-bold">7,00</td></tr>
+        <tr><td colspan="4" class="text-center font-bold">TỔNG ĐIỂM ĐỊNH GIAO CỦA QUÝ (06 TRỤC)</td><td class="text-center font-bold">70,00</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sub-title">Bảng 2.3B. Vị trí: Giáo viên THPT KHÔNG làm Công tác Chủ nhiệm lớp (CMNV 01/GD-THPT – Nhóm 2)</div>
+    <p><i>(Bảo đảm công bằng lao động: Giáo viên không làm GVCN dạy đủ định mức 17 tiết/tuần được giao trọn 25,00đ ở Trục T1)</i></p>
+    <table>
+      <thead>
+        <tr><th style="width:12%;">Trục</th><th style="width:10%;">Mã SP</th><th style="width:36%;">Danh mục sản phẩm, công việc giao theo quý</th><th style="width:32%;">Phân hóa yêu cầu theo Bậc &amp; Minh chứng</th><th style="width:10%;">Điểm giao</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">PT1</td><td>Giảng dạy bộ môn theo phân công TKB (định mức đủ 17 tiết/tuần; nếu kiêm nhiệm cốt lõi thì chia 18đ + 7đ)</td><td><b>Bậc 3:</b> Dạy đủ 17 tiết/tuần, đúng chuẩn kiến thức. <b>Bậc 4:</b> Vượt chỉ tiêu chất lượng. MC: Sổ đầu bài, sổ điểm vnEdu</td><td class="text-center font-bold">25,00</td></tr>
+        <tr><td class="text-center font-bold">T2 (10đ)</td><td class="text-center font-bold">CL1</td><td>Xây dựng kế hoạch giáo dục cá nhân; biên soạn ma trận – đề kiểm tra; chấm và nhập điểm vnEdu</td><td>Đề đúng chuẩn, chấm và nhập điểm đúng mốc. MC: Ma trận – đề – đáp án, sổ điểm điện tử</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T3 (10đ)</td><td class="text-center font-bold">CL2</td><td>Phụ đạo học sinh chưa đạt; ôn tập lớp 12; bồi dưỡng HSG, hoạt động trải nghiệm và phối hợp GVCN</td><td>Hoàn thành kế hoạch phụ đạo, ôn tập, bồi dưỡng và hoạt động giáo dục được phân công</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T4 (10đ)</td><td class="text-center font-bold">TX1</td><td>Tham gia sinh hoạt chuyên môn (≥1 lần/2 tuần), dự giờ đồng nghiệp, BDTX và khai thác thiết bị</td><td>Dự giờ đủ định mức quy chế; hoàn thành mô-đun BDTX. MC: Sổ dự giờ, phiếu BDTX</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T5 (8đ)</td><td class="text-center font-bold">SC1</td><td>Nghiên cứu bài học, xây dựng học liệu số, ứng dụng CNTT/AI trong dạy học và viết sáng kiến</td><td>Có học liệu số/bài giảng điện tử áp dụng hiệu quả hoặc sáng kiến cấp Trường/Tỉnh</td><td class="text-center font-bold">8,00</td></tr>
+        <tr><td class="text-center font-bold">T6 (7đ)</td><td class="text-center font-bold">TX2</td><td>Thống kê, phân tích chất lượng bộ môn; coi thi, chấm thi và thực hiện nhiệm vụ chung của Trường</td><td>Báo cáo phân tích điểm chính xác, đúng hạn; chấp hành nghiêm quy chế coi thi và trực tuần</td><td class="text-center font-bold">7,00</td></tr>
+        <tr><td colspan="4" class="text-center font-bold">TỔNG ĐIỂM ĐỊNH GIAO CỦA QUÝ (06 TRỤC)</td><td class="text-center font-bold">70,00</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sub-title">Bảng 2.4. Vị trí: Viên chức Hỗ trợ, Phục vụ (VCHT04, VCHT06, VCHT07, VCHT14 – Nhóm 3)</div>
+    <table>
+      <thead>
+        <tr><th style="width:12%;">Trục</th><th style="width:12%;">Mã SP</th><th style="width:34%;">Danh mục sản phẩm, công việc giao theo quý</th><th style="width:32%;">Yêu cầu chất lượng &amp; Minh chứng</th><th style="width:10%;">Điểm giao</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">TV/TBT<br/>YT/VT-TQ</td><td>Thực hiện nhiệm vụ chuyên trách cốt lõi theo vị trí việc làm (Thư viện, Thiết bị, Y tế, Văn thư – Thủ quỹ)</td><td>Hoàn thành 100% nghiệp vụ chuyên trách, không để xảy ra sai sót. MC: Sổ nghiệp vụ, biên bản kiểm kê</td><td class="text-center font-bold">25,00</td></tr>
+        <tr><td class="text-center font-bold">T2 (10đ)</td><td class="text-center font-bold">HT2</td><td>Xây dựng kế hoạch công tác tuần/tháng/quý; lập, sắp xếp, bảo quản hồ sơ và lưu trữ đúng quy định</td><td>Hồ sơ nghiệp vụ khoa học, dễ tra cứu, không thất lạc; danh mục hồ sơ lưu trữ</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T3 (10đ)</td><td class="text-center font-bold">HT3</td><td>Phối hợp phục vụ hoạt động dạy học, kiểm tra, thi cử, tuyển sinh lớp 10 và hỗ trợ học sinh</td><td>Phục vụ chu đáo các kỳ thi, sự kiện của Trường; không để xảy ra sai sót hành chính/y tế</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T4 (10đ)</td><td class="text-center font-bold">HT4</td><td>Tham gia sinh hoạt tổ định kỳ đầy đủ và bồi dưỡng nâng cao nghiệp vụ chuyên môn</td><td>Dự sinh hoạt tổ đầy đủ; hoàn thành chương trình bồi dưỡng nghiệp vụ theo vị trí việc làm</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T5 (8đ)</td><td class="text-center font-bold">HT5</td><td>Ứng dụng phần mềm quản lý, số hóa hồ sơ/sổ sách, cập nhật CSDL ngành và cải tiến quy trình</td><td>Cập nhật dữ liệu trên phần mềm thư viện/thiết bị/văn bản điện tử/CSDL ngành chính xác</td><td class="text-center font-bold">8,00</td></tr>
+        <tr><td class="text-center font-bold">T6 (7đ)</td><td class="text-center font-bold">HT6</td><td>Báo cáo thống kê định kỳ/đột xuất và thực hiện các nhiệm vụ chung của Trường</td><td>Báo cáo số liệu chính xác, nộp đúng thời hạn; tham gia đầy đủ nhiệm vụ chung</td><td class="text-center font-bold">7,00</td></tr>
+        <tr><td colspan="4" class="text-center font-bold">TỔNG ĐIỂM ĐỊNH GIAO CỦA QUÝ (06 TRỤC)</td><td class="text-center font-bold">70,00</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sub-title">Bảng 2.5. Vị trí: Người lao động hợp đồng (Bảo vệ, Phục vụ – Tổ Văn phòng, Tổng hợp riêng)</div>
+    <table>
+      <thead>
+        <tr><th style="width:12%;">Trục</th><th style="width:10%;">Mã SP</th><th style="width:36%;">Danh mục sản phẩm, công việc giao theo quý</th><th style="width:32%;">Yêu cầu chất lượng &amp; Minh chứng</th><th style="width:10%;">Điểm giao</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="text-center font-bold">T1 (25đ)</td><td class="text-center font-bold">HĐ1</td><td>Trực bảo vệ 24/24h, bảo vệ tài sản, an ninh trật tự (Bảo vệ) hoặc vệ sinh khuôn viên, phòng làm việc, phục vụ hội họp (Phục vụ)</td><td>Không để mất mát tài sản, mất ANTT; khuôn viên, phòng làm việc sạch sẽ. MC: Sổ trực ca, sổ bàn giao</td><td class="text-center font-bold">25,00</td></tr>
+        <tr><td class="text-center font-bold">T2 (10đ)</td><td class="text-center font-bold">HĐ2</td><td>Chấp hành lịch trực, nội quy lao động, quy trình bàn giao ca trực và sổ theo dõi công việc</td><td>Ghi chép sổ trực đầy đủ, ký bàn giao đúng giờ, không bỏ vị trí trực</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T3 (10đ)</td><td class="text-center font-bold">HĐ3</td><td>Phối hợp bảo đảm an toàn giao thông cổng trường, PCCC và phục vụ các kỳ thi, lễ hội</td><td>Phương tiện PCCC sẵn sàng; hướng dẫn khách và học sinh đúng quy định</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T4 (10đ)</td><td class="text-center font-bold">HĐ4</td><td>Tham gia sinh hoạt Tổ Văn phòng và tập huấn an toàn lao động, PCCC, vệ sinh môi trường</td><td>Tham dự đầy đủ sinh hoạt tổ và các buổi tập huấn của Trường</td><td class="text-center font-bold">10,00</td></tr>
+        <tr><td class="text-center font-bold">T5 (8đ)</td><td class="text-center font-bold">HĐ5</td><td>Chủ động đề xuất cải tiến công tác bảo quản cơ sở vật chất, tiết kiệm điện nước, vật tư</td><td>Có sáng kiến/cách làm hợp lý giúp bảo quản tài sản tốt, tiết kiệm chi phí</td><td class="text-center font-bold">8,00</td></tr>
+        <tr><td class="text-center font-bold">T6 (7đ)</td><td class="text-center font-bold">HĐ6</td><td>Báo cáo kịp thời các sự cố phát sinh và thực hiện nhiệm vụ đột xuất do Tổ trưởng VP/BGH giao</td><td>Báo cáo ngay khi có sự cố điện nước, CSVC; hoàn thành tốt việc đột xuất</td><td class="text-center font-bold">7,00</td></tr>
+        <tr><td colspan="4" class="text-center font-bold">TỔNG ĐIỂM ĐỊNH GIAO CỦA QUÝ (06 TRỤC)</td><td class="text-center font-bold">70,00</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sec-title">PHẦN III. DANH MỤC NHIỆM VỤ VÀ ĐIỂM ĐỊNH ĐÁNH GIÁ CỦA 07 TỔ (MẪU TC-01 &amp; TC-06)</div>
+    <p><b>1. Cấu trúc Thang điểm 100 của Tổ:</b> Tiêu chí chung A (<b>30,00đ</b> – 15 tiêu chí <code>A1.1</code>–<code>A3.5</code>, mỗi tiêu chí tối đa 2,00đ); Tiêu chí kết quả nhiệm vụ B (<b>70,00đ</b> = B1: 30đ + B2: 20đ + B3: 10đ + B4: 10đ).</p>
+    <p><b>2. Bảng Danh mục Nhiệm vụ theo Kế hoạch của 06 Tổ chuyên môn (B1.1 – Bảng 1.3 Quy chế)</b></p>
+    <table>
+      <thead>
+        <tr><th style="width:10%;">Mã</th><th style="width:42%;">Nhiệm vụ của Tổ chuyên môn</th><th style="width:32%;">Sản phẩm, kết quả minh chứng</th><th style="width:8%;">Cột 25đ</th><th style="width:8%;">Cột 30đ</th></tr>
+      </thead>
+      <tbody>
+        ${CM_TASKS_BASE.map(
+          (t) => `<tr>
+            <td class="text-center font-bold">${t.code}</td>
+            <td>${t.label}${t.code === 'CM04' || t.code === 'CM05' ? ' <i>(Tổ không có CM12 cộng +1đ)</i>' : t.code === 'CM12' ? ' <i>(Chỉ áp dụng Tổ Ngữ văn &amp; Vật lý - CN)</i>' : ''}</td>
+            <td>${t.product}</td>
+            <td class="text-center font-bold">${t.code === 'CM04' || t.code === 'CM05' ? `${t.pts25} (${t.pts25 + 1})` : t.code === 'CM12' ? '2 (0)' : t.pts25}</td>
+            <td class="text-center font-bold">${t.code === 'CM04' || t.code === 'CM05' ? `${t.pts30} (${t.pts30 + 1})` : t.code === 'CM12' ? '2 (0)' : t.pts30}</td>
+          </tr>`
+        ).join('')}
+        <tr><td colspan="3" class="text-center font-bold">TỔNG ĐIỂM NHIỆM VỤ THEO KẾ HOẠCH (B1.1)</td><td class="text-center font-bold">25</td><td class="text-center font-bold">30</td></tr>
+      </tbody>
+    </table>
+
+    <p style="margin-top:8pt;"><b>3. Bảng Danh mục Nhiệm vụ theo Kế hoạch của Tổ Văn phòng (B1.1 – Bảng 1.4 Quy chế)</b></p>
+    <table>
+      <thead>
+        <tr><th style="width:10%;">Mã</th><th style="width:42%;">Nhiệm vụ của Tổ Văn phòng</th><th style="width:32%;">Sản phẩm, kết quả minh chứng</th><th style="width:8%;">Cột 25đ</th><th style="width:8%;">Cột 30đ</th></tr>
+      </thead>
+      <tbody>
+        ${VP_TASKS_BASE.map(
+          (t) => `<tr>
+            <td class="text-center font-bold">${t.code}</td>
+            <td>${t.label}</td>
+            <td>${t.product}</td>
+            <td class="text-center font-bold">${t.pts25}</td>
+            <td class="text-center font-bold">${t.pts30}</td>
+          </tr>`
+        ).join('')}
+        <tr><td colspan="3" class="text-center font-bold">TỔNG ĐIỂM NHIỆM VỤ THEO KẾ HOẠCH (B1.1)</td><td class="text-center font-bold">25</td><td class="text-center font-bold">30</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sec-title">PHẦN IV. CHUẨN XẾP LOẠI CUỐI NĂM VÀ QUY ĐỊNH KHỐNG CHẾ TỶ LỆ</div>
+    <table>
+      <thead>
+        <tr><th style="width:20%;">Mức xếp loại</th><th style="width:42%;">Đối với Viên chức, Người lao động (Điều 25, 26)</th><th style="width:38%;">Đối với Tập thể 07 Tổ (Điều 10, 11)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="font-bold">Hoàn thành xuất sắc nhiệm vụ</td>
+          <td>• Tổng điểm năm ≥ 90,00đ; điểm A ≥ 27,00đ (không có mục Đạt/Chưa đạt).<br/>• Hoàn thành 100% trục T1; không có việc KPI = 0; ≥ 30% sản phẩm vượt mức; không có quý KHTNV.<br/>• Tổ trưởng chỉ xếp HTXS khi Tổ đạt HTXS.<br/>• <b>Khống chế trần (Điều 26):</b> Tối đa 20% ([N÷6]) hoặc 25% ([N÷5]) theo từng nhóm vị trí việc làm.</td>
+          <td>• Tổng điểm năm ≥ 90,00đ.<br/>• 100% nhiệm vụ hoàn thành đúng hạn.<br/>• ≥ 30% số nhiệm vụ vượt mức.<br/>• Đã khắc phục hết hạn chế được chỉ ra.<br/>• <b>Khống chế trần (Điều 11):</b> Toàn trường 07 tổ → tối đa <b>01 tổ</b> đạt mức HTXS.</td>
+        </tr>
+        <tr>
+          <td class="font-bold">Hoàn thành tốt nhiệm vụ</td>
+          <td>Đạt từ 70,00đ đến dưới 90,00đ; hoặc đạt ≥ 90,00đ nhưng thiếu điều kiện xét HTXS hoặc vượt trần 20%–25%.</td>
+          <td>Đạt từ 70,00đ đến dưới 90,00đ; hoặc đạt ≥ 90,00đ nhưng thiếu điều kiện xét HTXS hoặc vượt trần 01 tổ.</td>
+        </tr>
+        <tr>
+          <td class="font-bold">Hoàn thành nhiệm vụ</td>
+          <td>Đạt từ 50,00đ đến dưới 70,00đ.</td>
+          <td>Đạt từ 50,00đ đến dưới 70,00đ và số nhiệm vụ chậm tiến độ ≤ 20%.</td>
+        </tr>
+        <tr>
+          <td class="font-bold">Không hoàn thành nhiệm vụ</td>
+          <td>Dưới 50,00đ hoặc thuộc các trường hợp vi phạm tại khoản 4 Điều 25 Quy chế.</td>
+          <td>Dưới 50,00đ, hoặc hoàn thành dưới 70% số nhiệm vụ, hoặc có sai phạm bị xử lý.</td>
+        </tr>
+      </tbody>
+    </table>
+  `;
+
+  const customSignHtml = `
+    <table class="no-border" style="margin-top:20pt;">
+      <tr>
+        <td style="width:50%; text-align:center; vertical-align:top;">
+          <b>NGƯỜI LẬP BẢNG</b><br/>
+          <i>(Ký, ghi rõ họ tên)</i>
+        </td>
+        <td style="width:50%; text-align:center; vertical-align:top;">
+          <b>HIỆU TRƯỞNG</b><br/>
+          <i>(Ký tên, đóng dấu)</i><br/><br/><br/><br/>
+          <b>Đào Văn Duẩn</b>
+        </td>
+      </tr>
+    </table>
+  `;
+
+  exportToWord(
+    'Bang_Danh_muc_Cong_viec_Vi_tri_viec_lam_KPI_Nam_Truc_2026_2027.doc',
+    'BẢNG DANH MỤC CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM VÀ KHUNG ĐIỂM ĐỊNH ĐÁNH GIÁ CHẤT LƯỢNG VIÊN CHỨC, NGƯỜI LAO ĐỘNG',
+    'Năm học 2026 – 2027 (Ban hành kèm theo Quy chế đánh giá, xếp loại chất lượng Trường THPT Nam Trực ngày 26/11/2026)',
+    bodyHtml,
+    'NGƯỜI LẬP BẢNG',
+    'HIỆU TRƯỞNG',
+    false,
+    customSignHtml
+  );
 }
 
 // ============================================================================
@@ -1932,10 +2307,17 @@ export function AppContent() {
     updateDeptEv({ evidences: (activeDeptEv.evidences || []).filter((x) => x.id !== evId) });
   };
 
-  // Trung tâm xuất 13 biểu mẫu ra Excel (.xls) & CSV (.csv)
+  // Trung tâm xuất 13 biểu mẫu + Bảng Danh mục Công việc ra Word (.doc), Excel (.xls) & CSV (.csv)
   const handleExportForm = (formCode, format) => {
+    const isDoc = format === 'doc';
     const isXls = format === 'xls';
     const stamp = '2026_2027';
+
+    if (formCode === 'CATALOG') {
+      exportJobCatalogWord();
+      showToast('Đã tải tệp Word "Bảng Danh mục Công việc theo Vị trí việc làm (.doc)"!');
+      return;
+    }
 
     if (formCode === 'BM02' && activeStaff) {
       const headers = ['TT', 'Trục', 'Mã SP-CV', 'Tên sản phẩm, công việc', 'Minh chứng yêu cầu / Đã nộp', 'Điểm giao'];
@@ -1945,23 +2327,38 @@ export function AppContent() {
         t.code,
         t.name,
         (t.evidenceFiles || []).map((f) => f.name).join('; ') || 'Hồ sơ, dữ liệu điện tử theo quy định',
-        t.assigned,
+        Number(t.assigned).toFixed(2),
       ]);
       rows.push(['', '', '', 'TỔNG ĐIỂM GIAO CỦA QUÝ', '', qTotals.assigned.toFixed(2)]);
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`BM02_Quy${qNum}_${activeStaff.name}_${stamp}.csv`, [headers, ...rows]);
       } else {
-        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+        const infoP = isDoc
+          ? `<p><b>Họ và tên:</b> ${activeStaff.name} &nbsp;&nbsp;&nbsp; <b>Vị trí việc làm (mã, bậc):</b> ${activeStaff.vtvl} (${activeStaffEval?.rankLevel || activeStaff.rankLevel}) &nbsp;&nbsp;&nbsp; <b>Tổ:</b> ${activeStaff.dept}</p>`
+          : '';
+        const tableHtml = `${infoP}<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx === 0 || idx === 1 || idx === 5 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `BM02_Quy${qNum}_${activeStaff.name}_${stamp}.xls`,
-          `PHIẾU GIAO NHIỆM VỤ QUÝ ${qNum} CHO VIÊN CHỨC (BIỂU MẪU 02)`,
-          `Họ và tên: ${activeStaff.name} | Chức danh: ${activeStaff.vtvl} | Đơn vị: ${activeStaff.dept}`,
-          tableHtml,
-          'VIÊN CHỨC NHẬN NHIỆM VỤ',
-          'HIỆU TRƯỞNG PHÊ DUYỆT'
-        );
+        if (isDoc) {
+          exportToWord(
+            `BM02_Quy${qNum}_${activeStaff.name}_${stamp}.doc`,
+            `PHIẾU GIAO NHIỆM VỤ QUÝ ${qNum} CHO VIÊN CHỨC (BIỂU MẪU 02)`,
+            `Năm học 2026 - 2027 • Họ và tên: ${activeStaff.name} • ${activeStaff.dept}`,
+            tableHtml,
+            'VIÊN CHỨC NHẬN NHIỆM VỤ',
+            'HIỆU TRƯỞNG PHÊ DUYỆT',
+            true
+          );
+        } else {
+          exportToExcel(
+            `BM02_Quy${qNum}_${activeStaff.name}_${stamp}.xls`,
+            `PHIẾU GIAO NHIỆM VỤ QUÝ ${qNum} CHO VIÊN CHỨC (BIỂU MẪU 02)`,
+            `Họ và tên: ${activeStaff.name} | Chức danh: ${activeStaff.vtvl} | Đơn vị: ${activeStaff.dept}`,
+            tableHtml,
+            'VIÊN CHỨC NHẬN NHIỆM VỤ',
+            'HIỆU TRƯỞNG PHÊ DUYỆT'
+          );
+        }
       }
       showToast(`Đã xuất Biểu mẫu 02 (${activeStaff.name}) định dạng .${format.toUpperCase()}!`);
       return;
@@ -1979,7 +2376,7 @@ export function AppContent() {
           t.code,
           t.name,
           (t.evidenceFiles || []).map((f) => `${f.name} (${f.uploadedAt})`).join('; ') || 'Chưa có tệp MC',
-          t.assigned,
+          Number(t.assigned).toFixed(2),
           t.selfSL,
           t.selfCL,
           t.selfTD,
@@ -1993,43 +2390,71 @@ export function AppContent() {
         ];
       });
       rows.push(['', '', '', `CỘNG ĐIỂM B QUÝ ${qNum} (${rankText(qTotals.level)})`, '', qTotals.assigned.toFixed(2), '', '', '', qTotals.selfPts.toFixed(2), '', '', '', '', qTotals.evalPts.toFixed(2), '']);
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`BM03_Quy${qNum}_${activeStaff.name}_${stamp}.csv`, [headers, ...rows]);
       } else {
-        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+        const infoP = isDoc
+          ? `<p><b>Họ và tên:</b> ${activeStaff.name} &nbsp;&nbsp;&nbsp; <b>Vị trí việc làm:</b> ${activeStaff.vtvl} &nbsp;&nbsp;&nbsp; <b>Tổ:</b> ${activeStaff.dept}</p>`
+          : '';
+        const tableHtml = `${infoP}<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${![3, 4, 15].includes(idx) ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `BM03_Quy${qNum}_${activeStaff.name}_${stamp}.xls`,
-          `BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ ${qNum} CỦA VIÊN CHỨC (BIỂU MẪU 03)`,
-          `Họ và tên: ${activeStaff.name} | Vị trí: ${activeStaff.vtvl} | Tổ: ${activeStaff.dept}`,
-          tableHtml
-        );
+        if (isDoc) {
+          exportToWord(
+            `BM03_Quy${qNum}_${activeStaff.name}_${stamp}.doc`,
+            `BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ ${qNum} CỦA VIÊN CHỨC (BIỂU MẪU 03)`,
+            `Năm học 2026 - 2027 • Họ và tên: ${activeStaff.name} • ${activeStaff.dept}`,
+            tableHtml,
+            'VIÊN CHỨC TỰ CHẤM',
+            'NGƯỜI ĐÁNH GIÁ / TỔ TRƯỞNG',
+            true
+          );
+        } else {
+          exportToExcel(
+            `BM03_Quy${qNum}_${activeStaff.name}_${stamp}.xls`,
+            `BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ ${qNum} CỦA VIÊN CHỨC (BIỂU MẪU 03)`,
+            `Họ và tên: ${activeStaff.name} | Vị trí: ${activeStaff.vtvl} | Tổ: ${activeStaff.dept}`,
+            tableHtml
+          );
+        }
       }
       showToast(`Đã xuất Biểu mẫu 03 (${activeStaff.name}) định dạng .${format.toUpperCase()}!`);
       return;
     }
 
     if (formCode === 'BM07' && activeStaff && activeStaffAnnual) {
-      const headers = ['Mã', 'Nội dung Tiêu chí chung', 'Điểm tối đa', 'Mức đạt', 'Điểm quy đổi'];
+      const headers = ['Mã', 'Nội dung Tiêu chí chung', 'Điểm tối đa', 'Tự chấm', 'Thẩm định', 'Điểm đạt'];
       const rows = CRITERIA_A_SCHEMA.map((c) => {
+        const sVal = evaluations[activeStaff.id]?.selfCriteriaA?.[c.id] ?? evaluations[activeStaff.id]?.criteriaA?.[c.id];
         const val = evaluations[activeStaff.id]?.criteriaA?.[c.id];
         const pts = c.isInnovation ? Number(val ?? 0) : round2(c.max * (val === 'TOT' ? 1 : val === 'KHA' ? 0.75 : val === 'DAT' ? 0.5 : 0));
-        return [c.code, c.label, c.max, c.isInnovation ? `Mức ${val}đ` : val, pts.toFixed(2)];
+        return [c.code, c.label, Number(c.max).toFixed(2), c.isInnovation ? `${sVal}đ` : sVal, c.isInnovation ? `${val}đ` : val, pts.toFixed(2)];
       });
-      rows.push(['', 'CỘNG TIÊU CHÍ CHUNG (A)', '30.00', '', activeStaffAnnual.scoreA.toFixed(2)]);
-      if (!isXls) {
+      rows.push(['', 'CỘNG TIÊU CHÍ CHUNG (A)', '30.00', activeStaffAnnual.selfScoreA.toFixed(2), '', activeStaffAnnual.scoreA.toFixed(2)]);
+      if (format === 'csv') {
         exportToCSV(`BM07_${activeStaff.name}_${stamp}.csv`, [headers, ...rows]);
       } else {
-        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+        const infoP = isDoc ? `<p><b>Họ và tên:</b> ${activeStaff.name} &nbsp;&nbsp;&nbsp; <b>Đơn vị:</b> ${activeStaff.dept}</p>` : '';
+        const tableHtml = `${infoP}<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 1 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `BM07_${activeStaff.name}_${stamp}.xls`,
-          'BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG CỦA VIÊN CHỨC (BIỂU MẪU 07)',
-          `Họ và tên: ${activeStaff.name} | Tổ: ${activeStaff.dept} | Năm học 2026 - 2027`,
-          tableHtml
-        );
+        if (isDoc) {
+          exportToWord(
+            `BM07_${activeStaff.name}_${stamp}.doc`,
+            'BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG CỦA VIÊN CHỨC (BIỂU MẪU 07)',
+            `Họ và tên: ${activeStaff.name} • Tổ: ${activeStaff.dept} • Năm học 2026 - 2027`,
+            tableHtml,
+            'VIÊN CHỨC TỰ CHẤM',
+            'TỔ TRƯỞNG / NGƯỜI ĐÁNH GIÁ'
+          );
+        } else {
+          exportToExcel(
+            `BM07_${activeStaff.name}_${stamp}.xls`,
+            'BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG CỦA VIÊN CHỨC (BIỂU MẪU 07)',
+            `Họ và tên: ${activeStaff.name} | Tổ: ${activeStaff.dept} | Năm học 2026 - 2027`,
+            tableHtml
+          );
+        }
       }
       showToast(`Đã xuất Biểu mẫu 07 (${activeStaff.name}) định dạng .${format.toUpperCase()}!`);
       return;
@@ -2037,6 +2462,66 @@ export function AppContent() {
 
     if (formCode === 'BM01' && activeStaff && activeStaffAnnual) {
       const notes = bm01Notes[activeStaff.id] || {};
+      const strengths = notes.strengths || 'Chấp hành nghiêm chủ trương, chính sách, quy chế chuyên môn; hoàn thành 100% kế hoạch giảng dạy và hồ sơ điện tử đúng hạn.';
+      const weaknesses = notes.weaknesses || 'Cần tiếp tục tăng cường ứng dụng học liệu số tương tác và chủ động hơn trong viết sáng kiến kinh nghiệm cấp tỉnh.';
+      const leaderComment = notes.leaderComment || `Nhất trí với kết quả chấm điểm ${activeStaffAnnual.totalYear.toFixed(2)}/100đ và mức xếp loại ${rankText(activeStaffAnnual.finalRank)}.`;
+
+      if (isDoc) {
+        const docBody = `
+          <p><b>Họ và tên viên chức:</b> ${activeStaff.name}</p>
+          <p><b>Chức vụ, vị trí việc làm (mã, bậc):</b> ${activeStaff.vtvl} (${activeStaffEval?.rankLevel || activeStaff.rankLevel})</p>
+          <p><b>Đơn vị công tác:</b> ${activeStaff.dept} – Trường THPT Nam Trực</p>
+          <div class="sub-title">I. KẾT QUẢ THEO DÕI, ĐÁNH GIÁ BẰNG ĐIỂM</div>
+          <table>
+            <thead>
+              <tr><th style="width:8%;">TT</th><th>Nội dung đánh giá</th><th style="width:18%;">Điểm tối đa</th><th style="width:20%;">Kết quả đạt</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="text-center">1</td><td>Kết quả đánh giá theo tiêu chí chung (Biểu mẫu 07)</td><td class="text-center">30,00</td><td class="text-center font-bold">${activeStaffAnnual.scoreA.toFixed(2)}</td></tr>
+              <tr><td class="text-center">2</td><td>Kết quả thực hiện nhiệm vụ B năm<br/><i>(Quý I: ${activeStaffAnnual.qScores[1].toFixed(2)}đ; Quý II: ${activeStaffAnnual.qScores[2].toFixed(2)}đ; Quý III: ${activeStaffAnnual.qScores[3].toFixed(2)}đ)</i></td><td class="text-center">70,00</td><td class="text-center font-bold">${activeStaffAnnual.bYear.toFixed(2)}</td></tr>
+              <tr><td class="text-center font-bold">3</td><td class="font-bold">Tổng điểm theo dõi, đánh giá của năm (1 + 2)</td><td class="text-center font-bold">100,00</td><td class="text-center font-bold">${activeStaffAnnual.totalYear.toFixed(2)}</td></tr>
+            </tbody>
+          </table>
+          <div class="sub-title">II. TỰ NHẬN XÉT, XẾP LOẠI CỦA VIÊN CHỨC</div>
+          <p><b>1. Ưu điểm, kết quả nổi bật:</b> ${strengths}</p>
+          <p><b>2. Hạn chế, tồn tại và hướng khắc phục:</b> ${weaknesses}</p>
+          <p><b>3. Mức tự xếp loại chất lượng:</b> <b>${rankText(activeStaffAnnual.selfRank)}</b></p>
+          <div class="sub-title">III. Ý KIẾN NHẬN XÉT CỦA TỔ TRƯỞNG / NGƯỜI ĐÁNH GIÁ</div>
+          <p>${leaderComment}</p>
+          <div class="sub-title">IV. QUYẾT ĐỊNH XẾP LOẠI CHẤT LƯỢNG CỦA HIỆU TRƯỞNG</div>
+          <p>Mức xếp loại chất lượng năm học 2026 - 2027: <b>${rankText(activeStaffAnnual.finalRank)}</b>.</p>
+        `;
+        const customSign = `
+          <table class="no-border" style="margin-top:20pt;">
+            <tr>
+              <td style="width:50%; text-align:center; vertical-align:top;">
+                <b>VIÊN CHỨC TỰ XẾP LOẠI</b><br/>
+                <i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><br/>
+                <b>${activeStaff.name}</b>
+              </td>
+              <td style="width:50%; text-align:center; vertical-align:top;">
+                <i>Nam Trực, ngày ..... tháng 6 năm 2027</i><br/>
+                <b>HIỆU TRƯỞNG</b><br/>
+                <i>(Ký tên, đóng dấu)</i><br/><br/><br/><br/>
+                <b>Đào Văn Duẩn</b>
+              </td>
+            </tr>
+          </table>
+        `;
+        exportToWord(
+          `BM01_PhieuXepLoai_${activeStaff.name}_${stamp}.doc`,
+          'PHIẾU XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 01)',
+          'Năm học 2026 - 2027 (Ban hành kèm theo Quy chế Trường THPT Nam Trực)',
+          docBody,
+          'VIÊN CHỨC TỰ XẾP LOẠI',
+          'HIỆU TRƯỞNG',
+          false,
+          customSign
+        );
+        showToast(`Đã xuất Biểu mẫu 01 (${activeStaff.name}) định dạng Word .DOC!`);
+        return;
+      }
+
       const headers = ['Mục', 'Nội dung đánh giá, xếp loại chất lượng viên chức', 'Kết quả'];
       const rows = [
         ['1', 'Họ và tên viên chức', activeStaff.name],
@@ -2046,13 +2531,13 @@ export function AppContent() {
         ['5', 'Điểm B các quý (Quý I / Quý II / Quý III)', `${activeStaffAnnual.qScores[1].toFixed(2)} / ${activeStaffAnnual.qScores[2].toFixed(2)} / ${activeStaffAnnual.qScores[3].toFixed(2)}`],
         ['6', 'Điểm B năm (trung bình cộng 3 quý / 70đ)', activeStaffAnnual.bYear.toFixed(2)],
         ['7', 'Tổng điểm đánh giá của năm (A + B năm / 100đ)', activeStaffAnnual.totalYear.toFixed(2)],
-        ['8', 'Ưu điểm, kết quả nổi bật', notes.strengths || 'Hoàn thành tốt nhiệm vụ chuyên môn và hồ sơ điện tử đúng hạn.'],
-        ['9', 'Hạn chế, tồn tại & hướng khắc phục', notes.weaknesses || 'Tiếp tục nâng cao hiệu quả ứng dụng CNTT và sáng kiến.'],
+        ['8', 'Ưu điểm, kết quả nổi bật', strengths],
+        ['9', 'Hạn chế, tồn tại & hướng khắc phục', weaknesses],
         ['10', 'Mức tự xếp loại chất lượng', rankText(activeStaffAnnual.selfRank)],
-        ['11', 'Nhận xét của Tổ trưởng / Hiệu trưởng', notes.leaderComment || `Nhất trí với kết quả ${activeStaffAnnual.totalYear.toFixed(2)}đ.`],
+        ['11', 'Nhận xét của Tổ trưởng / Hiệu trưởng', leaderComment],
         ['12', 'Hiệu trưởng quyết định xếp loại chất lượng', rankText(activeStaffAnnual.finalRank)],
       ];
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`BM01_${activeStaff.name}_${stamp}.csv`, [headers, ...rows]);
       } else {
         const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
@@ -2090,18 +2575,30 @@ export function AppContent() {
         `${r.qLevels[1]}/${r.qLevels[2]}/${r.qLevels[3]}`,
       ]);
       const label = formCode === 'BM04_ALL' ? 'ToanTruong' : bm04Dept;
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`BM04_${label}_${stamp}.csv`, [headers, ...rows]);
       } else {
         const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 1 && idx !== 2 && idx !== 3 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `BM04_${label}_${stamp}.xls`,
-          'BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM (BIỂU MẪU 04)',
-          `Đơn vị: ${formCode === 'BM04_ALL' ? 'Toàn Trường THPT Nam Trực (83 nhân sự)' : bm04Dept} – Năm học 2026 - 2027`,
-          tableHtml
-        );
+        if (isDoc) {
+          exportToWord(
+            `BM04_${label}_${stamp}.doc`,
+            'BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM (BIỂU MẪU 04)',
+            `Đơn vị: ${formCode === 'BM04_ALL' ? 'Toàn Trường THPT Nam Trực (83 nhân sự)' : bm04Dept} – Năm học 2026 - 2027`,
+            tableHtml,
+            'TỔ TRƯỞNG',
+            'HIỆU TRƯỞNG PHÊ DUYỆT',
+            true
+          );
+        } else {
+          exportToExcel(
+            `BM04_${label}_${stamp}.xls`,
+            'BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM (BIỂU MẪU 04)',
+            `Đơn vị: ${formCode === 'BM04_ALL' ? 'Toàn Trường THPT Nam Trực (83 nhân sự)' : bm04Dept} – Năm học 2026 - 2027`,
+            tableHtml
+          );
+        }
       }
       showToast(`Đã xuất Biểu mẫu 04 (${label}) định dạng .${format.toUpperCase()}!`);
       return;
@@ -2113,21 +2610,59 @@ export function AppContent() {
         const r = getMeetingRow(m);
         return [i + 1, m.name, m.totalYear.toFixed(2), rankText(m.selfRank), r.comment, rankText(r.proposedRank), `${r.votes}/${activeMeeting.presentCount}`];
       });
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`BM05_BienBan_${meetingDept}_${stamp}.csv`, [headers, ...rows]);
       } else {
-        const tableHtml = `<p><b>Thời gian, địa điểm:</b> ${activeMeeting.timeStart}, ngày ${activeMeeting.date} tại ${activeMeeting.location}. Chủ trì: ${activeMeeting.chairName}; Thư ký: ${activeMeeting.secretaryName}. Có mặt: ${activeMeeting.presentCount}/${meetingMembers.length}.</p>
-        <table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+        const headerInfo = `
+          <p><b>1. Thời gian, địa điểm:</b> Bắt đầu lúc ${activeMeeting.timeStart}, ngày ${activeMeeting.date} tại ${activeMeeting.location}.</p>
+          <p><b>2. Thành phần tham dự:</b> Chủ trì: <b>${activeMeeting.chairName}</b> (${activeMeeting.chairRole}); Thư ký: <b>${activeMeeting.secretaryName}</b>. Số thành viên có mặt: <b>${activeMeeting.presentCount}/${meetingMembers.length}</b> (${meetingAttendancePct.toFixed(1)}%). Vắng mặt: ${activeMeeting.absentReason}.</p>
+          <p><b>3. Kết quả nhận xét, đánh giá và biểu quyết đề xuất xếp loại chất lượng năm học 2026 - 2027:</b></p>
+        `;
+        const footerInfo = isDoc
+          ? `<p style="margin-top:8pt;"><b>4. Ý kiến khác (nếu có):</b> ${activeMeeting.otherOpinions}</p>
+             <p>Cuộc họp kết thúc lúc ${activeMeeting.timeEnd} cùng ngày. Biên bản được thông qua trước cuộc họp, các thành viên dự họp nhất trí ${activeMeeting.agreedCount}/${activeMeeting.presentCount}.</p>`
+          : '';
+        const tableHtml = `${headerInfo}<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx === 0 || idx === 2 || idx === 6 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
-          .join('')}</tbody></table>`;
-        exportToExcel(
-          `BM05_BienBan_${meetingDept}_${stamp}.xls`,
-          'BIÊN BẢN HỌP NHẬN XÉT, ĐÁNH GIÁ VIÊN CHỨC (BIỂU MẪU 05)',
-          `${meetingDept} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
-          tableHtml,
-          'THƯ KÝ GHI BIÊN BẢN',
-          'CHỦ TRÌ CUỘC HỌP'
-        );
+          .join('')}</tbody></table>${footerInfo}`;
+
+        if (isDoc) {
+          const customSign = `
+            <table class="no-border" style="margin-top:18pt;">
+              <tr>
+                <td style="width:50%; text-align:center; vertical-align:top;">
+                  <b>THƯ KÝ GHI BIÊN BẢN</b><br/>
+                  <i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><br/>
+                  <b>${activeMeeting.secretaryName}</b>
+                </td>
+                <td style="width:50%; text-align:center; vertical-align:top;">
+                  <b>CHỦ TRÌ CUỘC HỌP</b><br/>
+                  <i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><br/>
+                  <b>${activeMeeting.chairName}</b>
+                </td>
+              </tr>
+            </table>
+          `;
+          exportToWord(
+            `BM05_BienBan_${meetingDept}_${stamp}.doc`,
+            'BIÊN BẢN HỌP NHẬN XÉT, ĐÁNH GIÁ VIÊN CHỨC (BIỂU MẪU 05)',
+            `${meetingDept} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+            tableHtml,
+            'THƯ KÝ GHI BIÊN BẢN',
+            'CHỦ TRÌ CUỘC HỌP',
+            false,
+            customSign
+          );
+        } else {
+          exportToExcel(
+            `BM05_BienBan_${meetingDept}_${stamp}.xls`,
+            'BIÊN BẢN HỌP NHẬN XÉT, ĐÁNH GIÁ VIÊN CHỨC (BIỂU MẪU 05)',
+            `${meetingDept} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+            tableHtml,
+            'THƯ KÝ GHI BIÊN BẢN',
+            'CHỦ TRÌ CUỘC HỌP'
+          );
+        }
       }
       showToast(`Đã xuất Biểu mẫu 05 (${meetingDept}) định dạng .${format.toUpperCase()}!`);
       return;
@@ -2149,6 +2684,7 @@ export function AppContent() {
         r.noteStatus,
       ]);
       const sCounts = computedAnnual.summaryCounts;
+      const summaryLine = `Tổng hợp chung (${sCounts.total} nhân sự): Hoàn thành xuất sắc ${sCounts.HTXS} người (${((sCounts.HTXS / sCounts.total) * 100).toFixed(2)}%); Hoàn thành tốt ${sCounts.HTT} người (${((sCounts.HTT / sCounts.total) * 100).toFixed(2)}%); Hoàn thành ${sCounts.HT} người (${((sCounts.HT / sCounts.total) * 100).toFixed(2)}%); Không hoàn thành ${sCounts.KHT} người (${((sCounts.KHT / sCounts.total) * 100).toFixed(2)}%); Không xếp loại 0 người.`;
       rows.push([
         '',
         'TỔNG HỢP CHUNG (83 NHÂN SỰ)',
@@ -2162,18 +2698,30 @@ export function AppContent() {
         `Trần ${quotaMode}%`,
         '',
       ]);
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`BM06_TongHopToanTruong_Tran${quotaMode}_${stamp}.csv`, [headers, ...rows]);
       } else {
         const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${[0, 4, 5, 6, 7, 8].includes(idx) ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
-          .join('')}</tbody></table>`;
-        exportToExcel(
-          `BM06_TongHopToanTruong_Tran${quotaMode}_${stamp}.xls`,
-          'BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 06)',
-          `Trường THPT Nam Trực – Năm học 2026 - 2027 (Áp dụng tỷ lệ khống chế HTXSNV: ${quotaMode}%)`,
-          tableHtml
-        );
+          .join('')}</tbody></table><p style="margin-top:8pt;"><b>${summaryLine}</b></p>`;
+        if (isDoc) {
+          exportToWord(
+            `BM06_TongHopToanTruong_Tran${quotaMode}_${stamp}.doc`,
+            'BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 06)',
+            `Trường THPT Nam Trực – Năm học 2026 - 2027 (Áp dụng tỷ lệ khống chế HTXSNV: ${quotaMode}%)`,
+            tableHtml,
+            'NGƯỜI TỔNG HỢP',
+            'HIỆU TRƯỞNG',
+            true
+          );
+        } else {
+          exportToExcel(
+            `BM06_TongHopToanTruong_Tran${quotaMode}_${stamp}.xls`,
+            'BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 06)',
+            `Trường THPT Nam Trực – Năm học 2026 - 2027 (Áp dụng tỷ lệ khống chế HTXSNV: ${quotaMode}%)`,
+            tableHtml
+          );
+        }
       }
       showToast(`Đã xuất Biểu mẫu 06 Toàn trường (trần ${quotaMode}%) định dạng .${format.toUpperCase()}!`);
       return;
@@ -2192,18 +2740,18 @@ export function AppContent() {
         t.exceeded ? 'Vượt mức' : '',
         t.evidenceCode,
       ]);
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`${formCode}_${selectedDeptName}_${stamp}.csv`, [headers, ...rows]);
       } else {
         const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 2 && idx !== 3 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `${formCode}_${selectedDeptName}_${stamp}.xls`,
-          formCode === 'TC01' ? `DANH MỤC NHIỆM VỤ, SẢN PHẨM GIAO CHO TỔ (MẪU TC-01)` : `SỔ THEO DÕI KẾT QUẢ THỰC HIỆN NHIỆM VỤ CỦA TỔ (MẪU TC-03)`,
-          `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
-          tableHtml
-        );
+        const title = formCode === 'TC01' ? 'DANH MỤC NHIỆM VỤ, SẢN PHẨM GIAO CHO TỔ (MẪU TC-01)' : 'SỔ THEO DÕI KẾT QUẢ THỰC HIỆN NHIỆM VỤ CỦA TỔ (MẪU TC-03)';
+        if (isDoc) {
+          exportToWord(`${formCode}_${selectedDeptName}_${stamp}.doc`, title, `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`, tableHtml, 'TỔ TRƯỞNG', 'HIỆU TRƯỞNG', true);
+        } else {
+          exportToExcel(`${formCode}_${selectedDeptName}_${stamp}.xls`, title, `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`, tableHtml);
+        }
       }
       showToast(`Đã xuất Mẫu ${formCode} (${selectedDeptName}) định dạng .${format.toUpperCase()}!`);
       return;
@@ -2221,20 +2769,31 @@ export function AppContent() {
         ['7', 'Ý kiến thẩm định của Phó Hiệu trưởng phụ trách', activeDeptEv.tc02PhtComment],
         ['8', 'Mức xếp loại đề xuất / công nhận', rankText(activeDeptRes.rank)],
       ];
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`TC02_${selectedDeptName}_${stamp}.csv`, [headers, ...rows]);
       } else {
         const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr><td class="text-center">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `TC02_${selectedDeptName}_${stamp}.xls`,
-          'BẢN TỰ ĐÁNH GIÁ, ĐỀ XUẤT MỨC XẾP LOẠI CHẤT LƯỢNG CỦA TỔ (MẪU TC-02)',
-          `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
-          tableHtml,
-          'TỔ TRƯỞNG',
-          'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH'
-        );
+        if (isDoc) {
+          exportToWord(
+            `TC02_${selectedDeptName}_${stamp}.doc`,
+            'BẢN TỰ ĐÁNH GIÁ, ĐỀ XUẤT MỨC XẾP LOẠI CHẤT LƯỢNG CỦA TỔ (MẪU TC-02)',
+            `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+            tableHtml,
+            'TỔ TRƯỞNG',
+            'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH'
+          );
+        } else {
+          exportToExcel(
+            `TC02_${selectedDeptName}_${stamp}.xls`,
+            'BẢN TỰ ĐÁNH GIÁ, ĐỀ XUẤT MỨC XẾP LOẠI CHẤT LƯỢNG CỦA TỔ (MẪU TC-02)',
+            `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+            tableHtml,
+            'TỔ TRƯỞNG',
+            'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH'
+          );
+        }
       }
       showToast(`Đã xuất Mẫu TC-02 (${selectedDeptName}) định dạng .${format.toUpperCase()}!`);
       return;
@@ -2251,20 +2810,17 @@ export function AppContent() {
         evItem.criteria,
         evItem.note || '',
       ]);
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`TC04_${selectedDeptName}_${stamp}.csv`, [headers, ...rows]);
       } else {
         const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx === 0 || idx === 1 || idx === 3 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `TC04_${selectedDeptName}_${stamp}.xls`,
-          'DANH MỤC MINH CHỨNG ĐÁNH GIÁ, XẾP LOẠI TỔ (MẪU TC-04)',
-          `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
-          tableHtml,
-          'TỔ TRƯỞNG',
-          'PHÓ HIỆU TRƯỞNG KIỂM TRA'
-        );
+        if (isDoc) {
+          exportToWord(`TC04_${selectedDeptName}_${stamp}.doc`, 'DANH MỤC MINH CHỨNG ĐÁNH GIÁ, XẾP LOẠI TỔ (MẪU TC-04)', `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`, tableHtml, 'TỔ TRƯỞNG', 'PHÓ HIỆU TRƯỞNG KIỂM TRA', true);
+        } else {
+          exportToExcel(`TC04_${selectedDeptName}_${stamp}.xls`, 'DANH MỤC MINH CHỨNG ĐÁNH GIÁ, XẾP LOẠI TỔ (MẪU TC-04)', `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`, tableHtml, 'TỔ TRƯỞNG', 'PHÓ HIỆU TRƯỞNG KIỂM TRA');
+        }
       }
       showToast(`Đã xuất Mẫu TC-04 (${selectedDeptName}) định dạng .${format.toUpperCase()}!`);
       return;
@@ -2286,18 +2842,17 @@ export function AppContent() {
           r.note,
         ];
       });
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`TC05_TongHop7To_${stamp}.csv`, [headers, ...rows]);
       } else {
         const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 1 && idx !== 7 && idx !== 8 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `TC05_TongHop7To_${stamp}.xls`,
-          'BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ, CÔNG NHẬN XẾP LOẠI CÁC TỔ (MẪU TC-05)',
-          'Trường THPT Nam Trực – Năm học 2026 - 2027 (Tối đa 01 tổ đạt HTXSNV theo Điều 11)',
-          tableHtml
-        );
+        if (isDoc) {
+          exportToWord(`TC05_TongHop7To_${stamp}.doc`, 'BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ, CÔNG NHẬN XẾP LOẠI CÁC TỔ (MẪU TC-05)', 'Trường THPT Nam Trực – Năm học 2026 - 2027 (Tối đa 01 tổ đạt HTXSNV theo Điều 11)', tableHtml, 'NGƯỜI TỔNG HỢP', 'HIỆU TRƯỞNG', true);
+        } else {
+          exportToExcel(`TC05_TongHop7To_${stamp}.xls`, 'BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ, CÔNG NHẬN XẾP LOẠI CÁC TỔ (MẪU TC-05)', 'Trường THPT Nam Trực – Năm học 2026 - 2027 (Tối đa 01 tổ đạt HTXSNV theo Điều 11)', tableHtml);
+        }
       }
       showToast(`Đã xuất Mẫu TC-05 Toàn trường định dạng .${format.toUpperCase()}!`);
       return;
@@ -2318,20 +2873,17 @@ export function AppContent() {
       rows.push(['B4.3', 'Giải pháp, sáng kiến hiệu quả', '4.00', Number(activeDeptEv.b4_3 || 0).toFixed(2)]);
       rows.push(['B', 'CỘNG TIÊU CHÍ KẾT QUẢ NHIỆM VỤ (B)', '70.00', activeDeptRes.sumB.toFixed(2)]);
       rows.push(['TỔNG', `TỔNG ĐIỂM ĐÁNH GIÁ TỔ (${rankText(activeDeptRes.rank)})`, '100.00', activeDeptRes.total.toFixed(2)]);
-      if (!isXls) {
+      if (format === 'csv') {
         exportToCSV(`TC06_${selectedDeptName}_${stamp}.csv`, [headers, ...rows]);
       } else {
         const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
           .map((r) => `<tr><td class="text-center">${r[0]}</td><td>${r[1]}</td><td class="text-center">${r[2]}</td><td class="text-center"><b>${r[3]}</b></td></tr>`)
           .join('')}</tbody></table>`;
-        exportToExcel(
-          `TC06_${selectedDeptName}_${stamp}.xls`,
-          'BẢNG CHẤM CHI TIẾT CÁC TIÊU CHÍ CỦA TỔ (MẪU TC-06)',
-          `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
-          tableHtml,
-          'TỔ TRƯỞNG',
-          'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH'
-        );
+        if (isDoc) {
+          exportToWord(`TC06_${selectedDeptName}_${stamp}.doc`, 'BẢNG CHẤM CHI TIẾT CÁC TIÊU CHÍ CỦA TỔ (MẪU TC-06)', `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`, tableHtml, 'TỔ TRƯỞNG', 'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH');
+        } else {
+          exportToExcel(`TC06_${selectedDeptName}_${stamp}.xls`, 'BẢNG CHẤM CHI TIẾT CÁC TIÊU CHÍ CỦA TỔ (MẪU TC-06)', `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`, tableHtml, 'TỔ TRƯỞNG', 'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH');
+        }
       }
       showToast(`Đã xuất Mẫu TC-06 (${selectedDeptName}) định dạng .${format.toUpperCase()}!`);
     }
@@ -2604,12 +3156,21 @@ export function AppContent() {
               </div>
             </div>
 
+            {/* Nút tải thẳng Bảng Danh mục Công việc Word (.doc) */}
+            <button
+              onClick={() => handleExportForm('CATALOG', 'doc')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold shadow transition"
+              title="Tải trực tiếp Bảng Danh mục Công việc theo Vị trí việc làm định dạng Microsoft Word (.doc)"
+            >
+              <FileText className="w-4 h-4" /> Danh mục Công việc (Word .doc)
+            </button>
+
             {/* Nút Trung tâm Xuất 13 Biểu mẫu */}
             <button
               onClick={() => setExportCenterOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow transition"
             >
-              <FileSpreadsheet className="w-4 h-4" /> Xuất Excel/CSV (13 Biểu mẫu)
+              <FileSpreadsheet className="w-4 h-4" /> Xuất Word/Excel (13 Mẫu)
             </button>
 
             {/* Nút Khôi phục dữ liệu gốc (chỉ Hiệu trưởng) */}
@@ -2661,6 +3222,27 @@ export function AppContent() {
         {/* ================================================================ */}
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
+            {/* Thanh tải nhanh tài liệu Word chuẩn hành chính */}
+            <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-white border border-blue-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#1e3a5f]">Tải Bảng Danh mục Công việc theo Vị trí việc làm & Khung Điểm định (Word .doc)</h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Xuất thẳng tệp Microsoft Word khổ A4 chuẩn hành chính (gồm đầy đủ bảng điểm giao 70đ/quý cho BGH, Tổ trưởng, GVCN, GV bộ môn, Nhân viên hỗ trợ, HĐLĐ và 07 Tổ).
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => handleExportForm('CATALOG', 'doc')}
+                className="px-4 py-2.5 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4a] text-white text-xs font-bold shadow inline-flex items-center gap-2 shrink-0 transition"
+              >
+                <Download className="w-4 h-4 text-amber-300" /> Tải Bảng Danh mục Công việc (Word .doc)
+              </button>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
                 <div className="flex justify-between text-xs font-bold uppercase text-slate-500">
@@ -2965,7 +3547,7 @@ export function AppContent() {
                 })}
               </div>
 
-              {/* Thanh công cụ xuất BM02 & BM03 */}
+              {/* Thanh công cụ xuất BM02 & BM03 (Word .doc, Excel .xls, In A4) */}
               <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-bold text-[#1e3a5f]">Giao: <span className={qTotals.assigned === 70 ? 'text-emerald-700' : 'text-rose-600'}>{qTotals.assigned.toFixed(2)}/70đ</span></span>
@@ -2977,13 +3559,13 @@ export function AppContent() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button onClick={() => setPrintModal('BM02')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-blue-600" /> In BM02</button>
+                  <button onClick={() => setPrintModal('BM02')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-slate-600" /> In BM02</button>
+                  <button onClick={() => handleExportForm('BM02', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word BM02 (.doc)</button>
                   <button onClick={() => handleExportForm('BM02', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel BM02</button>
-                  <button onClick={() => handleExportForm('BM02', 'csv')} className="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold hover:bg-slate-800 inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> CSV BM02</button>
                   <span className="text-slate-300">|</span>
-                  <button onClick={() => setPrintModal('BM03')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-blue-600" /> In BM03</button>
+                  <button onClick={() => setPrintModal('BM03')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-slate-600" /> In BM03</button>
+                  <button onClick={() => handleExportForm('BM03', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word BM03 (.doc)</button>
                   <button onClick={() => handleExportForm('BM03', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel BM03</button>
-                  <button onClick={() => handleExportForm('BM03', 'csv')} className="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold hover:bg-slate-800 inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> CSV BM03</button>
                 </div>
               </div>
             </div>
@@ -3240,9 +3822,9 @@ export function AppContent() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <button onClick={() => setPrintModal('BM07')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-blue-600" /> In BM07</button>
+                    <button onClick={() => setPrintModal('BM07')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-slate-600" /> In BM07</button>
+                    <button onClick={() => handleExportForm('BM07', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word BM07 (.doc)</button>
                     <button onClick={() => handleExportForm('BM07', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel BM07</button>
-                    <button onClick={() => handleExportForm('BM07', 'csv')} className="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> CSV BM07</button>
                   </div>
                 </div>
 
@@ -3365,9 +3947,9 @@ export function AppContent() {
                     </select>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <button onClick={() => setPrintModal('BM04')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-blue-600" /> In BM04</button>
+                    <button onClick={() => setPrintModal('BM04')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-slate-600" /> In BM04</button>
+                    <button onClick={() => handleExportForm('BM04', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word BM04 (.doc)</button>
                     <button onClick={() => handleExportForm('BM04', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel Tổ này</button>
-                    <button onClick={() => handleExportForm('BM04', 'csv')} className="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> CSV Tổ này</button>
                     <button onClick={() => handleExportForm('BM04_ALL', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel Toàn trường</button>
                   </div>
                 </div>
@@ -3464,9 +4046,9 @@ export function AppContent() {
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
-                    <button onClick={() => setPrintModal('BM06')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-blue-600" /> In BM06</button>
+                    <button onClick={() => setPrintModal('BM06')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-slate-600" /> In BM06</button>
+                    <button onClick={() => handleExportForm('BM06', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word BM06 (.doc)</button>
                     <button onClick={() => handleExportForm('BM06', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel BM06</button>
-                    <button onClick={() => handleExportForm('BM06', 'csv')} className="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> CSV BM06</button>
                   </div>
                 </div>
 
@@ -3541,9 +4123,9 @@ export function AppContent() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <button onClick={() => setPrintModal('BM01')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-blue-600" /> Xem & In A4 (BM01)</button>
+                    <button onClick={() => setPrintModal('BM01')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-slate-600" /> Xem & In A4 (BM01)</button>
+                    <button onClick={() => handleExportForm('BM01', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Tải Word BM01 (.doc)</button>
                     <button onClick={() => handleExportForm('BM01', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel BM01</button>
-                    <button onClick={() => handleExportForm('BM01', 'csv')} className="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> CSV BM01</button>
                   </div>
                 </div>
 
@@ -3643,9 +4225,9 @@ export function AppContent() {
                       <Sparkles className="w-3.5 h-3.5" /> Điền gợi ý nhận xét nhanh
                     </button>
                   )}
-                  <button onClick={() => setPrintModal('BM05')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-blue-600" /> In BM05</button>
+                  <button onClick={() => setPrintModal('BM05')} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"><Printer className="w-3.5 h-3.5 text-slate-600" /> In BM05</button>
+                  <button onClick={() => handleExportForm('BM05', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Tải Word BM05 (.doc)</button>
                   <button onClick={() => handleExportForm('BM05', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel BM05</button>
-                  <button onClick={() => handleExportForm('BM05', 'csv')} className="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> CSV BM05</button>
                 </div>
               </div>
 
@@ -3835,6 +4417,7 @@ export function AppContent() {
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
+                    <button onClick={() => handleExportForm('TC01', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word TC-01 (.doc)</button>
                     <button onClick={() => handleExportForm('TC01', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel TC-01</button>
                     <button onClick={() => handleExportForm('TC03', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel TC-03</button>
                   </div>
@@ -3906,15 +4489,20 @@ export function AppContent() {
             {/* SUB-TAB 2: TC-06 (BẢNG CHẤM CHI TIẾT 100Đ) */}
             {deptSubTab === 'tc06' && (
               <div className="space-y-4">
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex justify-between items-center text-xs">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-2 text-xs">
                   <div>
                     <span className="font-bold text-[#1e3a5f]">Điểm A: {activeDeptRes.sumA.toFixed(2)}/30đ</span> •{' '}
                     <span className="font-bold text-indigo-700">Điểm B: {activeDeptRes.sumB.toFixed(2)}/70đ</span> •{' '}
                     <span className="font-extrabold text-emerald-700 text-sm">Tổng: {activeDeptRes.total.toFixed(2)}/100đ</span>
                   </div>
-                  <button onClick={() => handleExportForm('TC06', 'xls')} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold inline-flex items-center gap-1">
-                    <FileSpreadsheet className="w-3.5 h-3.5" /> Xuất Excel TC-06
-                  </button>
+                  <div className="flex gap-1.5">
+                    <button onClick={() => handleExportForm('TC06', 'doc')} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold inline-flex items-center gap-1">
+                      <FileText className="w-3.5 h-3.5" /> Word TC-06 (.doc)
+                    </button>
+                    <button onClick={() => handleExportForm('TC06', 'xls')} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold inline-flex items-center gap-1">
+                      <FileSpreadsheet className="w-3.5 h-3.5" /> Xuất Excel TC-06
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -3991,7 +4579,10 @@ export function AppContent() {
                 <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3 text-xs">
                   <div className="flex justify-between items-center border-b pb-2">
                     <h4 className="font-bold text-sm text-[#1e3a5f]">BẢN TỰ ĐÁNH GIÁ CỦA TỔ (MẪU TC-02)</h4>
-                    <button onClick={() => handleExportForm('TC02', 'xls')} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Xuất Excel TC-02</button>
+                    <div className="flex gap-1.5">
+                      <button onClick={() => handleExportForm('TC02', 'doc')} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word TC-02 (.doc)</button>
+                      <button onClick={() => handleExportForm('TC02', 'xls')} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel TC-02</button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
@@ -4016,6 +4607,7 @@ export function AppContent() {
                       {canEditDeptEval && (
                         <button onClick={addDeptEvidence} className="px-2.5 py-1 rounded bg-[#2563eb] text-white text-xs font-semibold inline-flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Thêm minh chứng</button>
                       )}
+                      <button onClick={() => handleExportForm('TC04', 'doc')} className="px-2.5 py-1 rounded bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word TC-04</button>
                       <button onClick={() => handleExportForm('TC04', 'xls')} className="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel TC-04</button>
                     </div>
                   </div>
@@ -4048,8 +4640,8 @@ export function AppContent() {
                 <div className="px-4 py-3 bg-slate-50 border-b flex justify-between items-center">
                   <span className="text-xs font-bold text-[#1e3a5f]">BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ 07 TỔ (MẪU TC-05 — TRẦN TỐI ĐA 01 TỔ HTXS THEO ĐIỀU 11)</span>
                   <div className="flex gap-1.5">
+                    <button onClick={() => handleExportForm('TC05', 'doc')} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Word TC-05 (.doc)</button>
                     <button onClick={() => handleExportForm('TC05', 'xls')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> Excel TC-05</button>
-                    <button onClick={() => handleExportForm('TC05', 'csv')} className="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" /> CSV TC-05</button>
                   </div>
                 </div>
                 <div className="overflow-x-auto">
@@ -4094,59 +4686,76 @@ export function AppContent() {
       </main>
 
       {/* ================================================================== */}
-      {/* MODAL TRUNG TÂM XUẤT EXCEL & CSV (TRỌN BỘ 13 BIỂU MẪU)             */}
+      {/* MODAL TRUNG TÂM XUẤT WORD (.DOC), EXCEL (.XLS) & CSV (.CSV)        */}
       {/* ================================================================== */}
       {exportCenterOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto print:hidden">
           <div className="bg-white rounded-xl max-w-4xl w-full shadow-2xl overflow-hidden">
             <div className="px-5 py-3.5 bg-[#1e3a5f] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5 text-emerald-300" />
-                <span className="text-sm font-bold">Trung tâm Xuất Excel (.xls chuẩn hành chính) & CSV (.csv) – 13 Biểu mẫu</span>
+                <FileText className="w-5 h-5 text-amber-300" />
+                <span className="text-sm font-bold">Trung tâm Xuất Word (.doc), Excel (.xls) & CSV (.csv) – Trọn bộ Biểu mẫu</span>
               </div>
               <button onClick={() => setExportCenterOpen(false)} className="p-1 hover:bg-white/10 rounded"><X className="w-5 h-5" /></button>
             </div>
-            <div className="p-5 max-h-[78vh] overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-2">
-                <div className="font-bold text-[#1e3a5f] uppercase border-b pb-1">Phụ lục 6: Biểu mẫu Viên chức (BM 01 → BM 07)</div>
-                {[
-                  { code: 'BM01', title: `Biểu mẫu 01 – Phiếu xếp loại cá nhân (${activeStaff?.name})` },
-                  { code: 'BM02', title: `Biểu mẫu 02 – Phiếu giao nhiệm vụ Quý ${qNum} (${activeStaff?.name})` },
-                  { code: 'BM03', title: `Biểu mẫu 03 – Bảng theo dõi & tính điểm Quý ${qNum} (${activeStaff?.name})` },
-                  { code: 'BM04', title: `Biểu mẫu 04 – Theo dõi điểm năm (${bm04Dept})` },
-                  { code: 'BM04_ALL', title: 'Biểu mẫu 04 – Tổng hợp điểm các kỳ Toàn trường (83 người)' },
-                  { code: 'BM05', title: `Biểu mẫu 05 – Biên bản họp nhận xét (${meetingDept})` },
-                  { code: 'BM06', title: `Biểu mẫu 06 – Tổng hợp xếp loại Toàn trường (Trần ${quotaMode}%)` },
-                  { code: 'BM07', title: `Biểu mẫu 07 – Tiêu chí chung A / 30đ (${activeStaff?.name})` },
-                ].map((item) => (
-                  <div key={item.code} className="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-800">{item.title}</span>
-                    <div className="flex gap-1 shrink-0">
-                      <button onClick={() => handleExportForm(item.code, 'xls')} className="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">.XLS</button>
-                      <button onClick={() => handleExportForm(item.code, 'csv')} className="px-2 py-1 rounded bg-slate-700 text-white font-bold hover:bg-slate-800">.CSV</button>
-                    </div>
-                  </div>
-                ))}
+            <div className="p-5 max-h-[78vh] overflow-y-auto space-y-4 text-xs">
+              <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-bold text-[#1e3a5f]">Bảng Danh mục Công việc theo Vị trí việc làm & Khung Điểm định (Năm học 2026 – 2027)</div>
+                  <div className="text-slate-600">Tệp Word khổ A4 chuẩn hành chính, mở trực tiếp bằng Microsoft Word không cần copy-paste.</div>
+                </div>
+                <button
+                  onClick={() => handleExportForm('CATALOG', 'doc')}
+                  className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shrink-0 inline-flex items-center gap-1"
+                >
+                  <FileText className="w-4 h-4" /> Tải Word (.DOC)
+                </button>
               </div>
 
-              <div className="space-y-2">
-                <div className="font-bold text-[#1e3a5f] uppercase border-b pb-1">Phụ lục 5: Biểu mẫu Tổ chuyên môn & VP (TC-01 → TC-06)</div>
-                {[
-                  { code: 'TC01', title: `Mẫu TC-01 – Danh mục nhiệm vụ giao (${selectedDeptName})` },
-                  { code: 'TC02', title: `Mẫu TC-02 – Bản tự đánh giá xếp loại (${selectedDeptName})` },
-                  { code: 'TC03', title: `Mẫu TC-03 – Sổ theo dõi thực hiện nhiệm vụ (${selectedDeptName})` },
-                  { code: 'TC04', title: `Mẫu TC-04 – Danh mục minh chứng (${selectedDeptName})` },
-                  { code: 'TC05', title: 'Mẫu TC-05 – Tổng hợp xếp loại 07 Tổ Toàn trường' },
-                  { code: 'TC06', title: `Mẫu TC-06 – Bảng chấm chi tiết 100đ (${selectedDeptName})` },
-                ].map((item) => (
-                  <div key={item.code} className="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-800">{item.title}</span>
-                    <div className="flex gap-1 shrink-0">
-                      <button onClick={() => handleExportForm(item.code, 'xls')} className="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">.XLS</button>
-                      <button onClick={() => handleExportForm(item.code, 'csv')} className="px-2 py-1 rounded bg-slate-700 text-white font-bold hover:bg-slate-800">.CSV</button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <div className="font-bold text-[#1e3a5f] uppercase border-b pb-1">Phụ lục 6: Biểu mẫu Viên chức (BM 01 → BM 07)</div>
+                  {[
+                    { code: 'BM01', title: `Biểu mẫu 01 – Phiếu xếp loại cá nhân (${activeStaff?.name})` },
+                    { code: 'BM02', title: `Biểu mẫu 02 – Phiếu giao nhiệm vụ Quý ${qNum} (${activeStaff?.name})` },
+                    { code: 'BM03', title: `Biểu mẫu 03 – Bảng theo dõi & tính điểm Quý ${qNum} (${activeStaff?.name})` },
+                    { code: 'BM04', title: `Biểu mẫu 04 – Theo dõi điểm năm (${bm04Dept})` },
+                    { code: 'BM04_ALL', title: 'Biểu mẫu 04 – Tổng hợp điểm các kỳ Toàn trường (83 người)' },
+                    { code: 'BM05', title: `Biểu mẫu 05 – Biên bản họp nhận xét (${meetingDept})` },
+                    { code: 'BM06', title: `Biểu mẫu 06 – Tổng hợp xếp loại Toàn trường (Trần ${quotaMode}%)` },
+                    { code: 'BM07', title: `Biểu mẫu 07 – Tiêu chí chung A / 30đ (${activeStaff?.name})` },
+                  ].map((item) => (
+                    <div key={item.code} className="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-800">{item.title}</span>
+                      <div className="flex gap-1 shrink-0">
+                        <button onClick={() => handleExportForm(item.code, 'doc')} className="px-2 py-1 rounded bg-blue-600 text-white font-bold hover:bg-blue-700">.DOC</button>
+                        <button onClick={() => handleExportForm(item.code, 'xls')} className="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">.XLS</button>
+                        <button onClick={() => handleExportForm(item.code, 'csv')} className="px-2 py-1 rounded bg-slate-700 text-white font-bold hover:bg-slate-800">.CSV</button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="font-bold text-[#1e3a5f] uppercase border-b pb-1">Phụ lục 5: Biểu mẫu Tổ chuyên môn & VP (TC-01 → TC-06)</div>
+                  {[
+                    { code: 'TC01', title: `Mẫu TC-01 – Danh mục nhiệm vụ giao (${selectedDeptName})` },
+                    { code: 'TC02', title: `Mẫu TC-02 – Bản tự đánh giá xếp loại (${selectedDeptName})` },
+                    { code: 'TC03', title: `Mẫu TC-03 – Sổ theo dõi thực hiện nhiệm vụ (${selectedDeptName})` },
+                    { code: 'TC04', title: `Mẫu TC-04 – Danh mục minh chứng (${selectedDeptName})` },
+                    { code: 'TC05', title: 'Mẫu TC-05 – Tổng hợp xếp loại 07 Tổ Toàn trường' },
+                    { code: 'TC06', title: `Mẫu TC-06 – Bảng chấm chi tiết 100đ (${selectedDeptName})` },
+                  ].map((item) => (
+                    <div key={item.code} className="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-800">{item.title}</span>
+                      <div className="flex gap-1 shrink-0">
+                        <button onClick={() => handleExportForm(item.code, 'doc')} className="px-2 py-1 rounded bg-blue-600 text-white font-bold hover:bg-blue-700">.DOC</button>
+                        <button onClick={() => handleExportForm(item.code, 'xls')} className="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">.XLS</button>
+                        <button onClick={() => handleExportForm(item.code, 'csv')} className="px-2 py-1 rounded bg-slate-700 text-white font-bold hover:bg-slate-800">.CSV</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -4162,6 +4771,9 @@ export function AppContent() {
             <div className="px-5 py-3 bg-[#1e3a5f] text-white flex items-center justify-between print:hidden">
               <span className="text-sm font-bold">Xem trước & In khổ A4 ({printModal})</span>
               <div className="flex items-center gap-2">
+                <button onClick={() => handleExportForm(printModal, 'doc')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500 text-white text-xs font-bold hover:bg-blue-600">
+                  <FileText className="w-4 h-4" /> Tải Word (.doc)
+                </button>
                 <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600">
                   <Printer className="w-4 h-4" /> In / Lưu PDF
                 </button>
