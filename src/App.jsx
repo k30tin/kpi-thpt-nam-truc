@@ -573,6 +573,45 @@ function createInitialProfiles() {
   return map;
 }
 
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMsg: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMsg: error?.message || 'Lỗi hiển thị giao diện' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 font-sans">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-rose-200 space-y-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto font-bold text-xl">!</div>
+            <h2 className="text-base font-bold text-slate-800">Hệ thống phát hiện dữ liệu cũ chưa tương thích</h2>
+            <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded border border-slate-200 font-mono break-all">
+              {this.state.errorMsg}
+            </p>
+            <button
+              onClick={() => {
+                try {
+                  localStorage.clear();
+                } catch (e) {
+                  // ignore
+                }
+                window.location.reload();
+              }}
+              className="w-full py-2.5 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4a] text-white font-bold text-xs shadow"
+            >
+              Xóa bộ nhớ tạm & Khởi động lại hệ thống
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const STORAGE_KEY = 'namtruc_kpi_2026_2027_v2';
 const CLOUD_URL_KEY = 'namtruc_kpi_cloud_url_v1';
 const USER_SESSION_KEY = 'namtruc_kpi_user_session_v1';
@@ -580,72 +619,73 @@ const USER_SESSION_KEY = 'namtruc_kpi_user_session_v1';
 // Dán trực tiếp đường dẫn Web App Google Apps Script của trường vào cặp dấu nháy bên dưới (hoặc cấu hình ngay trong giao diện web)
 const DEFAULT_CLOUD_API_URL = '';
 
-const GAS_BACKEND_TEMPLATE = `// MÃ NGUỒN GOOGLE APPS SCRIPT - CƠ SỞ DỮ LIỆU TẬP TRUNG KPI THPT NAM TRỰC
-function doGet(e) {
-  var sheet = getOrCreateSheet_();
-  var data = sheet.getDataRange().getValues();
-  var records = {};
-  for (var i = 1; i < data.length; i++) {
-    var key = data[i][0];
-    var rawJson = data[i][3];
-    if (key && rawJson) {
-      try { records[key] = JSON.parse(rawJson); } catch (err) {}
-    }
-  }
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, records: records }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
+const GAS_BACKEND_TEMPLATE = [
+  '// MÃ NGUỒN GOOGLE APPS SCRIPT - CƠ SỞ DỮ LIỆU TẬP TRUNG KPI THPT NAM TRỰC',
+  'function doGet(e) {',
+  '  var sheet = getOrCreateSheet_();',
+  '  var data = sheet.getDataRange().getValues();',
+  '  var records = {};',
+  '  for (var i = 1; i < data.length; i++) {',
+  '    var key = data[i][0];',
+  '    var rawJson = data[i][3];',
+  '    if (key && rawJson) {',
+  '      try { records[key] = JSON.parse(rawJson); } catch (err) {}',
+  '    }',
+  '  }',
+  '  return ContentService.createTextOutput(JSON.stringify({ ok: true, records: records }))',
+  '    .setMimeType(ContentService.MimeType.JSON);',
+  '}',
+  '',
+  'function doPost(e) {',
+  '  var lock = LockService.getScriptLock();',
+  '  lock.waitLock(15000);',
+  '  try {',
+  '    var body = JSON.parse(e.postData.contents);',
+  '    var sheet = getOrCreateSheet_();',
+  '    var data = sheet.getDataRange().getValues();',
+  '    var rowIndexMap = {};',
+  '    for (var i = 1; i < data.length; i++) {',
+  '      rowIndexMap[data[i][0]] = i + 1;',
+  '    }',
+  '    var nowStr = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");',
+  '    if (body.action === "saveRecord") {',
+  '      upsertRow_(sheet, rowIndexMap, body.record_key, body.updated_by || "", nowStr, JSON.stringify(body.json_data));',
+  '    } else if (body.action === "saveBatch" && body.records) {',
+  '      var keys = Object.keys(body.records);',
+  '      for (var k = 0; k < keys.length; k++) {',
+  '        var rKey = keys[k];',
+  '        upsertRow_(sheet, rowIndexMap, rKey, body.updated_by || "Admin", nowStr, JSON.stringify(body.records[rKey]));',
+  '      }',
+  '    }',
+  '    return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: nowStr }))',
+  '      .setMimeType(ContentService.MimeType.JSON);',
+  '  } finally {',
+  '    lock.releaseLock();',
+  '  }',
+  '}',
+  '',
+  'function getOrCreateSheet_() {',
+  '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+  '  var sheet = ss.getSheetByName("KPI_Database");',
+  '  if (!sheet) {',
+  '    sheet = ss.insertSheet("KPI_Database");',
+  '    sheet.appendRow(["record_key", "updated_by", "updated_at", "json_data"]);',
+  '    sheet.setFrozenRows(1);',
+  '  }',
+  '  return sheet;',
+  '}',
+  '',
+  'function upsertRow_(sheet, rowIndexMap, key, updatedBy, updatedAt, jsonStr) {',
+  '  var rowIdx = rowIndexMap[key];',
+  '  if (rowIdx) {',
+  '    sheet.getRange(rowIdx, 2, 1, 3).setValues([[updatedBy, updatedAt, jsonStr]]);',
+  '  } else {',
+  '    sheet.appendRow([key, updatedBy, updatedAt, jsonStr]);',
+  '  }',
+  '}',
+].join('\n');
 
-function doPost(e) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
-    var body = JSON.parse(e.postData.contents);
-    var sheet = getOrCreateSheet_();
-    var data = sheet.getDataRange().getValues();
-    var rowIndexMap = {};
-    for (var i = 1; i < data.length; i++) {
-      rowIndexMap[data[i][0]] = i + 1;
-    }
-    var nowStr = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");
-    if (body.action === "saveRecord") {
-      upsertRow_(sheet, rowIndexMap, body.record_key, body.updated_by || "", nowStr, JSON.stringify(body.json_data));
-    } else if (body.action === "saveBatch" && body.records) {
-      var keys = Object.keys(body.records);
-      for (var k = 0; k < keys.length; k++) {
-        var rKey = keys[k];
-        upsertRow_(sheet, rowIndexMap, rKey, body.updated_by || "Admin", nowStr, JSON.stringify(body.records[rKey]));
-      }
-    }
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: nowStr }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function getOrCreateSheet_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName("KPI_Database");
-  if (!sheet) {
-    sheet = ss.insertSheet("KPI_Database");
-    sheet.appendRow(["record_key", "updated_by", "updated_at", "json_data"]);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-function upsertRow_(sheet, rowIndexMap, key, user, timeStr, jsonStr) {
-  var existingRow = rowIndexMap[key];
-  if (existingRow) {
-    sheet.getRange(existingRow, 2, 1, 3).setValues([[user, timeStr, jsonStr]]);
-  } else {
-    sheet.appendRow([key, user, timeStr, jsonStr]);
-    rowIndexMap[key] = sheet.getLastRow();
-  }
-}`;
-
-export default function App() {
+export function AppContent() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [quotaMode, setQuotaMode] = useState(20);
 
@@ -654,7 +694,7 @@ export default function App() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed[key]) return parsed[key];
+        if (parsed && parsed[key] && typeof parsed[key] === 'object') return parsed[key];
       }
     } catch (e) {
       // ignore storage errors
@@ -662,24 +702,57 @@ export default function App() {
     return fallbackFn();
   };
 
-  const [evaluations, setEvaluations] = useState(() => loadSaved('evaluations', createInitialEvaluations));
-  const [deptEvals, setDeptEvals] = useState(() => loadSaved('deptEvals', createInitialDeptEvaluations));
-  const [meetings, setMeetings] = useState(() => loadSaved('meetings', createInitialMeetings));
+  const [evaluations, setEvaluations] = useState(() => {
+    const base = createInitialEvaluations();
+    const saved = loadSaved('evaluations', () => ({}));
+    STAFF_DATA.forEach((s) => {
+      if (saved[s.id] && saved[s.id].quarters && saved[s.id].criteriaA) {
+        base[s.id] = { ...base[s.id], ...saved[s.id] };
+      }
+    });
+    return base;
+  });
+
+  const [deptEvals, setDeptEvals] = useState(() => {
+    const base = createInitialDeptEvaluations();
+    const saved = loadSaved('deptEvals', () => ({}));
+    DEPARTMENTS.forEach((d) => {
+      if (saved[d.name] && saved[d.name].scoresA && Array.isArray(saved[d.name].tasksB1)) {
+        base[d.name] = { ...base[d.name], ...saved[d.name] };
+      }
+    });
+    return base;
+  });
+
+  const [meetings, setMeetings] = useState(() => {
+    const base = createInitialMeetings();
+    const saved = loadSaved('meetings', () => ({}));
+    DEPARTMENTS.forEach((d) => {
+      if (saved[d.name] && typeof saved[d.name] === 'object') {
+        base[d.name] = { ...base[d.name], ...saved[d.name], memberRows: saved[d.name].memberRows || {} };
+      }
+    });
+    return base;
+  });
+
   const [bm01Notes, setBm01Notes] = useState(() => loadSaved('bm01Notes', () => ({})));
   const [staffProfiles, setStaffProfiles] = useState(() => {
-    const saved = loadSaved('staffProfiles', createInitialProfiles);
-    const merged = { ...createInitialProfiles() };
+    const initial = createInitialProfiles();
+    const saved = loadSaved('staffProfiles', () => ({}));
+    const merged = { ...initial };
     STAFF_DATA.forEach((s) => {
       if (saved[s.id]) {
-        const useOfficialEmail = !saved[s.id].email || saved[s.id].email.endsWith('@namdinh.edu.vn');
+        const savedEmail = saved[s.id].email || '';
+        const isOldPlaceholder = savedEmail.endsWith('@namdinh.edu.vn');
         merged[s.id] = {
-          email: useOfficialEmail ? s.email : saved[s.id].email,
+          email: !savedEmail || isOldPlaceholder ? s.email : savedEmail,
           pin: saved[s.id].pin || '123456',
         };
       }
     });
     return merged;
   });
+
   const [currentUserId, setCurrentUserId] = useState(() => {
     try {
       const savedId = localStorage.getItem(USER_SESSION_KEY);
@@ -3819,5 +3892,13 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
   );
 }
