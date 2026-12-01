@@ -378,7 +378,7 @@ const getQuarterLevel = (bPts) => {
   return 'KHT';
 };
 
-function buildTasksForStaff(staff, q, tier) {
+function buildTasksForStaff(staff, q, tier, isHomeroom = false) {
   const isMgr = staff.group === '1' || staff.group === 'HT';
   const isSup = staff.group === '3' || staff.group === 'HĐ';
   const sl = 100;
@@ -408,9 +408,17 @@ function buildTasksForStaff(staff, q, tier) {
     ];
   }
 
+  const t1Tasks = isHomeroom
+    ? [
+        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject} theo TKB (định mức 13 tiết/tuần – đã giảm 4 tiết CN)`, assigned: 18, evidence: `https://vnedu.vn/namtruc/so-dau-bai-q${q}`, hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+        { id: `${staff.id}_q${q}_2`, axis: 'T1', code: 'PT2', name: 'Công tác giáo viên chủ nhiệm lớp (quản lý sĩ số, rèn luyện & phối hợp CMHS)', assigned: 7, evidence: `https://drive.google.com/namtruc/chu-nhiem-q${q}`, hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+      ]
+    : [
+        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject} theo phân công TKB (định mức đủ 17 tiết/tuần)`, assigned: 25, evidence: `https://vnedu.vn/namtruc/so-dau-bai-q${q}`, hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+      ];
+
   return [
-    { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject} theo phân công TKB (định mức 17 tiết/tuần)`, assigned: 18, evidence: `https://vnedu.vn/namtruc/so-dau-bai-q${q}`, hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-    { id: `${staff.id}_q${q}_2`, axis: 'T1', code: 'PT2', name: 'Công tác chủ nhiệm lớp / Hoạt động giáo dục & trải nghiệm', assigned: 7, evidence: `https://drive.google.com/namtruc/chu-nhiem-q${q}`, hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+    ...t1Tasks,
     { id: `${staff.id}_q${q}_3`, axis: 'T2', code: 'CL1', name: 'Ra đề, coi, chấm kiểm tra định kỳ và nhập sổ điểm điện tử đúng mốc', assigned: 10, evidence: `https://vnedu.vn/namtruc/so-diem-q${q}`, hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 100, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 100, note: '' },
     { id: `${staff.id}_q${q}_4`, axis: 'T3', code: 'CL2', name: 'Ôn tập lớp 12 / Bồi dưỡng HSG / Phụ đạo học sinh chưa đạt', assigned: 10, evidence: `https://drive.google.com/namtruc/phu-dao-q${q}`, hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 90, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 90, note: '' },
     { id: `${staff.id}_q${q}_5`, axis: 'T4', code: 'TX1', name: 'Sinh hoạt chuyên môn (≥1 lần/2 tuần), BDTX & sử dụng thiết bị', assigned: 10, evidence: `https://drive.google.com/namtruc/shcm-q${q}`, hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
@@ -422,10 +430,17 @@ function buildTasksForStaff(staff, q, tier) {
 function createInitialEvaluations() {
   const topMgrIds = new Set([2, 63, 35, 15]);
   const topTeacherIds = new Set([4, 10, 12, 14, 17, 22, 39, 45, 53, 58, 60, 66, 67, 75]);
+  // Danh sách giáo viên làm công tác chủ nhiệm lớp (khoảng 30 lớp toàn trường; Tổ trưởng có thể bật/tắt trực tiếp trên web)
+  const defaultHomeroomIds = new Set([
+    5, 6, 8, 9, 11, 13, 16, 18, 19, 20, 23, 24, 25, 26, 27, 28, 29,
+    31, 32, 33, 34, 36, 37, 38, 47, 48, 49, 50, 51, 52, 54, 55, 57, 59,
+    61, 62, 65, 68, 69, 70, 71, 72, 73, 76
+  ]);
 
   const data = {};
   STAFF_DATA.forEach((s) => {
     const tier = topMgrIds.has(s.id) || topTeacherIds.has(s.id) ? 'excellent' : s.id % 2 === 0 ? 'good_high' : 'good_mid';
+    const isHomeroom = s.group === '2' && defaultHomeroomIds.has(s.id);
     const criteriaA = {};
     CRITERIA_A_SCHEMA.forEach((c) => {
       if (c.isInnovation) {
@@ -445,10 +460,11 @@ function createInitialEvaluations() {
 
     data[s.id] = {
       rankLevel: s.rankLevel,
+      isHomeroom,
       quarters: {
-        1: buildTasksForStaff(s, 1, tier),
-        2: buildTasksForStaff(s, 2, tier),
-        3: buildTasksForStaff(s, 3, tier),
+        1: buildTasksForStaff(s, 1, tier, isHomeroom),
+        2: buildTasksForStaff(s, 2, tier, isHomeroom),
+        3: buildTasksForStaff(s, 3, tier, isHomeroom),
       },
       overrideQ: { 1: null, 2: null, 3: null },
       criteriaA,
@@ -1205,137 +1221,187 @@ export function AppContent() {
     });
   };
 
-  // ==========================================================================
-  // 5. TÍNH TOÁN TỔNG HỢP 07 TỔ (TC-01 -> TC-06) & TOÀN TRƯỜNG (BM 04, 06)
-  // ==========================================================================
+  // Chuyển đổi công bằng cấu trúc Trục T1 giữa GV Chủ nhiệm (18đ + 7đ) và GV Không chủ nhiệm (25đ)
+  const handleToggleHomeroom = (nextIsHomeroom) => {
+    if (!activeStaff || activeStaff.group !== '2') return;
+    setEvaluations((prev) => {
+      const curEval = prev[activeStaff.id];
+      const nextQuarters = { ...curEval.quarters };
+      [1, 2, 3].forEach((q) => {
+        const nonT1 = (curEval.quarters[q] || []).filter((t) => t.axis !== 'T1');
+        const oldT1 = (curEval.quarters[q] || []).filter((t) => t.axis === 'T1');
+        const ref = oldT1[0] || {
+          selfSL: 100, selfCL: 90, selfTD: 90,
+          evalSL: 100, evalCL: 90, evalTD: 90,
+          hasEvidence: true, note: '',
+        };
+        const newT1 = nextIsHomeroom
+          ? [
+              { id: `${activeStaff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${activeStaff.subject} theo TKB (định mức 13 tiết/tuần – đã giảm 4 tiết CN)`, assigned: 18, evidence: `https://vnedu.vn/namtruc/so-dau-bai-q${q}`, hasEvidence: ref.hasEvidence, selfSL: ref.selfSL, selfCL: ref.selfCL, selfTD: ref.selfTD, evalSL: ref.evalSL, evalCL: ref.evalCL, evalTD: ref.evalTD, note: '' },
+              { id: `${activeStaff.id}_q${q}_2`, axis: 'T1', code: 'PT2', name: 'Công tác giáo viên chủ nhiệm lớp (quản lý sĩ số, rèn luyện & phối hợp CMHS)', assigned: 7, evidence: `https://drive.google.com/namtruc/chu-nhiem-q${q}`, hasEvidence: ref.hasEvidence, selfSL: ref.selfSL, selfCL: ref.selfCL, selfTD: ref.selfTD, evalSL: ref.evalSL, evalCL: ref.evalCL, evalTD: ref.evalTD, note: '' },
+            ]
+          : [
+              { id: `${activeStaff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${activeStaff.subject} theo phân công TKB (định mức đủ 17 tiết/tuần)`, assigned: 25, evidence: `https://vnedu.vn/namtruc/so-dau-bai-q${q}`, hasEvidence: ref.hasEvidence, selfSL: ref.selfSL, selfCL: ref.selfCL, selfTD: ref.selfTD, evalSL: ref.evalSL, evalCL: ref.evalCL, evalTD: ref.evalTD, note: '' },
+            ];
+        nextQuarters[q] = [...newT1, ...nonT1];
+      });
+      const updatedStaffEval = { ...curEval, isHomeroom: nextIsHomeroom, quarters: nextQuarters };
+      pushRecordToCloud(`staff_${activeStaff.id}`, { eval: updatedStaffEval, bm01: bm01Notes[activeStaff.id] || {} });
+      return { ...prev, [activeStaff.id]: updatedStaffEval };
+    });
+    showToast(
+      nextIsHomeroom
+        ? `Đã chuyển ${activeStaff.name} sang diện GV Chủ nhiệm (T1: 18đ dạy + 7đ chủ nhiệm)`
+        : `Đã chuyển ${activeStaff.name} sang diện GV Không chủ nhiệm (T1: 25đ dạy đủ 17 tiết)`
+    );
+  };
 
+  const rankBadge = (code) => {
+    const styles = {
+      HTXS: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+      HTT: 'bg-blue-100 text-blue-800 border-blue-300',
+      HT: 'bg-amber-100 text-amber-800 border-amber-300',
+      KHT: 'bg-rose-100 text-rose-800 border-rose-300',
+    };
+    const shortLabels = {
+      HTXS: 'Hoàn thành xuất sắc',
+      HTT: 'Hoàn thành tốt',
+      HT: 'Hoàn thành NV',
+      KHT: 'Không hoàn thành',
+    };
+    return (
+      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${styles[code] || 'bg-slate-100 text-slate-700 border-slate-300'}`}>
+        {shortLabels[code] || code}
+      </span>
+    );
+  };
+
+  // Tính toán điểm & xếp loại 07 Tổ (Điều 7 - Điều 11 Quy chế)
   const computedDepts = useMemo(() => {
-    const raw = {};
+    const rawMap = {};
+    const eligibleList = [];
+
     DEPARTMENTS.forEach((dept) => {
-      const ev = deptEvals[dept.name];
+      const ev = deptEvals[dept.name] || createInitialDeptEvaluations()[dept.name];
       let sumA = 0;
       DEPT_CRITERIA_A.forEach((c) => {
-        sumA = round2(sumA + (2 * Number(ev.scoresA[c.id] || 0)) / 4);
+        const lvl = Number(ev.scoresA?.[c.id] ?? 0);
+        sumA = round2(sumA + (lvl / 4) * 2);
       });
 
-      let sumB1_1 = 0;
-      let onTimeCount = 0;
-      let exceededCount = 0;
-      ev.tasksB1.forEach((t) => {
-        const ach = ev.useCol25 ? Number(t.achieved25 || 0) : Number(t.achieved30 || 0);
-        sumB1_1 = round2(sumB1_1 + ach);
-        if (t.onTime) onTimeCount += 1;
-        if (t.exceeded) exceededCount += 1;
+      let sumB1Tasks = 0;
+      (ev.tasksB1 || []).forEach((t) => {
+        sumB1Tasks = round2(sumB1Tasks + Number(ev.useCol25 ? t.achieved25 : t.achieved30));
       });
-      const sumB1_2 = ev.useCol25 ? Math.min(5, Math.max(0, Number(ev.b1_2 || 0))) : 0;
-      const sumB1 = round2(sumB1_1 + sumB1_2);
-
-      const b2_1 = Math.min(12, Math.max(0, Number(ev.b2_1 || 0)));
+      const sumB1 = round2(Math.min(30, sumB1Tasks + (ev.useCol25 ? Number(ev.b1_2 || 0) : 0)));
       const b2_2 = calcB22FromSatisfaction(Number(ev.satisfactionPct || 0));
-      const b2_3 = Math.min(4, Math.max(0, Number(ev.b2_3 || 0)));
-      const sumB2 = round2(b2_1 + b2_2 + b2_3);
-
-      const sumB3 = round2(Math.min(5, Math.max(0, Number(ev.b3_1 || 0))) + Math.min(5, Math.max(0, Number(ev.b3_2 || 0))));
-      const sumB4 = round2(
-        Math.min(3, Math.max(0, Number(ev.b4_1 || 0))) +
-          Math.min(3, Math.max(0, Number(ev.b4_2 || 0))) +
-          Math.min(4, Math.max(0, Number(ev.b4_3 || 0)))
+      const b2Total = round2(Number(ev.b2_1 || 0) + b2_2 + Number(ev.b2_3 || 0));
+      const sumB = round2(
+        sumB1 +
+          b2Total +
+          Number(ev.b3_1 || 0) +
+          Number(ev.b3_2 || 0) +
+          Number(ev.b4_1 || 0) +
+          Number(ev.b4_2 || 0) +
+          Number(ev.b4_3 || 0)
       );
-
-      const sumB = round2(sumB1 + sumB2 + sumB3 + sumB4);
       const total = round2(sumA + sumB);
-      const totalTasks = ev.tasksB1.length;
+      const totalTasks = (ev.tasksB1 || []).length;
+      const onTimeCount = (ev.tasksB1 || []).filter((t) => t.onTime).length;
+      const exceededCount = (ev.tasksB1 || []).filter((t) => t.exceeded).length;
       const exceededRatio = totalTasks > 0 ? exceededCount / totalTasks : 0;
-      const meetsHTXS = total >= 90 && onTimeCount === totalTasks && exceededRatio >= 0.3;
+      const delayedRatio = totalTasks > 0 ? (totalTasks - onTimeCount) / totalTasks : 0;
+      const eligibleHTXS = total >= 90 && onTimeCount === totalTasks && exceededRatio >= 0.3;
 
-      raw[dept.name] = {
-        ...dept,
+      rawMap[dept.name] = {
         sumA,
-        sumB1_1,
-        sumB1_2,
         sumB1,
-        b2_1,
         b2_2,
-        b2_3,
-        sumB2,
-        sumB3,
-        sumB4,
+        b2Total,
         sumB,
         total,
+        totalTasks,
         onTimeCount,
         exceededCount,
-        totalTasks,
         exceededRatio,
-        meetsHTXS,
+        delayedRatio,
+        eligibleHTXS,
         rank: 'HTT',
         note: '',
       };
-    });
 
-    // Điều 11: Khống chế tối đa 01 tổ Hoàn thành xuất sắc nhiệm vụ
-    const candidates = Object.values(raw)
-      .filter((d) => d.meetsHTXS)
-      .sort((a, b) => b.total - a.total || b.exceededRatio - a.exceededRatio || b.sumB2 - a.sumB2);
-
-    const winnerName = candidates.length > 0 ? candidates[0].name : null;
-
-    Object.values(raw).forEach((d) => {
-      if (d.total < 50) {
-        d.rank = 'KHT';
-        d.note = 'Tổng điểm dưới 50';
-      } else if (d.total < 70) {
-        d.rank = 'HT';
-        d.note = 'Đạt từ 50 đến dưới 70 điểm';
-      } else if (d.meetsHTXS && d.name === winnerName) {
-        d.rank = 'HTXS';
-        d.note = 'Đạt chuẩn & dẫn đầu toàn trường (Điều 11)';
-      } else if (d.meetsHTXS && d.name !== winnerName) {
-        d.rank = 'HTT';
-        d.note = 'Đạt chuẩn HTXS nhưng vượt trần 01 tổ/trường';
-      } else {
-        d.rank = 'HTT';
-        if (d.total >= 90) {
-          d.note = d.onTimeCount < d.totalTasks ? 'Chưa đạt 100% đúng hạn' : 'Tỷ lệ vượt mức dưới 30%';
-        } else {
-          d.note = 'Đạt từ 70 đến dưới 90 điểm';
-        }
+      if (eligibleHTXS) {
+        eligibleList.push({ name: dept.name, total, exceededRatio, b2Total });
       }
     });
 
-    return raw;
-  }, [deptEvals]);
+    // Điều 11: Trường có 07 tổ -> tối đa 01 tổ đạt HTXSNV
+    eligibleList.sort((a, b) => {
+      if (b.total !== a.total) return b.total - a.total;
+      if (b.exceededRatio !== a.exceededRatio) return b.exceededRatio - a.exceededRatio;
+      return b.b2Total - a.b2Total;
+    });
+    const winnerDept = eligibleList[0]?.name || null;
 
-  const computedAnnual = useMemo(() => {
-    const rankedStaff = STAFF_DATA.filter((s) => s.group !== 'HT');
-    const deptHeadRankMap = {};
-    DEPARTMENTS.forEach((d) => {
-      deptHeadRankMap[d.headId] = computedDepts[d.name]?.rank || 'HTT';
+    DEPARTMENTS.forEach((dept) => {
+      const item = rawMap[dept.name];
+      if (item.eligibleHTXS && dept.name === winnerDept) {
+        item.rank = 'HTXS';
+        item.note = 'Đủ điều kiện & xếp thứ 1 toàn trường (Điều 10, 11)';
+      } else if (item.total >= 70) {
+        item.rank = 'HTT';
+        if (item.eligibleHTXS) {
+          item.note = 'Đạt ≥90đ nhưng vượt trần tối đa 01 tổ/trường (Điều 11)';
+        } else if (item.total >= 90) {
+          item.note = item.exceededRatio < 0.3 ? 'Thiếu điều kiện vượt mức ≥30% (Điều 10.1)' : 'Có nhiệm vụ chậm tiến độ (Điều 10.1)';
+        } else {
+          item.note = 'Đạt từ 70,00 đến dưới 90,00 điểm (Điều 10.2)';
+        }
+      } else if (item.total >= 50 && item.delayedRatio <= 0.2) {
+        item.rank = 'HT';
+        item.note = 'Đạt 50 - <70đ & chậm tiến độ ≤ 20% (Điều 10.3)';
+      } else {
+        item.rank = 'KHT';
+        item.note = 'Dưới 50đ hoặc chậm tiến độ > 20% (Điều 10.4)';
+      }
     });
 
-    const list = rankedStaff.map((s) => {
+    return rawMap;
+  }, [deptEvals]);
+
+  const activeDeptEv = deptEvals[selectedDeptName] || createInitialDeptEvaluations()[selectedDeptName];
+  const activeDeptRes = computedDepts[selectedDeptName];
+
+  // Hàm tính điểm năm cho 1 cá nhân
+  const computeSingleStaffAnnual = useCallback(
+    (s) => {
       const ev = evaluations[s.id];
       const qScores = {};
       const qLevels = {};
-      let totalTasksYear = 0;
-      let exceededTasksYear = 0;
-      let t1Completed = true;
-      let hasZeroKPI = false;
+      let totalTasksCount = 0;
+      let exceededTasksCount = 0;
+      let t1AllCompleted = true;
+      let hasAnyZeroKPI = false;
 
       [1, 2, 3].forEach((q) => {
-        const tasks = ev.quarters[q] || [];
-        let sumQ = 0;
+        const tasks = ev?.quarters?.[q] || [];
+        let autoSum = 0;
         tasks.forEach((t) => {
-          const eK = calcKPI(t.evalSL, t.evalCL, t.evalTD, t.hasEvidence);
-          const eP = calcTaskPts(t.assigned, eK);
-          sumQ = round2(sumQ + eP);
-          totalTasksYear += 1;
-          if (t.evalCL >= 100 || t.evalTD >= 100) exceededTasksYear += 1;
-          if (eK === 0) hasZeroKPI = true;
-          if (t.axis === 'T1' && (!t.hasEvidence || eK < 90)) t1Completed = false;
+          const kpi = calcKPI(t.evalSL, t.evalCL, t.evalTD, t.hasEvidence);
+          const pts = calcTaskPts(t.assigned, kpi);
+          autoSum = round2(autoSum + pts);
+          totalTasksCount += 1;
+          if (t.hasEvidence && (Number(t.evalCL) >= 100 || Number(t.evalTD) >= 100)) {
+            exceededTasksCount += 1;
+          }
+          if (kpi === 0) hasAnyZeroKPI = true;
+          if (t.axis === 'T1' && (!t.hasEvidence || kpi < 90)) {
+            t1AllCompleted = false;
+          }
         });
-        const finalQ = ev.overrideQ[q] !== null && ev.overrideQ[q] !== undefined ? Number(ev.overrideQ[q]) : sumQ;
+        const finalQ = ev?.overrideQ?.[q] !== null && ev?.overrideQ?.[q] !== undefined ? Number(ev.overrideQ[q]) : autoSum;
         qScores[q] = round2(finalQ);
-        qLevels[q] = getQuarterLevel(qScores[q]);
+        qLevels[q] = getQuarterLevel(finalQ);
       });
 
       const b6m = round2((qScores[1] + qScores[2]) / 2);
@@ -1344,49 +1410,36 @@ export function AppContent() {
       let scoreA = 0;
       let hasLowCritA = false;
       CRITERIA_A_SCHEMA.forEach((c) => {
-        const val = ev.criteriaA[c.id];
+        const val = ev?.criteriaA?.[c.id];
         if (c.isInnovation) {
-          scoreA = round2(scoreA + Number(val || 0));
+          scoreA = round2(scoreA + Number(val ?? 0));
         } else {
-          if (val === 'TOT') scoreA = round2(scoreA + c.max);
-          else if (val === 'KHA') scoreA = round2(scoreA + round2(c.max * 0.75));
-          else if (val === 'DAT') {
-            scoreA = round2(scoreA + round2(c.max * 0.5));
-            hasLowCritA = true;
-          } else {
-            hasLowCritA = true;
-          }
+          if (val === 'DAT' || val === 'CHUA_DAT') hasLowCritA = true;
+          const mult = val === 'TOT' ? 1 : val === 'KHA' ? 0.75 : val === 'DAT' ? 0.5 : 0;
+          scoreA = round2(scoreA + c.max * mult);
         }
       });
 
       const totalYear = round2(scoreA + bYear);
-      const exceededRatio = totalTasksYear > 0 ? exceededTasksYear / totalTasksYear : 0;
-      const hasKhtQuarter = qLevels[1] === 'KHT' || qLevels[2] === 'KHT' || qLevels[3] === 'KHT';
-      const innovationPts = Number(ev.criteriaA['3a'] || 0);
-
-      // Ràng buộc Tổ trưởng không cao hơn mức xếp loại của Tổ (Điều 25.5)
-      const isDeptHead = Object.prototype.hasOwnProperty.call(deptHeadRankMap, s.id);
-      const deptRank = isDeptHead ? deptHeadRankMap[s.id] : null;
-      const blockedByDeptRank = isDeptHead && deptRank !== 'HTXS';
+      const exceededRatio = totalTasksCount > 0 ? exceededTasksCount / totalTasksCount : 0;
+      const hasAnyQuarterKHT = qLevels[1] === 'KHT' || qLevels[2] === 'KHT' || qLevels[3] === 'KHT';
+      const deptRank = computedDepts[s.dept]?.rank || 'HTT';
+      const blockedByDeptRank = (s.role === 'TTCM' || s.role === 'TTVP') && deptRank !== 'HTXS';
 
       const eligibleHTXS =
         totalYear >= 90 &&
         scoreA >= 27 &&
         !hasLowCritA &&
-        t1Completed &&
-        !hasZeroKPI &&
+        t1AllCompleted &&
+        !hasAnyZeroKPI &&
         exceededRatio >= 0.3 &&
-        !hasKhtQuarter &&
+        !hasAnyQuarterKHT &&
         !blockedByDeptRank;
 
-      let selfRank = 'HTT';
-      if (totalYear < 50) selfRank = 'KHT';
-      else if (totalYear < 70) selfRank = 'HT';
-      else if (eligibleHTXS) selfRank = 'HTXS';
+      const selfRank = eligibleHTXS ? 'HTXS' : totalYear >= 70 ? 'HTT' : totalYear >= 50 ? 'HT' : 'KHT';
 
       return {
         ...s,
-        rankLevel: ev.rankLevel,
         qScores,
         qLevels,
         b6m,
@@ -1394,67 +1447,71 @@ export function AppContent() {
         scoreA,
         hasLowCritA,
         totalYear,
-        t1Completed,
-        hasZeroKPI,
         exceededRatio,
-        hasKhtQuarter,
-        innovationPts,
+        t1AllCompleted,
+        hasAnyZeroKPI,
+        hasAnyQuarterKHT,
         blockedByDeptRank,
+        innovationScore: Number(ev?.criteriaA?.['3a'] ?? 0),
         eligibleHTXS,
         selfRank,
         finalRank: selfRank,
         noteStatus: '',
       };
-    });
+    },
+    [evaluations, computedDepts]
+  );
 
-    // Áp dụng trần 20% / 25% theo 3 nhóm nhiệm vụ tương đồng (Điều 26)
+  // Tổng hợp xếp loại năm toàn trường & khống chế trần 20%-25% (Điều 25, 26)
+  const computedAnnual = useMemo(() => {
+    const staff83 = STAFF_DATA.filter((s) => s.group !== 'HT').map((s) => computeSingleStaffAnnual(s));
+
     const groupCaps = {};
     ['1', '2', '3'].forEach((g) => {
-      const members = list.filter((m) => m.group === g);
-      const validMembers = members.filter((m) => m.totalYear >= 70);
+      const members = staff83.filter((m) => m.group === g);
+      const validMembers = members.filter((m) => m.totalYear >= 70 && m.selfRank !== 'KHT');
       const validN = validMembers.length;
       const cap20 = Math.floor(validN / 6);
       const cap25 = Math.floor(validN / 5);
       const capActive = quotaMode === 25 ? cap25 : cap20;
 
-      const eligibleSorted = members
+      const eligible = members
         .filter((m) => m.eligibleHTXS)
-        .sort(
-          (a, b) =>
-            b.totalYear - a.totalYear ||
-            b.bYear - a.bYear ||
-            b.exceededRatio - a.exceededRatio ||
-            b.innovationPts - a.innovationPts
-        );
+        .sort((a, b) => {
+          if (b.totalYear !== a.totalYear) return b.totalYear - a.totalYear;
+          if (b.bYear !== a.bYear) return b.bYear - a.bYear;
+          if (b.exceededRatio !== a.exceededRatio) return b.exceededRatio - a.exceededRatio;
+          return b.innovationScore - a.innovationScore;
+        });
 
-      const awardedIds = new Set(eligibleSorted.slice(0, capActive).map((m) => m.id));
+      const winners = new Set(eligible.slice(0, capActive).map((w) => w.id));
 
       members.forEach((m) => {
-        if (m.totalYear < 50) {
-          m.finalRank = 'KHT';
-          m.noteStatus = 'Điểm năm dưới 50';
-        } else if (m.totalYear < 70) {
-          m.finalRank = 'HT';
-          m.noteStatus = 'Điểm năm từ 50 đến dưới 70';
-        } else if (awardedIds.has(m.id)) {
-          m.finalRank = 'HTXS';
-          m.noteStatus = `Đủ chuẩn & nằm trong trần ${quotaMode}% Nhóm ${g}`;
-        } else {
-          m.finalRank = 'HTT';
-          if (m.eligibleHTXS) {
-            m.noteStatus = `Đạt chuẩn HTXS nhưng vượt trần ${quotaMode}% (${capActive} suất)`;
-          } else if (m.blockedByDeptRank) {
-            m.noteStatus = 'Tổ chưa đạt HTXS (Điều 25.5)';
-          } else if (m.totalYear >= 90) {
-            const reasons = [];
-            if (m.scoreA < 27 || m.hasLowCritA) reasons.push('A<27đ hoặc có mục Đạt');
-            if (!m.t1Completed || m.hasZeroKPI) reasons.push('Chưa đủ T1/có KPI=0');
-            if (m.exceededRatio < 0.3) reasons.push('Vượt mức <30%');
-            if (m.hasKhtQuarter) reasons.push('Có quý KHT');
-            m.noteStatus = `≥90đ nhưng thiếu ĐK: ${reasons.join(', ')}`;
+        if (m.eligibleHTXS) {
+          if (winners.has(m.id)) {
+            m.finalRank = 'HTXS';
+            m.noteStatus = `Đủ chuẩn & nằm trong trần ${quotaMode}% Nhóm ${g} (Điều 25, 26)`;
           } else {
-            m.noteStatus = 'Đạt từ 70 đến dưới 90 điểm';
+            m.finalRank = 'HTT';
+            m.noteStatus = `Đạt chuẩn ≥90đ nhưng vượt trần ${quotaMode}% Nhóm ${g} (Điều 26)`;
           }
+        } else if (m.totalYear >= 70) {
+          m.finalRank = 'HTT';
+          if (m.blockedByDeptRank) {
+            m.noteStatus = 'Tổ không đạt HTXS nên Tổ trưởng hạ xuống HTT (Điều 13.2)';
+          } else if (m.totalYear >= 90) {
+            if (m.scoreA < 27 || m.hasLowCritA) m.noteStatus = 'Tiêu chí chung A chưa đạt mức Tốt ≥27đ (Điều 25.1a)';
+            else if (m.exceededRatio < 0.3) m.noteStatus = 'Tỷ lệ sản phẩm vượt mức < 30% (Điều 25.1c)';
+            else m.noteStatus = 'Chưa đáp ứng đủ điều kiện bổ sung Điều 25.1';
+          } else {
+            m.noteStatus = 'Điểm năm từ 70,00 đến dưới 90,00đ (Điều 25.2)';
+          }
+        } else if (m.totalYear >= 50) {
+          m.finalRank = 'HT';
+          m.noteStatus = 'Điểm năm từ 50,00 đến dưới 70,00đ (Điều 25.3)';
+        } else {
+          m.finalRank = 'KHT';
+          m.noteStatus = 'Điểm năm dưới 50,00đ (Điều 25.4)';
         }
       });
 
@@ -1464,516 +1521,35 @@ export function AppContent() {
         cap20,
         cap25,
         capActive,
-        eligibleCount: eligibleSorted.length,
-        awarded: awardedIds.size,
+        eligibleCount: eligible.length,
+        awarded: winners.size,
       };
     });
 
-    // Xếp loại riêng nhóm Lao động hợp đồng (không tính vào tỷ lệ Điều 26)
-    list
+    // Nhóm HĐLĐ (tổng hợp riêng theo Điều 2.3)
+    staff83
       .filter((m) => m.group === 'HĐ')
       .forEach((m) => {
-        if (m.totalYear < 50) {
-          m.finalRank = 'KHT';
-          m.noteStatus = 'HĐLĐ tổng hợp riêng';
-        } else if (m.totalYear < 70) {
-          m.finalRank = 'HT';
-          m.noteStatus = 'HĐLĐ tổng hợp riêng';
-        } else if (m.eligibleHTXS) {
-          m.finalRank = 'HTXS';
-          m.noteStatus = 'HĐLĐ tổng hợp riêng (Điều 2.3)';
-        } else {
-          m.finalRank = 'HTT';
-          m.noteStatus = 'HĐLĐ tổng hợp riêng';
-        }
+        m.finalRank = m.selfRank;
+        m.noteStatus = 'HĐLĐ tổng hợp riêng theo Điều 2.3';
       });
 
     const summaryCounts = {
-      HTXS: list.filter((x) => x.finalRank === 'HTXS').length,
-      HTT: list.filter((x) => x.finalRank === 'HTT').length,
-      HT: list.filter((x) => x.finalRank === 'HT').length,
-      KHT: list.filter((x) => x.finalRank === 'KHT').length,
-      total: list.length,
+      total: staff83.length,
+      HTXS: staff83.filter((m) => m.finalRank === 'HTXS').length,
+      HTT: staff83.filter((m) => m.finalRank === 'HTT').length,
+      HT: staff83.filter((m) => m.finalRank === 'HT').length,
+      KHT: staff83.filter((m) => m.finalRank === 'KHT').length,
     };
 
-    return { list, groupCaps, summaryCounts };
-  }, [evaluations, computedDepts, quotaMode]);
+    return { list: staff83, groupCaps, summaryCounts };
+  }, [computeSingleStaffAnnual, quotaMode]);
 
-  const activeStaffAnnual = useMemo(
-    () => computedAnnual.list.find((x) => x.id === activeStaff?.id) || computedAnnual.list[0],
-    [computedAnnual.list, activeStaff]
-  );
-
-  // ==========================================================================
-  // HANDLERS PHÂN HỆ 3, 4, 5
-  // ==========================================================================
-
-  const updateCriteriaA = (staffId, critId, value) => {
-    setEvaluations((prev) => {
-      const updatedStaffEval = {
-        ...prev[staffId],
-        criteriaA: { ...prev[staffId].criteriaA, [critId]: value },
-      };
-      pushRecordToCloud(`staff_${staffId}`, { eval: updatedStaffEval, bm01: bm01Notes[staffId] || {} });
-      return { ...prev, [staffId]: updatedStaffEval };
-    });
-  };
-
-  const updateOverrideQ = (staffId, q, val) => {
-    setEvaluations((prev) => {
-      const updatedStaffEval = {
-        ...prev[staffId],
-        overrideQ: { ...prev[staffId].overrideQ, [q]: val === '' ? null : Math.min(70, Math.max(0, Number(val))) },
-      };
-      pushRecordToCloud(`staff_${staffId}`, { eval: updatedStaffEval, bm01: bm01Notes[staffId] || {} });
-      return { ...prev, [staffId]: updatedStaffEval };
-    });
-  };
-
-  const activeMeeting = meetings[meetingDept];
-  const meetingMembers = useMemo(
-    () => computedAnnual.list.filter((m) => m.dept === meetingDept),
-    [computedAnnual.list, meetingDept]
-  );
-
-  const updateMeeting = (patch) => {
-    setMeetings((prev) => {
-      const updated = { ...prev[meetingDept], ...patch };
-      pushRecordToCloud(`meeting_${meetingDept}`, updated);
-      return { ...prev, [meetingDept]: updated };
-    });
-  };
-
-  const updateMeetingMember = (staffId, patch) => {
-    setMeetings((prev) => {
-      const updated = {
-        ...prev[meetingDept],
-        memberRows: {
-          ...prev[meetingDept].memberRows,
-          [staffId]: { ...(prev[meetingDept].memberRows[staffId] || {}), ...patch },
-        },
-      };
-      pushRecordToCloud(`meeting_${meetingDept}`, updated);
-      return { ...prev, [meetingDept]: updated };
-    });
-  };
-
-  const getMeetingRow = (m) => {
-    const saved = activeMeeting.memberRows[m.id] || {};
-    const defaultComment =
-      m.totalYear >= 90
-        ? 'Hoàn thành xuất sắc nhiệm vụ chuyên môn, đúng tiến độ, có sáng kiến/giải pháp hiệu quả.'
-        : m.totalYear >= 70
-        ? 'Hoàn thành tốt nhiệm vụ được giao, chấp hành tốt kỷ luật lao động và hồ sơ chuyên môn.'
-        : 'Hoàn thành nhiệm vụ được giao, cần khắc phục hạn chế về tiến độ hồ sơ.';
-    return {
-      comment: saved.comment !== undefined ? saved.comment : defaultComment,
-      proposedRank: saved.proposedRank || m.finalRank,
-      votes: saved.votes !== undefined ? saved.votes : activeMeeting.presentCount,
-    };
-  };
-
-  const handleAutoFillMeetingComments = () => {
-    const nextRows = { ...activeMeeting.memberRows };
-    meetingMembers.forEach((m) => {
-      const autoComment =
-        m.totalYear >= 90
-          ? 'Hoàn thành xuất sắc nhiệm vụ chuyên môn, đúng tiến độ, có sáng kiến/giải pháp hiệu quả.'
-          : m.totalYear >= 70
-          ? 'Hoàn thành tốt nhiệm vụ được giao, chấp hành tốt kỷ luật lao động và hồ sơ chuyên môn.'
-          : 'Hoàn thành nhiệm vụ được giao, cần khắc phục hạn chế về tiến độ hồ sơ.';
-      nextRows[m.id] = {
-        comment: autoComment,
-        proposedRank: m.finalRank,
-        votes: activeMeeting.presentCount,
-      };
-    });
-    updateMeeting({ memberRows: nextRows, agreedCount: activeMeeting.presentCount });
-    showToast(`Đã điền nhanh nhận xét & phiếu biểu quyết cho ${meetingMembers.length} thành viên!`);
-  };
-
-  const activeDeptConfig = DEPARTMENTS.find((d) => d.name === selectedDeptName) || DEPARTMENTS[0];
-  const activeDeptEv = deptEvals[selectedDeptName];
-  const activeDeptRes = computedDepts[selectedDeptName];
-
-  const updateDeptEv = (patch) => {
-    setDeptEvals((prev) => {
-      const updated = { ...prev[selectedDeptName], ...patch };
-      pushRecordToCloud(`dept_${selectedDeptName}`, updated);
-      return { ...prev, [selectedDeptName]: updated };
-    });
-  };
-
-  const updateDeptTask = (code, patch) => {
-    setDeptEvals((prev) => {
-      const updated = {
-        ...prev[selectedDeptName],
-        tasksB1: prev[selectedDeptName].tasksB1.map((t) => (t.code === code ? { ...t, ...patch } : t)),
-      };
-      pushRecordToCloud(`dept_${selectedDeptName}`, updated);
-      return { ...prev, [selectedDeptName]: updated };
-    });
-  };
-
-  const addDeptEvidence = () => {
-    const nextNum = activeDeptEv.evidences.length + 1;
-    const newEv = {
-      id: Date.now(),
-      code: `${activeDeptConfig.code}-MC-0${nextNum}`,
-      name: 'Minh chứng bổ sung hoạt động tổ',
-      date: '31/05/2027',
-      location: 'Google Drive Tổ',
-      criteria: 'B1.1',
-      note: '',
-    };
-    updateDeptEv({ evidences: [...activeDeptEv.evidences, newEv] });
-  };
-
-  const removeDeptEvidence = (evId) => {
-    updateDeptEv({ evidences: activeDeptEv.evidences.filter((x) => x.id !== evId) });
-  };
-
-  // ==========================================================================
-  // 6. CÁC HÀM XUẤT EXCEL (.XLS CHUẨN HÀNH CHÍNH) & CSV (.CSV UTF-8 BOM)
-  // ==========================================================================
-
-  const handleExportForm = (formCode, format) => {
-    const isExcel = format === 'xls';
-
-    if (formCode === 'BM01') {
-      const s = activeStaffAnnual || computedAnnual.list[0];
-      if (!isExcel) {
-        exportToCSV(`BM01_PhieuXepLoai_${s.name}`, [
-          ['BIỂU MẪU 01 - PHIẾU XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (2026-2027)'],
-          ['Họ và tên', s.name, 'Tổ', s.dept],
-          ['Vị trí việc làm', s.vtvl, 'Nhóm', s.group],
-          ['Nội dung', 'Điểm tối đa', 'Điểm đạt'],
-          ['Tiêu chí chung (A)', 30, s.scoreA.toFixed(2)],
-          ['Điểm B Quý I', 70, s.qScores[1].toFixed(2)],
-          ['Điểm B Quý II', 70, s.qScores[2].toFixed(2)],
-          ['Điểm B Quý III', 70, s.qScores[3].toFixed(2)],
-          ['Điểm B Năm (TB 3 quý)', 70, s.bYear.toFixed(2)],
-          ['TỔNG ĐIỂM NĂM (A + B)', 100, s.totalYear.toFixed(2)],
-          ['Mức xếp loại cuối năm', '', rankText(s.finalRank)],
-        ]);
-      } else {
-        const tbl = `
-          <p><b>Họ và tên:</b> ${s.name} &nbsp;|&nbsp; <b>Tổ:</b> ${s.dept} &nbsp;|&nbsp; <b>VTVL:</b> ${s.vtvl}</p>
-          <table>
-            <tr><th>Nội dung đánh giá</th><th>Điểm tối đa</th><th>Điểm đạt</th></tr>
-            <tr><td>I. Tiêu chí chung (A - theo Biểu mẫu 07)</td><td class="text-center">30,00</td><td class="text-center num">${s.scoreA.toFixed(2)}</td></tr>
-            <tr><td>II. Kết quả thực hiện nhiệm vụ Quý I</td><td class="text-center">70,00</td><td class="text-center num">${s.qScores[1].toFixed(2)}</td></tr>
-            <tr><td>II. Kết quả thực hiện nhiệm vụ Quý II</td><td class="text-center">70,00</td><td class="text-center num">${s.qScores[2].toFixed(2)}</td></tr>
-            <tr><td>II. Kết quả thực hiện nhiệm vụ Quý III</td><td class="text-center">70,00</td><td class="text-center num">${s.qScores[3].toFixed(2)}</td></tr>
-            <tr><td><b>Điểm B Năm (Trung bình cộng 3 quý)</b></td><td class="text-center"><b>70,00</b></td><td class="text-center num"><b>${s.bYear.toFixed(2)}</b></td></tr>
-            <tr><td><b>TỔNG ĐIỂM NĂM (A + B)</b></td><td class="text-center"><b>100,00</b></td><td class="text-center num"><b>${s.totalYear.toFixed(2)}</b></td></tr>
-            <tr><td><b>Mức xếp loại cuối năm</b></td><td colspan="2" class="text-center"><b>${rankText(s.finalRank)}</b></td></tr>
-          </table>`;
-        exportToExcel(`BM01_PhieuXepLoai_${s.name}`, 'PHIẾU XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 01)', 'Năm học 2026 - 2027', tbl, 'VIÊN CHỨC TỰ XẾP LOẠI', 'HIỆU TRƯỞNG');
-      }
-      showToast(`Đã xuất Biểu mẫu 01 (.${format}) cho ${s.name}`);
-      return;
-    }
-
-    if (formCode === 'BM02') {
-      if (!isExcel) {
-        exportToCSV(`BM02_GiaoNhiemVu_Q${qNum}_${activeStaff.name}`, [
-          ['TT', 'Trục', 'Mã SP-CV', 'Tên sản phẩm, công việc', 'Minh chứng', 'Điểm giao'],
-          ...activeTasks.map((t, i) => [i + 1, t.axis, t.code, t.name, t.evidence, t.assigned]),
-          ['', 'TỔNG ĐIỂM GIAO', '', '', '', qTotals.assigned],
-        ]);
-      } else {
-        const rows = activeTasks.map((t, i) => `<tr><td class="text-center">${i + 1}</td><td class="text-center txt">${t.axis}</td><td class="text-center txt">${t.code}</td><td>${t.name}</td><td>${t.evidence}</td><td class="text-center num">${Number(t.assigned).toFixed(2)}</td></tr>`).join('');
-        const tbl = `
-          <p><b>Họ và tên:</b> ${activeStaff.name} &nbsp;|&nbsp; <b>VTVL:</b> ${activeStaff.vtvl} (${activeStaffEval?.rankLevel}) &nbsp;|&nbsp; <b>Tổ:</b> ${activeStaff.dept}</p>
-          <table>
-            <tr><th>TT</th><th>Trục</th><th>Mã SP-CV</th><th>Tên sản phẩm, công việc</th><th>Minh chứng</th><th>Điểm giao</th></tr>
-            ${rows}
-            <tr><td colspan="5" class="text-right font-bold">TỔNG ĐIỂM GIAO CỦA QUÝ ${qNum}</td><td class="text-center font-bold num">${qTotals.assigned.toFixed(2)}</td></tr>
-          </table>`;
-        exportToExcel(`BM02_GiaoNhiemVu_Q${qNum}_${activeStaff.name}`, `PHIẾU GIAO NHIỆM VỤ QUÝ ${qNum} (BIỂU MẪU 02)`, 'Năm học 2026 - 2027', tbl, 'VIÊN CHỨC NHẬN NHIỆM VỤ', 'HIỆU TRƯỞNG (PHÊ DUYỆT)');
-      }
-      showToast(`Đã xuất Biểu mẫu 02 (.${format}) Quý ${qNum} cho ${activeStaff.name}`);
-      return;
-    }
-
-    if (formCode === 'BM03') {
-      if (!isExcel) {
-        exportToCSV(`BM03_ChamDiemKPI_Q${qNum}_${activeStaff.name}`, [
-          ['TT', 'Trục', 'Mã', 'Sản phẩm, công việc', 'Điểm giao', 'Tự chấm SL%', 'Tự chấm CL%', 'Tự chấm TĐ%', 'Điểm tự chấm', 'Thẩm định SL%', 'Thẩm định CL%', 'Thẩm định TĐ%', 'KPI%', 'Điểm đạt', 'Ghi chú'],
-          ...activeTasks.map((t, i) => {
-            const sK = calcKPI(t.selfSL, t.selfCL, t.selfTD, t.hasEvidence);
-            const eK = calcKPI(t.evalSL, t.evalCL, t.evalTD, t.hasEvidence);
-            return [i + 1, t.axis, t.code, t.name, t.assigned, t.selfSL, t.selfCL, t.selfTD, calcTaskPts(t.assigned, sK), t.evalSL, t.evalCL, t.evalTD, eK, calcTaskPts(t.assigned, eK), t.note];
-          }),
-          ['', 'TỔNG CỘNG', '', '', qTotals.assigned, '', '', '', qTotals.selfPts, '', '', '', '', qTotals.evalPts, `Mức quý: ${qTotals.level}`],
-        ]);
-      } else {
-        const rows = activeTasks.map((t, i) => {
-          const sK = calcKPI(t.selfSL, t.selfCL, t.selfTD, t.hasEvidence);
-          const eK = calcKPI(t.evalSL, t.evalCL, t.evalTD, t.hasEvidence);
-          return `<tr><td class="text-center">${i + 1}</td><td class="text-center txt">${t.axis}</td><td>${t.name}</td><td class="text-center num">${Number(t.assigned).toFixed(2)}</td><td class="text-center">${t.selfSL}</td><td class="text-center">${t.selfCL}</td><td class="text-center">${t.selfTD}</td><td class="text-center num">${calcTaskPts(t.assigned, sK).toFixed(2)}</td><td class="text-center">${t.evalSL}</td><td class="text-center">${t.evalCL}</td><td class="text-center">${t.evalTD}</td><td class="text-center num">${eK.toFixed(2)}</td><td class="text-center font-bold num">${calcTaskPts(t.assigned, eK).toFixed(2)}</td></tr>`;
-        }).join('');
-        const tbl = `
-          <p><b>Họ và tên:</b> ${activeStaff.name} &nbsp;|&nbsp; <b>Tổ:</b> ${activeStaff.dept} &nbsp;|&nbsp; <b>Mức quý:</b> ${qTotals.level}</p>
-          <table>
-            <tr><th rowspan="2">TT</th><th rowspan="2">Trục</th><th rowspan="2">Sản phẩm, công việc</th><th rowspan="2">Giao</th><th colspan="4">Viên chức tự chấm</th><th colspan="5">Người đánh giá chấm</th></tr>
-            <tr><th>SL%</th><th>CL%</th><th>TĐ%</th><th>Điểm</th><th>SL%</th><th>CL%</th><th>TĐ%</th><th>KPI%</th><th>Đạt</th></tr>
-            ${rows}
-            <tr><td colspan="3" class="text-right font-bold">CỘNG ĐIỂM B QUÝ ${qNum}</td><td class="text-center font-bold num">${qTotals.assigned.toFixed(2)}</td><td colspan="3"></td><td class="text-center font-bold num">${qTotals.selfPts.toFixed(2)}</td><td colspan="4"></td><td class="text-center font-bold num">${qTotals.evalPts.toFixed(2)}</td></tr>
-          </table>`;
-        exportToExcel(`BM03_ChamDiemKPI_Q${qNum}_${activeStaff.name}`, `BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ ${qNum} (BIỂU MẪU 03)`, 'Năm học 2026 - 2027', tbl, 'VIÊN CHỨC', 'NGƯỜI ĐÁNH GIÁ (TỔ TRƯỞNG)');
-      }
-      showToast(`Đã xuất Biểu mẫu 03 (.${format}) Quý ${qNum} cho ${activeStaff.name}`);
-      return;
-    }
-
-    if (formCode === 'BM04' || formCode === 'BM04_ALL') {
-      const targetList = formCode === 'BM04_ALL' ? computedAnnual.list : computedAnnual.list.filter((x) => x.dept === bm04Dept);
-      const label = formCode === 'BM04_ALL' ? 'ToanTruong_7To' : bm04Dept;
-      if (!isExcel) {
-        exportToCSV(`BM04_TheoDoiDiemNam_${label}`, [
-          ['TT', 'Họ và tên', 'Tổ', 'Vị trí việc làm', 'Nhóm', 'B Quý I', 'B Quý II', 'B 06 tháng', 'B Quý III', 'B năm', 'A / 30', 'Điểm năm', 'Mức các quý (I/II/III)'],
-          ...targetList.map((r, i) => [i + 1, r.name, r.dept, r.vtvl, r.group, r.qScores[1].toFixed(2), r.qScores[2].toFixed(2), r.b6m.toFixed(2), r.qScores[3].toFixed(2), r.bYear.toFixed(2), r.scoreA.toFixed(2), r.totalYear.toFixed(2), `${r.qLevels[1]}/${r.qLevels[2]}/${r.qLevels[3]}`]),
-        ]);
-      } else {
-        const rows = targetList.map((r, i) => `<tr><td class="text-center">${i + 1}</td><td>${r.name}</td><td>${r.vtvl}</td><td class="text-center txt">${r.group}</td><td class="text-center num">${r.qScores[1].toFixed(2)}</td><td class="text-center num">${r.qScores[2].toFixed(2)}</td><td class="text-center num">${r.b6m.toFixed(2)}</td><td class="text-center num">${r.qScores[3].toFixed(2)}</td><td class="text-center font-bold num">${r.bYear.toFixed(2)}</td><td class="text-center num">${r.scoreA.toFixed(2)}</td><td class="text-center font-bold num">${r.totalYear.toFixed(2)}</td><td class="text-center txt">${r.qLevels[1]}/${r.qLevels[2]}/${r.qLevels[3]}</td></tr>`).join('');
-        const tbl = `<table><tr><th>TT</th><th>Họ và tên</th><th>Vị trí việc làm</th><th>Nhóm</th><th>B Q1</th><th>B Q2</th><th>B 6T</th><th>B Q3</th><th>B năm</th><th>A/30</th><th>Điểm năm</th><th>Mức quý (I/II/III)</th></tr>${rows}</table>`;
-        exportToExcel(`BM04_TheoDoiDiemNam_${label}`, 'BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM (BIỂU MẪU 04)', `${formCode === 'BM04_ALL' ? 'Toàn trường (07 Tổ & BGH)' : bm04Dept} - Năm học 2026 - 2027`, tbl, 'NGƯỜI LẬP BẢNG', 'TỔ TRƯỞNG');
-      }
-      showToast(`Đã xuất Biểu mẫu 04 (.${format}) - ${label}`);
-      return;
-    }
-
-    if (formCode === 'BM05') {
-      const mt = activeMeeting;
-      const rowsData = meetingMembers.map((m, i) => {
-        const row = getMeetingRow(m);
-        const pct = mt.presentCount > 0 ? ((row.votes / mt.presentCount) * 100).toFixed(1) : '0.0';
-        return { i: i + 1, name: m.name, total: m.totalYear.toFixed(2), selfRank: rankText(m.selfRank), comment: row.comment, proposed: rankText(row.proposedRank), voteStr: `${row.votes}/${mt.presentCount} (${pct}%)` };
-      });
-      if (!isExcel) {
-        exportToCSV(`BM05_BienBanHopTo_${meetingDept}`, [
-          ['BIỂU MẪU 05 - BIÊN BẢN HỌP NHẬN XÉT, ĐÁNH GIÁ VIÊN CHỨC'],
-          ['Tổ', meetingDept, 'Thời gian', `${mt.timeStart}, ngày ${mt.date}`],
-          ['Địa điểm', mt.location, 'Chủ trì', `${mt.chairName} (${mt.chairRole})`],
-          ['Thư ký', mt.secretaryName, 'Thành phần', `Có mặt: ${mt.presentCount}/${meetingMembers.length}`],
-          ['TT', 'Họ và tên', 'Điểm năm', 'Mức tự xếp loại', 'Ý kiến nhận xét chủ yếu', 'Mức đề xuất', 'Biểu quyết đồng ý/dự họp'],
-          ...rowsData.map((r) => [r.i, r.name, r.total, r.selfRank, r.comment, r.proposed, r.voteStr]),
-          ['Ý kiến khác', mt.otherOpinions],
-          ['Kết thúc', mt.timeEnd, 'Nhất trí thông qua', `${mt.agreedCount}/${mt.presentCount}`],
-        ]);
-      } else {
-        const rowsHtml = rowsData.map((r) => `<tr><td class="text-center">${r.i}</td><td>${r.name}</td><td class="text-center num">${r.total}</td><td>${r.selfRank}</td><td>${r.comment}</td><td><b>${r.proposed}</b></td><td class="text-center txt">${r.voteStr}</td></tr>`).join('');
-        const tbl = `
-          <p><b>1. Thời gian, địa điểm:</b> Bắt đầu lúc ${mt.timeStart}, ngày ${mt.date} tại ${mt.location}.</p>
-          <p><b>2. Thành phần dự họp:</b> Chủ trì: ${mt.chairName} (${mt.chairRole}); Thư ký: ${mt.secretaryName}. Tổng số: ${meetingMembers.length}; Có mặt: ${mt.presentCount}; Vắng: ${Math.max(0, meetingMembers.length - mt.presentCount)} (${mt.absentReason}). Khách mời: ${mt.invitedGuests}.</p>
-          <p><b>3. Kết quả nhận xét, đánh giá và đề xuất mức xếp loại:</b></p>
-          <table>
-            <tr><th>TT</th><th>Họ và tên</th><th>Điểm năm</th><th>Mức tự xếp loại</th><th>Ý kiến nhận xét chủ yếu</th><th>Mức đề xuất</th><th>Biểu quyết</th></tr>
-            ${rowsHtml}
-          </table>
-          <p><b>4. Ý kiến khác:</b> ${mt.otherOpinions}</p>
-          <p>Cuộc họp kết thúc hồi ${mt.timeEnd} cùng ngày. Biên bản được đọc lại và thông qua với tỷ lệ nhất trí: ${mt.agreedCount}/${mt.presentCount} thành viên dự họp.</p>`;
-        exportToExcel(`BM05_BienBanHopTo_${meetingDept}`, 'BIÊN BẢN HỌP NHẬN XÉT, ĐÁNH GIÁ VIÊN CHỨC (BIỂU MẪU 05)', `${meetingDept} - Năm học 2026 - 2027`, tbl, 'THƯ KÝ', 'CHỦ TRÌ CUỘC HỌP');
-      }
-      showToast(`Đã xuất Biểu mẫu 05 Biên bản họp tổ (.${format})!`);
-      return;
-    }
-
-    if (formCode === 'BM06') {
-      const sc = computedAnnual.summaryCounts;
-      const pct = (n) => ((n / sc.total) * 100).toFixed(2);
-      const summaryLine = `Tổng hợp chung: Hoàn thành xuất sắc ${sc.HTXS} người (${pct(sc.HTXS)}%); Hoàn thành tốt ${sc.HTT} người (${pct(sc.HTT)}%); Hoàn thành ${sc.HT} người (${pct(sc.HT)}%); Không hoàn thành ${sc.KHT} người (${pct(sc.KHT)}%); Không xếp loại 0 người.`;
-      if (!isExcel) {
-        exportToCSV(`BM06_TongHopXepLoaiToanTruong_Tran${quotaMode}pt`, [
-          ['TT', 'Họ và tên', 'Tổ', 'VTVL', 'Nhóm', 'B Năm', 'A / 30', 'Điểm năm', 'Vượt mức (%)', 'Xếp loại cuối năm', 'Ghi chú / Giải trình'],
-          ...computedAnnual.list.map((r, i) => [i + 1, r.name, r.dept, r.vtvl, r.group, r.bYear.toFixed(2), r.scoreA.toFixed(2), r.totalYear.toFixed(2), `${Math.round(r.exceededRatio * 100)}%`, rankText(r.finalRank), r.noteStatus]),
-          [],
-          ['ĐỐI CHIẾU TỶ LỆ HOÀN THÀNH XUẤT SẮC THEO NHÓM (ĐIỀU 26)'],
-          ['Nhóm', 'Tổng N (>=70đ)', 'Trần 20% [N÷6]', 'Trần 25% [N÷5]', 'Đủ chuẩn HTXS', 'Được xếp HTXS'],
-          ...['1', '2', '3'].map((g) => [`Nhóm ${g}`, computedAnnual.groupCaps[g].validN, computedAnnual.groupCaps[g].cap20, computedAnnual.groupCaps[g].cap25, computedAnnual.groupCaps[g].eligibleCount, computedAnnual.groupCaps[g].awarded]),
-          [summaryLine],
-        ]);
-      } else {
-        const rows = computedAnnual.list.map((r, i) => `<tr><td class="text-center">${i + 1}</td><td>${r.name}</td><td>${r.dept}</td><td class="text-center txt">${r.group}</td><td class="text-center num">${r.bYear.toFixed(2)}</td><td class="text-center num">${r.scoreA.toFixed(2)}</td><td class="text-center font-bold num">${r.totalYear.toFixed(2)}</td><td><b>${rankText(r.finalRank)}</b></td><td>${r.noteStatus}</td></tr>`).join('');
-        const capRows = ['1', '2', '3'].map((g) => `<tr><td class="text-center font-bold">Nhóm ${g}</td><td class="text-center">${computedAnnual.groupCaps[g].validN}</td><td class="text-center">${computedAnnual.groupCaps[g].cap20}</td><td class="text-center">${computedAnnual.groupCaps[g].cap25}</td><td class="text-center">${computedAnnual.groupCaps[g].eligibleCount}</td><td class="text-center font-bold">${computedAnnual.groupCaps[g].awarded}</td></tr>`).join('');
-        const tbl = `
-          <table>
-            <tr><th>TT</th><th>Họ và tên</th><th>Tổ</th><th>Nhóm</th><th>B năm</th><th>A/30</th><th>Điểm năm</th><th>Xếp loại cuối năm</th><th>Ghi chú</th></tr>
-            ${rows}
-          </table>
-          <br/>
-          <p><b>ĐỐI CHIẾU TỶ LỆ HOÀN THÀNH XUẤT SẮC NHIỆM VỤ THEO NHÓM (ĐIỀU 26 - CHẾ ĐỘ ${quotaMode}%):</b></p>
-          <table>
-            <tr><th>Nhóm</th><th>N (≥70đ)</th><th>Trần 20% [N÷6]</th><th>Trần 25% [N÷5]</th><th>Đạt chuẩn HTXS</th><th>Được xếp HTXS</th></tr>
-            ${capRows}
-          </table>
-          <p><b>${summaryLine}</b></p>`;
-        exportToExcel(`BM06_TongHopXepLoaiToanTruong_Tran${quotaMode}pt`, 'BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 06)', `Toàn trường (83 nhân sự) - Chế độ trần ${quotaMode}%`, tbl, 'NGƯỜI LẬP BẢNG (TỔ TRƯỞNG VP)', 'HIỆU TRƯỞNG');
-      }
-      showToast(`Đã xuất Biểu mẫu 06 Toàn trường (.${format})!`);
-      return;
-    }
-
-    if (formCode === 'BM07') {
-      const s = activeStaff;
-      const evA = evaluations[s.id]?.criteriaA || {};
-      const getPts = (c) => {
-        if (c.isInnovation) return Number(evA[c.id] || 0);
-        const v = evA[c.id];
-        if (v === 'TOT') return c.max;
-        if (v === 'KHA') return round2(c.max * 0.75);
-        if (v === 'DAT') return round2(c.max * 0.5);
-        return 0;
-      };
-      const sAnnual = activeStaffAnnual;
-      if (!isExcel) {
-        exportToCSV(`BM07_TieuChiChung_${s.name}`, [
-          ['Mã', 'Nội dung tiêu chí chung', 'Điểm tối đa', 'Mức đạt', 'Điểm đạt'],
-          ...CRITERIA_A_SCHEMA.map((c) => [c.code, c.label, c.max, evA[c.id], getPts(c).toFixed(2)]),
-          ['', 'CỘNG TIÊU CHÍ CHUNG (A)', 30, '', (sAnnual?.scoreA || 0).toFixed(2)],
-        ]);
-      } else {
-        const rows = CRITERIA_A_SCHEMA.map((c) => `<tr><td class="text-center txt">${c.code}</td><td>${c.label}</td><td class="text-center">${c.max}</td><td class="text-center">${evA[c.id]}</td><td class="text-center num">${getPts(c).toFixed(2)}</td></tr>`).join('');
-        const tbl = `<p><b>Họ và tên:</b> ${s.name} &nbsp;|&nbsp; <b>Tổ:</b> ${s.dept}</p><table><tr><th>Mã</th><th>Nội dung tiêu chí chung</th><th>Tối đa</th><th>Mức</th><th>Điểm đạt</th></tr>${rows}<tr><td colspan="2" class="text-right font-bold">CỘNG TIÊU CHÍ CHUNG (A)</td><td class="text-center font-bold">30</td><td></td><td class="text-center font-bold num">${(sAnnual?.scoreA || 0).toFixed(2)}</td></tr></table>`;
-        exportToExcel(`BM07_TieuChiChung_${s.name}`, 'BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG CỦA VIÊN CHỨC (BIỂU MẪU 07)', 'Năm học 2026 - 2027', tbl, 'VIÊN CHỨC', 'NGƯỜI ĐÁNH GIÁ');
-      }
-      showToast(`Đã xuất Biểu mẫu 07 (.${format}) cho ${s.name}`);
-      return;
-    }
-
-    if (formCode === 'TC01' || formCode === 'TC03') {
-      const isTC01 = formCode === 'TC01';
-      if (!isExcel) {
-        exportToCSV(`${formCode}_${selectedDeptName}`, [
-          ['TT', 'Mã', 'Nhiệm vụ', 'Sản phẩm, kết quả', 'Điểm giao', 'Điểm đạt', 'Đúng hạn', 'Vượt mức', 'Mã minh chứng'],
-          ...activeDeptEv.tasksB1.map((t, i) => [i + 1, t.code, t.label, t.product, activeDeptEv.useCol25 ? t.pts25 : t.pts30, activeDeptEv.useCol25 ? t.achieved25 : t.achieved30, t.onTime ? 'Đúng hạn' : 'Chậm', t.exceeded ? 'Vượt mức' : 'Đạt', t.evidenceCode]),
-        ]);
-      } else {
-        const rows = activeDeptEv.tasksB1.map((t, i) => `<tr><td class="text-center">${i + 1}</td><td class="text-center txt">${t.code}</td><td>${t.label}</td><td>${t.product}</td><td class="text-center">${activeDeptEv.useCol25 ? t.pts25 : t.pts30}</td><td class="text-center num">${Number(activeDeptEv.useCol25 ? t.achieved25 : t.achieved30).toFixed(2)}</td><td class="text-center">${t.onTime ? 'Đúng hạn' : 'Chậm'}</td><td class="text-center">${t.exceeded ? 'Có' : 'Không'}</td><td class="txt">${t.evidenceCode}</td></tr>`).join('');
-        const tbl = `<table><tr><th>TT</th><th>Mã</th><th>Nhiệm vụ</th><th>Sản phẩm, kết quả</th><th>Giao</th><th>Đạt</th><th>Tiến độ</th><th>Vượt mức</th><th>Mã MC</th></tr>${rows}</table>`;
-        exportToExcel(`${formCode}_${selectedDeptName}`, isTC01 ? 'DANH MỤC NHIỆM VỤ, SẢN PHẨM GIAO CHO TỔ (MẪU TC-01)' : 'SỔ THEO DÕI KẾT QUẢ THỰC HIỆN NHIỆM VỤ CỦA TỔ (MẪU TC-03)', `${selectedDeptName} - Năm học 2026 - 2027`, tbl, 'TỔ TRƯỞNG', isTC01 ? 'HIỆU TRƯỞNG' : 'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH');
-      }
-      showToast(`Đã xuất Mẫu ${formCode} (.${format}) cho ${selectedDeptName}`);
-      return;
-    }
-
-    if (formCode === 'TC02') {
-      if (!isExcel) {
-        exportToCSV(`TC02_TuDanhGia_${selectedDeptName}`, [
-          ['MẪU TC-02 - BẢN TỰ ĐÁNH GIÁ, ĐỀ XUẤT MỨC XẾP LOẠI CỦA TỔ'],
-          ['Tổ', selectedDeptName],
-          ['Điểm A / 30', activeDeptRes.sumA.toFixed(2)],
-          ['Điểm B / 70', activeDeptRes.sumB.toFixed(2)],
-          ['Tổng điểm / 100', activeDeptRes.total.toFixed(2)],
-          ['Mức đề xuất', rankText(activeDeptRes.rank)],
-          ['Ưu điểm nổi bật', activeDeptEv.tc02Advantages],
-          ['Hạn chế, tồn tại', activeDeptEv.tc02Limitations],
-          ['Ý kiến thẩm định PHT', activeDeptEv.tc02PhtComment],
-        ]);
-      } else {
-        const tbl = `
-          <p><b>Đơn vị:</b> ${selectedDeptName}</p>
-          <table>
-            <tr><th>Tiêu chí A / 30</th><th>Tiêu chí B / 70</th><th>Tổng điểm / 100</th><th>Tỷ lệ đúng hạn</th><th>Tỷ lệ vượt mức</th><th>Mức đề xuất</th></tr>
-            <tr><td class="text-center num">${activeDeptRes.sumA.toFixed(2)}</td><td class="text-center num">${activeDeptRes.sumB.toFixed(2)}</td><td class="text-center font-bold num">${activeDeptRes.total.toFixed(2)}</td><td class="text-center txt">${activeDeptRes.onTimeCount}/${activeDeptRes.totalTasks}</td><td class="text-center">${Math.round(activeDeptRes.exceededRatio * 100)}%</td><td class="text-center font-bold">${rankText(activeDeptRes.rank)}</td></tr>
-          </table>
-          <p><b>1. Ưu điểm nổi bật:</b> ${activeDeptEv.tc02Advantages}</p>
-          <p><b>2. Hạn chế, tồn tại:</b> ${activeDeptEv.tc02Limitations}</p>
-          <p><b>3. Ý kiến thẩm định của Phó Hiệu trưởng phụ trách:</b> ${activeDeptEv.tc02PhtComment}</p>`;
-        exportToExcel(`TC02_TuDanhGia_${selectedDeptName}`, 'BẢN TỰ ĐÁNH GIÁ, ĐỀ XUẤT MỨC XẾP LOẠI CHẤT LƯỢNG CỦA TỔ (MẪU TC-02)', 'Năm học 2026 - 2027', tbl, 'TỔ TRƯỞNG', 'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH');
-      }
-      showToast(`Đã xuất Mẫu TC-02 (.${format}) cho ${selectedDeptName}`);
-      return;
-    }
-
-    if (formCode === 'TC04') {
-      if (!isExcel) {
-        exportToCSV(`TC04_DanhMucMinhChung_${selectedDeptName}`, [
-          ['TT', 'Mã minh chứng', 'Tên minh chứng', 'Ngày / Thời điểm', 'Nơi lưu', 'Dùng cho tiêu chí', 'Ghi chú'],
-          ...activeDeptEv.evidences.map((e, i) => [i + 1, e.code, e.name, e.date, e.location, e.criteria, e.note]),
-        ]);
-      } else {
-        const rows = activeDeptEv.evidences.map((e, i) => `<tr><td class="text-center">${i + 1}</td><td class="txt">${e.code}</td><td>${e.name}</td><td class="text-center txt">${e.date}</td><td>${e.location}</td><td>${e.criteria}</td><td>${e.note}</td></tr>`).join('');
-        const tbl = `<table><tr><th>TT</th><th>Mã minh chứng</th><th>Tên minh chứng</th><th>Thời điểm</th><th>Nơi lưu</th><th>Dùng cho tiêu chí</th><th>Ghi chú</th></tr>${rows}</table>`;
-        exportToExcel(`TC04_DanhMucMinhChung_${selectedDeptName}`, 'DANH MỤC MINH CHỨNG ĐÁNH GIÁ, XẾP LOẠI TỔ (MẪU TC-04)', `${selectedDeptName} - Năm học 2026 - 2027`, tbl, 'NGƯỜI LẬP', 'TỔ TRƯỞNG');
-      }
-      showToast(`Đã xuất Mẫu TC-04 (.${format}) cho ${selectedDeptName}`);
-      return;
-    }
-
-    if (formCode === 'TC05') {
-      if (!isExcel) {
-        exportToCSV('TC05_TongHopXepLoai_07To', [
-          ['TT', 'Tổ', 'A / 30', 'B / 70', 'Tổng / 100', 'Đúng hạn', 'Vượt mức (%)', 'Đủ ĐK HTXS', 'Xếp loại công nhận', 'Ghi chú'],
-          ...DEPARTMENTS.map((d, i) => {
-            const r = computedDepts[d.name];
-            return [i + 1, d.name, r.sumA.toFixed(2), r.sumB.toFixed(2), r.total.toFixed(2), `${r.onTimeCount}/${r.totalTasks}`, `${Math.round(r.exceededRatio * 100)}%`, r.meetsHTXS ? 'Có' : 'Không', rankText(r.rank), r.note];
-          }),
-        ]);
-      } else {
-        const rows = DEPARTMENTS.map((d, i) => {
-          const r = computedDepts[d.name];
-          return `<tr><td class="text-center">${i + 1}</td><td>${d.name}</td><td class="text-center num">${r.sumA.toFixed(2)}</td><td class="text-center num">${r.sumB.toFixed(2)}</td><td class="text-center font-bold num">${r.total.toFixed(2)}</td><td class="text-center txt">${r.onTimeCount}/${r.totalTasks}</td><td class="text-center">${Math.round(r.exceededRatio * 100)}%</td><td class="text-center">${r.meetsHTXS ? 'Có' : 'Không'}</td><td><b>${rankText(r.rank)}</b></td><td>${r.note}</td></tr>`;
-        }).join('');
-        const tbl = `<table><tr><th>TT</th><th>Tổ</th><th>A/30</th><th>B/70</th><th>Tổng/100</th><th>Đúng hạn</th><th>Vượt mức</th><th>Đủ ĐK XS</th><th>Công nhận xếp loại</th><th>Ghi chú</th></tr>${rows}</table><p><i>Đối chiếu Điều 11 Quy chế: Trường có 07 tổ → số tổ hoàn thành xuất sắc tối đa: 01 tổ.</i></p>`;
-        exportToExcel('TC05_TongHopXepLoai_07To', 'BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ, CÔNG NHẬN XẾP LOẠI CÁC TỔ (MẪU TC-05)', 'Năm học 2026 - 2027', tbl, 'NGƯỜI TỔNG HỢP', 'HIỆU TRƯỞNG');
-      }
-      showToast(`Đã xuất Mẫu TC-05 Toàn trường (.${format})!`);
-      return;
-    }
-
-    if (formCode === 'TC06') {
-      if (!isExcel) {
-        exportToCSV(`TC06_ChamChiTiet_${selectedDeptName}`, [
-          ['Mã', 'Tiêu chí', 'Điểm tối đa', 'Điểm đạt'],
-          ...DEPT_CRITERIA_A.map((c) => [c.id, c.label, 2, round2((2 * activeDeptEv.scoresA[c.id]) / 4).toFixed(2)]),
-          ['A', 'CỘNG TIÊU CHÍ CHUNG (A)', 30, activeDeptRes.sumA.toFixed(2)],
-          ['B1', 'Kết quả nhiệm vụ theo kế hoạch & đột xuất', 30, activeDeptRes.sumB1.toFixed(2)],
-          ['B2', 'Chất lượng sản phẩm & Phản hồi hài lòng (Bảng 1.5)', 20, activeDeptRes.sumB2.toFixed(2)],
-          ['B3', 'Sử dụng điều kiện làm việc & Phối hợp', 10, activeDeptRes.sumB3.toFixed(2)],
-          ['B4', 'Đổi mới hoạt động chuyên môn, CNTT, sáng kiến', 10, activeDeptRes.sumB4.toFixed(2)],
-          ['B', 'CỘNG TIÊU CHÍ NHIỆM VỤ (B)', 70, activeDeptRes.sumB.toFixed(2)],
-          ['TỔNG', 'TỔNG ĐIỂM NĂM', 100, activeDeptRes.total.toFixed(2)],
-        ]);
-      } else {
-        const rowsA = DEPT_CRITERIA_A.map((c) => `<tr><td class="text-center txt">${c.id}</td><td>${c.label}</td><td class="text-center">2,00</td><td class="text-center num">${round2((2 * activeDeptEv.scoresA[c.id]) / 4).toFixed(2)}</td></tr>`).join('');
-        const tbl = `
-          <table>
-            <tr><th>Mã</th><th>Tiêu chí đánh giá</th><th>Điểm tối đa</th><th>Điểm đạt</th></tr>
-            ${rowsA}
-            <tr><td colspan="2" class="text-right font-bold">CỘNG TIÊU CHÍ CHUNG (A)</td><td class="text-center font-bold">30,00</td><td class="text-center font-bold num">${activeDeptRes.sumA.toFixed(2)}</td></tr>
-            <tr><td class="text-center font-bold">B1</td><td>Nhiệm vụ theo kế hoạch (B1.1) & Đột xuất (B1.2)</td><td class="text-center">30,00</td><td class="text-center num">${activeDeptRes.sumB1.toFixed(2)}</td></tr>
-            <tr><td class="text-center font-bold">B2</td><td>Chất lượng sản phẩm & Hài lòng (${activeDeptEv.satisfactionPct}% → B2.2 = ${activeDeptRes.b2_2.toFixed(1)}đ)</td><td class="text-center">20,00</td><td class="text-center num">${activeDeptRes.sumB2.toFixed(2)}</td></tr>
-            <tr><td class="text-center font-bold">B3</td><td>Sử dụng điều kiện làm việc & Phối hợp</td><td class="text-center">10,00</td><td class="text-center num">${activeDeptRes.sumB3.toFixed(2)}</td></tr>
-            <tr><td class="text-center font-bold">B4</td><td>Đổi mới, ứng dụng CNTT, sáng kiến</td><td class="text-center">10,00</td><td class="text-center num">${activeDeptRes.sumB4.toFixed(2)}</td></tr>
-            <tr><td colspan="2" class="text-right font-bold">TỔNG ĐIỂM NĂM (A + B)</td><td class="text-center font-bold">100,00</td><td class="text-center font-bold num">${activeDeptRes.total.toFixed(2)}</td></tr>
-          </table>`;
-        exportToExcel(`TC06_ChamChiTiet_${selectedDeptName}`, 'BẢNG CHẤM CHI TIẾT CÁC TIÊU CHÍ CỦA TỔ (MẪU TC-06)', `${selectedDeptName} - Năm học 2026 - 2027`, tbl, 'TỔ TRƯỞNG', 'HIỆU TRƯỞNG');
-      }
-      showToast(`Đã xuất Mẫu TC-06 (.${format}) cho ${selectedDeptName}`);
-    }
-  };
-
-  // ==========================================================================
-  // UI HELPERS
-  // ==========================================================================
-
-  const rankBadge = (rank) => {
-    const styles = {
-      HTXS: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      HTT: 'bg-blue-100 text-blue-800 border-blue-200',
-      HT: 'bg-amber-100 text-amber-800 border-amber-200',
-      KHT: 'bg-rose-100 text-rose-800 border-rose-200',
-    };
-    const labels = { HTXS: 'Hoàn thành xuất sắc', HTT: 'Hoàn thành tốt', HT: 'Hoàn thành NV', KHT: 'Không hoàn thành' };
-    return (
-      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${styles[rank] || styles.HT}`}>
-        {labels[rank] || rank}
-      </span>
-    );
-  };
+  const activeStaffAnnual = useMemo(() => {
+    if (!activeStaff) return null;
+    const found = computedAnnual.list.find((x) => x.id === activeStaff.id);
+    return found || computeSingleStaffAnnual(activeStaff);
+  }, [activeStaff, computedAnnual.list, computeSingleStaffAnnual]);
 
   const filteredAnnualList = useMemo(() => {
     return computedAnnual.list.filter((item) => {
@@ -1983,6 +1559,514 @@ export function AppContent() {
       return true;
     });
   }, [computedAnnual.list, filterGroup, filterDept, searchQuery]);
+
+  // Dữ liệu Biên bản họp tổ (Biểu mẫu 05)
+  const activeMeeting = meetings[meetingDept] || createInitialMeetings()[meetingDept];
+  const meetingMembers = useMemo(
+    () => computedAnnual.list.filter((r) => r.dept === meetingDept),
+    [computedAnnual.list, meetingDept]
+  );
+
+  const getMeetingRow = (m) => {
+    const savedRow = activeMeeting.memberRows?.[m.id] || {};
+    return {
+      comment:
+        savedRow.comment !== undefined
+          ? savedRow.comment
+          : `Chấp hành tốt quy chế chuyên môn, hoàn thành nhiệm vụ được giao (${m.totalYear.toFixed(2)}đ).`,
+      proposedRank: savedRow.proposedRank || m.finalRank,
+      votes: savedRow.votes !== undefined ? savedRow.votes : activeMeeting.presentCount,
+    };
+  };
+
+  const updateMeeting = (patch) => {
+    setMeetings((prev) => {
+      const updated = { ...activeMeeting, ...patch };
+      pushRecordToCloud(`meeting_${meetingDept}`, updated);
+      return { ...prev, [meetingDept]: updated };
+    });
+  };
+
+  const updateMeetingMember = (memberId, patch) => {
+    const curMember = meetingMembers.find((x) => x.id === memberId);
+    const baseRow = curMember ? getMeetingRow(curMember) : { comment: '', proposedRank: 'HTT', votes: activeMeeting.presentCount };
+    const nextMemberRows = {
+      ...(activeMeeting.memberRows || {}),
+      [memberId]: { ...baseRow, ...patch },
+    };
+    updateMeeting({ memberRows: nextMemberRows });
+  };
+
+  const handleAutoFillMeetingComments = () => {
+    const nextRows = { ...(activeMeeting.memberRows || {}) };
+    meetingMembers.forEach((m) => {
+      const pctExceed = Math.round(m.exceededRatio * 100);
+      const comment =
+        m.finalRank === 'HTXS'
+          ? `Gương mẫu chấp hành kỷ luật; hoàn thành xuất sắc nhiệm vụ giảng dạy & hồ sơ điện tử (${m.totalYear.toFixed(2)}đ, ${pctExceed}% việc vượt mức).`
+          : m.finalRank === 'HTT'
+          ? `Chấp hành nghiêm quy chế; hoàn thành đầy đủ kế hoạch giảng dạy và minh chứng đúng hạn (${m.totalYear.toFixed(2)}đ).`
+          : `Cơ bản hoàn thành nhiệm vụ theo phân công; cần khắc phục tiến độ cập nhật hồ sơ (${m.totalYear.toFixed(2)}đ).`;
+      nextRows[m.id] = {
+        comment,
+        proposedRank: m.finalRank,
+        votes: activeMeeting.presentCount,
+      };
+    });
+    updateMeeting({ memberRows: nextRows });
+    showToast(`Đã điền gợi ý nhận xét chuẩn cho ${meetingMembers.length} thành viên ${meetingDept}!`);
+  };
+
+  const updateCriteriaA = (staffId, critId, val) => {
+    setEvaluations((prev) => {
+      const updatedStaffEval = {
+        ...prev[staffId],
+        criteriaA: { ...prev[staffId].criteriaA, [critId]: val },
+      };
+      pushRecordToCloud(`staff_${staffId}`, { eval: updatedStaffEval, bm01: bm01Notes[staffId] || {} });
+      return { ...prev, [staffId]: updatedStaffEval };
+    });
+  };
+
+  const updateOverrideQ = (staffId, q, val) => {
+    const num = Math.min(70, Math.max(0, Number(val)));
+    setEvaluations((prev) => {
+      const updatedStaffEval = {
+        ...prev[staffId],
+        overrideQ: { ...prev[staffId].overrideQ, [q]: num },
+      };
+      pushRecordToCloud(`staff_${staffId}`, { eval: updatedStaffEval, bm01: bm01Notes[staffId] || {} });
+      return { ...prev, [staffId]: updatedStaffEval };
+    });
+  };
+
+  const updateDeptEv = (patch) => {
+    setDeptEvals((prev) => {
+      const updated = { ...activeDeptEv, ...patch };
+      pushRecordToCloud(`dept_${selectedDeptName}`, updated);
+      return { ...prev, [selectedDeptName]: updated };
+    });
+  };
+
+  const updateDeptTask = (code, patch) => {
+    const nextTasks = (activeDeptEv.tasksB1 || []).map((t) => (t.code === code ? { ...t, ...patch } : t));
+    updateDeptEv({ tasksB1: nextTasks });
+  };
+
+  const addDeptEvidence = () => {
+    const deptMeta = DEPARTMENTS.find((d) => d.name === selectedDeptName);
+    const nextId = (activeDeptEv.evidences?.length || 0) + 1;
+    const newItem = {
+      id: Date.now(),
+      code: `${deptMeta?.code || 'TO'}-MC-0${nextId}`,
+      name: 'Minh chứng bổ sung của Tổ',
+      date: '31/05/2027',
+      location: 'Google Drive Tổ',
+      criteria: 'B1.1',
+      note: '',
+    };
+    updateDeptEv({ evidences: [...(activeDeptEv.evidences || []), newItem] });
+  };
+
+  const removeDeptEvidence = (evId) => {
+    updateDeptEv({ evidences: (activeDeptEv.evidences || []).filter((x) => x.id !== evId) });
+  };
+
+  // Trung tâm xuất 13 biểu mẫu ra Excel (.xls) & CSV (.csv)
+  const handleExportForm = (formCode, format) => {
+    const isXls = format === 'xls';
+    const stamp = '2026_2027';
+
+    if (formCode === 'BM02' && activeStaff) {
+      const headers = ['TT', 'Trục', 'Mã SP-CV', 'Tên sản phẩm, công việc', 'Minh chứng yêu cầu', 'Điểm giao'];
+      const rows = activeTasks.map((t, i) => [i + 1, t.axis, t.code, t.name, t.evidence, t.assigned]);
+      rows.push(['', '', '', 'TỔNG ĐIỂM GIAO CỦA QUÝ', '', qTotals.assigned.toFixed(2)]);
+      if (!isXls) {
+        exportToCSV(`BM02_Quy${qNum}_${activeStaff.name}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx === 0 || idx === 1 || idx === 5 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `BM02_Quy${qNum}_${activeStaff.name}_${stamp}.xls`,
+          `PHIẾU GIAO NHIỆM VỤ QUÝ ${qNum} CHO VIÊN CHỨC (BIỂU MẪU 02)`,
+          `Họ và tên: ${activeStaff.name} | Chức danh: ${activeStaff.vtvl} | Đơn vị: ${activeStaff.dept}`,
+          tableHtml,
+          'VIÊN CHỨC NHẬN NHIỆM VỤ',
+          'HIỆU TRƯỞNG PHÊ DUYỆT'
+        );
+      }
+      showToast(`Đã xuất Biểu mẫu 02 (${activeStaff.name}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'BM03' && activeStaff) {
+      const headers = ['TT', 'Trục', 'Mã', 'Sản phẩm, công việc', 'Giao', 'Tự SL%', 'Tự CL%', 'Tự TĐ%', 'Tự đạt', 'TĐ SL%', 'TĐ CL%', 'TĐ TĐ%', 'KPI%', 'Điểm đạt', 'Ghi chú'];
+      const rows = activeTasks.map((t, i) => {
+        const sK = calcKPI(t.selfSL, t.selfCL, t.selfTD, t.hasEvidence);
+        const eK = calcKPI(t.evalSL, t.evalCL, t.evalTD, t.hasEvidence);
+        return [
+          i + 1,
+          t.axis,
+          t.code,
+          t.name,
+          t.assigned,
+          t.selfSL,
+          t.selfCL,
+          t.selfTD,
+          calcTaskPts(t.assigned, sK).toFixed(2),
+          t.evalSL,
+          t.evalCL,
+          t.evalTD,
+          eK.toFixed(1),
+          calcTaskPts(t.assigned, eK).toFixed(2),
+          t.note || '',
+        ];
+      });
+      rows.push(['', '', '', `CỘNG ĐIỂM B QUÝ ${qNum} (${rankText(qTotals.level)})`, qTotals.assigned.toFixed(2), '', '', '', qTotals.selfPts.toFixed(2), '', '', '', '', qTotals.evalPts.toFixed(2), '']);
+      if (!isXls) {
+        exportToCSV(`BM03_Quy${qNum}_${activeStaff.name}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 3 && idx !== 14 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `BM03_Quy${qNum}_${activeStaff.name}_${stamp}.xls`,
+          `BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ ${qNum} CỦA VIÊN CHỨC (BIỂU MẪU 03)`,
+          `Họ và tên: ${activeStaff.name} | Vị trí: ${activeStaff.vtvl} | Tổ: ${activeStaff.dept}`,
+          tableHtml
+        );
+      }
+      showToast(`Đã xuất Biểu mẫu 03 (${activeStaff.name}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'BM07' && activeStaff && activeStaffAnnual) {
+      const headers = ['Mã', 'Nội dung Tiêu chí chung', 'Điểm tối đa', 'Mức đạt', 'Điểm quy đổi'];
+      const rows = CRITERIA_A_SCHEMA.map((c) => {
+        const val = evaluations[activeStaff.id]?.criteriaA?.[c.id];
+        const pts = c.isInnovation ? Number(val ?? 0) : round2(c.max * (val === 'TOT' ? 1 : val === 'KHA' ? 0.75 : val === 'DAT' ? 0.5 : 0));
+        return [c.code, c.label, c.max, c.isInnovation ? `Mức ${val}đ` : val, pts.toFixed(2)];
+      });
+      rows.push(['', 'CỘNG TIÊU CHÍ CHUNG (A)', '30.00', '', activeStaffAnnual.scoreA.toFixed(2)]);
+      if (!isXls) {
+        exportToCSV(`BM07_${activeStaff.name}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 1 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `BM07_${activeStaff.name}_${stamp}.xls`,
+          'BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG CỦA VIÊN CHỨC (BIỂU MẪU 07)',
+          `Họ và tên: ${activeStaff.name} | Tổ: ${activeStaff.dept} | Năm học 2026 - 2027`,
+          tableHtml
+        );
+      }
+      showToast(`Đã xuất Biểu mẫu 07 (${activeStaff.name}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'BM01' && activeStaff && activeStaffAnnual) {
+      const notes = bm01Notes[activeStaff.id] || {};
+      const headers = ['Mục', 'Nội dung đánh giá, xếp loại chất lượng viên chức', 'Kết quả'];
+      const rows = [
+        ['1', 'Họ và tên viên chức', activeStaff.name],
+        ['2', 'Chức vụ, vị trí việc làm (mã, bậc)', `${activeStaff.vtvl} (${activeStaffEval?.rankLevel || activeStaff.rankLevel})`],
+        ['3', 'Đơn vị công tác', `${activeStaff.dept} - Trường THPT Nam Trực`],
+        ['4', 'Điểm Tiêu chí chung (A / 30đ)', activeStaffAnnual.scoreA.toFixed(2)],
+        ['5', 'Điểm B các quý (Quý I / Quý II / Quý III)', `${activeStaffAnnual.qScores[1].toFixed(2)} / ${activeStaffAnnual.qScores[2].toFixed(2)} / ${activeStaffAnnual.qScores[3].toFixed(2)}`],
+        ['6', 'Điểm B năm (trung bình cộng 3 quý / 70đ)', activeStaffAnnual.bYear.toFixed(2)],
+        ['7', 'Tổng điểm đánh giá của năm (A + B năm / 100đ)', activeStaffAnnual.totalYear.toFixed(2)],
+        ['8', 'Ưu điểm, kết quả nổi bật', notes.strengths || 'Hoàn thành tốt nhiệm vụ chuyên môn và hồ sơ điện tử đúng hạn.'],
+        ['9', 'Hạn chế, tồn tại & hướng khắc phục', notes.weaknesses || 'Tiếp tục nâng cao hiệu quả ứng dụng CNTT và sáng kiến.'],
+        ['10', 'Mức tự xếp loại chất lượng', rankText(activeStaffAnnual.selfRank)],
+        ['11', 'Nhận xét của Tổ trưởng / Hiệu trưởng', notes.leaderComment || `Nhất trí với kết quả ${activeStaffAnnual.totalYear.toFixed(2)}đ.`],
+        ['12', 'Hiệu trưởng quyết định xếp loại chất lượng', rankText(activeStaffAnnual.finalRank)],
+      ];
+      if (!isXls) {
+        exportToCSV(`BM01_${activeStaff.name}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr><td class="text-center">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `BM01_${activeStaff.name}_${stamp}.xls`,
+          'PHIẾU XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 01)',
+          'Năm học 2026 - 2027 (Ban hành kèm theo Quy chế Trường THPT Nam Trực)',
+          tableHtml,
+          'VIÊN CHỨC TỰ XẾP LOẠI',
+          'HIỆU TRƯỞNG QUYẾT ĐỊNH'
+        );
+      }
+      showToast(`Đã xuất Biểu mẫu 01 (${activeStaff.name}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'BM04' || formCode === 'BM04_ALL') {
+      const targetList = formCode === 'BM04_ALL' ? computedAnnual.list : computedAnnual.list.filter((r) => r.dept === bm04Dept);
+      const headers = ['TT', 'Họ và tên', 'Tổ', 'Vị trí việc làm (mã)', 'Nhóm', 'B Quý I', 'B Quý II', 'B 06 tháng', 'B Quý III', 'B năm', 'A / 30', 'Điểm năm', 'Mức quý (I/II/III)'];
+      const rows = targetList.map((r, i) => [
+        i + 1,
+        r.name,
+        r.dept,
+        r.vtvl,
+        r.group,
+        r.qScores[1].toFixed(2),
+        r.qScores[2].toFixed(2),
+        r.b6m.toFixed(2),
+        r.qScores[3].toFixed(2),
+        r.bYear.toFixed(2),
+        r.scoreA.toFixed(2),
+        r.totalYear.toFixed(2),
+        `${r.qLevels[1]}/${r.qLevels[2]}/${r.qLevels[3]}`,
+      ]);
+      const label = formCode === 'BM04_ALL' ? 'ToanTruong' : bm04Dept;
+      if (!isXls) {
+        exportToCSV(`BM04_${label}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 1 && idx !== 2 && idx !== 3 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `BM04_${label}_${stamp}.xls`,
+          'BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM (BIỂU MẪU 04)',
+          `Đơn vị: ${formCode === 'BM04_ALL' ? 'Toàn Trường THPT Nam Trực (83 nhân sự)' : bm04Dept} – Năm học 2026 - 2027`,
+          tableHtml
+        );
+      }
+      showToast(`Đã xuất Biểu mẫu 04 (${label}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'BM05') {
+      const headers = ['TT', 'Họ và tên', 'Điểm năm', 'Tự xếp loại', 'Ý kiến nhận xét chủ yếu', 'Mức đề xuất', 'Biểu quyết'];
+      const rows = meetingMembers.map((m, i) => {
+        const r = getMeetingRow(m);
+        return [i + 1, m.name, m.totalYear.toFixed(2), rankText(m.selfRank), r.comment, rankText(r.proposedRank), `${r.votes}/${activeMeeting.presentCount}`];
+      });
+      if (!isXls) {
+        exportToCSV(`BM05_BienBan_${meetingDept}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<p><b>Thời gian, địa điểm:</b> ${activeMeeting.timeStart}, ngày ${activeMeeting.date} tại ${activeMeeting.location}. Chủ trì: ${activeMeeting.chairName}; Thư ký: ${activeMeeting.secretaryName}. Có mặt: ${activeMeeting.presentCount}/${meetingMembers.length}.</p>
+        <table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx === 0 || idx === 2 || idx === 6 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `BM05_BienBan_${meetingDept}_${stamp}.xls`,
+          'BIÊN BẢN HỌP NHẬN XÉT, ĐÁNH GIÁ VIÊN CHỨC (BIỂU MẪU 05)',
+          `${meetingDept} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+          tableHtml,
+          'THƯ KÝ GHI BIÊN BẢN',
+          'CHỦ TRÌ CUỘC HỌP'
+        );
+      }
+      showToast(`Đã xuất Biểu mẫu 05 (${meetingDept}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'BM06') {
+      const headers = ['TT', 'Họ và tên', 'Chức vụ / VTVL', 'Tổ', 'Nhóm', 'B Năm', 'A / 30', 'Điểm năm', 'Vượt mức %', 'Hiệu trưởng quyết định', 'Ghi chú'];
+      const rows = computedAnnual.list.map((r, i) => [
+        i + 1,
+        r.name,
+        r.vtvl,
+        r.dept,
+        r.group,
+        r.bYear.toFixed(2),
+        r.scoreA.toFixed(2),
+        r.totalYear.toFixed(2),
+        `${Math.round(r.exceededRatio * 100)}%`,
+        rankText(r.finalRank),
+        r.noteStatus,
+      ]);
+      const sCounts = computedAnnual.summaryCounts;
+      rows.push([
+        '',
+        'TỔNG HỢP CHUNG (83 NHÂN SỰ)',
+        `HTXS: ${sCounts.HTXS} (${((sCounts.HTXS / sCounts.total) * 100).toFixed(2)}%)`,
+        `HTT: ${sCounts.HTT} (${((sCounts.HTT / sCounts.total) * 100).toFixed(2)}%)`,
+        `HT: ${sCounts.HT}`,
+        `KHT: ${sCounts.KHT}`,
+        '',
+        '',
+        '',
+        `Trần ${quotaMode}%`,
+        '',
+      ]);
+      if (!isXls) {
+        exportToCSV(`BM06_TongHopToanTruong_Tran${quotaMode}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${[0, 4, 5, 6, 7, 8].includes(idx) ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `BM06_TongHopToanTruong_Tran${quotaMode}_${stamp}.xls`,
+          'BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 06)',
+          `Trường THPT Nam Trực – Năm học 2026 - 2027 (Áp dụng tỷ lệ khống chế HTXSNV: ${quotaMode}%)`,
+          tableHtml
+        );
+      }
+      showToast(`Đã xuất Biểu mẫu 06 Toàn trường (trần ${quotaMode}%) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'TC01' || formCode === 'TC03') {
+      const headers = ['TT', 'Mã', 'Nhiệm vụ của Tổ', 'Sản phẩm, kết quả', 'Điểm giao', 'Điểm đạt', 'Đúng hạn', 'Vượt mức', 'Mã minh chứng'];
+      const rows = (activeDeptEv.tasksB1 || []).map((t, i) => [
+        i + 1,
+        t.code,
+        t.label,
+        t.product,
+        activeDeptEv.useCol25 ? t.pts25 : t.pts30,
+        activeDeptEv.useCol25 ? t.achieved25 : t.achieved30,
+        t.onTime ? 'Đúng hạn' : 'Chậm',
+        t.exceeded ? 'Vượt mức' : '',
+        t.evidenceCode,
+      ]);
+      if (!isXls) {
+        exportToCSV(`${formCode}_${selectedDeptName}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 2 && idx !== 3 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `${formCode}_${selectedDeptName}_${stamp}.xls`,
+          formCode === 'TC01' ? `DANH MỤC NHIỆM VỤ, SẢN PHẨM GIAO CHO TỔ (MẪU TC-01)` : `SỔ THEO DÕI KẾT QUẢ THỰC HIỆN NHIỆM VỤ CỦA TỔ (MẪU TC-03)`,
+          `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+          tableHtml
+        );
+      }
+      showToast(`Đã xuất Mẫu ${formCode} (${selectedDeptName}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'TC02') {
+      const headers = ['Mục', 'Nội dung tự đánh giá của Tổ', 'Chi tiết'];
+      const rows = [
+        ['1', 'Tên Tổ đánh giá', selectedDeptName],
+        ['2', 'Điểm Tiêu chí chung (A / 30đ)', activeDeptRes.sumA.toFixed(2)],
+        ['3', 'Điểm Kết quả nhiệm vụ (B / 70đ)', activeDeptRes.sumB.toFixed(2)],
+        ['4', 'Tổng điểm (A + B / 100đ)', activeDeptRes.total.toFixed(2)],
+        ['5', 'Ưu điểm nổi bật của Tổ', activeDeptEv.tc02Advantages],
+        ['6', 'Hạn chế, nguyên nhân & biện pháp khắc phục', activeDeptEv.tc02Limitations],
+        ['7', 'Ý kiến thẩm định của Phó Hiệu trưởng phụ trách', activeDeptEv.tc02PhtComment],
+        ['8', 'Mức xếp loại đề xuất / công nhận', rankText(activeDeptRes.rank)],
+      ];
+      if (!isXls) {
+        exportToCSV(`TC02_${selectedDeptName}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr><td class="text-center">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `TC02_${selectedDeptName}_${stamp}.xls`,
+          'BẢN TỰ ĐÁNH GIÁ, ĐỀ XUẤT MỨC XẾP LOẠI CHẤT LƯỢNG CỦA TỔ (MẪU TC-02)',
+          `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+          tableHtml,
+          'TỔ TRƯỞNG',
+          'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH'
+        );
+      }
+      showToast(`Đã xuất Mẫu TC-02 (${selectedDeptName}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'TC04') {
+      const headers = ['TT', 'Mã minh chứng', 'Tên minh chứng', 'Thời điểm', 'Nơi lưu', 'Tiêu chí áp dụng', 'Ghi chú'];
+      const rows = (activeDeptEv.evidences || []).map((evItem, i) => [
+        i + 1,
+        evItem.code,
+        evItem.name,
+        evItem.date,
+        evItem.location,
+        evItem.criteria,
+        evItem.note || '',
+      ]);
+      if (!isXls) {
+        exportToCSV(`TC04_${selectedDeptName}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx === 0 || idx === 1 || idx === 3 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `TC04_${selectedDeptName}_${stamp}.xls`,
+          'DANH MỤC MINH CHỨNG ĐÁNH GIÁ, XẾP LOẠI TỔ (MẪU TC-04)',
+          `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+          tableHtml,
+          'TỔ TRƯỞNG',
+          'PHÓ HIỆU TRƯỞNG KIỂM TRA'
+        );
+      }
+      showToast(`Đã xuất Mẫu TC-04 (${selectedDeptName}) định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'TC05') {
+      const headers = ['TT', 'Tên Tổ', 'A / 30', 'B / 70', 'Tổng / 100', 'Đúng hạn', 'Vượt mức %', 'Hiệu trưởng công nhận', 'Ghi chú'];
+      const rows = DEPARTMENTS.map((d, i) => {
+        const r = computedDepts[d.name];
+        return [
+          i + 1,
+          d.name,
+          r.sumA.toFixed(2),
+          r.sumB.toFixed(2),
+          r.total.toFixed(2),
+          `${r.onTimeCount}/${r.totalTasks}`,
+          `${Math.round(r.exceededRatio * 100)}%`,
+          rankText(r.rank),
+          r.note,
+        ];
+      });
+      if (!isXls) {
+        exportToCSV(`TC05_TongHop7To_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c, idx) => `<td class="${idx !== 1 && idx !== 7 && idx !== 8 ? 'text-center' : ''}">${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `TC05_TongHop7To_${stamp}.xls`,
+          'BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ, CÔNG NHẬN XẾP LOẠI CÁC TỔ (MẪU TC-05)',
+          'Trường THPT Nam Trực – Năm học 2026 - 2027 (Tối đa 01 tổ đạt HTXSNV theo Điều 11)',
+          tableHtml
+        );
+      }
+      showToast(`Đã xuất Mẫu TC-05 Toàn trường định dạng .${format.toUpperCase()}!`);
+      return;
+    }
+
+    if (formCode === 'TC06') {
+      const headers = ['Mã', 'Nội dung tiêu chí của Tổ', 'Điểm tối đa', 'Điểm đạt'];
+      const rows = DEPT_CRITERIA_A.map((c) => [c.id, c.label, '2.00', ((Number(activeDeptEv.scoresA?.[c.id] ?? 0) / 4) * 2).toFixed(2)]);
+      rows.push(['A', 'CỘNG TIÊU CHÍ CHUNG (A)', '30.00', activeDeptRes.sumA.toFixed(2)]);
+      rows.push(['B1', 'Kết quả thực hiện nhiệm vụ được giao (B1.1 + B1.2)', '30.00', activeDeptRes.sumB1.toFixed(2)]);
+      rows.push(['B2.1', 'Đáp ứng yêu cầu chất lượng', '12.00', Number(activeDeptEv.b2_1 || 0).toFixed(2)]);
+      rows.push(['B2.2', `Phản hồi hài lòng (${activeDeptEv.satisfactionPct}%)`, '4.00', activeDeptRes.b2_2.toFixed(2)]);
+      rows.push(['B2.3', 'Cải thiện chất lượng', '4.00', Number(activeDeptEv.b2_3 || 0).toFixed(2)]);
+      rows.push(['B3.1', 'Sử dụng học liệu, thiết bị', '5.00', Number(activeDeptEv.b3_1 || 0).toFixed(2)]);
+      rows.push(['B3.2', 'Phối hợp, vận dụng BDTX', '5.00', Number(activeDeptEv.b3_2 || 0).toFixed(2)]);
+      rows.push(['B4.1', 'Điều chỉnh, cải tiến cách làm', '3.00', Number(activeDeptEv.b4_1 || 0).toFixed(2)]);
+      rows.push(['B4.2', 'Ứng dụng công nghệ, dữ liệu', '3.00', Number(activeDeptEv.b4_2 || 0).toFixed(2)]);
+      rows.push(['B4.3', 'Giải pháp, sáng kiến hiệu quả', '4.00', Number(activeDeptEv.b4_3 || 0).toFixed(2)]);
+      rows.push(['B', 'CỘNG TIÊU CHÍ KẾT QUẢ NHIỆM VỤ (B)', '70.00', activeDeptRes.sumB.toFixed(2)]);
+      rows.push(['TỔNG', `TỔNG ĐIỂM ĐÁNH GIÁ TỔ (${rankText(activeDeptRes.rank)})`, '100.00', activeDeptRes.total.toFixed(2)]);
+      if (!isXls) {
+        exportToCSV(`TC06_${selectedDeptName}_${stamp}.csv`, [headers, ...rows]);
+      } else {
+        const tableHtml = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((r) => `<tr><td class="text-center">${r[0]}</td><td>${r[1]}</td><td class="text-center">${r[2]}</td><td class="text-center"><b>${r[3]}</b></td></tr>`)
+          .join('')}</tbody></table>`;
+        exportToExcel(
+          `TC06_${selectedDeptName}_${stamp}.xls`,
+          'BẢNG CHẤM CHI TIẾT CÁC TIÊU CHÍ CỦA TỔ (MẪU TC-06)',
+          `${selectedDeptName} – Trường THPT Nam Trực (Năm học 2026 - 2027)`,
+          tableHtml,
+          'TỔ TRƯỞNG',
+          'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH'
+        );
+      }
+      showToast(`Đã xuất Mẫu TC-06 (${selectedDeptName}) định dạng .${format.toUpperCase()}!`);
+    }
+  };
 
   const meetingAttendancePct = meetingMembers.length > 0 ? (activeMeeting.presentCount / meetingMembers.length) * 100 : 0;
   const isMeetingValid = meetingAttendancePct >= 66.666;
@@ -2477,28 +2561,53 @@ export function AppContent() {
                     onChange={(e) => setQStaffId(Number(e.target.value))}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium disabled:bg-slate-100"
                   >
-                    {staffInQDept.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.role} (Nhóm {s.group})</option>)}
+                    {staffInQDept.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} — {s.group === '2' ? (evaluations[s.id]?.isHomeroom ? 'GVCN' : 'GV Bộ môn') : s.role}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">3. Bậc nghề nghiệp (QĐ 5464)</label>
-                  <select
-                    value={activeStaffEval?.rankLevel || 'Bậc 3'}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setEvaluations((prev) => {
-                        const updatedStaffEval = { ...prev[activeStaff.id], rankLevel: val };
-                        pushRecordToCloud(`staff_${activeStaff.id}`, { eval: updatedStaffEval, bm01: bm01Notes[activeStaff.id] || {} });
-                        return { ...prev, [activeStaff.id]: updatedStaffEval };
-                      });
-                    }}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium"
-                  >
-                    <option value="Bậc 3">Bậc 3 (Chuẩn / Hạng III)</option>
-                    <option value="Bậc 4">Bậc 4 (Tiêu biểu / Hạng II)</option>
-                    <option value="Bậc 2">Bậc 2 (Y tế / Văn thư)</option>
-                    <option value="HĐLĐ">Hợp đồng lao động</option>
-                  </select>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">3. Bậc & Diện phân công (Điều 19)</label>
+                  <div className="flex gap-1.5">
+                    <select
+                      value={activeStaffEval?.rankLevel || 'Bậc 3'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEvaluations((prev) => {
+                          const updatedStaffEval = { ...prev[activeStaff.id], rankLevel: val };
+                          pushRecordToCloud(`staff_${activeStaff.id}`, { eval: updatedStaffEval, bm01: bm01Notes[activeStaff.id] || {} });
+                          return { ...prev, [activeStaff.id]: updatedStaffEval };
+                        });
+                      }}
+                      className="w-1/2 rounded-lg border border-slate-300 px-2 py-2 text-xs font-medium"
+                    >
+                      <option value="Bậc 3">Bậc 3</option>
+                      <option value="Bậc 4">Bậc 4</option>
+                      <option value="Bậc 2">Bậc 2</option>
+                      <option value="HĐLĐ">HĐLĐ</option>
+                    </select>
+                    {activeStaff?.group === '2' ? (
+                      <select
+                        value={activeStaffEval?.isHomeroom ? 'CN' : 'BM'}
+                        disabled={viewRole === 'Viên chức'}
+                        onChange={(e) => handleToggleHomeroom(e.target.value === 'CN')}
+                        className={`w-1/2 rounded-lg border px-2 py-2 text-xs font-bold disabled:opacity-75 ${
+                          activeStaffEval?.isHomeroom
+                            ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
+                            : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
+                        <option value="CN">Có GVCN (18+7đ)</option>
+                        <option value="BM">Không GVCN (25đ)</option>
+                      </select>
+                    ) : (
+                      <div className="w-1/2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-xs text-slate-600 font-semibold text-center truncate">
+                        Nhóm {activeStaff?.group}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-slate-500 mb-1">4. Quý đánh giá</label>
@@ -2511,6 +2620,23 @@ export function AppContent() {
                   </div>
                 </div>
               </div>
+
+              {/* Ghi chú bảo đảm công bằng GVCN vs GV không làm GVCN */}
+              {activeStaff?.group === '2' && (
+                <div className="mt-3 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {activeStaffEval?.isHomeroom ? (
+                      <>
+                        <strong className="text-indigo-800">Chế độ GV Chủ nhiệm:</strong> Giảm $4$ tiết/tuần $\rightarrow$ Trục T1 chia <strong>18,00đ</strong> giảng dạy + <strong>7,00đ</strong> chủ nhiệm (chấm theo quy trình quản lý & phối hợp CMHS, không trừ điểm do lỗi cá biệt của học sinh).
+                      </>
+                    ) : (
+                      <>
+                        <strong className="text-emerald-800">Chế độ GV Không chủ nhiệm:</strong> Dạy đủ định mức <strong>17 tiết/tuần</strong> $\rightarrow$ Trục T1 giao trọn <strong>25,00đ</strong> giảng dạy (hoặc tách thêm việc kiêm nhiệm chuyên môn), bảo đảm công bằng tuyệt đối với GVCN.
+                      </>
+                    )}
+                  </span>
+                </div>
+              )}
 
               {/* Thanh tóm tắt 6 trục */}
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-6 gap-2">
