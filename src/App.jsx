@@ -28,7 +28,9 @@ import {
   LogOut,
   KeyRound,
   Settings,
-  Upload
+  Upload,
+  Stethoscope,
+  ExternalLink
 } from 'lucide-react';
 
 // ============================================================================
@@ -37,7 +39,7 @@ import {
 
 const STAFF_DATA = [
   // Ban Giám hiệu (3)
-  { id: 1, name: 'Đào Văn Duẩn', email: 'daovanduan.namtruc@namdinh.edu.vn', role: 'HT', subject: 'CBQL', dept: 'Ban Giám hiệu', group: 'HT', vtvl: 'Hiệu trưởng (VCQL 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 1, name: 'Đào Văn Duẩn', email: 'daovanduan.namtruc@gmail.com', role: 'HT', subject: 'CBQL', dept: 'Ban Giám hiệu', group: 'HT', vtvl: 'Hiệu trưởng (VCQL 01/GD-THPT)', rankLevel: 'Bậc 4' },
   { id: 2, name: 'Nguyễn Văn Nam', email: 'nguyenvannam.namtruc@gmail.com', role: 'PHT', subject: 'CBQL', dept: 'Ban Giám hiệu', group: '1', vtvl: 'Phó Hiệu trưởng (VCQL 02/GD-THPT)', rankLevel: 'Bậc 4' },
   { id: 3, name: 'Nguyễn Thị Nhàn', email: 'nguyenthinhannd811@gmail.com', role: 'PHT', subject: 'CBQL', dept: 'Ban Giám hiệu', group: '1', vtvl: 'Phó Hiệu trưởng (VCQL 02/GD-THPT)', rankLevel: 'Bậc 4' },
 
@@ -45,69 +47,69 @@ const STAFF_DATA = [
   { id: 63, name: 'Đỗ Hải Thu', email: 'dothu.namtruc@gmail.com', role: 'TTCM', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '1', vtvl: 'Tổ trưởng CM - Toán (VCQL 03/GD-THPT)', rankLevel: 'Bậc 4' },
   { id: 56, name: 'Hoàng Quốc Việt', email: 'k30tin@gmail.com', role: 'TPCM', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '1', vtvl: 'Phó Tổ trưởng CM - Tin học (VCQL 04/GD-THPT)', rankLevel: 'Bậc 4' },
   { id: 64, name: 'Bùi Thị Thủy', email: 'thuthuy1988.nt@gmail.com', role: 'TPCM', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '1', vtvl: 'Phó Tổ trưởng CM - Toán (VCQL 04/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 53, name: 'Đặng Quang Bốn', email: 'dangquangbon.namtruc@namdinh.edu.vn', role: 'TKHĐ', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Tin học - TKHĐ (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 54, name: 'Nguyễn Thị Ngọc', email: 'nguyenthingoc.tin.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Tin học (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 55, name: 'Nguyễn Thị Thanh', email: 'nguyenthithanh.tin.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Tin học (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 57, name: 'Đàm Thuý Vinh', email: 'damthuyvinh.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Tin học (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 58, name: 'Vũ Đức Đoàn', email: 'vuducdoan.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 59, name: 'Đoàn Thị Hậu', email: 'doanthihau.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 60, name: 'Tô Thị Huệ', email: 'tothihue.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 61, name: 'Trần Thị Minh Ngọc', email: 'tranthiminhngoc.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 62, name: 'Cao Thị Thắm', email: 'caothitham.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 65, name: 'Trần Thanh Tùng', email: 'tranthanhtung.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 53, name: 'Đặng Quang Bốn', email: 'bontnd@gmail.com', role: 'TKHĐ', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Tin học - TKHĐ (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 54, name: 'Nguyễn Thị Ngọc', email: 'nguyenngoc31tin@gmail.com', role: 'Giáo viên', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Tin học (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 55, name: 'Nguyễn Thị Thanh', email: 'thanhthanh.13590@gmail.com', role: 'Giáo viên', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Tin học (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 57, name: 'Đàm Thuý Vinh', email: 'damthuyvinh.nt@gmail.com', role: 'Giáo viên', subject: 'Tin học', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Tin học (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 58, name: 'Vũ Đức Đoàn', email: 'vudoan002@gmail.com', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 59, name: 'Đoàn Thị Hậu', email: 'doanhau83@gmail.com', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 60, name: 'Tô Thị Huệ', email: 'huesinhson@gmail.com', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 61, name: 'Trần Thị Minh Ngọc', email: 'ngoccuong2285@gmail.com', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 62, name: 'Cao Thị Thắm', email: 'caothamsp2@gmail.com', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 65, name: 'Trần Thanh Tùng', email: 'gatco1989@gmail.com', role: 'Giáo viên', subject: 'Toán', dept: 'Tổ Toán - Tin', group: '2', vtvl: 'GV Toán (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
 
   // Tổ Ngữ văn (12)
   { id: 74, name: 'Trần Thị Thìn', email: 'tranthuthinnt@gmail.com', role: 'TTCM', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '1', vtvl: 'Tổ trưởng CM - Văn (VCQL 03/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 66, name: 'Mai Thu Đông', email: 'maithudong.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 67, name: 'Vũ Thị Hiền', email: 'vuthihien.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 68, name: 'Nguyễn Thị Hoa', email: 'nguyenthihoa.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 69, name: 'Vũ Thị Hoài', email: 'vuthihoai.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 70, name: 'Lê Kiêm Huyền', email: 'lekiemhuyen.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 71, name: 'Trần Thị Khánh Linh', email: 'tranthikhanhlinh.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 72, name: 'Trần Thị Xuân Nhiệm', email: 'tranthixuannhiem.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 73, name: 'Lương Thị Phương', email: 'luongthiphuong.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 75, name: 'Lê Thị Ánh Tuyết', email: 'lethianhtuyet.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 76, name: 'Nguyễn Thị Vân', email: 'nguyenthivan.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 80, name: 'Vũ Thị Minh Nguyệt', email: 'vuthiminhnguyet.namtruc@namdinh.edu.vn', role: 'Nhân viên', subject: 'TV', dept: 'Tổ Ngữ văn', group: '3', vtvl: 'Thư viện viên (VCHT07/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 66, name: 'Mai Thu Đông', email: 'thudongnv12@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 67, name: 'Vũ Thị Hiền', email: 'vuhiensp.92@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 68, name: 'Nguyễn Thị Hoa', email: 'haitrieuhoa@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 69, name: 'Vũ Thị Hoài', email: 'hoaiptnt78@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 70, name: 'Lê Kiêm Huyền', email: 'kiemhuyen89@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 71, name: 'Trần Thị Khánh Linh', email: 'khanhlinhnamtruc@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 72, name: 'Trần Thị Xuân Nhiệm', email: 'trannhiem0378@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 73, name: 'Lương Thị Phương', email: 'mangcaugai2004.comil.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 75, name: 'Lê Thị Ánh Tuyết', email: 'anhtuyet.namtruc@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 76, name: 'Nguyễn Thị Vân', email: 'nguyenvanntnd@gmail.com', role: 'Giáo viên', subject: 'Văn', dept: 'Tổ Ngữ văn', group: '2', vtvl: 'GV Văn (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 80, name: 'Vũ Thị Minh Nguyệt', email: 'vunguyetnt1984@gmail.com', role: 'Nhân viên', subject: 'TV', dept: 'Tổ Ngữ văn', group: '3', vtvl: 'Thư viện viên (VCHT07/GD-THPT)', rankLevel: 'Bậc 3' },
 
   // Tổ Tiếng Anh (8)
   { id: 46, name: 'Trần Thị Hạnh', email: 'tranthihanh.thpt.namtruc@gmail.com', role: 'TTCM', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '1', vtvl: 'Tổ trưởng CM - Anh (VCQL 03/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 45, name: 'Nguyễn Ngọc Hà', email: 'nguyenngocha.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 47, name: 'Trần Thị Hải Ly', email: 'tranthihaily.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 48, name: 'Trần Thanh Mai', email: 'tranthanhmai.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 49, name: 'Trần Thị Nhung', email: 'tranthinhung.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 50, name: 'Nguyễn Thị Mai Thu', email: 'nguyenthimaithu.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 51, name: 'Nguyễn Thị Thư', email: 'nguyenthithu.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 52, name: 'Vũ Thị Thúy', email: 'vuthithuy.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 45, name: 'Nguyễn Ngọc Hà', email: 'ngochamitan2015@gmail.com', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 47, name: 'Trần Thị Hải Ly', email: 'lyhaitran.namtruc@gmail.com', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 48, name: 'Trần Thanh Mai', email: 'maithanhtran81@gmail.com', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 49, name: 'Trần Thị Nhung', email: 'trannhungnd84@gmail.com', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 50, name: 'Nguyễn Thị Mai Thu', email: 'Maithu.ulis@gmail.com', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 51, name: 'Nguyễn Thị Thư', email: 'duythu8186@gmail.com', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 52, name: 'Vũ Thị Thúy', email: 'thuyvunt@gmail.com', role: 'Giáo viên', subject: 'Anh', dept: 'Tổ Tiếng Anh', group: '2', vtvl: 'GV Anh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
 
   // Tổ Vật lý - Công nghệ (13)
   { id: 21, name: 'Đoàn Văn Doanh', email: 'qkkich@gmail.com', role: 'TTCM', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '1', vtvl: 'Tổ trưởng CM - Lý (VCQL 03/GD-THPT)', rankLevel: 'Bậc 4' },
   { id: 4, name: 'Đoàn Văn Ngư', email: 'congnghe.ngu@gmail.com', role: 'BTĐ', subject: 'CN', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV CN - BTĐ (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
   { id: 5, name: 'Đoàn Thị Phương', email: 'doanphuong190590@gmail.com', role: 'Giáo viên', subject: 'CN', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV CN (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 20, name: 'Nguyễn Thị Bích', email: 'nguyenthibich.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 22, name: 'Vũ Hữu Ích', email: 'vuhuuich.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 23, name: 'Đoàn Thị Mơ', email: 'doanthimo.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 24, name: 'Trần Thị Ngân', email: 'tranthingan.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 25, name: 'Vũ Thị Minh Ngọc', email: 'vuthiminhngoc.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 26, name: 'Nguyễn Thị Phượng', email: 'nguyenthiphuong.ly.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 27, name: 'Nguyễn Lệ Thủy', email: 'nguyenlethuy.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 28, name: 'Trần Văn Toan', email: 'tranvantoan.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 29, name: 'Trần Thị Xuyến', email: 'tranthixuyen.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 77, name: 'Bùi Thu Hà', email: 'buithuha.namtruc@namdinh.edu.vn', role: 'Nhân viên', subject: 'TB', dept: 'Tổ Vật lý - Công nghệ', group: '3', vtvl: 'Thiết bị, thí nghiệm (VCHT04/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 20, name: 'Nguyễn Thị Bích', email: 'nbich0602@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 22, name: 'Vũ Hữu Ích', email: 'vuichthptnamtruc@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 23, name: 'Đoàn Thị Mơ', email: 'doanmok52@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 24, name: 'Trần Thị Ngân', email: 'tranngan190789@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 25, name: 'Vũ Thị Minh Ngọc', email: 'v.ngoc77@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 26, name: 'Nguyễn Thị Phượng', email: 'phuonglynamtruc@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 27, name: 'Nguyễn Lệ Thủy', email: 'thuychung.nd89@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 28, name: 'Trần Văn Toan', email: 'tranvantoan2981@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 29, name: 'Trần Thị Xuyến', email: 'tranxuyenlv@gmail.com', role: 'Giáo viên', subject: 'Lý', dept: 'Tổ Vật lý - Công nghệ', group: '2', vtvl: 'GV Lý (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 77, name: 'Bùi Thu Hà', email: 'buiviethand2000@gmail.com', role: 'Nhân viên', subject: 'TB', dept: 'Tổ Vật lý - Công nghệ', group: '3', vtvl: 'Thiết bị, thí nghiệm (VCHT04/GD-THPT)', rankLevel: 'Bậc 3' },
 
   // Tổ Hóa - Sinh (12)
   { id: 15, name: 'Trần Thị Dừa', email: 'duadhsphn@gmail.com', role: 'TTCM', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '1', vtvl: 'Tổ trưởng CM - Hóa (VCQL 03/GD-THPT)', rankLevel: 'Bậc 4' },
   { id: 30, name: 'Trần Văn Chiêm', email: 'tranchiem.nt@gmail.com', role: 'TPCM', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '1', vtvl: 'Phó Tổ trưởng CM - Sinh (VCQL 04/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 13, name: 'Vũ Ngọc Ánh', email: 'vungocanh.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 14, name: 'Hoàng Văn Đoàn', email: 'hoangvandoan.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 16, name: 'Trần Thị Dung', email: 'tranthidung.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 17, name: 'Triệu Thị Hảo', email: 'trieuthihao.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 18, name: 'Trương Thị Nga', email: 'truongthinga.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 19, name: 'Trần Văn Ngọc', email: 'tranvanngoc.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 31, name: 'Đặng Thị Huệ', email: 'dangthihue.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Sinh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 32, name: 'Vũ Thị Nhàn', email: 'vuthinhan.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Sinh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 33, name: 'Nguyễn Như Quỳnh', email: 'nguyennhuquynh.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Sinh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 34, name: 'Trần Thị Tho', email: 'tranthitho.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Sinh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 13, name: 'Vũ Ngọc Ánh', email: 'anhnt6682@gmail.com', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 14, name: 'Hoàng Văn Đoàn', email: 'hoangdoan201188@gamil.com', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 16, name: 'Trần Thị Dung', email: 'dungsphoak50@gmail.com', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 17, name: 'Triệu Thị Hảo', email: 'Trieuhao.sp2301@gmail.com', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 18, name: 'Trương Thị Nga', email: 'ngango.ak59hoa@gmail.com', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 19, name: 'Trần Văn Ngọc', email: 'ngoctrank46hoa@gmail.com', role: 'Giáo viên', subject: 'Hóa', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Hóa (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 31, name: 'Đặng Thị Huệ', email: 'minhkhanh0712@gmail.com', role: 'Giáo viên', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Sinh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 32, name: 'Vũ Thị Nhàn', email: 'vuthinhannt@gmail.com', role: 'Giáo viên', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Sinh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 33, name: 'Nguyễn Như Quỳnh', email: 'nqminhkhang@gmail.com', role: 'Giáo viên', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Sinh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 34, name: 'Trần Thị Tho', email: 'hongthogvsnt@gmail.com', role: 'Giáo viên', subject: 'Sinh', dept: 'Tổ Hóa - Sinh', group: '2', vtvl: 'GV Sinh (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
 
   // Tổ Sử - Địa - GDKT&PL - TD - QPAN (17)
   { id: 35, name: 'Nguyễn Thị Thu Hương', email: 'huongndtq@gmail.com', role: 'TTCM', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '1', vtvl: 'Tổ trưởng CM - Sử (VCQL 03/GD-THPT)', rankLevel: 'Bậc 4' },
@@ -118,23 +120,23 @@ const STAFF_DATA = [
   { id: 9, name: 'Đoàn Thị Hoa', email: 'Lily66666688@gmail.com', role: 'Giáo viên', subject: 'GDQP', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDQP (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
   { id: 10, name: 'Lê Xuân Tiến', email: 'tientdnamtruc@gmail.com', role: 'NTCM', subject: 'GDQP', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDQP - NTCM (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
   { id: 11, name: 'Vũ Thị Hồng Gấm', email: 'vuhonggamthptnamtruc@gmail.com', role: 'Giáo viên', subject: 'KT&PL', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV KT&PL (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 12, name: 'Phạm Thị Loan', email: 'phamthiloan.namtruc@namdinh.edu.vn', role: 'NTCM', subject: 'KT&PL', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV KT&PL - NTCM (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 36, name: 'Lê Thị Mây', email: 'lethimay.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV Sử (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 37, name: 'Trần Thị Phương Thảo', email: 'tranthiphuongthao.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV Sử (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 38, name: 'Lê Thị Xuân Thu', email: 'lethixuanthu.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV Sử (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 39, name: 'Đỗ Thị Yến', email: 'dothiyen.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV Sử (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
-  { id: 41, name: 'Đoàn Văn Hiện', email: 'doanvanhien.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'GDTC', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDTC (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 42, name: 'Đỗ Văn Ngợi', email: 'dovanngoi.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'GDTC', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDTC (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 43, name: 'Mai Thị Thanh', email: 'maithithanh.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'GDTC', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDTC (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 44, name: 'Trần Thị Thanh Thúy', email: 'tranthithanhthuy.namtruc@namdinh.edu.vn', role: 'Giáo viên', subject: 'GDTC', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDTC (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 12, name: 'Phạm Thị Loan', email: 'thanhloannamtruc@gmail.com', role: 'NTCM', subject: 'KT&PL', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV KT&PL - NTCM (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 36, name: 'Lê Thị Mây', email: 'lemaythptnt85@gmail.com', role: 'Giáo viên', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV Sử (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 37, name: 'Trần Thị Phương Thảo', email: 'phuongthaosphn@gmail.com', role: 'Giáo viên', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV Sử (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 38, name: 'Lê Thị Xuân Thu', email: 'lexuanthu1980@gmail.com', role: 'Giáo viên', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV Sử (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 39, name: 'Đỗ Thị Yến', email: 'dothihaiyennamtruc@gmail.com', role: 'Giáo viên', subject: 'Sử', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV Sử (CMNV 01/GD-THPT)', rankLevel: 'Bậc 4' },
+  { id: 41, name: 'Đoàn Văn Hiện', email: 'vanhien.namtruc.09@gmail.com', role: 'Giáo viên', subject: 'GDTC', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDTC (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 42, name: 'Đỗ Văn Ngợi', email: 'minhngoi.namtruc@gmail.com', role: 'Giáo viên', subject: 'GDTC', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDTC (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 43, name: 'Mai Thị Thanh', email: 'maithanh.namtruc@gmail.com', role: 'Giáo viên', subject: 'GDTC', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDTC (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 44, name: 'Trần Thị Thanh Thúy', email: 'thuytran.91.tt@gmail.com', role: 'Giáo viên', subject: 'GDTC', dept: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', group: '2', vtvl: 'GV GDTC (CMNV 01/GD-THPT)', rankLevel: 'Bậc 3' },
 
   // Tổ Văn phòng (6)
-  { id: 83, name: 'Lê Thị Thịnh', email: 'lethithinh.namtruc@namdinh.edu.vn', role: 'TTVP', subject: 'KT', dept: 'Tổ Văn phòng', group: '1', vtvl: 'Tổ trưởng Tổ VP - Kế toán (VCQL 03/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 81, name: 'Vũ Thị Phượng', email: 'vuthiphuong.yte.namtruc@namdinh.edu.vn', role: 'Nhân viên', subject: 'Y tế', dept: 'Tổ Văn phòng', group: '3', vtvl: 'Y tế trường học (VCHT06/GD-THPT)', rankLevel: 'Bậc 2' },
-  { id: 78, name: 'Nguyễn Thị Mai', email: 'nguyenthimai.namtruc@namdinh.edu.vn', role: 'Nhân viên', subject: 'VT, TQ', dept: 'Tổ Văn phòng', group: '3', vtvl: 'Văn thư kiêm Thủ quỹ (VCHT14/GD-THPT)', rankLevel: 'Bậc 3' },
-  { id: 79, name: 'Trần Văn Năm', email: 'tranvannam.namtruc@namdinh.edu.vn', role: 'Nhân viên', subject: 'BV', dept: 'Tổ Văn phòng', group: 'HĐ', vtvl: 'Bảo vệ (HĐLĐ)', rankLevel: 'HĐLĐ' },
-  { id: 84, name: 'Lê Anh Vũ', email: 'leanhvu.namtruc@namdinh.edu.vn', role: 'Nhân viên', subject: 'BV', dept: 'Tổ Văn phòng', group: 'HĐ', vtvl: 'Bảo vệ (HĐLĐ)', rankLevel: 'HĐLĐ' },
-  { id: 82, name: 'Đặng Tất Thắng', email: 'dangtatthang.namtruc@namdinh.edu.vn', role: 'Nhân viên', subject: 'Phục vụ', dept: 'Tổ Văn phòng', group: 'HĐ', vtvl: 'Phục vụ (HĐLĐ)', rankLevel: 'HĐLĐ' },
+  { id: 83, name: 'Lê Thị Thịnh', email: 'hongthinhttnt@gmail.com', role: 'TTVP', subject: 'KT', dept: 'Tổ Văn phòng', group: '1', vtvl: 'Tổ trưởng Tổ VP - Kế toán (VCQL 03/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 81, name: 'Vũ Thị Phượng', email: 'hoahongcogaint@gmail.com', role: 'Nhân viên', subject: 'Y tế', dept: 'Tổ Văn phòng', group: '3', vtvl: 'Y tế trường học (VCHT06/GD-THPT)', rankLevel: 'Bậc 2' },
+  { id: 78, name: 'Nguyễn Thị Mai', email: 'mai0916359760@gmail.com', role: 'Nhân viên', subject: 'VT, TQ', dept: 'Tổ Văn phòng', group: '3', vtvl: 'Văn thư kiêm Thủ quỹ (VCHT14/GD-THPT)', rankLevel: 'Bậc 3' },
+  { id: 79, name: 'Trần Văn Năm', email: 'tanthenam@gmail.com', role: 'Nhân viên', subject: 'BV', dept: 'Tổ Văn phòng', group: 'HĐ', vtvl: 'Bảo vệ (HĐLĐ)', rankLevel: 'HĐLĐ' },
+  { id: 84, name: 'Lê Anh Vũ', email: 'abcd@gmail.com', role: 'Nhân viên', subject: 'BV', dept: 'Tổ Văn phòng', group: 'HĐ', vtvl: 'Bảo vệ (HĐLĐ)', rankLevel: 'HĐLĐ' },
+  { id: 82, name: 'Đặng Tất Thắng', email: 'abc@gmail.com', role: 'Nhân viên', subject: 'Phục vụ', dept: 'Tổ Văn phòng', group: 'HĐ', vtvl: 'Phục vụ (HĐLĐ)', rankLevel: 'HĐLĐ' },
 ];
 
 const DEPARTMENTS = [
@@ -576,7 +578,6 @@ const CLOUD_URL_KEY = 'namtruc_kpi_cloud_url_v1';
 const USER_SESSION_KEY = 'namtruc_kpi_user_session_v1';
 
 // Dán trực tiếp đường dẫn Web App Google Apps Script của trường vào cặp dấu nháy bên dưới (hoặc cấu hình ngay trong giao diện web)
-
 const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxfBqD0ki3X19YJO4lzpy8_oYMtxsYijbyYD0Dl6PwQYeBWMsGX64ZAA6ukKkub1MPV/exec';
 
 const GAS_BACKEND_TEMPLATE = `// MÃ NGUỒN GOOGLE APPS SCRIPT - CƠ SỞ DỮ LIỆU TẬP TRUNG KPI THPT NAM TRỰC
@@ -665,15 +666,19 @@ export default function App() {
   const [deptEvals, setDeptEvals] = useState(() => loadSaved('deptEvals', createInitialDeptEvaluations));
   const [meetings, setMeetings] = useState(() => loadSaved('meetings', createInitialMeetings));
   const [bm01Notes, setBm01Notes] = useState(() => loadSaved('bm01Notes', () => ({})));
-  const [staffProfiles, setStaffProfiles] = useState(() => loadSaved('staffProfiles', createInitialProfiles));
-
-  // Trạng thái Đăng nhập Email & Đồng bộ Đám mây
-  const [cloudUrl, setCloudUrl] = useState(() => {
-    try {
-      return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_API_URL;
-    } catch (e) {
-      return DEFAULT_CLOUD_API_URL;
-    }
+  const [staffProfiles, setStaffProfiles] = useState(() => {
+    const saved = loadSaved('staffProfiles', createInitialProfiles);
+    const merged = { ...createInitialProfiles() };
+    STAFF_DATA.forEach((s) => {
+      if (saved[s.id]) {
+        const useOfficialEmail = !saved[s.id].email || saved[s.id].email.endsWith('@namdinh.edu.vn');
+        merged[s.id] = {
+          email: useOfficialEmail ? s.email : saved[s.id].email,
+          pin: saved[s.id].pin || '123456',
+        };
+      }
+    });
+    return merged;
   });
   const [currentUserId, setCurrentUserId] = useState(() => {
     try {
@@ -693,6 +698,7 @@ export default function App() {
   const [lastSyncTime, setLastSyncTime] = useState('');
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [cloudSubTab, setCloudSubTab] = useState('connect');
+  const [cloudDiagResult, setCloudDiagResult] = useState(null);
   const [bulkEmailText, setBulkEmailText] = useState('');
   const [profileSearch, setProfileSearch] = useState('');
   const [newPinInput, setNewPinInput] = useState('');
@@ -769,7 +775,8 @@ export default function App() {
             json_data: jsonData,
           }),
         });
-        const data = await res.json();
+        const text = await res.text();
+        const data = JSON.parse(text);
         if (data && data.ok) {
           setSyncStatus('synced');
           setLastSyncTime(data.updatedAt || new Date().toLocaleTimeString('vi-VN'));
@@ -796,7 +803,8 @@ export default function App() {
           method: 'GET',
           redirect: 'follow',
         });
-        const data = await res.json();
+        const text = await res.text();
+        const data = JSON.parse(text);
         if (data && data.ok && data.records) {
           const recs = data.records;
           setEvaluations((prev) => {
@@ -853,11 +861,89 @@ export default function App() {
         }
       } catch (err) {
         setSyncStatus('error');
-        if (!silent) showToast('Không kết nối được Google Sheets. Vui lòng kiểm tra lại link Web App!');
+        if (!silent) showToast('Lỗi kết nối Google Sheets! Bấm vào nút Trạng thái Cloud để xem chi tiết lỗi.');
       }
     },
     [cloudUrl, showToast]
   );
+
+  // Công cụ chẩn đoán chính xác lỗi kết nối Google Sheets
+  const handleDiagnoseCloud = async () => {
+    const url = cloudUrl.trim();
+    if (!url) {
+      setCloudDiagResult({
+        ok: false,
+        title: 'Chưa nhập đường dẫn Web App',
+        detail: 'Bạn chưa dán đường dẫn Google Apps Script (/exec) vào ô phía trên.',
+      });
+      return;
+    }
+    if (url.includes('docs.google.com/spreadsheets')) {
+      setCloudDiagResult({
+        ok: false,
+        title: 'Dán nhầm đường dẫn file Google Sheets!',
+        detail: 'Đường dẫn này là link của bảng tính. Bạn cần vào menu Tiện ích mở rộng → Apps Script → Triển khai → Ứng dụng web để lấy link có dạng https://script.google.com/macros/s/.../exec',
+      });
+      return;
+    }
+    if (url.includes('/edit') || url.includes('script.google.com/home')) {
+      setCloudDiagResult({
+        ok: false,
+        title: 'Dán nhầm đường dẫn trình soạn thảo code!',
+        detail: 'Hãy bấm nút màu xanh "Triển khai (Deploy)" → "Tùy chọn triển khai mới" → chọn loại "Ứng dụng web" để lấy link kết thúc bằng /exec.',
+      });
+      return;
+    }
+    if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+      setCloudDiagResult({
+        ok: false,
+        title: 'Định dạng URL chưa đúng chuẩn /exec',
+        detail: 'Link Web App đúng bắt buộc phải bắt đầu bằng https://script.google.com/macros/s/ và kết thúc bằng /exec (không dùng link /dev).',
+      });
+      return;
+    }
+
+    setSyncStatus('syncing');
+    setCloudDiagResult({ ok: null, title: 'Đang kiểm tra kết nối tới máy chủ Google...', detail: 'Vui lòng chờ 2–3 giây...' });
+    try {
+      const res = await fetch(`${url}?action=loadAll&t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+      const text = await res.text();
+      if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html') || text.includes('ServiceLogin')) {
+        setSyncStatus('error');
+        setCloudDiagResult({
+          ok: false,
+          title: 'Google đang chặn quyền truy cập (Yêu cầu đăng nhập)!',
+          detail: 'Nguyên nhân: (1) Mục "Ai có quyền truy cập" chưa chọn "Bất kỳ ai (Anyone)", HOẶC (2) Bạn đang tạo Apps Script bằng email trường (@namdinh.edu.vn) bị quản trị viên khóa chia sẻ công khai. Hãy tạo lại file Google Sheets bằng Gmail cá nhân (@gmail.com) và chọn "Bất kỳ ai (Anyone)"!',
+        });
+        return;
+      }
+      const data = JSON.parse(text);
+      if (data && data.ok) {
+        setSyncStatus('synced');
+        setLastSyncTime(new Date().toLocaleTimeString('vi-VN'));
+        const count = Object.keys(data.records || {}).length;
+        setCloudDiagResult({
+          ok: true,
+          title: 'Kết nối Google Sheets THÀNH CÔNG 100%!',
+          detail: `Hệ thống đã liên thông thành công với sheet "KPI_Database" (hiện có ${count} bản ghi). Nếu đây là lần đầu cài đặt, bạn hãy bấm nút xanh "Đẩy 84 hồ sơ lên Cloud" ngay bên cạnh!`,
+        });
+      } else {
+        setSyncStatus('error');
+        setCloudDiagResult({
+          ok: false,
+          title: 'Apps Script trả về phản hồi không hợp lệ',
+          detail: 'Hãy kiểm tra lại xem bạn đã dán đủ toàn bộ mã nguồn Apps Script (gồm cả hàm doGet và doPost) và bấm Lưu (Ctrl+S) chưa.',
+        });
+      }
+    } catch (err) {
+      setSyncStatus('error');
+      setCloudDiagResult({
+        ok: false,
+        title: 'Trình duyệt bị chặn CORS khi gọi sang Google Apps Script',
+        detail: 'Nguyên nhân phổ biến nhất: Bạn tạo file Google Sheets bằng tài khoản ngành (@namdinh.edu.vn) nên bị chặn truy cập từ tên miền ngoài, HOẶC mục "Ai có quyền truy cập" đang để "Chỉ mình tôi". Giải pháp chắc chắn 100%: Tạo file Google Sheets mới bằng Gmail cá nhân (@gmail.com), triển khai với quyền "Bất kỳ ai (Anyone)" và dán link /exec mới vào đây.',
+      });
+    }
+  };
 
   const pushAllToCloud = async () => {
     if (!cloudUrl) {
@@ -888,17 +974,23 @@ export default function App() {
           records,
         }),
       });
-      const data = await res.json();
+      const text = await res.text();
+      const data = JSON.parse(text);
       if (data && data.ok) {
         setSyncStatus('synced');
         setLastSyncTime(data.updatedAt || new Date().toLocaleTimeString('vi-VN'));
+        setCloudDiagResult({
+          ok: true,
+          title: 'Đã đồng bộ toàn bộ 84 hồ sơ CBGV & 07 Tổ lên Google Sheets!',
+          detail: `Thời điểm cập nhật: ${data.updatedAt}. Mở file Google Sheets của bạn sẽ thấy tab "KPI_Database" đã có đầy đủ dữ liệu.`,
+        });
         showToast('Đã đồng bộ toàn bộ 84 hồ sơ CBGV và 07 Tổ lên Google Sheets!');
       } else {
         setSyncStatus('error');
       }
     } catch (e) {
       setSyncStatus('error');
-      showToast('Lỗi đẩy dữ liệu lên Google Sheets. Kiểm tra quyền truy cập "Anyone"!');
+      handleDiagnoseCloud();
     }
   };
 
@@ -1316,7 +1408,15 @@ export default function App() {
         }
       });
 
-    return { list, groupCaps };
+    const summaryCounts = {
+      HTXS: list.filter((x) => x.finalRank === 'HTXS').length,
+      HTT: list.filter((x) => x.finalRank === 'HTT').length,
+      HT: list.filter((x) => x.finalRank === 'HT').length,
+      KHT: list.filter((x) => x.finalRank === 'KHT').length,
+      total: list.length,
+    };
+
+    return { list, groupCaps, summaryCounts };
   }, [evaluations, computedDepts, quotaMode]);
 
   const activeStaffAnnual = useMemo(
@@ -1602,6 +1702,9 @@ export default function App() {
     }
 
     if (formCode === 'BM06') {
+      const sc = computedAnnual.summaryCounts;
+      const pct = (n) => ((n / sc.total) * 100).toFixed(2);
+      const summaryLine = `Tổng hợp chung: Hoàn thành xuất sắc ${sc.HTXS} người (${pct(sc.HTXS)}%); Hoàn thành tốt ${sc.HTT} người (${pct(sc.HTT)}%); Hoàn thành ${sc.HT} người (${pct(sc.HT)}%); Không hoàn thành ${sc.KHT} người (${pct(sc.KHT)}%); Không xếp loại 0 người.`;
       if (!isExcel) {
         exportToCSV(`BM06_TongHopXepLoaiToanTruong_Tran${quotaMode}pt`, [
           ['TT', 'Họ và tên', 'Tổ', 'VTVL', 'Nhóm', 'B Năm', 'A / 30', 'Điểm năm', 'Vượt mức (%)', 'Xếp loại cuối năm', 'Ghi chú / Giải trình'],
@@ -1610,6 +1713,7 @@ export default function App() {
           ['ĐỐI CHIẾU TỶ LỆ HOÀN THÀNH XUẤT SẮC THEO NHÓM (ĐIỀU 26)'],
           ['Nhóm', 'Tổng N (>=70đ)', 'Trần 20% [N÷6]', 'Trần 25% [N÷5]', 'Đủ chuẩn HTXS', 'Được xếp HTXS'],
           ...['1', '2', '3'].map((g) => [`Nhóm ${g}`, computedAnnual.groupCaps[g].validN, computedAnnual.groupCaps[g].cap20, computedAnnual.groupCaps[g].cap25, computedAnnual.groupCaps[g].eligibleCount, computedAnnual.groupCaps[g].awarded]),
+          [summaryLine],
         ]);
       } else {
         const rows = computedAnnual.list.map((r, i) => `<tr><td class="text-center">${i + 1}</td><td>${r.name}</td><td>${r.dept}</td><td class="text-center txt">${r.group}</td><td class="text-center num">${r.bYear.toFixed(2)}</td><td class="text-center num">${r.scoreA.toFixed(2)}</td><td class="text-center font-bold num">${r.totalYear.toFixed(2)}</td><td><b>${rankText(r.finalRank)}</b></td><td>${r.noteStatus}</td></tr>`).join('');
@@ -1624,7 +1728,8 @@ export default function App() {
           <table>
             <tr><th>Nhóm</th><th>N (≥70đ)</th><th>Trần 20% [N÷6]</th><th>Trần 25% [N÷5]</th><th>Đạt chuẩn HTXS</th><th>Được xếp HTXS</th></tr>
             ${capRows}
-          </table>`;
+          </table>
+          <p><b>${summaryLine}</b></p>`;
         exportToExcel(`BM06_TongHopXepLoaiToanTruong_Tran${quotaMode}pt`, 'BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 06)', `Toàn trường (83 nhân sự) - Chế độ trần ${quotaMode}%`, tbl, 'NGƯỜI LẬP BẢNG (TỔ TRƯỞNG VP)', 'HIỆU TRƯỞNG');
       }
       showToast(`Đã xuất Biểu mẫu 06 Toàn trường (.${format})!`);
@@ -1901,7 +2006,7 @@ export default function App() {
                 required
                 value={loginEmailInput}
                 onChange={(e) => setLoginEmailInput(e.target.value)}
-                placeholder="Nhập email của bạn (ví dụ: daovanduan.namtruc@namdinh.edu.vn)"
+                placeholder="Nhập email của bạn (ví dụ: daovanduan.namtruc@gmail.com)"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-[#2563eb] focus:outline-none"
               />
             </div>
@@ -1943,6 +2048,9 @@ export default function App() {
     );
   }
 
+  const sc = computedAnnual.summaryCounts;
+  const pctSummary = (n) => ((n / sc.total) * 100).toFixed(2);
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800 font-sans">
       {/* TOAST */}
@@ -1980,10 +2088,10 @@ export default function App() {
                   : syncStatus === 'syncing'
                   ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
                   : syncStatus === 'error'
-                  ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+                  ? 'bg-rose-500/30 border-rose-400 text-rose-100 hover:bg-rose-500/40'
                   : 'bg-white/10 border-white/20 text-blue-100 hover:bg-white/20'
               }`}
-              title="Cấu hình đồng bộ Google Sheets & Quản lý tài khoản 84 CBGV"
+              title="Cấu hình & Chẩn đoán kết nối Google Sheets"
             >
               {syncStatus === 'synced' ? (
                 <Cloud className="w-3.5 h-3.5 text-emerald-300" />
@@ -1998,7 +2106,7 @@ export default function App() {
                   : syncStatus === 'syncing'
                   ? 'Đang lưu Cloud...'
                   : syncStatus === 'error'
-                  ? 'Lỗi kết nối Cloud'
+                  ? 'Lỗi kết nối Cloud (Bấm sửa)'
                   : 'Lưu cục bộ (Kết nối Cloud)'}
               </span>
             </button>
@@ -2594,14 +2702,14 @@ export default function App() {
                         <th className="px-2.5 py-2.5 text-center w-10">TT</th>
                         <th className="px-3 py-2.5">Họ và tên</th>
                         <th className="px-3 py-2.5">Vị trí việc làm (mã)</th>
-                        <th className="px-2 py-2.5 text-center">Nhóm</th>
-                        <th className="px-2 py-2.5 text-center">B Quý I</th>
-                        <th className="px-2 py-2.5 text-center">B Quý II</th>
-                        <th className="px-2 py-2.5 text-center bg-blue-50/60">B 06 tháng</th>
-                        <th className="px-2 py-2.5 text-center">B Quý III</th>
-                        <th className="px-2 py-2.5 text-center font-bold text-[#1e3a5f]">B năm</th>
-                        <th className="px-2 py-2.5 text-center text-indigo-700">A / 30</th>
-                        <th className="px-2 py-2.5 text-center font-extrabold text-[#1e3a5f]">Điểm năm</th>
+                        <th className="px-2.5 py-2.5 text-center">Nhóm</th>
+                        <th className="px-2.5 py-2.5 text-center">B Quý I</th>
+                        <th className="px-2.5 py-2.5 text-center">B Quý II</th>
+                        <th className="px-2.5 py-2.5 text-center bg-blue-50/60">B 06 tháng</th>
+                        <th className="px-2.5 py-2.5 text-center">B Quý III</th>
+                        <th className="px-2.5 py-2.5 text-center font-bold text-[#1e3a5f]">B năm</th>
+                        <th className="px-2.5 py-2.5 text-center text-indigo-700">A / 30</th>
+                        <th className="px-2.5 py-2.5 text-center font-extrabold text-[#1e3a5f]">Điểm năm</th>
                         <th className="px-2.5 py-2.5 text-center">Mức quý (I/II/III)</th>
                       </tr>
                     </thead>
@@ -2685,6 +2793,11 @@ export default function App() {
                   </div>
                 </div>
 
+                {/* Dòng Tổng hợp chung theo đúng mẫu Biểu mẫu 06 */}
+                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 font-medium">
+                  <strong>Tổng hợp chung (83 nhân sự):</strong> Hoàn thành xuất sắc <strong>{sc.HTXS}</strong> người ({pctSummary(sc.HTXS)}%); Hoàn thành tốt <strong>{sc.HTT}</strong> người ({pctSummary(sc.HTT)}%); Hoàn thành <strong>{sc.HT}</strong> người ({pctSummary(sc.HT)}%); Không hoàn thành <strong>{sc.KHT}</strong> người ({pctSummary(sc.KHT)}%); Không xếp loại <strong>0</strong> người.
+                </div>
+
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
                   <table className="w-full text-xs text-left">
                     <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
@@ -2692,11 +2805,11 @@ export default function App() {
                         <th className="px-2.5 py-2.5 text-center w-10">TT</th>
                         <th className="px-3 py-2.5">Họ và tên</th>
                         <th className="px-3 py-2.5">Tổ</th>
-                        <th className="px-2 py-2.5 text-center">Nhóm</th>
-                        <th className="px-2 py-2.5 text-center">B Năm</th>
-                        <th className="px-2 py-2.5 text-center">A / 30</th>
-                        <th className="px-2 py-2.5 text-center font-extrabold text-[#1e3a5f]">Điểm năm</th>
-                        <th className="px-2 py-2.5 text-center">Vượt mức</th>
+                        <th className="px-2.5 py-2.5 text-center">Nhóm</th>
+                        <th className="px-2.5 py-2.5 text-center">B Năm</th>
+                        <th className="px-2.5 py-2.5 text-center">A / 30</th>
+                        <th className="px-2.5 py-2.5 text-center font-extrabold text-[#1e3a5f]">Điểm năm</th>
+                        <th className="px-2.5 py-2.5 text-center">Vượt mức</th>
                         <th className="px-3 py-2.5">Xếp loại cuối năm</th>
                         <th className="px-3 py-2.5">Ghi chú / Đối chiếu Điều 25-26</th>
                       </tr>
@@ -3448,7 +3561,7 @@ export default function App() {
                 onClick={() => setCloudSubTab('connect')}
                 className={`px-3.5 py-2 rounded-t-lg text-xs font-bold border-b-2 ${cloudSubTab === 'connect' ? 'border-[#1e3a5f] text-[#1e3a5f] bg-white' : 'border-transparent text-slate-600'}`}
               >
-                1. Kết nối Google Sheets (2 phút)
+                1. Kết nối & Chẩn đoán Google Sheets
               </button>
               {viewRole === 'Hiệu trưởng' && (
                 <button
@@ -3470,34 +3583,45 @@ export default function App() {
               {cloudSubTab === 'connect' && (
                 <>
                   <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
-                    <div className="font-bold text-[#1e3a5f]">Cách biến Google Sheets thành Cơ sở dữ liệu chung miễn phí 100%:</div>
+                    <div className="font-bold text-[#1e3a5f]">Lưu ý quan trọng để kết nối thành công 100%:</div>
                     <ol className="list-decimal list-inside space-y-1 text-slate-700">
-                      <li>Tạo 1 file <strong>Google Trang tính (Google Sheets)</strong> mới trên Google Drive của trường.</li>
-                      <li>Trên thanh menu chọn <strong>Tiện ích mở rộng (Extensions) → Apps Script</strong>, xóa code cũ và dán đoạn mã bên dưới vào, bấm Lưu (Ctrl+S).</li>
-                      <li>Bấm nút xanh <strong>Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)</strong> → chọn loại <strong>Ứng dụng web (Web app)</strong> → mục <em>Ai có quyền truy cập (Who has access)</em> chọn <strong>Bất kỳ ai (Anyone)</strong> → bấm <strong>Triển khai</strong> và copy đường link <code>https://script.google.com/macros/s/.../exec</code>.</li>
-                      <li>Dán đường link đó vào ô bên dưới (hoặc dán vào biến <code>DEFAULT_CLOUD_API_URL</code> trong <code>App.jsx</code> rồi push GitHub để cả 84 thầy cô tự kết nối).</li>
+                      <li><strong>Nên tạo Google Sheets bằng Gmail cá nhân (<code>@gmail.com</code>):</strong> Nhiều tài khoản ngành (<code>@namdinh.edu.vn</code>) bị quản trị viên Google Workspace chặn tính năng xuất bản Apps Script ra bên ngoài.</li>
+                      <li>Trong Google Sheets, vào <strong>Tiện ích mở rộng → Apps Script</strong>, dán mã nguồn bên dưới và bấm <strong>Lưu (Ctrl+S)</strong>.</li>
+                      <li>Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới → Ứng dụng web (Web app)</strong>: mục <em>Thực thi dưới tên</em> chọn <strong>Tôi (Me)</strong>; mục <em>Ai có quyền truy cập</em> bắt buộc chọn <strong>Bất kỳ ai (Anyone)</strong>.</li>
+                      <li>Copy đường dẫn kết thúc bằng <strong><code>/exec</code></strong> và dán vào ô dưới đây, sau đó bấm <strong>Chẩn đoán & Kiểm tra</strong>.</li>
                     </ol>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block font-bold text-slate-700">Đường dẫn Google Apps Script Web App URL:</label>
+                    <label className="block font-bold text-slate-700">Đường dẫn Google Apps Script Web App URL (kết thúc bằng /exec):</label>
                     <div className="flex flex-wrap gap-2">
                       <input
                         value={cloudUrl}
                         onChange={(e) => {
                           const val = e.target.value.trim();
                           setCloudUrl(val);
+                          setCloudDiagResult(null);
                           try { localStorage.setItem(CLOUD_URL_KEY, val); } catch (err) { /* ignore */ }
                         }}
                         placeholder="https://script.google.com/macros/s/AKfycb.../exec"
                         className="flex-1 min-w-[260px] rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
                       />
                       <button
-                        onClick={() => pullAllFromCloud(false)}
+                        onClick={handleDiagnoseCloud}
                         className="px-3 py-2 rounded-lg bg-[#2563eb] text-white font-bold hover:bg-blue-700 inline-flex items-center gap-1"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" /> Kiểm tra & Tải về
+                        <Stethoscope className="w-3.5 h-3.5" /> Chẩn đoán & Kiểm tra
                       </button>
+                      {cloudUrl && (
+                        <a
+                          href={cloudUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-50 inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> Mở thử tab mới
+                        </a>
+                      )}
                       {viewRole === 'Hiệu trưởng' && (
                         <button
                           onClick={pushAllToCloud}
@@ -3508,6 +3632,29 @@ export default function App() {
                       )}
                     </div>
                   </div>
+
+                  {/* Kết quả chẩn đoán chi tiết */}
+                  {cloudDiagResult && (
+                    <div
+                      className={`p-3.5 rounded-xl border space-y-1 ${
+                        cloudDiagResult.ok === true
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                          : cloudDiagResult.ok === false
+                          ? 'bg-rose-50 border-rose-300 text-rose-900'
+                          : 'bg-amber-50 border-amber-300 text-amber-900'
+                      }`}
+                    >
+                      <div className="font-bold flex items-center gap-1.5">
+                        {cloudDiagResult.ok === true ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                        )}
+                        <span>{cloudDiagResult.title}</span>
+                      </div>
+                      <p className="text-xs leading-relaxed">{cloudDiagResult.detail}</p>
+                    </div>
+                  )}
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
@@ -3522,7 +3669,7 @@ export default function App() {
                         Sao chép Code Apps Script
                       </button>
                     </div>
-                    <pre className="p-3 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto max-h-56">
+                    <pre className="p-3 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto max-h-52">
                       {GAS_BACKEND_TEMPLATE}
                     </pre>
                   </div>
@@ -3540,7 +3687,7 @@ export default function App() {
                       rows={3}
                       value={bulkEmailText}
                       onChange={(e) => setBulkEmailText(e.target.value)}
-                      placeholder={"Ví dụ:\nĐào Văn Duẩn\tdaovanduan.namtruc@namdinh.edu.vn\nNguyễn Văn Nam\tnguyenvannam.namtruc@gmail.com"}
+                      placeholder={"Ví dụ:\nĐào Văn Duẩn\tdaovanduan.namtruc@gmail.com\nNguyễn Văn Nam\tnguyenvannam.namtruc@gmail.com"}
                       className="w-full rounded-lg border border-amber-300 bg-white p-2 font-mono text-[11px]"
                     />
                     <button
