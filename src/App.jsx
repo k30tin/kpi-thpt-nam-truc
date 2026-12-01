@@ -758,7 +758,30 @@ const getQuarterLevel = (bPts) => {
   return 'KHT';
 };
 
-function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = '') {
+const SUBJECT_ALIASES = {
+  'Toán': ['toán'],
+  'Tin học': ['tin học', 'tin'],
+  'Văn': ['ngữ văn', 'văn'],
+  'Anh': ['tiếng anh', 'anh', 'ngoại ngữ'],
+  'Lý': ['vật lý', 'vật lí', 'lý', 'lí'],
+  'CN': ['công nghệ', 'cn'],
+  'Hóa': ['hóa học', 'hoá học', 'hóa', 'hoá'],
+  'Sinh': ['sinh học', 'sinh'],
+  'Sử': ['lịch sử', 'sử'],
+  'Địa': ['địa lý', 'địa lí', 'địa'],
+  'GDQP': ['gdqp', 'qpan', 'quốc phòng'],
+  'KT&PL': ['kt&pl', 'gdkt', 'kinh tế', 'pháp luật', 'gdcd'],
+  'GDTC': ['gdtc', 'thể dục', 'td'],
+  'CBQL': ['cbql', 'quản lý'],
+};
+
+const matchStaffSubjectInText = (staffSubject, rawText) => {
+  const aliases = SUBJECT_ALIASES[staffSubject] || [String(staffSubject || '').toLowerCase()];
+  const normalized = ` ${String(rawText || '').toLowerCase().replace(/[(),;:\t|/\\-]+/g, ' ')} `;
+  return aliases.some((al) => normalized.includes(` ${al} `));
+};
+
+function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = '', teachingInfo = null) {
   const isMgr = staff.group === '1' || staff.group === 'HT';
   const isSup = staff.group === '3' || staff.group === 'HĐ';
   const sl = 100;
@@ -779,7 +802,7 @@ function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = 
   if (isMgr) {
     return [
       { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'TC1', name: `Quản lý, điều hành hoạt động ${staff.dept} & kiểm tra hồ sơ`, assigned: 10, evidenceFiles: mkFile(`SoTheoDoi_To_Q${q}.pdf`, 420), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-      { id: `${staff.id}_q${q}_2`, axis: 'T1', code: staff.dept === 'Tổ Văn phòng' ? 'KT1' : 'GD1', name: staff.dept === 'Tổ Văn phòng' ? 'Nghiệp vụ kế toán, lập báo cáo tài chính, quyết toán' : `Giảng dạy bộ môn ${staff.subject} theo định mức tiết dạy`, assigned: 15, evidenceFiles: mkFile(`SoDauBai_SoDiem_Q${q}.pdf`, 510), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+      { id: `${staff.id}_q${q}_2`, axis: 'T1', code: staff.dept === 'Tổ Văn phòng' ? 'KT1' : 'GD1', name: staff.dept === 'Tổ Văn phòng' ? 'Nghiệp vụ kế toán, lập báo cáo tài chính, quyết toán' : `Giảng dạy bộ môn ${staff.subject}${teachingInfo?.classesText ? ` (${teachingInfo.classesText})` : ''} theo định mức tiết dạy`, assigned: 15, evidenceFiles: mkFile(`SoDauBai_SoDiem_Q${q}.pdf`, 510), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
       { id: `${staff.id}_q${q}_3`, axis: 'T2', code: 'TC2', name: 'Duyệt đề kiểm tra, thẩm định chấm điểm KPI quý của thành viên tổ', assigned: 10, evidenceFiles: mkFile(`BangDuyetDe_KPI_Q${q}.xlsx`, 280), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
       { id: `${staff.id}_q${q}_4`, axis: 'T3', code: 'TC3', name: staff.dept === 'Tổ Văn phòng' ? 'Đảm bảo cơ sở vật chất, chế độ chính sách toàn trường' : 'Chỉ đạo & trực tiếp ôn tập lớp 12, bồi dưỡng HSG, phụ đạo', assigned: 10, evidenceFiles: mkFile(`KetQua_OnTap_HSG_Q${q}.pdf`, 390), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 100, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 100, note: '' },
       { id: `${staff.id}_q${q}_5`, axis: 'T4', code: 'TC4', name: 'Chủ trì sinh hoạt tổ định kỳ, dự giờ, bồi dưỡng thường xuyên', assigned: 10, evidenceFiles: mkFile(`BienBan_SHCM_DuGio_Q${q}.pdf`, 460), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
@@ -799,13 +822,17 @@ function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = 
     ];
   }
 
+  const classDetail = teachingInfo?.classesText
+    ? ` các lớp ${teachingInfo.classesText}${teachingInfo.weeklyPeriods ? ` (${teachingInfo.weeklyPeriods} tiết/tuần)` : ''}`
+    : '';
+
   const t1Tasks = isHomeroom
     ? [
-        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject} theo TKB (định mức 13 tiết/tuần – đã giảm 4 tiết CN)`, assigned: 18, evidenceFiles: mkFile(`SoDauBai_${staff.subject}_Q${q}.pdf`, 450), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject}${classDetail} theo TKB (định mức 13 tiết/tuần – đã giảm 4 tiết CN)`, assigned: 18, evidenceFiles: mkFile(`SoDauBai_${staff.subject}_Q${q}.pdf`, 450), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
         { id: `${staff.id}_q${q}_2`, axis: 'T1', code: 'PT2', name: `Công tác giáo viên chủ nhiệm${homeroomClass ? ` lớp ${homeroomClass}` : ' lớp'} (quản lý sĩ số, rèn luyện & phối hợp CMHS)`, assigned: 7, evidenceFiles: mkFile(`SoChuNhiem_BienBanCMHS_Q${q}.pdf`, 380), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
       ]
     : [
-        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject} theo phân công TKB (định mức đủ 17 tiết/tuần)`, assigned: 25, evidenceFiles: mkFile(`SoDauBai_${staff.subject}_Q${q}.pdf`, 490), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject}${classDetail} theo phân công TKB (định mức đủ 17 tiết/tuần)`, assigned: 25, evidenceFiles: mkFile(`SoDauBai_${staff.subject}_Q${q}.pdf`, 490), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
       ];
 
   return [
@@ -852,10 +879,11 @@ function createInitialEvaluations() {
       rankLevel: s.rankLevel,
       isHomeroom,
       homeroomClass: '',
+      teachingInfo: { classesText: '', weeklyPeriods: '' },
       quarters: {
-        1: buildTasksForStaff(s, 1, tier, isHomeroom, ''),
-        2: buildTasksForStaff(s, 2, tier, isHomeroom, ''),
-        3: buildTasksForStaff(s, 3, tier, isHomeroom, ''),
+        1: buildTasksForStaff(s, 1, tier, isHomeroom, '', null),
+        2: buildTasksForStaff(s, 2, tier, isHomeroom, '', null),
+        3: buildTasksForStaff(s, 3, tier, isHomeroom, '', null),
       },
       overrideQ: { 1: null, 2: null, 3: null },
       selfCriteriaA: { ...criteriaA },
@@ -1785,7 +1813,11 @@ export function AppContent() {
   };
 
   // Chuyển đổi công bằng cấu trúc Trục T1 giữa GV Chủ nhiệm (18đ + 7đ) và GV Không chủ nhiệm (25đ)
-  const buildUpdatedHomeroomEval = useCallback((staff, curEval, nextIsHomeroom, nextClassName = '') => {
+  const buildUpdatedHomeroomEval = useCallback((staff, curEval, nextIsHomeroom, nextClassName = '', nextTeachingInfo = null) => {
+    const tInfo = nextTeachingInfo !== null ? nextTeachingInfo : (curEval.teachingInfo || { classesText: '', weeklyPeriods: '' });
+    const classDetail = tInfo?.classesText
+      ? ` các lớp ${tInfo.classesText}${tInfo.weeklyPeriods ? ` (${tInfo.weeklyPeriods} tiết/tuần)` : ''}`
+      : '';
     const nextQuarters = { ...curEval.quarters };
     [1, 2, 3].forEach((q) => {
       const nonT1 = (curEval.quarters[q] || []).filter((t) => t.axis !== 'T1');
@@ -1796,13 +1828,21 @@ export function AppContent() {
         evidenceFiles: [], hasEvidence: false, note: '',
       };
       const files1 = ref.evidenceFiles?.length ? ref.evidenceFiles : [];
+      if (staff.group === '1' || staff.group === 'HT') {
+        nextQuarters[q] = (curEval.quarters[q] || []).map((t) =>
+          t.code === 'GD1'
+            ? { ...t, name: `Giảng dạy bộ môn ${staff.subject}${tInfo?.classesText ? ` (${tInfo.classesText})` : ''} theo định mức tiết dạy` }
+            : t
+        );
+        return;
+      }
       const newT1 = nextIsHomeroom
         ? [
-            { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject} theo TKB (định mức 13 tiết/tuần – đã giảm 4 tiết CN)`, assigned: 18, evidenceFiles: files1, hasEvidence: files1.length > 0, selfSL: ref.selfSL, selfCL: ref.selfCL, selfTD: ref.selfTD, evalSL: ref.evalSL, evalCL: ref.evalCL, evalTD: ref.evalTD, note: '' },
+            { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject}${classDetail} theo TKB (định mức 13 tiết/tuần – đã giảm 4 tiết CN)`, assigned: 18, evidenceFiles: files1, hasEvidence: files1.length > 0, selfSL: ref.selfSL, selfCL: ref.selfCL, selfTD: ref.selfTD, evalSL: ref.evalSL, evalCL: ref.evalCL, evalTD: ref.evalTD, note: '' },
             { id: `${staff.id}_q${q}_2`, axis: 'T1', code: 'PT2', name: `Công tác giáo viên chủ nhiệm${nextClassName ? ` lớp ${nextClassName}` : ' lớp'} (quản lý sĩ số, rèn luyện & phối hợp CMHS)`, assigned: 7, evidenceFiles: [], hasEvidence: false, selfSL: ref.selfSL, selfCL: ref.selfCL, selfTD: ref.selfTD, evalSL: ref.evalSL, evalCL: ref.evalCL, evalTD: ref.evalTD, note: '' },
           ]
         : [
-            { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject} theo phân công TKB (định mức đủ 17 tiết/tuần)`, assigned: 25, evidenceFiles: files1, hasEvidence: files1.length > 0, selfSL: ref.selfSL, selfCL: ref.selfCL, selfTD: ref.selfTD, evalSL: ref.evalSL, evalCL: ref.evalCL, evalTD: ref.evalTD, note: '' },
+            { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy môn ${staff.subject}${classDetail} theo phân công TKB (định mức đủ 17 tiết/tuần)`, assigned: 25, evidenceFiles: files1, hasEvidence: files1.length > 0, selfSL: ref.selfSL, selfCL: ref.selfCL, selfTD: ref.selfTD, evalSL: ref.evalSL, evalCL: ref.evalCL, evalTD: ref.evalTD, note: '' },
           ];
       nextQuarters[q] = [...newT1, ...nonT1];
     });
@@ -1810,6 +1850,7 @@ export function AppContent() {
       ...curEval,
       isHomeroom: nextIsHomeroom,
       homeroomClass: nextIsHomeroom ? nextClassName : '',
+      teachingInfo: tInfo,
       quarters: nextQuarters,
     };
   }, []);
@@ -1844,34 +1885,140 @@ export function AppContent() {
     });
   };
 
-  const handleBulkImportHomeroom = () => {
-    const lines = bulkHomeroomText.split(/\r?\n/).filter((l) => l.trim());
-    const matchedMap = new Map();
-
-    lines.forEach((line) => {
-      const normalizedLine = line.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim();
-      const lowerLine = normalizedLine.toLowerCase();
-      const matchedStaff = STAFF_DATA.find((s) => lowerLine.includes(s.name.toLowerCase()));
-      if (matchedStaff) {
-        const withoutName = normalizedLine.replace(new RegExp(matchedStaff.name, 'i'), ' ').trim();
-        const classMatch = withoutName.match(/\b(10|11|12)[A-Za-zÀ-ỹ0-9]{1,5}\b/i);
-        const className = classMatch ? classMatch[0].toUpperCase() : withoutName.replace(/^[-:|,.\s]+|[-:|,.\s]+$/g, '');
-        matchedMap.set(matchedStaff.id, className);
-      }
+  const handleUpdateTeachingInfo = (patch) => {
+    if (!activeStaff) return;
+    setEvaluations((prev) => {
+      const curEval = prev[activeStaff.id];
+      const nextTInfo = { ...(curEval.teachingInfo || { classesText: '', weeklyPeriods: '' }), ...patch };
+      const updatedStaffEval = buildUpdatedHomeroomEval(
+        activeStaff,
+        curEval,
+        Boolean(curEval.isHomeroom),
+        curEval.homeroomClass || '',
+        nextTInfo
+      );
+      pushRecordToCloud(`staff_${activeStaff.id}`, { eval: updatedStaffEval, bm01: bm01Notes[activeStaff.id] || {} });
+      return { ...prev, [activeStaff.id]: updatedStaffEval };
     });
+  };
 
-    if (matchedMap.size === 0) {
+  // Phân tích dữ liệu dán từ bảng_phan_cong_giang_day.xls (phân biệt trùng tên bằng Môn dạy)
+  const parsedPccmPreview = useMemo(() => {
+    const lines = bulkHomeroomText.split(/\r?\n/).filter((l) => l.trim());
+    return lines.map((rawLine, idx) => {
+      const cols = rawLine.includes('\t') ? rawLine.split('\t').map((c) => c.trim()) : [rawLine.trim()];
+      const fullLineNorm = rawLine.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim();
+      const lowerFull = fullLineNorm.toLowerCase();
+
+      // Tìm các ứng viên khớp họ tên (ưu tiên khớp đầy đủ họ tên, sau đó khớp tên + đệm)
+      let candidates = STAFF_DATA.filter((s) => lowerFull.includes(s.name.toLowerCase()));
+      if (candidates.length === 0 && cols[0]) {
+        const col0 = cols[0].toLowerCase().replace(/^\d+[\s.)-]+/, '').trim();
+        if (col0.length >= 4) {
+          candidates = STAFF_DATA.filter((s) => s.name.toLowerCase().endsWith(col0) || col0.includes(s.name.toLowerCase()));
+        }
+      }
+
+      // Phân biệt giáo viên trùng tên bằng Môn dạy
+      let matchedStaff = null;
+      let disambiguatedBySubject = false;
+      if (candidates.length === 1) {
+        matchedStaff = candidates[0];
+      } else if (candidates.length > 1) {
+        const subjectFiltered = candidates.filter((c) => matchStaffSubjectInText(c.subject, rawLine));
+        if (subjectFiltered.length >= 1) {
+          matchedStaff = subjectFiltered[0];
+          disambiguatedBySubject = true;
+        } else {
+          matchedStaff = candidates[0];
+        }
+      }
+
+      // Tách Lớp giảng dạy, Số tiết/tuần, Lớp CN từ các cột hoặc chuỗi
+      let classesText = '';
+      let weeklyPeriods = '';
+      let homeroomClass = '';
+
+      if (cols.length >= 3) {
+        // Dạng nhiều cột từ Excel: [Họ tên, Môn, Lớp dạy, Số tiết, Lớp CN] hoặc [Họ tên, Lớp dạy, Lớp CN]
+        const nonNameCols = cols.slice(1);
+        const subjectColIdx = nonNameCols.findIndex((c) =>
+          Object.values(SUBJECT_ALIASES).some((arr) => arr.some((al) => c.toLowerCase() === al || ` ${c.toLowerCase()} `.includes(` ${al} `)))
+        );
+        const dataCols = subjectColIdx >= 0 ? nonNameCols.filter((_, i) => i !== subjectColIdx) : nonNameCols;
+
+        if (dataCols[0]) classesText = dataCols[0];
+        if (dataCols[1]) {
+          if (/^\d+([.,]\d+)?$/.test(dataCols[1])) {
+            weeklyPeriods = dataCols[1];
+            if (dataCols[2]) homeroomClass = dataCols[2].replace(/^cn\s*/i, '').trim();
+          } else {
+            homeroomClass = dataCols[1].replace(/^cn\s*/i, '').trim();
+          }
+        }
+      } else {
+        const withoutName = matchedStaff
+          ? fullLineNorm.replace(new RegExp(matchedStaff.name, 'i'), ' ').trim()
+          : fullLineNorm;
+        const periodMatch = withoutName.match(/(\d+(?:[.,]\d+)?)\s*tiết/i);
+        if (periodMatch) weeklyPeriods = periodMatch[1];
+
+        const cnMatch = withoutName.match(/(?:gvcn|chủ nhiệm|cn)\s*[:=-]?\s*((?:10|11|12)[A-Za-zÀ-ỹ0-9]{1,5})/i);
+        if (cnMatch) homeroomClass = cnMatch[1].toUpperCase();
+
+        const allClasses = withoutName.match(/\b(10|11|12)[A-Za-zÀ-ỹ0-9]{1,5}\b/gi);
+        if (allClasses && allClasses.length > 0) {
+          const uniqueClasses = Array.from(new Set(allClasses.map((c) => c.toUpperCase())));
+          if (!homeroomClass && uniqueClasses.length === 1 && cols.length === 1) {
+            homeroomClass = uniqueClasses[0];
+          } else {
+            classesText = uniqueClasses.join(', ');
+          }
+        }
+      }
+
+      if (/^(không|ko|-|0)$/i.test(homeroomClass)) homeroomClass = '';
+
+      return {
+        rowIdx: idx + 1,
+        rawLine,
+        matchedStaff,
+        disambiguatedBySubject,
+        ambiguousCount: candidates.length,
+        classesText,
+        weeklyPeriods,
+        homeroomClass,
+      };
+    });
+  }, [bulkHomeroomText]);
+
+  const handleBulkImportHomeroom = () => {
+    const validRows = parsedPccmPreview.filter((r) => r.matchedStaff);
+    if (validRows.length === 0) {
       showToast('Chưa nhận diện được họ tên giáo viên nào. Hãy kiểm tra lại dữ liệu dán vào!');
       return;
     }
 
+    const matchedById = new Map();
+    validRows.forEach((r) => {
+      matchedById.set(r.matchedStaff.id, r);
+    });
+    const hasAnyHomeroomCol = validRows.some((r) => Boolean(r.homeroomClass));
+
     setEvaluations((prev) => {
       const next = { ...prev };
       STAFF_DATA.forEach((s) => {
-        if (matchedMap.has(s.id)) {
-          next[s.id] = buildUpdatedHomeroomEval(s, prev[s.id], true, matchedMap.get(s.id) || '');
-        } else if (s.group === '2') {
-          next[s.id] = buildUpdatedHomeroomEval(s, prev[s.id], false, '');
+        const rec = matchedById.get(s.id);
+        if (rec) {
+          const nextIsHR = s.group === '2' ? (hasAnyHomeroomCol ? Boolean(rec.homeroomClass) : Boolean(prev[s.id]?.isHomeroom)) : false;
+          const nextHRClass = nextIsHR ? (rec.homeroomClass || prev[s.id]?.homeroomClass || '') : '';
+          const nextTInfo = {
+            classesText: rec.classesText || prev[s.id]?.teachingInfo?.classesText || '',
+            weeklyPeriods: rec.weeklyPeriods || prev[s.id]?.teachingInfo?.weeklyPeriods || '',
+          };
+          next[s.id] = buildUpdatedHomeroomEval(s, prev[s.id], nextIsHR, nextHRClass, nextTInfo);
+        } else if (hasAnyHomeroomCol && s.group === '2') {
+          next[s.id] = buildUpdatedHomeroomEval(s, prev[s.id], false, '', prev[s.id]?.teachingInfo || { classesText: '', weeklyPeriods: '' });
         }
       });
       return next;
@@ -1879,7 +2026,7 @@ export function AppContent() {
 
     setHomeroomModalOpen(false);
     setBulkHomeroomText('');
-    showToast(`Đã cập nhật ${matchedMap.size} GVCN theo lớp! Bấm "Đẩy 84 hồ sơ lên Cloud" nếu dùng Google Sheets.`);
+    showToast(`Đã cập nhật phân công giảng dạy cho ${matchedById.size} CBGV! Bấm "Đẩy 84 hồ sơ lên Cloud" để lưu lên Google Sheets.`);
   };
 
   const rankBadge = (code) => {
@@ -3476,9 +3623,11 @@ export function AppContent() {
                         <option value="BM">Không GVCN (25đ)</option>
                       </select>
                     ) : (
-                      <div className="w-1/2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-xs text-slate-600 font-semibold text-center truncate">
-                        Nhóm {activeStaff?.group}
-                      </div>
+                      <input
+                        disabled
+                        value={activeStaff?.role || ''}
+                        className="w-1/2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-xs text-slate-600 font-semibold"
+                      />
                     )}
                   </div>
                 </div>
@@ -3486,38 +3635,64 @@ export function AppContent() {
                   <label className="block text-xs font-bold uppercase text-slate-500 mb-1">4. Quý đánh giá</label>
                   <div className="grid grid-cols-3 gap-1.5">
                     {[1, 2, 3].map((q) => (
-                      <button key={q} onClick={() => setQNum(q)} className={`py-2 rounded-lg text-xs font-bold border ${qNum === q ? 'bg-[#1e3a5f] text-white border-[#1e3a5f]' : 'bg-slate-50 text-slate-700 border-slate-200'}`}>
-                        Quý {q === 1 ? 'I' : q === 2 ? 'II' : 'III'}
+                      <button
+                        key={q}
+                        onClick={() => setQNum(q)}
+                        className={`py-2 rounded-lg text-xs font-bold border ${qNum === q ? 'bg-[#2563eb] text-white border-[#2563eb]' : 'bg-white text-slate-700 border-slate-300'}`}
+                      >
+                        Quý {q}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
 
-              {/* Ghi chú bảo đảm công bằng GVCN vs GV không làm GVCN */}
-              {activeStaff?.group === '2' && (
+              {/* Ghi chú bảo đảm công bằng GVCN vs GV không làm GVCN + Thông tin Phân công chuyên môn */}
+              {(activeStaff?.group === '2' || activeStaff?.group === '1') && (
                 <div className="mt-3 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {activeStaffEval?.isHomeroom ? (
-                      <>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
+                      Lớp dạy ({activeStaff.subject}):
+                      <input
+                        value={activeStaffEval?.teachingInfo?.classesText || ''}
+                        disabled={!canAssignQuarterly}
+                        onChange={(e) => handleUpdateTeachingInfo({ classesText: e.target.value })}
+                        placeholder="VD: 12A1, 12A2"
+                        className="w-32 rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-[#1e3a5f] disabled:bg-slate-100"
+                      />
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
+                      Số tiết/tuần:
+                      <input
+                        value={activeStaffEval?.teachingInfo?.weeklyPeriods || ''}
+                        disabled={!canAssignQuarterly}
+                        onChange={(e) => handleUpdateTeachingInfo({ weeklyPeriods: e.target.value })}
+                        placeholder="17"
+                        className="w-12 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs text-center font-bold text-[#1e3a5f] disabled:bg-slate-100"
+                      />
+                    </span>
+                    {activeStaff?.group === '2' && (
+                      activeStaffEval?.isHomeroom ? (
+                        <>
+                          <span>
+                            • <strong className="text-indigo-800">GV Chủ nhiệm:</strong> T1 chia <strong>18đ</strong> dạy + <strong>7đ</strong> CN.
+                          </span>
+                          <span className="inline-flex items-center gap-1 font-semibold text-indigo-900">
+                            Lớp CN:
+                            <input
+                              value={activeStaffEval?.homeroomClass || ''}
+                              disabled={!canAssignQuarterly}
+                              onChange={(e) => handleUpdateHomeroomClass(e.target.value)}
+                              placeholder="VD: 12A1"
+                              className="w-20 rounded border border-indigo-300 bg-white px-2 py-0.5 text-xs font-bold text-indigo-800 disabled:bg-slate-100"
+                            />
+                          </span>
+                        </>
+                      ) : (
                         <span>
-                          <strong className="text-indigo-800">Chế độ GV Chủ nhiệm:</strong> Giảm 4 tiết/tuần → Trục T1 chia <strong>18,00đ</strong> giảng dạy + <strong>7,00đ</strong> chủ nhiệm.
+                          • <strong className="text-emerald-800">GV Không chủ nhiệm:</strong> Dạy đủ <strong>17 tiết/tuần</strong> → T1 giao trọn <strong>25,00đ</strong>.
                         </span>
-                        <span className="inline-flex items-center gap-1 font-semibold text-indigo-900">
-                          Lớp CN:
-                          <input
-                            value={activeStaffEval?.homeroomClass || ''}
-                            disabled={!canAssignQuarterly}
-                            onChange={(e) => handleUpdateHomeroomClass(e.target.value)}
-                            placeholder="VD: 12A1"
-                            className="w-20 rounded border border-indigo-300 bg-white px-2 py-0.5 text-xs font-bold text-indigo-800 disabled:bg-slate-100"
-                          />
-                        </span>
-                      </>
-                    ) : (
-                      <span>
-                        <strong className="text-emerald-800">Chế độ GV Không chủ nhiệm:</strong> Dạy đủ định mức <strong>17 tiết/tuần</strong> → Trục T1 giao trọn <strong>25,00đ</strong> giảng dạy, bảo đảm công bằng tuyệt đối với GVCN.
-                      </span>
+                      )
                     )}
                   </div>
                   {viewRole === 'Hiệu trưởng' && (
@@ -3525,7 +3700,7 @@ export function AppContent() {
                       onClick={() => setHomeroomModalOpen(true)}
                       className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] inline-flex items-center gap-1 shrink-0"
                     >
-                      <Upload className="w-3 h-3" /> Nhập nhanh DS GVCN theo lớp (Excel)
+                      <Upload className="w-3 h-3" /> Nhập Phân công CM & GVCN (Excel)
                     </button>
                   )}
                 </div>
@@ -4986,46 +5161,35 @@ export function AppContent() {
                 {(evidencePreviewModal.file.url || evidencePreviewModal.file.dataUrl) && (
                   <a
                     href={evidencePreviewModal.file.url || evidencePreviewModal.file.dataUrl}
-                    download={evidencePreviewModal.file.name}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1"
+                    download={evidencePreviewModal.file.name}
+                    className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-blue-700 text-white font-bold inline-flex items-center gap-1"
                   >
-                    <Download className="w-3.5 h-3.5" /> Tải tệp về máy
+                    <Download className="w-3.5 h-3.5" /> Tải / Mở tệp gốc
                   </a>
                 )}
               </div>
 
               {evidencePreviewModal.file.dataUrl && evidencePreviewModal.file.type?.startsWith('image/') ? (
-                <div className="max-h-[60vh] overflow-auto border rounded-lg p-2 bg-slate-100 flex justify-center">
-                  <img src={evidencePreviewModal.file.dataUrl} alt={evidencePreviewModal.file.name} className="max-w-full h-auto rounded shadow" />
+                <div className="border border-slate-200 rounded-lg p-2 bg-slate-100 flex justify-center max-h-[60vh] overflow-auto">
+                  <img src={evidencePreviewModal.file.dataUrl} alt={evidencePreviewModal.file.name} className="max-w-full h-auto rounded" />
                 </div>
               ) : evidencePreviewModal.file.dataUrl && evidencePreviewModal.file.type === 'application/pdf' ? (
                 <iframe
-                  title={evidencePreviewModal.file.name}
                   src={evidencePreviewModal.file.dataUrl}
-                  className="w-full h-[60vh] rounded-lg border border-slate-300"
+                  title={evidencePreviewModal.file.name}
+                  className="w-full h-[60vh] rounded-lg border border-slate-200"
                 />
-              ) : evidencePreviewModal.file.url ? (
-                <div className="p-6 text-center bg-blue-50 border border-blue-200 rounded-xl space-y-2">
-                  <p className="font-bold text-[#1e3a5f]">Tệp minh chứng này đã được lưu trữ trên Google Drive của Trường THPT Nam Trực.</p>
-                  <a
-                    href={evidencePreviewModal.file.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563eb] text-white font-bold hover:bg-blue-700"
-                  >
-                    <ExternalLink className="w-4 h-4" /> Mở xem trực tiếp trên Google Drive
-                  </a>
-                </div>
               ) : (
-                <div className="p-6 text-center bg-slate-50 border border-slate-200 rounded-xl text-slate-600 space-y-1">
-                  <p className="font-bold text-slate-800">
-                    {evidencePreviewModal.file.isSample
-                      ? 'Đây là tệp minh chứng mẫu khởi tạo sẵn của hệ thống.'
-                      : 'Tệp định dạng Word/Excel đã được đính kèm hợp lệ vào hồ sơ.'}
+                <div className="p-6 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-center text-slate-600 space-y-2">
+                  <Paperclip className="w-8 h-8 text-blue-500 mx-auto" />
+                  <div className="font-bold text-slate-800">{evidencePreviewModal.file.name}</div>
+                  <p>
+                    {evidencePreviewModal.file.url
+                      ? 'Tệp minh chứng này đã được lưu trên Google Drive của Trường. Bấm "Tải / Mở tệp gốc" ở trên để xem chi tiết.'
+                      : 'Tệp minh chứng mẫu/tệp Office đã được xác nhận đính kèm hợp lệ trong hồ sơ.'}
                   </p>
-                  <p>Khi giáo viên tải lên tệp PDF, Ảnh chụp sổ điểm/sổ đầu bài hoặc tệp Word/Excel thực tế, người đánh giá có thể bấm xem trực tiếp hoặc tải về máy tại đây.</p>
                 </div>
               )}
             </div>
@@ -5033,33 +5197,81 @@ export function AppContent() {
         </div>
       )}
 
-      {/* MODAL NHẬP NHANH DANH SÁCH GVCN THEO LỚP TỪ EXCEL */}
+      {/* MODAL NHẬP NHANH PHÂN CÔNG CHUYÊN MÔN & GVCN TỪ EXCEL (PHÂN BIỆT TRÙNG TÊN THEO MÔN DẠY) */}
       {homeroomModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 print:hidden">
-          <div className="bg-white rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto print:hidden">
+          <div className="bg-white rounded-xl max-w-4xl w-full shadow-2xl overflow-hidden text-xs">
             <div className="px-5 py-3.5 bg-[#1e3a5f] text-white flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-sm">
-                <Users className="w-4 h-4 text-amber-300" /> Nhập nhanh Danh sách GVCN theo lớp từ file Excel (gvcn.xls)
+                <Users className="w-4 h-4 text-amber-300" /> Nhập Bảng Phân công Chuyên môn & GVCN từ Excel (Phân biệt trùng tên theo Môn dạy)
               </div>
               <button onClick={() => setHomeroomModalOpen(false)} className="p-1 hover:bg-white/10 rounded"><X className="w-5 h-5" /></button>
             </div>
-            <div className="p-5 space-y-3">
+            <div className="p-5 space-y-3 max-h-[82vh] overflow-y-auto">
               <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-slate-700 space-y-1">
-                <div className="font-bold text-[#1e3a5f]">Cách thao tác trong 5 giây:</div>
-                <p>1. Mở tệp <strong><code>gvcn.xls</code></strong> trên máy tính, bôi đen các cột <strong>Lớp</strong> và <strong>Họ và tên GVCN</strong> rồi nhấn <strong><code>Ctrl + C</code></strong>.</p>
-                <p>2. Dán (<strong><code>Ctrl + V</code></strong>) vào ô bên dưới. Hệ thống sẽ tự động gắn đúng tên lớp chủ nhiệm (Trục T1: <strong>18đ + 7đ</strong>) cho các thầy cô có tên trong danh sách và chuyển các giáo viên còn lại sang diện giảng dạy đủ 17 tiết (<strong>25đ</strong>).</p>
+                <div className="font-bold text-[#1e3a5f]">Cách thao tác chuẩn xác (Tự động phân biệt giáo viên trùng tên qua cột Môn dạy):</div>
+                <p>1. Mở tệp <strong><code>bang_phan_cong_giang_day.xls</code></strong>, bôi đen các cột theo thứ tự: <strong><code>Họ và tên | Môn dạy | Các lớp giảng dạy | Số tiết/tuần | Lớp CN (nếu có)</code></strong> rồi nhấn <strong><code>Ctrl + C</code></strong>.</p>
+                <p>2. Dán (<strong><code>Ctrl + V</code></strong>) vào ô bên dưới và kiểm tra ngay <strong>Bảng đối chiếu khớp dữ liệu</strong> trước khi bấm Áp dụng.</p>
               </div>
               <textarea
-                rows={8}
+                rows={6}
                 value={bulkHomeroomText}
                 onChange={(e) => setBulkHomeroomText(e.target.value)}
-                placeholder={"Dán dữ liệu từ Excel vào đây, ví dụ:\n10A1\tNguyễn Thị Ngọc\n10A2\tVũ Đức Đoàn\n12A1\tĐỗ Thị Yến"}
+                placeholder={"Dán trực tiếp từ Excel vào đây, ví dụ:\nNguyễn Thị Ngọc\tTin học\t10A1, 10A2, 10A3\t17\t10A1\nTrần Thị Minh Ngọc\tToán\t12A1, 12A2\t14\t12A1\nVũ Thị Minh Ngọc\tLý\t11A3, 11A4, 11A5\t17\t"}
                 className="w-full rounded-lg border border-slate-300 p-3 font-mono text-xs focus:border-[#2563eb] focus:outline-none"
               />
+
+              {parsedPccmPreview.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-bold text-[#1e3a5f]">
+                    Kết quả đối chiếu tự động ({parsedPccmPreview.filter((x) => x.matchedStaff).length}/{parsedPccmPreview.length} dòng khớp thành công):
+                  </div>
+                  <div className="border border-slate-200 rounded-lg overflow-x-auto max-h-56">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                        <tr>
+                          <th className="px-2.5 py-1.5 w-10 text-center">Dòng</th>
+                          <th className="px-2.5 py-1.5">CBGV khớp trong hệ thống</th>
+                          <th className="px-2.5 py-1.5 text-center">Môn dạy</th>
+                          <th className="px-2.5 py-1.5">Tổ</th>
+                          <th className="px-2.5 py-1.5">Lớp giảng dạy</th>
+                          <th className="px-2.5 py-1.5 text-center">Số tiết</th>
+                          <th className="px-2.5 py-1.5 text-center">Lớp CN</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {parsedPccmPreview.map((r) => (
+                          <tr key={r.rowIdx} className={r.matchedStaff ? 'bg-white' : 'bg-rose-50'}>
+                            <td className="px-2.5 py-1 text-center">{r.rowIdx}</td>
+                            <td className="px-2.5 py-1 font-bold">
+                              {r.matchedStaff ? (
+                                <span className="text-slate-800">
+                                  {r.matchedStaff.name}
+                                  {r.disambiguatedBySubject && (
+                                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Khớp theo Môn</span>
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="text-rose-600">Chưa khớp: {r.rawLine}</span>
+                              )}
+                            </td>
+                            <td className="px-2.5 py-1 text-center font-semibold text-blue-700">{r.matchedStaff?.subject || '—'}</td>
+                            <td className="px-2.5 py-1 text-slate-500">{r.matchedStaff?.dept || '—'}</td>
+                            <td className="px-2.5 py-1 font-medium">{r.classesText || '—'}</td>
+                            <td className="px-2.5 py-1 text-center">{r.weeklyPeriods || '—'}</td>
+                            <td className="px-2.5 py-1 text-center font-bold text-indigo-700">{r.homeroomClass || 'Không CN'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-1">
                 <button onClick={() => setHomeroomModalOpen(false)} className="px-3.5 py-2 rounded-lg border border-slate-300 font-semibold hover:bg-slate-50">Đóng</button>
                 <button onClick={handleBulkImportHomeroom} className="px-4 py-2 rounded-lg bg-[#1e3a5f] hover:bg-[#162d4a] text-white font-bold">
-                  Khớp & Cập nhật Danh sách GVCN
+                  Áp dụng Phân công Chuyên môn cho toàn trường
                 </button>
               </div>
             </div>
