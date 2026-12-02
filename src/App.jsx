@@ -124,7 +124,7 @@ const STAFF_DATA = [
   { id: 26, name: 'Đoàn Thị Mơ', email: 'doanmok52@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
   { id: 27, name: 'Nguyễn Lệ Thủy', email: 'thuychung.nd89@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
   { id: 29, name: 'Trần Thị Xuyến', email: 'tranxuyenlv@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
-  { id: 78, name: 'Bùi Thu Hà', email: 'buiviethand2000@gmail.com', dept: 'VAT_LY_CN', role: 'Nhân viên Thiết bị, TN', vtvlCode: 'VCHT04/GD-THPT', group: 3, subject: 'Thiết bị, thí nghiệm', isPartyMember: false },
+  { id: 78, name: 'Bùi Thu Hà', email: 'buiviethand2000@gmail.com', dept: 'VAT_LY_CN', role: 'Nhân viên Thiết bị, TN', vtvlCode: 'VCHT04/GD-THPT (Bậc 3)', group: 3, subject: 'Thiết bị, thí nghiệm', isPartyMember: false },
 
   // Tổ Hóa - Sinh (12 người)
   { id: 6, name: 'Trần Thị Dừa', email: 'duadhsphn@gmail.com', dept: 'HOA_SINH', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Hóa học', isPartyMember: true },
@@ -196,7 +196,7 @@ const STAFF_DATA = [
   { id: 74, name: 'Nguyễn Thị Hoa', email: 'haitrieuhoa@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
   { id: 75, name: 'Lê Kiêm Huyền', email: 'kiemhuyen89@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
   { id: 76, name: 'Vũ Thị Hiền', email: 'vuhiensp.92@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 81, name: 'Vũ Thị Minh Nguyệt', email: 'vunguyetnt1984@gmail.com', dept: 'NGU_VAN', role: 'Nhân viên Thư viện', vtvlCode: 'VCHT07/GD-THPT', group: 3, subject: 'Thư viện', isPartyMember: false },
+  { id: 81, name: 'Vũ Thị Minh Nguyệt', email: 'vunguyetnt1984@gmail.com', dept: 'NGU_VAN', role: 'Thư viện viên', vtvlCode: 'VCHT07/GD-THPT (Bậc 3)', group: 3, subject: 'Thư viện', isPartyMember: false },
 
   // Tổ Văn phòng (6 người)
   { id: 77, name: 'Lê Thị Thịnh', email: 'hongthinhttnt@gmail.com', dept: 'VAN_PHONG', role: 'Tổ trưởng VP (Kế toán)', vtvlCode: 'VCHT12/GD-THPT (Bậc 3)', group: 1, subject: 'Kế toán', isPartyMember: true },
@@ -208,315 +208,7 @@ const STAFF_DATA = [
 ];
 
 // ============================================================================
-// CẤU HÌNH QUY ĐỊNH ĐIỂM & TIÊU CHÍ (PHỤ LỤC 1, 2, 3, 4)
-// ============================================================================
-
-const WORK_AXES = [
-  { id: 'T1', name: 'Nhiệm vụ chính theo vị trí việc làm', max: 25, color: 'bg-blue-50 text-blue-800 border-blue-200' },
-  { id: 'T2', name: 'Kế hoạch, hồ sơ, kiểm tra, đánh giá', max: 10, color: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  { id: 'T3', name: 'Tổ chức hoạt động, hỗ trợ, bảo đảm chất lượng', max: 10, color: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  { id: 'T4', name: 'Phát triển chuyên môn, nguồn lực', max: 10, color: 'bg-amber-50 text-amber-800 border-amber-200' },
-  { id: 'T5', name: 'Nghiên cứu, đổi mới, chuyển đổi số', max: 8, color: 'bg-purple-50 text-purple-800 border-purple-200' },
-  { id: 'T6', name: 'Kiểm tra, báo cáo, công tác chung', max: 7, color: 'bg-slate-100 text-slate-800 border-slate-300' },
-];
-
-const CRITERIA_A_LIST = [
-  // Nhóm 1 (10đ)
-  { id: '1.a', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Chấp hành đường lối, chủ trương của Đảng, chính sách, pháp luật của Nhà nước và quy định của cơ quan, đơn vị', max: 1 },
-  { id: '1.b', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Có lập trường chính trị vững vàng; giữ gìn phẩm chất đạo đức, lối sống lành mạnh; không có biểu hiện suy thoái', max: 1 },
-  { id: '1.c', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Thực hiện đúng chuẩn mực đạo đức nhà giáo, đạo đức nghề nghiệp; trung thực, khách quan, công bằng trong đánh giá học sinh và thực hiện nhiệm vụ', max: 1 },
-  { id: '1.d', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Không tham nhũng, tiêu cực, lãng phí; không lợi dụng vị trí công tác để vụ lợi (kể cả dạy thêm, thu chi trái quy định)', max: 1 },
-  { id: '1.đ', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Có tinh thần đoàn kết, hợp tác trong công tác', max: 1 },
-  { id: '1.e', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Có tinh thần tự phê bình và phê bình; chủ động nhận diện hạn chế và khắc phục', max: 1 },
-  { id: '1.g', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Chấp hành sự phân công của tổ chức; thực hiện đầy đủ chức trách, nhiệm vụ', max: 1 },
-  { id: '1.h', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Thực hiện các quy định, quy chế, nội quy của Trường (giờ giấc, hồ sơ, quy tắc ứng xử)', max: 1 },
-  { id: '1.i', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Thực hiện kê khai và công khai tài sản, thu nhập theo quy định (người không thuộc diện kê khai được tính điểm tối đa)', max: 1 },
-  { id: '1.k', group: 1, groupName: 'Nhóm 1. Phẩm chất chính trị, đạo đức; kỷ luật, kỷ cương (10đ)', label: 'Báo cáo đầy đủ, trung thực, chính xác với cấp trên khi được yêu cầu', max: 1 },
-  // Nhóm 2 (10đ)
-  { id: '2.a', group: 2, groupName: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)', label: 'Năng lực chuyên môn, nghiệp vụ theo yêu cầu của vị trí việc làm, chuẩn nghề nghiệp', max: 3 },
-  { id: '2.b', group: 2, groupName: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)', label: 'Khả năng đáp ứng nhiệm vụ thường xuyên và đột xuất', max: 2 },
-  { id: '2.c', group: 2, groupName: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)', label: 'Tinh thần trách nhiệm trong thực hiện nhiệm vụ', max: 3 },
-  { id: '2.d', group: 2, groupName: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)', label: 'Thái độ phục vụ học sinh, cha mẹ học sinh, người học và khả năng phối hợp với đồng nghiệp', max: 2 },
-  // Nhóm 3 (10đ)
-  { id: '3.a', group: 3, groupName: 'Nhóm 3. Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm (10đ)', label: 'Có sản phẩm, giải pháp đột phá, sáng tạo mang lại giá trị, hiệu quả thiết thực cho công việc của tổ, của Trường (chấm theo Bảng 2.3)', max: 4, isSpecial3a: true },
-  { id: '3.b', group: 3, groupName: 'Nhóm 3. Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm (10đ)', label: 'Chịu trách nhiệm trước kết quả công việc; chủ động nhận trách nhiệm khi có sai sót', max: 3 },
-  { id: '3.c', group: 3, groupName: 'Nhóm 3. Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm (10đ)', label: 'Chủ động đề xuất, quyết định trong phạm vi nhiệm vụ được giao; tiên phong thực hiện nhiệm vụ mới, khó', max: 3 },
-];
-
-const LEVEL_3A_OPTIONS = [
-  { value: 4, label: '4,00đ - Sáng kiến cấp Tỉnh/Sở GD&ĐT công nhận; hoặc giải pháp cấp Trường hiệu quả' },
-  { value: 3, label: '3,00đ - Giải pháp áp dụng hiệu quả trong tổ, được tổ trưởng xác nhận bằng văn bản' },
-  { value: 2, label: '2,00đ - Có cải tiến cách làm, sản phẩm mới được tổ ghi nhận tại biên bản sinh hoạt' },
-  { value: 1, label: '1,00đ - Có đề xuất cải tiến bằng văn bản nhưng chưa được áp dụng' },
-  { value: 0, label: '0,00đ - Không có sản phẩm, giải pháp mới' },
-];
-
-const DEPT_CRITERIA_A = [
-  { id: 'A1.1', group: 'A1', label: 'Chấp hành chủ trương, pháp luật, quy định chuyên ngành; nội quy, quy chế của Trường', max: 2 },
-  { id: 'A1.2', group: 'A1', label: 'Thực hiện chỉ đạo, điều hành của Hiệu trưởng, cấp trên', max: 2 },
-  { id: 'A1.3', group: 'A1', label: 'Tham gia xây dựng kế hoạch phát triển; lập kế hoạch của tổ đúng hạn', max: 2 },
-  { id: 'A1.4', group: 'A1', label: 'Tổ chức thực hiện, kiểm tra, điều chỉnh kế hoạch của tổ', max: 2 },
-  { id: 'A1.5', group: 'A1', label: 'Nhận diện yêu cầu mới, chủ động thích ứng (chương trình, thi, tuyển sinh, chuyển đổi số)', max: 2 },
-  { id: 'A2.1', group: 'A2', label: 'Tham mưu phân công nhiệm vụ hợp lý; tham gia đánh giá viên chức đúng quy trình', max: 2 },
-  { id: 'A2.2', group: 'A2', label: 'Xây dựng môi trường làm việc chuyên nghiệp, minh bạch, công khai trong tổ', max: 2 },
-  { id: 'A2.3', group: 'A2', label: 'Bồi dưỡng, hỗ trợ chuyên môn cho thành viên', max: 2 },
-  { id: 'A2.4', group: 'A2', label: 'Phối hợp với các tổ, bộ phận; đoàn kết nội bộ', max: 2 },
-  { id: 'A2.5', group: 'A2', label: 'Kỷ luật, kỷ cương; chế độ sinh hoạt tổ (CM ≥1 lần/2 tuần; VP ≥1 lần/tháng)', max: 2 },
-  { id: 'A3.1', group: 'A3', label: 'Giải quyết công việc, phục vụ học sinh, cha mẹ học sinh đúng quy trình, thời hạn', max: 2 },
-  { id: 'A3.2', group: 'A3', label: 'Ứng dụng công nghệ thông tin, quản lý dữ liệu (sổ điểm, học bạ, hồ sơ điện tử)', max: 2 },
-  { id: 'A3.3', group: 'A3', label: 'Rà soát, kiến nghị cải tiến quy chế, quy trình nội bộ', max: 2 },
-  { id: 'A3.4', group: 'A3', label: 'Xác định biện pháp khắc phục hạn chế đã được chỉ ra', max: 2 },
-  { id: 'A3.5', group: 'A3', label: 'Thực hiện, kiểm tra kết quả khắc phục', max: 2 },
-];
-
-const DEPT_CM_TASKS_BASE = [
-  { code: 'CM01', name: 'Xây dựng kế hoạch giáo dục của tổ; tham gia kế hoạch Trường; đề xuất phân công chuyên môn', pts25: 2, pts30: 2 },
-  { code: 'CM02', name: 'Dạy học môn học, chuyên đề học tập và hoạt động giáo dục theo phân công', pts25: 6, pts30: 8 },
-  { code: 'CM03', name: 'Kiểm tra, đánh giá; cập nhật, phân tích kết quả môn học', pts25: 3, pts30: 4 },
-  { code: 'CM04', name: 'Hỗ trợ học sinh chưa đáp ứng yêu cầu cần đạt', pts25: 2, pts30: 3 },
-  { code: 'CM05', name: 'Ôn tập lớp 12 theo kế hoạch được giao', pts25: 2, pts30: 3 },
-  { code: 'CM06', name: 'Bồi dưỡng học sinh giỏi; hướng dẫn nghiên cứu khoa học, kỹ thuật (nếu được giao)', pts25: 2, pts30: 2 },
-  { code: 'CM07', name: 'Sinh hoạt chuyên môn, nghiên cứu bài học (ít nhất 01 lần/02 tuần)', pts25: 2, pts30: 2 },
-  { code: 'CM08', name: 'Bồi dưỡng, hỗ trợ đồng nghiệp; vận dụng kết quả bồi dưỡng', pts25: 1, pts30: 1 },
-  { code: 'CM09', name: 'Đề xuất, khai thác học liệu, thiết bị dạy học, học liệu số', pts25: 1, pts30: 1 },
-  { code: 'CM10', name: 'Phối hợp giáo dục học sinh, hoạt động trải nghiệm, hướng nghiệp theo phân công', pts25: 1, pts30: 1 },
-  { code: 'CM11', name: 'Tham gia đánh giá giáo viên theo chuẩn nghề nghiệp; theo dõi, đánh giá viên chức của tổ', pts25: 1, pts30: 1 },
-  { code: 'CM12', name: 'Thư viện, thiết bị, thí nghiệm, tư vấn học sinh theo phân công (Tổ Ngữ văn & Vật lý - CN)', pts25: 2, pts30: 2 },
-];
-
-const DEPT_VP_TASKS_BASE = [
-  { code: 'VP01', name: 'Lập kế hoạch hoạt động và tổ chức sinh hoạt tổ (ít nhất 01 lần/tháng)', pts25: 2, pts30: 2 },
-  { code: 'VP02', name: 'Tiếp nhận, đăng ký, chuyển giao, phát hành văn bản; quản lý con dấu, ký số', pts25: 4, pts30: 5 },
-  { code: 'VP03', name: 'Lập, thu nhận, giao nộp, bảo quản hồ sơ và lưu trữ', pts25: 3, pts30: 4 },
-  { code: 'VP04', name: 'Giáo vụ; phối hợp tổ chức kiểm tra, thi, tuyển sinh lớp 10', pts25: 3, pts30: 4 },
-  { code: 'VP05', name: 'Nghiệp vụ kế toán; tham mưu hồ sơ tài chính theo phân công', pts25: 2, pts30: 2 },
-  { code: 'VP06', name: 'Nghiệp vụ thủ quỹ', pts25: 1, pts30: 1 },
-  { code: 'VP07', name: 'Tổng hợp thống kê, rà soát dữ liệu; cập nhật cơ sở dữ liệu ngành', pts25: 2, pts30: 3 },
-  { code: 'VP08', name: 'Y tế trường học; tư vấn học sinh, hỗ trợ giáo dục học sinh khuyết tật', pts25: 2, pts30: 2 },
-  { code: 'VP09', name: 'Hỗ trợ công nghệ thông tin, chuyển đổi số, xử lý sự cố', pts25: 1, pts30: 1 },
-  { code: 'VP10', name: 'Thư viện; thiết bị, thí nghiệm; phòng học bộ môn; theo dõi tài sản được giao', pts25: 2, pts30: 3 },
-  { code: 'VP11', name: 'Bảo vệ, phục vụ, quản lý học sinh; bảo đảm nền nếp, an toàn', pts25: 2, pts30: 2 },
-  { code: 'VP12', name: 'Bồi dưỡng nghiệp vụ; tham gia đánh giá nhân sự hỗ trợ giáo dục', pts25: 1, pts30: 1 },
-];
-
-const TIMELINE_2026_2027 = [
-  { phase: 'I. Triển khai', step: '1. Lấy ý kiến viên chức, NLĐ; ban hành Quy chế', actor: 'Hiệu trưởng', deadline: 'Trước 30/11/2026' },
-  { phase: 'I. Triển khai', step: '2. Ban hành Danh mục SP-CV; phê duyệt Phiếu giao nhiệm vụ Quý I, Quý II', actor: 'Hiệu trưởng; Tổ trưởng', deadline: 'Chậm nhất 07/12/2026' },
-  { phase: 'I. Triển khai', step: '3. Giao nhiệm vụ cho 07 tổ (Mẫu TC-01)', actor: 'Hiệu trưởng', deadline: 'Chậm nhất 15/12/2026' },
-  { phase: 'II. Theo dõi Quý', step: '4. Chấm điểm, phê duyệt, công khai kết quả Quý I', actor: 'Viên chức; Tổ trưởng; Hiệu trưởng', deadline: 'Chậm nhất 25/12/2026' },
-  { phase: 'II. Theo dõi Quý', step: '5. Giao nhiệm vụ Quý III', actor: 'Tổ trưởng; Hiệu trưởng', deadline: 'Chậm nhất 09/03/2027' },
-  { phase: 'II. Theo dõi Quý', step: '6. Chấm điểm, phê duyệt kết quả Quý II; tổng hợp kết quả 06 tháng', actor: 'Viên chức; Tổ trưởng; Hiệu trưởng', deadline: 'Chậm nhất 19/03/2027' },
-  { phase: 'II. Theo dõi Quý', step: '7. Chấm điểm, phê duyệt kết quả Quý III', actor: 'Viên chức; Tổ trưởng; Hiệu trưởng', deadline: 'Chậm nhất 08/06/2027' },
-  { phase: 'III. Xếp loại Tổ', step: '8. Tổ tự đánh giá (Mẫu TC-02 đến TC-04, TC-06), họp tổ', actor: 'Tổ trưởng', deadline: 'Chậm nhất 05/06/2027' },
-  { phase: 'III. Xếp loại Tổ', step: '9. Thẩm định; tổng hợp (Mẫu TC-05); họp lãnh đạo; quyết định công nhận tổ', actor: 'Phó HT; Tổ VP; Hiệu trưởng', deadline: 'Chậm nhất 10/06/2027' },
-  { phase: 'IV. Xếp loại VC', step: '10. Chấm tiêu chí chung (BM 07); viên chức tự đánh giá (BM 01)', actor: 'Viên chức', deadline: 'Chậm nhất 12/06/2027' },
-  { phase: 'IV. Xếp loại VC', step: '11. Họp tổ nhận xét, đánh giá viên chức, tổ phó, tổ trưởng (BM 05)', actor: 'Tổ trưởng; Hiệu trưởng; Phó HT', deadline: 'Chậm nhất 16/06/2027' },
-  { phase: 'IV. Xếp loại VC', step: '12. Lấy ý kiến cấp ủy đối với VC quản lý; gửi hồ sơ Hiệu trưởng về Sở', actor: 'Cấp ủy; Tổ Văn phòng', deadline: 'Chậm nhất 18/06/2027' },
-  { phase: 'IV. Xếp loại VC', step: '13. Họp tập thể lãnh đạo; đối chiếu tỷ lệ (BM 06); Hiệu trưởng quyết định', actor: 'Hiệu trưởng', deadline: 'Chậm nhất 25/06/2027' },
-  { phase: 'IV. Xếp loại VC', step: '14. Thông báo, công khai; cập nhật CSDL quốc gia về CBCCVC; báo cáo Sở', actor: 'Tổ Văn phòng', deadline: 'Trong 05 ngày làm việc' },
-];
-
-// ============================================================================
-// HÀM TÍNH TOÁN NGHIỆP VỤ (ĐIỀU 18, 23, 24, 25, 26)
-// ============================================================================
-
-const round2 = (num) => Math.round((Number(num) + Number.EPSILON) * 100) / 100;
-
-function normalizeViText(str) {
-  return String(str || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function getAllowedEvidenceCount(task) {
-  const files = Array.isArray(task?.evidenceFiles) ? task.evidenceFiles : [];
-  if (files.length > 0) return files.length;
-  return task?.hasEvidence ? 1 : 0;
-}
-
-function calcTaskKPI(task, useSelf = false) {
-  const hasEv = Array.isArray(task?.evidenceFiles) ? task.evidenceFiles.length > 0 : Boolean(task?.hasEvidence);
-  if (!hasEv) return { kpi: 0, achieved: 0, isOver: false };
-  const sl = Number(useSelf ? task.selfSL : task.evalSL) || 0;
-  const cl = Number(useSelf ? task.selfCL : task.evalCL) || 0;
-  const td = Number(useSelf ? task.selfTD : task.evalTD) || 0;
-  const kpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
-  const achieved = round2((Number(task.assigned) || 0) * (kpi / 100));
-  const isOver = cl >= 100 || td >= 100;
-  return { kpi, achieved, isOver };
-}
-
-function calcQuarterSummary(tasks, overrideStatus = null) {
-  let totalAssigned = 0;
-  let totalAchieved = 0;
-  let totalSelfAchieved = 0;
-  let t1AllDone = true;
-  let anyZeroKpi = false;
-  let overCount = 0;
-
-  (tasks || []).forEach((t) => {
-    const assigned = Number(t.assigned) || 0;
-    totalAssigned += assigned;
-    const { kpi, achieved, isOver } = calcTaskKPI(t, false);
-    const { achieved: selfAch } = calcTaskKPI(t, true);
-    totalAchieved += achieved;
-    totalSelfAchieved += selfAch;
-    if (kpi === 0) anyZeroKpi = true;
-    if (t.axis === 'T1' && kpi < 50) t1AllDone = false;
-    if (isOver) overCount += 1;
-  });
-
-  const scoreB = round2(totalAchieved);
-  const selfScoreB = round2(totalSelfAchieved);
-  let status = 'Không hoàn thành nhiệm vụ';
-  if (overrideStatus) {
-    status = overrideStatus;
-  } else if (scoreB >= 63) {
-    status = 'Hoàn thành xuất sắc nhiệm vụ';
-  } else if (scoreB >= 49) {
-    status = 'Hoàn thành tốt nhiệm vụ';
-  } else if (scoreB >= 35) {
-    status = 'Hoàn thành nhiệm vụ';
-  }
-
-  return {
-    totalAssigned: round2(totalAssigned),
-    scoreB,
-    selfScoreB,
-    status,
-    t1AllDone,
-    anyZeroKpi,
-    overCount,
-    totalTasks: (tasks || []).length,
-  };
-}
-
-function calcCriteriaAScore(criteriaMap) {
-  let sum = 0;
-  let hasDatOrChuaDat = false;
-  CRITERIA_A_LIST.forEach((c) => {
-    const val = criteriaMap?.[c.id];
-    if (c.isSpecial3a) {
-      const pts = Number(val ?? 3);
-      sum += pts;
-      if (pts <= 1) hasDatOrChuaDat = true;
-    } else {
-      const level = val || 'TOT';
-      const mult = level === 'TOT' ? 1 : level === 'KHA' ? 0.75 : level === 'DAT' ? 0.5 : 0;
-      sum += c.max * mult;
-      if (level === 'DAT' || level === 'CHUA_DAT') hasDatOrChuaDat = true;
-    }
-  });
-  return { scoreA: round2(sum), hasDatOrChuaDat };
-}
-
-function getDefaultRoleFromStaff(staff) {
-  if (!staff) return 'Viên chức';
-  if (staff.id === 1 || staff.role.includes('Phó Hiệu trưởng')) return 'Hiệu trưởng';
-  if (staff.role.includes('Tổ trưởng')) return 'Tổ trưởng';
-  return 'Viên chức';
-}
-
-function extractSubjectPrefix(rawName) {
-  if (!rawName) return '';
-  const m = rawName.match(/^([^\d:]+):/);
-  return m ? m[1].trim() : '';
-}
-
-const PCCM_ENTRIES = [
-  { id: 1, classesText: 'HĐTN-HN Khối 11 (01 lớp)', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Hiệu trưởng (15t quy đổi)' },
-  { id: 2, classesText: 'Hóa học: 12A2', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Hiệu trưởng (13t quy đổi)' },
-  { id: 3, classesText: 'HĐTN-HN Khối 11 (01 lớp)', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Hiệu trưởng (13t), Tư vấn tâm lý (2t)' },
-  { id: 60, classesText: 'Toán: 10A6, 12A7, 12A10; 11A5 (HKI)', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Toán - Tin (3t)' },
-  { id: 58, classesText: 'Toán: 10A8, 10A9, 11A4, 11A7', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 61, classesText: 'Toán: 11A3, 11A9, 12A4, 12A5', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 63, classesText: 'Toán: 10A2, 12A2, 12A8', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '12A2', extraTask: '' },
-  { id: 59, classesText: 'Toán: 11A10, 12A1, 12A3', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Bồi dưỡng HSG Toán (2t)' },
-  { id: 62, classesText: 'Toán: 11A1, 11A6, 12A6, 12A11', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Rà soát Hồ sơ chuyên môn (0.5t)' },
-  { id: 64, classesText: 'Toán: 10A1, 10A4, 11A2', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '10A1', extraTask: 'Phó Tổ trưởng CM Toán - Tin (1t)' },
-  { id: 65, classesText: 'Toán: 10A3, 10A5, 10A7, 12A9', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 53, classesText: 'Tin học: 10A3, 10A4, 11A3, 12A3, 12A5; Chuyên đề AI: 12A1, 12A2, 12A3, 12A4, 12A5 (5 lớp)', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Công tác Giáo vụ (4t) & Thư ký Hội đồng', t1Split: { teachPts: 18, dutyPts: 7, dutyLabel: 'Công tác Giáo vụ (4 tiết/tuần) & Thư ký Hội đồng' } },
-  { id: 54, classesText: 'Tin học: 10A5, 10A11, 11A11, 12A10; Chuyên đề AI: 10A9, 10A10, 10A11, 12A6 (4 lớp); Tr.N: 10A10', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Phụ trách CLB (1t), Hồ sơ CM & KTNT (0.5t), Con nhỏ (3t)' },
-  { id: 55, classesText: 'Tin học: 10A2, 10A6, 11A4, 12A7, 12A11; Chuyên đề AI: 10A1–10A8 (8 lớp); Tr.N: 12A1', weeklyPeriods: 19, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 56, classesText: 'Tin học: 10A1, 11A1, 12A1, 12A2; Chuyên đề AI: 12A7, 12A8, 12A9, 12A10, 12A11 (5 lớp)', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Tổ trưởng CM (1t), CNTT (3t), Bồi dưỡng HSG (2t)' },
-  { id: 57, classesText: 'Tin học: 10A10, 11A2, 12A4, 12A6; Chuyên đề AI: 11A1–11A11 (11 lớp)', weeklyPeriods: 19, isHomeroom: true, homeroomClass: '10A10', extraTask: '' },
-  { id: 66, classesText: 'Ngữ văn: 11A7, 12A2, 12A6; KHKT, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A6', extraTask: 'Tổ trưởng CM Ngữ văn (3t), KHKT (2t), GDĐP (0.2t)' },
-  { id: 67, classesText: 'Ngữ văn: 11A5, 11A8, 11A9; HĐTN-HN (10A4, 10A5)', weeklyPeriods: 9, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 10A4, 10A5 (6t)' },
-  { id: 68, classesText: 'Ngữ văn: 10A4, 10A7, 12A5; GDĐP 08 lớp', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '10A7', extraTask: 'GDĐP 08 lớp (2t)' },
-  { id: 69, classesText: 'Ngữ văn: 10A1, 10A8, 12A7; CLB, GDĐP 07 lớp', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A7', extraTask: 'Phụ trách CLB (1t), GDĐP 07 lớp (1.8t)' },
-  { id: 70, classesText: 'Ngữ văn: 10A9, 12A8, 12A10; GDĐP 06 lớp', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '10A9', extraTask: 'GDĐP 06 lớp (1.5t)' },
-  { id: 71, classesText: 'Ngữ văn: 10A6, 12A1, 12A11', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '12A11', extraTask: 'Bồi dưỡng HSG Ngữ văn (2t)' },
-  { id: 72, classesText: 'Ngữ văn: 10A3, 10A5, 11A1; HĐTN (10A1, 10A3)', weeklyPeriods: 9, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 02 lớp (6t), HSTS (1t), Hồ sơ CM (0.5t)' },
-  { id: 73, classesText: 'Ngữ văn: 10A2, 10A10, 11A3; GDĐP 06 lớp', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A3', extraTask: 'GDĐP 06 lớp (1.5t)' },
-  { id: 74, classesText: 'Ngữ văn: 11A2, 11A10, 12A4; HĐTN (10A2)', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A10', extraTask: 'HĐTN 10A2 (3t), Hồ sơ CM (0.5t)' },
-  { id: 75, classesText: 'Ngữ văn: 11A4, 11A6, 11A11; GDĐP 03 lớp', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '11A11', extraTask: 'HSTS (1t), GDĐP 03 lớp (0.8t)' },
-  { id: 76, classesText: 'Ngữ văn: 10A11, 12A3, 12A9; GDĐP 02 lớp', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '10A11', extraTask: 'Tư vấn tâm lý (2t), GDĐP 02 lớp (0.5t)' },
-  { id: 45, classesText: 'Tiếng Anh: 10A3, 10A10, 12A6, 12A11', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Tiếng Anh (3t), Đội tuyển HSG (2t)' },
-  { id: 46, classesText: 'Tiếng Anh: 10A4, 10A6, 11A4, 11A7, 11A8', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Đội tuyển IELTS (1t)' },
-  { id: 47, classesText: 'HĐTN-HN Khối 12: 12A3, 12A7, 12A8, 12A9', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 04 lớp K12 (12t), Đội tuyển IELTS (1t)' },
-  { id: 48, classesText: 'Tiếng Anh: 11A1, 11A6, 12A7, 12A9', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '11A6', extraTask: '' },
-  { id: 49, classesText: 'Tiếng Anh: 10A5, 10A7, 12A2, 12A8', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '12A8', extraTask: '' },
-  { id: 50, classesText: 'Tiếng Anh: 10A2, 10A8, 11A2, 11A5, 11A10, 11A11', weeklyPeriods: 18, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 51, classesText: 'Tiếng Anh: 11A3, 11A9, 12A1, 12A3', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Hồ sơ CM & Tuyển sinh (1t)' },
-  { id: 52, classesText: 'Tiếng Anh: 10A1, 10A9, 10A11, 12A4, 12A5, 12A10', weeklyPeriods: 18, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 19, classesText: 'Vật lí: 10A6, 10A8, 11A6', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '10A6', extraTask: 'Tổ trưởng CM Vật lý - CN (3t), CLB Vật lí (1t)' },
-  { id: 20, classesText: 'Vật lí: 10A5, 11A5, 11A8; HĐTN 11, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '10A5', extraTask: 'HĐTN 11 (3t), GDĐP (0.2t)' },
-  { id: 21, classesText: 'Vật lí: 10A3, 12A1, 12A8', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A1', extraTask: 'Bồi dưỡng HSG Vật lí (2t)' },
-  { id: 22, classesText: 'Vật lí: 11A2, 12A5, 12A7; HĐTN 01 lớp', weeklyPeriods: 8, isHomeroom: true, homeroomClass: '12A5', extraTask: 'Hồ sơ CM & TS (1.5t), HĐTN 01 lớp (3t)' },
-  { id: 23, classesText: 'Vật lí: 10A4, 10A9, 11A4', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A4', extraTask: 'Hồ sơ CM & TS (1.5t), CLB (1t)' },
-  { id: 25, classesText: 'Vật lí: 11A3, 12A9, 12A10; HĐTN 11, GDĐP 11', weeklyPeriods: 8, isHomeroom: true, homeroomClass: '12A9', extraTask: 'HĐTN 11 (3t), GDĐP 11 (0.2t)' },
-  { id: 26, classesText: 'Vật lí: 10A7, 10A10, 11A10, 11A11; HĐTN 02 lớp, GDĐP 03 lớp', weeklyPeriods: 10, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 02 lớp (6t), GDĐP 03 lớp (0.5t)' },
-  { id: 27, classesText: 'Vật lí: 11A1, 12A3, 12A6; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A1', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
-  { id: 24, classesText: 'Vật lí: 10A2, 11A7, 11A9; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A9', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
-  { id: 29, classesText: 'Vật lí: 10A1, 12A2, 12A4; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A2', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
-  { id: 4, classesText: 'Công nghệ: 12A9, 12A10', weeklyPeriods: 4, isHomeroom: false, homeroomClass: '', extraTask: 'Bí thư Đoàn trường (14.5t)', t1Split: { teachPts: 10, dutyPts: 15, dutyLabel: 'Công tác Bí thư Đoàn trường (14,5 tiết quy đổi)' } },
-  { id: 5, classesText: 'Công nghệ: 10A7, 10A8, 10A9, 10A10, 11A9, 11A10, 11A11, 12A8', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 6, classesText: 'Hóa học: 10A2, 10A8, 11A3, 11A9', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Hóa - Sinh (3t), Tư vấn tâm lý (2t)' },
-  { id: 7, classesText: 'Hóa học: 10A3, 10A11, 11A8, 11A10', weeklyPeriods: 11, isHomeroom: true, homeroomClass: '11A8', extraTask: '' },
-  { id: 8, classesText: 'Hóa học: 10A1, 10A9, 12A3, 12A6', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '12A3', extraTask: '' },
-  { id: 11, classesText: 'Hóa học: 11A1, 11A5, 12A5, 12A9', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '11A5', extraTask: 'Hướng dẫn Khởi nghiệp (2t)' },
-  { id: 12, classesText: 'Hóa học: 10A4, 10A7, 12A1, 12A7, 12A11', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Bồi dưỡng HSG Hóa học (2t)' },
-  { id: 13, classesText: 'Hóa học: 11A2, 11A7, 12A4, 12A8; HĐTN-HN 10A10', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 10A10 (3t)' },
-  { id: 14, classesText: 'Hóa học: 10A5, 10A6, 11A4, 11A6; HĐTN-HN 10A9', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 10A9 (3t)' },
-  { id: 15, classesText: 'Sinh học: 10A1, 10A5, 12A2, 12A5; HĐTN 02 lớp, GDĐP 12', weeklyPeriods: 8, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Tổ trưởng CM Hóa - Sinh (1t), HĐTN 02 lớp (6t), GDĐP 12 (0.4t)' },
-  { id: 16, classesText: 'Sinh học: 11A2, 11A4, 12A1, 12A7', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A2', extraTask: 'Bồi dưỡng HSG Sinh học (2t)' },
-  { id: 17, classesText: 'Sinh học: 10A4, 10A6, 12A3, 12A4, 12A6', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '10A4', extraTask: 'Hồ sơ CM (0.5t)' },
-  { id: 18, classesText: 'Sinh học: 10A2, 10A3, 11A1, 11A3', weeklyPeriods: 8, isHomeroom: true, homeroomClass: '10A2', extraTask: 'Tư vấn tâm lý (2t), HSTS (1t), KHKT (2t)' },
-  { id: 28, classesText: 'Sinh học: 11A5, 11A7, 11A8; HĐTN 02 lớp, GDĐP 10 lớp', weeklyPeriods: 6, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 02 lớp (6t), GDĐP 10 lớp (1.5t), Hồ sơ CM (0.5t)' },
-  { id: 39, classesText: 'Lịch sử: 11A11, 12A4, 12A11; HĐTN 12, GDĐP', weeklyPeriods: 5.5, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Sử - Địa - KTPL - TD - QPAN (3t), HĐTN 12 (3t), HSG Sử (2t), GDĐP (1.3t), CLB (1t)' },
-  { id: 35, classesText: 'Lịch sử: 11A1, 11A3, 11A5, 11A6, 11A7, 12A1, 12A6; GDĐP Sử 03 lớp', weeklyPeriods: 10.5, isHomeroom: true, homeroomClass: '11A7', extraTask: 'GDĐP Sử 03 lớp (0.7t)' },
-  { id: 36, classesText: 'Lịch sử: 10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9; GDĐP Sử 03 lớp', weeklyPeriods: 10.5, isHomeroom: true, homeroomClass: '10A3', extraTask: 'GDĐP Sử 03 lớp (0.7t)' },
-  { id: 37, classesText: 'Lịch sử: 11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10; GDĐP Sử 15 lớp', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'GDĐP Sử 15 lớp (3.7t)' },
-  { id: 38, classesText: 'Lịch sử: 10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7; GDĐP Sử 07 lớp', weeklyPeriods: 13, isHomeroom: false, homeroomClass: '', extraTask: 'GDĐP Sử 07 lớp (2.1t), Rà soát hồ sơ (0.5t)' },
-  { id: 32, classesText: 'Địa lí: 11A8, 12A10; HĐTN, GDĐP', weeklyPeriods: 5, isHomeroom: true, homeroomClass: '12A10', extraTask: 'Phó Tổ trưởng CM (1t), HĐTN (3t), HSG Địa lí (2t), GDĐP (0.5t)' },
-  { id: 30, classesText: 'Địa lí: 11A7, 11A11, 12A11; HĐTN 10A8, GDĐP Địa 15 lớp', weeklyPeriods: 8, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 10A8 (3t), GDĐP Địa 15 lớp (3.1t)' },
-  { id: 31, classesText: 'Địa lí: 10A10, 10A11, 11A6; HĐTN 10A7, GDĐP Địa 16 lớp', weeklyPeriods: 8, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 10A7 (3t), GDĐP Địa 16 lớp (3.4t)' },
-  { id: 34, classesText: 'GDKT&PL: 10A8, 11A9, 11A10, 12A8, 12A9; GDĐP 16 lớp', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '10A8', extraTask: 'GDĐP 16 lớp (2t), Hồ sơ CM (0.5t)' },
-  { id: 33, classesText: 'GDKT&PL: 10A7, 10A9, 10A11, 11A5, 11A6, 12A11; GDĐP 17 lớp', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'GDĐP 17 lớp (2t), Hồ sơ CM (1t)' },
-  { id: 40, classesText: 'GDTC: 11A2, 11A4, 11A6, 11A8, 11A11, 12A2, 12A4, 12A8', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Tổ trưởng CM (1t)' },
-  { id: 41, classesText: 'GDTC: 11A1, 11A3, 11A5, 11A7, 11A9, 12A6, 12A9', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Bồi dưỡng HSG TDTT (2t)' },
-  { id: 43, classesText: 'GDTC: 10A1, 10A3, 10A5, 10A7, 10A9, 10A11, 12A3, 12A11', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 42, classesText: 'GDTC: 10A2, 10A4, 10A6, 10A8, 10A10, 12A5, 12A10', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Bồi dưỡng HSG TDTT (2t)' },
-  { id: 44, classesText: 'GDTC: 11A10, 12A1, 12A7', weeklyPeriods: 6, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Bí thư Đoàn trường (8.5t), Phụ trách CLB (1.01t)', t1Split: { teachPts: 12, dutyPts: 13, dutyLabel: 'Công tác Phó Bí thư Đoàn trường (8,5t) & Phụ trách CLB (1,01t)' } },
-  { id: 10, classesText: 'GDQP&AN: Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11', weeklyPeriods: 17, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 9, classesText: 'GDQP&AN: Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-];
-
-const APPENDIX_VII_PCCM = PCCM_ENTRIES.reduce((acc, item) => {
-  acc[item.id] = item;
-  return acc;
-}, {});
-
-// Dán trực tiếp đường dẫn Web App Google Apps Script của trường vào cặp dấu nháy bên dưới (hoặc cấu hình ngay trong giao diện web)
-const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxfBqD0ki3X19YJO4lzpy8_oYMtxsYijbyYD0Dl6PwQYeBWMsGX64ZAA6ukKkub1MPV/exec';
-
-// ============================================================================
-// DANH MỤC SẢN PHẨM, CÔNG VIỆC RIÊNG CỦA 07 VỊ TRÍ TỔ VĂN PHÒNG (QĐ 5464 & QĐ 173)
+// DANH MỤC SẢN PHẨM, CÔNG VIỆC RIÊNG CỦA 08 VỊ TRÍ TỔ VĂN PHÒNG & HỖ TRỢ (QĐ 5464 & QĐ 173)
 // Tổng 70,00 điểm/quý: T1 (25đ) | T2 (10đ) | T3 (10đ) | T4 (10đ) | T5 (8đ) | T6 (7đ)
 // ============================================================================
 
@@ -631,6 +323,25 @@ const OFFICE_STAFF_CATALOG = {
     { axis: 'T6', code: 'PV6.02', name: 'Kịp thời phát hiện, phản ánh với Lãnh đạo/bộ phận CSVC khi có hư hỏng thiết bị điện, nước, bàn ghế, khóa cửa phụ trách', assigned: 2.5, mc: 'SoBaoHong_GuiPHT_CSVC' },
     { axis: 'T6', code: 'PV6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác do Lãnh đạo đơn vị phân công', assigned: 2, mc: 'PhieuGiaoViec_DotXuat_PV' },
   ],
+  THU_VIEN: [
+    { axis: 'T1', code: 'TV1.01', name: 'Xây dựng kế hoạch thư viện năm học và kế hoạch cá nhân; thực hiện đầy đủ quy trình nghiệp vụ thư viện (nhập kho, đăng ký, phân loại, biên mục, sắp xếp kho sách)', assigned: 8.5, mc: 'KeHoachTV_SoNghiepVuTV' },
+    { axis: 'T1', code: 'TV1.02', name: 'Quản lý toàn bộ sách, báo, tạp chí, tài liệu tham khảo; tổ chức phục vụ đọc tại chỗ, mượn – trả nghiên cứu cho CB, GV, NV và học sinh theo quy định', assigned: 8.5, mc: 'SoMuonTraSach_NhatKyPhongDoc' },
+    { axis: 'T1', code: 'TV1.03', name: 'Hàng tháng biên soạn, giới thiệu thư mục sách, báo, tạp chí phục vụ GV và học sinh; rà soát, đề xuất bổ sung tài liệu phục vụ giảng dạy và giáo dục', assigned: 8, mc: 'ThuMucSachThang_ToTrinhBoSung' },
+    { axis: 'T2', code: 'TV2.01', name: 'Phối hợp Đoàn Thanh niên, các tổ chuyên môn và CLB đọc sách tổ chức các cuộc thi thư viện, Ngày Sách và Văn hóa đọc, Tuần lễ học tập suốt đời', assigned: 5, mc: 'KeHoach_KetQua_VanHoaDoc' },
+    { axis: 'T2', code: 'TV2.02', name: 'Liên kết hoạt động thư viện giữa các trường trao đổi, làm phong phú nguồn tài liệu; hỗ trợ nguồn tài liệu phục vụ dạy học, ôn thi, bồi dưỡng HSG', assigned: 5, mc: 'BienBanLienKetTV_SoLieuBanDoc' },
+    { axis: 'T3', code: 'TV3.01', name: 'Tham dự đầy đủ các cuộc họp, hội thảo chuyên môn thư viện trong và ngoài đơn vị; tham gia góp ý các chương trình công tác của Lãnh đạo khi được phân công', assigned: 3.5, mc: 'LichHop_TaiLieu_BanGopY' },
+    { axis: 'T3', code: 'TV3.02', name: 'Phối hợp hiệu quả với các tổ chuyên môn, GVCN, CBGVNV và học sinh khai thác thư viện; duy trì giao tiếp ứng xử chuẩn mực, thân thiện, phục vụ tận tình', assigned: 3.5, mc: 'SoLuotBanDoc_PhanHoiHaiLong' },
+    { axis: 'T3', code: 'TV3.03', name: 'Tham gia đầy đủ các lớp tập huấn, đào tạo, bồi dưỡng; tự học, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ thông tin – thư viện bậc 3', assigned: 3, mc: 'ChungNhan_BoiDuong_ThuVien' },
+    { axis: 'T4', code: 'TV4.01', name: 'Thứ 6 hàng tuần thực hiện vệ sinh, bảo quản, sắp xếp và tu sửa sách, báo, tài liệu; phòng chống ẩm mốc, mối mọt, hư hỏng kho sách và phòng đọc', assigned: 4, mc: 'NhatKy_VeSinhBaoQuan_Thu6' },
+    { axis: 'T4', code: 'TV4.02', name: 'Kiểm kê định kỳ sách, báo, tạp chí và thiết bị thư viện; tham gia kiểm kê tài sản định kỳ hàng năm và đề xuất thanh lý tài liệu rách nát, lạc hậu đúng quy định', assigned: 3, mc: 'BienBanKiemKeTV_ToTrinhThanhLy' },
+    { axis: 'T4', code: 'TV4.03', name: 'Bảo đảm an toàn, an ninh, phòng chống cháy nổ (PCCC) phòng thư viện, kho tài liệu; quản lý, bảo quản và sử dụng an toàn máy tính, trang thiết bị được giao', assigned: 3, mc: 'NoiQuyPhongDoc_BienBanAnToan' },
+    { axis: 'T5', code: 'TV5.01', name: 'Ứng dụng CNTT trong quản lý thư viện; vận hành phần mềm quản lý thư viện, xây dựng, cập nhật và duy trì hiệu quả thư viện điện tử (kho học liệu số, sách điện tử)', assigned: 4, mc: 'DuLieuPMTV_ThuVienDienTu' },
+    { axis: 'T5', code: 'TV5.02', name: 'Nghiên cứu, ứng dụng KHCN, đổi mới phương thức giới thiệu sách và cải tiến quy trình mượn – trả, tra cứu trực tuyến; hướng dẫn bạn đọc khai thác học liệu số', assigned: 4, mc: 'QuyTrinhCaiTien_BaiGioiThieuSo' },
+    { axis: 'T6', code: 'TV6.01', name: 'Cuối năm lập báo cáo tổng kết công tác thư viện, tổng hợp số lượng, tình trạng sách báo nộp PHT phụ trách (bà Nguyễn Thị Nhàn); phối hợp kiểm tra nội bộ & kiểm định', assigned: 2, mc: 'BaoCaoTongKetTV_MinhChungKDCL' },
+    { axis: 'T6', code: 'TV6.02', name: 'Thực hiện phô tô kịp thời, chính xác, bảo mật các loại công văn, đề kiểm tra, tài liệu của nhà trường khi được Lãnh đạo yêu cầu', assigned: 2, mc: 'SoNhatKyPhoto_XacNhanLanhDao' },
+    { axis: 'T6', code: 'TV6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, mc: 'LichPhanCong_TiepTan_GiaoVu' },
+    { axis: 'T6', code: 'TV6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_TV' },
+  ],
 };
 
 function getOfficeCatalogForStaff(staff) {
@@ -639,6 +350,7 @@ function getOfficeCatalogForStaff(staff) {
   if (staff.id === 78) return OFFICE_STAFF_CATALOG.THIET_BI;
   if (staff.id === 79) return OFFICE_STAFF_CATALOG.VAN_THU;
   if (staff.id === 80) return OFFICE_STAFF_CATALOG.Y_TE;
+  if (staff.id === 81) return OFFICE_STAFF_CATALOG.THU_VIEN;
   if (staff.id === 82) return OFFICE_STAFF_CATALOG.PHUC_VU;
   if (staff.id === 83 || staff.id === 84) return OFFICE_STAFF_CATALOG.BAO_VE;
   return null;
@@ -649,35 +361,33 @@ function getOfficeCatalogForStaff(staff) {
 // ============================================================================
 
 function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = '', teachingInfo = null) {
-  const sl = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 90;
-  const cl = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 80;
-  const td = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 85;
-  const mkFile = (fileName, kb = 420) => [
-    {
-      id: `mc_${staff.id}_q${q}_${Math.random().toString(36).slice(2, 7)}`,
-      name: fileName,
-      size: kb * 1024,
-      type: 'application/pdf',
-      uploadedAt: '15/12/2026',
-      isSample: true,
-    },
-  ];
-
-  // Áp dụng danh mục tiêu chí riêng cho 07 vị trí Tổ Văn phòng (Kế toán, Thiết bị, Y tế, Văn thư, Bảo vệ, Phục vụ)
+  // Áp dụng danh mục sản phẩm, công việc riêng cho 08 vị trí Tổ Văn phòng & Hỗ trợ (QĐ 5464 & QĐ 173)
   const officeCatalog = getOfficeCatalogForStaff(staff);
   if (officeCatalog) {
+    const slOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 90;
+    const clOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 80;
+    const tdOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 85;
     return officeCatalog.map((item, idx) => {
       const isOverEligible = tier === 'excellent' || (tier === 'good' && idx % 3 === 0);
-      const itemSL = isOverEligible ? 100 : sl;
-      const itemCL = tier === 'excellent' ? 100 : cl;
-      const itemTD = isOverEligible ? 100 : td;
+      const itemSL = isOverEligible ? 100 : slOffice;
+      const itemCL = tier === 'excellent' ? 100 : clOffice;
+      const itemTD = isOverEligible ? 100 : tdOffice;
       return {
         id: `${staff.id}_q${q}_${item.code}`,
         axis: item.axis,
         code: item.code,
         name: item.name,
         assigned: item.assigned,
-        evidenceFiles: mkFile(`${item.code}_${item.mc}_Q${q}.pdf`, 350 + (idx % 5) * 45),
+        evidenceFiles: [
+          {
+            id: `mc_${staff.id}_q${q}_${item.code}`,
+            name: `${item.code}_${item.mc}_Q${q}.pdf`,
+            size: (350 + (idx % 5) * 45) * 1024,
+            type: 'application/pdf',
+            uploadedAt: '15/12/2026',
+            isSample: true,
+          },
+        ],
         hasEvidence: true,
         selfSL: itemSL,
         selfCL: itemCL,
@@ -842,7 +552,7 @@ const APPENDIX_VII_PCCM = PCCM_ENTRIES.reduce((acc, item) => {
 }, {});
 
 // Dán trực tiếp đường dẫn Web App Google Apps Script của trường vào cặp dấu nháy bên dưới (hoặc cấu hình ngay trong giao diện web)
-const DEFAULT_CLOUD_API_URL = '';
+const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxfBqD0ki3X19YJO4lzpy8_oYMtxsYijbyYD0Dl6PwQYeBWMsGX64ZAA6ukKkub1MPV/exec';
 function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = '', teachingInfo = null) {
 // ... existing code ...
   const classDetail = teachingInfo?.classesText
