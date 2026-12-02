@@ -357,118 +357,11 @@ function getOfficeCatalogForStaff(staff) {
 }
 
 // ============================================================================
-// TẠO DỮ LIỆU MẪU BÁM SÁT PHỤ LỤC VII & DANH MỤC TỔ VĂN PHÒNG (84 CBGV & 07 TỔ)
+// PHÂN CÔNG CHUYÊN MÔN & KIÊM NHIỆM (PHỤ LỤC VII & NHÓM TIN HỌC CHUYÊN ĐỀ AI)
 // ============================================================================
 
-function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = '', teachingInfo = null) {
-  // Áp dụng danh mục sản phẩm, công việc riêng cho 08 vị trí Tổ Văn phòng & Hỗ trợ (QĐ 5464 & QĐ 173)
-  const officeCatalog = getOfficeCatalogForStaff(staff);
-  if (officeCatalog) {
-    const slOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 90;
-    const clOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 80;
-    const tdOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 85;
-    return officeCatalog.map((item, idx) => {
-      const isOverEligible = tier === 'excellent' || (tier === 'good' && idx % 3 === 0);
-      const itemSL = isOverEligible ? 100 : slOffice;
-      const itemCL = tier === 'excellent' ? 100 : clOffice;
-      const itemTD = isOverEligible ? 100 : tdOffice;
-      return {
-        id: `${staff.id}_q${q}_${item.code}`,
-        axis: item.axis,
-        code: item.code,
-        name: item.name,
-        assigned: item.assigned,
-        evidenceFiles: [
-          {
-            id: `mc_${staff.id}_q${q}_${item.code}`,
-            name: `${item.code}_${item.mc}_Q${q}.pdf`,
-            size: (350 + (idx % 5) * 45) * 1024,
-            type: 'application/pdf',
-            uploadedAt: '15/12/2026',
-            isSample: true,
-          },
-        ],
-        hasEvidence: true,
-        selfSL: itemSL,
-        selfCL: itemCL,
-        selfTD: itemTD,
-        evalSL: itemSL,
-        evalCL: itemCL,
-        evalTD: itemTD,
-        note: '',
-      };
-    });
-  }
-
-  // Nhóm Quản lý (Phó HT, Tổ trưởng, Tổ phó chuyên môn)
-  if (staff.group === 1) {
-    const classSuffix = teachingInfo?.classesText ? ` (${teachingInfo.classesText})` : '';
-    return [
-      { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'QL1', name: `Chỉ đạo, điều hành hoạt động ${staff.dept.replace('_', ' ')} theo kế hoạch`, assigned: 15, evidenceFiles: mkFile(`KeHoach_DieuHanh_Q${q}.pdf`, 510), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-      { id: `${staff.id}_q${q}_2`, axis: 'T1', code: 'QL2', name: `Trực tiếp giảng dạy bộ môn ${staff.subject}${classSuffix} theo định mức CBQL`, assigned: 10, evidenceFiles: mkFile(`SoDauBai_MinhChung_Q${q}.pdf`, 480), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-      { id: `${staff.id}_q${q}_3`, axis: 'T2', code: 'TC2', name: 'Lập phiếu giao nhiệm vụ (BM02), kiểm tra hồ sơ sổ sách và chấm điểm KPI quý', assigned: 10, evidenceFiles: mkFile(`TongHop_BM02_BM03_Q${q}.pdf`, 620), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-      { id: `${staff.id}_q${q}_4`, axis: 'T3', code: 'TC3', name: `Tổ chức phụ đạo, ôn thi tốt nghiệp THPT & bồi dưỡng HSG${teachingInfo?.extraTask ? ` (${teachingInfo.extraTask})` : ''}`, assigned: 10, evidenceFiles: mkFile(`BaoCao_ChatLuong_Q${q}.pdf`, 440), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 100, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 100, note: '' },
-      { id: `${staff.id}_q${q}_5`, axis: 'T4', code: 'TC4', name: 'Chủ trì sinh hoạt tổ chuyên môn/nghiệp vụ, dự giờ, bồi dưỡng đội ngũ', assigned: 10, evidenceFiles: mkFile(`BienBan_SHCM_DuGio_Q${q}.pdf`, 390), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
-      { id: `${staff.id}_q${q}_6`, axis: 'T5', code: 'TC5', name: 'Triển khai chuyển đổi số, quản lý học bạ số và giải pháp sáng kiến', assigned: 8, evidenceFiles: mkFile(`HocLieuSo_SangKien_Q${q}.pdf`, 710), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 90, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 90, note: '' },
-      { id: `${staff.id}_q${q}_7`, axis: 'T6', code: 'TC6', name: 'Báo cáo thống kê định kỳ/đột xuất và thực hiện nhiệm vụ chung của Trường', assigned: 7, evidenceFiles: mkFile(`BaoCao_ThongKe_Q${q}.pdf`, 310), hasEvidence: true, selfSL: 100, selfCL: 90, selfTD: 100, evalSL: 100, evalCL: 90, evalTD: 100, note: '' },
-    ];
-  }
-
-  // Nhóm Viên chức hỗ trợ khác (Nhân viên Thư viện - Tổ Ngữ văn)
-  if (staff.group === 3 || staff.group === 4) {
-    return [
-      { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'TV1', name: `Thực hiện nhiệm vụ chuyên trách vị trí ${staff.subject} theo kế hoạch & phân công`, assigned: 25, evidenceFiles: mkFile(`SoNghiepVu_${staff.id}_Q${q}.pdf`, 460), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-      { id: `${staff.id}_q${q}_2`, axis: 'T2', code: 'TV2', name: 'Lập kế hoạch công tác tuần/tháng; cập nhật sổ sách, hồ sơ lưu trữ đầy đủ', assigned: 10, evidenceFiles: mkFile(`DanhMuc_HoSo_Q${q}.pdf`, 340), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
-      { id: `${staff.id}_q${q}_3`, axis: 'T3', code: 'TV3', name: 'Phối hợp phục vụ công tác giảng dạy, đọc sách, sổ đầu bài và chăm sóc học sinh', assigned: 10, evidenceFiles: mkFile(`XacNhan_PhucVu_Q${q}.pdf`, 380), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 90, evalSL: sl, evalCL: 90, evalTD: 90, note: '' },
-      { id: `${staff.id}_q${q}_4`, axis: 'T4', code: 'TV4', name: 'Tham gia sinh hoạt tổ định kỳ và bồi dưỡng nâng cao nghiệp vụ chuyên môn', assigned: 10, evidenceFiles: mkFile(`SoSinhHoatTo_Q${q}.pdf`, 290), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
-      { id: `${staff.id}_q${q}_5`, axis: 'T5', code: 'TV5', name: 'Ứng dụng CNTT, phần mềm quản lý thư viện và số hóa hồ sơ bộ phận', assigned: 8, evidenceFiles: mkFile(`DuLieuSo_BoPhan_Q${q}.pdf`, 410), hasEvidence: true, selfSL: 90, selfCL: 90, selfTD: 90, evalSL: 90, evalCL: 90, evalTD: 90, note: '' },
-      { id: `${staff.id}_q${q}_6`, axis: 'T6', code: 'TV6', name: 'Báo cáo thống kê và thực hiện nhiệm vụ trực, đột xuất của Trường', assigned: 7, evidenceFiles: mkFile(`LichTruc_BaoCao_Q${q}.pdf`, 260), hasEvidence: true, selfSL: 100, selfCL: 90, selfTD: 100, evalSL: 100, evalCL: 90, evalTD: 100, note: '' },
-    ];
-  }
-
-  // Nhóm Giáo viên giảng dạy (Nhóm 2): Cân bằng công bằng giữa GVCN (18đ + 7đ) và GV không làm GVCN (25đ hoặc chia kiêm nhiệm lớn)
-  const classDetail = teachingInfo?.classesText
-    ? ` (${teachingInfo.classesText}${teachingInfo.weeklyPeriods ? ` — ${teachingInfo.weeklyPeriods} tiết/tuần` : ''})`
-    : '';
-  const t1Split = teachingInfo?.t1Split || APPENDIX_VII_PCCM[staff.id]?.t1Split || null;
-  const hasSpecialExtra = Boolean(teachingInfo?.extraTask);
-
-  const t1Tasks = isHomeroom
-    ? [
-        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy${classDetail || ` môn ${staff.subject}`} theo TKB (định mức giảm 4 tiết CN)`, assigned: 18, evidenceFiles: mkFile(`SoDauBai_${staff.subject}_Q${q}.pdf`, 450), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-        { id: `${staff.id}_q${q}_2`, axis: 'T1', code: 'PT2', name: `Công tác giáo viên chủ nhiệm${homeroomClass ? ` lớp ${homeroomClass}` : ' lớp'} (quản lý sĩ số, rèn luyện & phối hợp CMHS)`, assigned: 7, evidenceFiles: mkFile(`SoChuNhiem_${homeroomClass || 'Lop'}_Q${q}.pdf`, 380), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-      ]
-    : t1Split
-    ? [
-        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy${classDetail || ` môn ${staff.subject}`} theo TKB (đã giảm trừ tiết kiêm nhiệm)`, assigned: t1Split.teachPts, evidenceFiles: mkFile(`SoDauBai_${staff.subject}_Q${q}.pdf`, 450), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-        { id: `${staff.id}_q${q}_2`, axis: 'T1', code: 'KN1', name: t1Split.dutyLabel, assigned: t1Split.dutyPts, evidenceFiles: mkFile(`HoSo_KiemNhiem_Q${q}.pdf`, 420), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-      ]
-    : [
-        { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'PT1', name: `Giảng dạy${classDetail || ` môn ${staff.subject}`} theo phân công TKB (định mức đủ 17 tiết/tuần)`, assigned: 25, evidenceFiles: mkFile(`SoDauBai_${staff.subject}_Q${q}.pdf`, 490), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
-      ];
-
-  const t3Tasks =
-    hasSpecialExtra && !t1Split
-      ? [
-          { id: `${staff.id}_q${q}_4a`, axis: 'T3', code: 'KN2', name: `Nhiệm vụ kiêm nhiệm được phân công: ${teachingInfo.extraTask}`, assigned: 5, evidenceFiles: mkFile(`MinhChung_KiemNhiem_Q${q}.pdf`, 390), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 100, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 100, note: '' },
-          { id: `${staff.id}_q${q}_4b`, axis: 'T3', code: 'CL2', name: 'Ôn tập lớp 12 / Phụ đạo học sinh chưa đạt yêu cầu cần đạt', assigned: 5, evidenceFiles: mkFile(`KeHoach_KetQua_OnTap_Q${q}.pdf`, 360), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 90, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 90, note: '' },
-        ]
-      : [
-          { id: `${staff.id}_q${q}_4`, axis: 'T3', code: 'CL2', name: 'Ôn tập lớp 12 / Bồi dưỡng HSG / Phụ đạo học sinh chưa đạt', assigned: 10, evidenceFiles: mkFile(`KeHoach_KetQua_OnTap_Q${q}.pdf`, 410), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 90, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 90, note: '' },
-        ];
-
-  return [
-    ...t1Tasks,
-    { id: `${staff.id}_q${q}_3`, axis: 'T2', code: 'CL1', name: 'Ra đề, coi, chấm kiểm tra định kỳ và nhập sổ điểm điện tử đúng mốc', assigned: 10, evidenceFiles: mkFile(`MaTran_De_SoDiem_Q${q}.pdf`, 540), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 100, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 100, note: '' },
-    ...t3Tasks,
-    { id: `${staff.id}_q${q}_5`, axis: 'T4', code: 'TX1', name: 'Sinh hoạt chuyên môn (≥1 lần/2 tuần), BDTX & sử dụng thiết bị', assigned: 10, evidenceFiles: mkFile(`PhieuDuGio_BDTX_Q${q}.pdf`, 320), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
-    { id: `${staff.id}_q${q}_6`, axis: 'T5', code: 'SC1', name: 'Nghiên cứu bài học, xây dựng học liệu số, ứng dụng CNTT/AI & viết sáng kiến', assigned: 8, evidenceFiles: mkFile(`HocLieuSo_SangKien_Q${q}.pdf`, 680), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 90, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 90, note: '' },
-    { id: `${staff.id}_q${q}_7`, axis: 'T6', code: 'TX2', name: 'Phân tích chất lượng bộ môn, coi thi & thực hiện công tác chung của Trường', assigned: 7, evidenceFiles: mkFile(`ThongKe_ChatLuong_Q${q}.pdf`, 295), hasEvidence: true, selfSL: 100, selfCL: 90, selfTD: 100, evalSL: 100, evalCL: 90, evalTD: 100, note: '' },
-  ];
-}
-
-// Hàm dự phòng cũ (đã dọn sạch mảng lỗi và khai báo trùng lặp APPENDIX_VII_PCCM, DEFAULT_CLOUD_API_URL)
-function _unusedLegacyBuildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = '', teachingInfo = null) {
+const PCCM_ENTRIES = [
+  { id: 1, classesText: 'HĐTN-HN Khối 11 (01 lớp)', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Hiệu trưởng (15t quy đổi)' },
   { id: 2, classesText: 'Hóa học: 12A2', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Hiệu trưởng (13t quy đổi)' },
   { id: 3, classesText: 'HĐTN-HN Khối 11 (01 lớp)', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Hiệu trưởng (13t), Tư vấn tâm lý (2t)' },
   { id: 60, classesText: 'Toán: 10A6, 12A7, 12A10; 11A5 (HKI)', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Toán - Tin (3t)' },
@@ -551,10 +444,94 @@ const APPENDIX_VII_PCCM = PCCM_ENTRIES.reduce((acc, item) => {
   return acc;
 }, {});
 
-// Dán trực tiếp đường dẫn Web App Google Apps Script của trường vào cặp dấu nháy bên dưới (hoặc cấu hình ngay trong giao diện web)
+// Đường dẫn Web App Google Apps Script cố định của Trường THPT Nam Trực
 const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxfBqD0ki3X19YJO4lzpy8_oYMtxsYijbyYD0Dl6PwQYeBWMsGX64ZAA6ukKkub1MPV/exec';
+
+// ============================================================================
+// TẠO DỮ LIỆU MẪU BÁM SÁT PHỤ LỤC VII & DANH MỤC TỔ VĂN PHÒNG (84 CBGV & 07 TỔ)
+// ============================================================================
+
 function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = '', teachingInfo = null) {
-// ... existing code ...
+  const sl = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 85;
+  const cl = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 80;
+  const td = tier === 'excellent' ? 100 : tier === 'good' ? 95 : 85;
+  const mkFile = (fname, kb = 420) => [
+    {
+      id: `mc_${staff.id}_q${q}_${fname.replace(/[^a-zA-Z0-9]/g, '')}`,
+      name: fname,
+      size: kb * 1024,
+      type: 'application/pdf',
+      uploadedAt: '15/12/2026',
+      isSample: true,
+    },
+  ];
+
+  // Áp dụng danh mục sản phẩm, công việc riêng cho 08 vị trí Tổ Văn phòng & Hỗ trợ (QĐ 5464 & QĐ 173)
+  const officeCatalog = getOfficeCatalogForStaff(staff);
+  if (officeCatalog) {
+    const slOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 90;
+    const clOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 80;
+    const tdOffice = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 85;
+    return officeCatalog.map((item, idx) => {
+      const isOverEligible = tier === 'excellent' || (tier === 'good' && idx % 3 === 0);
+      const itemSL = isOverEligible ? 100 : slOffice;
+      const itemCL = tier === 'excellent' ? 100 : clOffice;
+      const itemTD = isOverEligible ? 100 : tdOffice;
+      return {
+        id: `${staff.id}_q${q}_${item.code}`,
+        axis: item.axis,
+        code: item.code,
+        name: item.name,
+        assigned: item.assigned,
+        evidenceFiles: [
+          {
+            id: `mc_${staff.id}_q${q}_${item.code}`,
+            name: `${item.code}_${item.mc}_Q${q}.pdf`,
+            size: (350 + (idx % 5) * 45) * 1024,
+            type: 'application/pdf',
+            uploadedAt: '15/12/2026',
+            isSample: true,
+          },
+        ],
+        hasEvidence: true,
+        selfSL: itemSL,
+        selfCL: itemCL,
+        selfTD: itemTD,
+        evalSL: itemSL,
+        evalCL: itemCL,
+        evalTD: itemTD,
+        note: '',
+      };
+    });
+  }
+
+  // Nhóm Quản lý (Hiệu trưởng, Phó HT, Tổ trưởng, Tổ phó chuyên môn)
+  if (staff.group === 0 || staff.group === 1) {
+    const classSuffix = teachingInfo?.classesText ? ` (${teachingInfo.classesText})` : '';
+    return [
+      { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'QL1', name: `Chỉ đạo, điều hành hoạt động ${staff.dept.replace('_', ' ')} theo kế hoạch`, assigned: 15, evidenceFiles: mkFile(`KeHoach_DieuHanh_Q${q}.pdf`, 510), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+      { id: `${staff.id}_q${q}_2`, axis: 'T1', code: 'QL2', name: `Trực tiếp giảng dạy bộ môn ${staff.subject}${classSuffix} theo định mức CBQL`, assigned: 10, evidenceFiles: mkFile(`SoDauBai_MinhChung_Q${q}.pdf`, 480), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+      { id: `${staff.id}_q${q}_3`, axis: 'T2', code: 'TC2', name: 'Lập phiếu giao nhiệm vụ (BM02), kiểm tra hồ sơ sổ sách và chấm điểm KPI quý', assigned: 10, evidenceFiles: mkFile(`TongHop_BM02_BM03_Q${q}.pdf`, 620), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+      { id: `${staff.id}_q${q}_4`, axis: 'T3', code: 'TC3', name: `Tổ chức phụ đạo, ôn thi tốt nghiệp THPT & bồi dưỡng HSG${teachingInfo?.extraTask ? ` (${teachingInfo.extraTask})` : ''}`, assigned: 10, evidenceFiles: mkFile(`BaoCao_ChatLuong_Q${q}.pdf`, 440), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 100, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 100, note: '' },
+      { id: `${staff.id}_q${q}_5`, axis: 'T4', code: 'TC4', name: 'Chủ trì sinh hoạt tổ chuyên môn/nghiệp vụ, dự giờ, bồi dưỡng đội ngũ', assigned: 10, evidenceFiles: mkFile(`BienBan_SHCM_DuGio_Q${q}.pdf`, 390), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
+      { id: `${staff.id}_q${q}_6`, axis: 'T5', code: 'TC5', name: 'Triển khai chuyển đổi số, quản lý học bạ số và giải pháp sáng kiến', assigned: 8, evidenceFiles: mkFile(`HocLieuSo_SangKien_Q${q}.pdf`, 710), hasEvidence: true, selfSL: sl, selfCL: tier === 'excellent' ? 100 : 90, selfTD: 90, evalSL: sl, evalCL: tier === 'excellent' ? 100 : 90, evalTD: 90, note: '' },
+      { id: `${staff.id}_q${q}_7`, axis: 'T6', code: 'TC6', name: 'Báo cáo thống kê định kỳ/đột xuất và thực hiện nhiệm vụ chung của Trường', assigned: 7, evidenceFiles: mkFile(`BaoCao_ThongKe_Q${q}.pdf`, 310), hasEvidence: true, selfSL: 100, selfCL: 90, selfTD: 100, evalSL: 100, evalCL: 90, evalTD: 100, note: '' },
+    ];
+  }
+
+  // Nhóm Viên chức hỗ trợ khác (dự phòng)
+  if (staff.group === 3 || staff.group === 4) {
+    return [
+      { id: `${staff.id}_q${q}_1`, axis: 'T1', code: 'TV1', name: `Thực hiện nhiệm vụ chuyên trách vị trí ${staff.subject} theo kế hoạch & phân công`, assigned: 25, evidenceFiles: mkFile(`SoNghiepVu_${staff.id}_Q${q}.pdf`, 460), hasEvidence: true, selfSL: sl, selfCL: cl, selfTD: td, evalSL: sl, evalCL: cl, evalTD: td, note: '' },
+      { id: `${staff.id}_q${q}_2`, axis: 'T2', code: 'TV2', name: 'Lập kế hoạch công tác tuần/tháng; cập nhật sổ sách, hồ sơ lưu trữ đầy đủ', assigned: 10, evidenceFiles: mkFile(`DanhMuc_HoSo_Q${q}.pdf`, 340), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
+      { id: `${staff.id}_q${q}_3`, axis: 'T3', code: 'TV3', name: 'Phối hợp phục vụ công tác giảng dạy, đọc sách, sổ đầu bài và chăm sóc học sinh', assigned: 10, evidenceFiles: mkFile(`XacNhan_PhucVu_Q${q}.pdf`, 380), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 90, evalSL: sl, evalCL: 90, evalTD: 90, note: '' },
+      { id: `${staff.id}_q${q}_4`, axis: 'T4', code: 'TV4', name: 'Tham gia sinh hoạt tổ định kỳ và bồi dưỡng nâng cao nghiệp vụ chuyên môn', assigned: 10, evidenceFiles: mkFile(`SoSinhHoatTo_Q${q}.pdf`, 290), hasEvidence: true, selfSL: sl, selfCL: 90, selfTD: 100, evalSL: sl, evalCL: 90, evalTD: 100, note: '' },
+      { id: `${staff.id}_q${q}_5`, axis: 'T5', code: 'TV5', name: 'Ứng dụng CNTT, phần mềm quản lý thư viện và số hóa hồ sơ bộ phận', assigned: 8, evidenceFiles: mkFile(`DuLieuSo_BoPhan_Q${q}.pdf`, 410), hasEvidence: true, selfSL: 90, selfCL: 90, selfTD: 90, evalSL: 90, evalCL: 90, evalTD: 90, note: '' },
+      { id: `${staff.id}_q${q}_6`, axis: 'T6', code: 'TV6', name: 'Báo cáo thống kê và thực hiện nhiệm vụ trực, đột xuất của Trường', assigned: 7, evidenceFiles: mkFile(`LichTruc_BaoCao_Q${q}.pdf`, 260), hasEvidence: true, selfSL: 100, selfCL: 90, selfTD: 100, evalSL: 100, evalCL: 90, evalTD: 100, note: '' },
+    ];
+  }
+
+  // Nhóm Giáo viên giảng dạy (Nhóm 2): Cân bằng công bằng giữa GVCN (18đ + 7đ) và GV không làm GVCN (25đ hoặc chia kiêm nhiệm lớn)
   const classDetail = teachingInfo?.classesText
     ? ` (${teachingInfo.classesText}${teachingInfo.weeklyPeriods ? ` — ${teachingInfo.weeklyPeriods} tiết/tuần` : ''})`
     : '';
