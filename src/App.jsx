@@ -38,7 +38,7 @@ import {
 // ============================================================================
 // CẤU HÌNH KẾT NỐI CƠ SỞ DỮ LIỆU TẬP TRUNG (GOOGLE SHEETS APPS SCRIPT)
 // ============================================================================
-const STORAGE_KEY_V2 = 'thpt_namtruc_kpi_v2_data';
+const STORAGE_KEY_V2 = 'thpt_namtruc_kpi_v3_vp8_data';
 const CLOUD_URL_KEY = 'thpt_namtruc_kpi_cloud_url';
 const AUTH_SESSION_KEY = 'thpt_namtruc_kpi_auth_session';
 const DEFAULT_USER_PIN = '123456';
@@ -111,7 +111,7 @@ const STAFF_DATA = [
   { id: 2, name: 'Nguyễn Văn Nam', email: 'nguyenvannam.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Phó Hiệu trưởng', vtvlCode: 'VCQL 02/GD-THPT', group: 1, subject: 'Hóa học', isPartyMember: true },
   { id: 3, name: 'Nguyễn Thị Nhàn', email: 'nguyenthinhannd811@gmail.com', dept: 'NGU_VAN', role: 'Phó Hiệu trưởng', vtvlCode: 'VCQL 02/GD-THPT', group: 1, subject: 'Ngữ văn', isPartyMember: true },
 
-  // Tổ Vật lý - CN (13 người)
+  // Tổ Vật lý - CN (12 người)
   { id: 4, name: 'Đoàn Văn Ngư', email: 'congnghe.ngu@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Công nghệ (KTCN)', isPartyMember: true },
   { id: 5, name: 'Đoàn Thị Phương', email: 'doanphuong190590@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Công nghệ (KTCN)', isPartyMember: true },
   { id: 19, name: 'Đoàn Văn Doanh', email: 'qkkich@gmail.com', dept: 'VAT_LY_CN', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Vật lý', isPartyMember: true },
@@ -124,7 +124,6 @@ const STAFF_DATA = [
   { id: 26, name: 'Đoàn Thị Mơ', email: 'doanmok52@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
   { id: 27, name: 'Nguyễn Lệ Thủy', email: 'thuychung.nd89@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
   { id: 29, name: 'Trần Thị Xuyến', email: 'tranxuyenlv@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
-  { id: 78, name: 'Bùi Thu Hà', email: 'buiviethand2000@gmail.com', dept: 'VAT_LY_CN', role: 'Nhân viên Thiết bị, TN', vtvlCode: 'VCHT04/GD-THPT (Bậc 3)', group: 3, subject: 'Thiết bị, thí nghiệm', isPartyMember: false },
 
   // Tổ Hóa - Sinh (12 người)
   { id: 6, name: 'Trần Thị Dừa', email: 'duadhsphn@gmail.com', dept: 'HOA_SINH', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Hóa học', isPartyMember: true },
@@ -184,7 +183,7 @@ const STAFF_DATA = [
   { id: 64, name: 'Bùi Thị Thủy', email: 'thuthuy1988.nt@gmail.com', dept: 'TOAN_TIN', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Toán', isPartyMember: true },
   { id: 65, name: 'Trần Thanh Tùng', email: 'gatco1989@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
 
-  // Tổ Ngữ văn (12 người)
+  // Tổ Ngữ văn (11 người)
   { id: 66, name: 'Trần Thị Thìn', email: 'tranthuthinnt@gmail.com', dept: 'NGU_VAN', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Ngữ văn', isPartyMember: true },
   { id: 67, name: 'Mai Thu Đông', email: 'thudongnv12@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: true },
   { id: 68, name: 'Lê Thị Ánh Tuyết', email: 'anhtuyet.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
@@ -196,15 +195,16 @@ const STAFF_DATA = [
   { id: 74, name: 'Nguyễn Thị Hoa', email: 'haitrieuhoa@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
   { id: 75, name: 'Lê Kiêm Huyền', email: 'kiemhuyen89@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
   { id: 76, name: 'Vũ Thị Hiền', email: 'vuhiensp.92@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 81, name: 'Vũ Thị Minh Nguyệt', email: 'vunguyetnt1984@gmail.com', dept: 'NGU_VAN', role: 'Thư viện viên', vtvlCode: 'VCHT07/GD-THPT (Bậc 3)', group: 3, subject: 'Thư viện', isPartyMember: false },
 
-  // Tổ Văn phòng (6 người)
+  // Tổ Văn phòng (8 người - Đủ 08 vị trí theo QĐ 5464/QĐ-SGDĐT & Phụ lục VII)
   { id: 77, name: 'Lê Thị Thịnh', email: 'hongthinhttnt@gmail.com', dept: 'VAN_PHONG', role: 'Tổ trưởng VP (Kế toán)', vtvlCode: 'VCHT12/GD-THPT (Bậc 3)', group: 1, subject: 'Kế toán', isPartyMember: true },
+  { id: 78, name: 'Bùi Thu Hà', email: 'buiviethand2000@gmail.com', dept: 'VAN_PHONG', role: 'Thiết bị, thí nghiệm', vtvlCode: 'VCHT04/GD-THPT (Bậc 3)', group: 3, subject: 'Thiết bị, thí nghiệm', isPartyMember: false },
+  { id: 80, name: 'Vũ Thị Phượng', email: 'hoahongcogaint@gmail.com', dept: 'VAN_PHONG', role: 'Y tế trường học', vtvlCode: 'VCHT06/GD-THPT (Bậc 2)', group: 3, subject: 'Y tế trường học', isPartyMember: false },
   { id: 79, name: 'Nguyễn Thị Mai', email: 'mai0916359760@gmail.com', dept: 'VAN_PHONG', role: 'Văn thư kiêm Thủ quỹ, Giáo vụ', vtvlCode: 'VCHT14/GD-THPT (Bậc 3)', group: 3, subject: 'Văn thư - Thủ quỹ', isPartyMember: false },
-  { id: 80, name: 'Vũ Thị Phượng', email: 'hoahongcogaint@gmail.com', dept: 'VAN_PHONG', role: 'Nhân viên Y tế', vtvlCode: 'VCHT06/GD-THPT (Bậc 2)', group: 3, subject: 'Y tế trường học', isPartyMember: false },
-  { id: 82, name: 'Đặng Tất Thắng', email: 'abc@gmail.com', dept: 'VAN_PHONG', role: 'Phục vụ (Tạp vụ - HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Phục vụ', isPartyMember: false },
   { id: 83, name: 'Trần Văn Năm', email: 'tanthenam@gmail.com', dept: 'VAN_PHONG', role: 'Bảo vệ (HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Bảo vệ', isPartyMember: false },
   { id: 84, name: 'Lê Anh Vũ', email: 'abcd@gmail.com', dept: 'VAN_PHONG', role: 'Bảo vệ (HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Bảo vệ', isPartyMember: false },
+  { id: 82, name: 'Đặng Tất Thắng', email: 'abc@gmail.com', dept: 'VAN_PHONG', role: 'Phục vụ (Tạp vụ - HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Phục vụ', isPartyMember: false },
+  { id: 81, name: 'Vũ Thị Minh Nguyệt', email: 'vunguyetnt1984@gmail.com', dept: 'VAN_PHONG', role: 'Thư viện viên', vtvlCode: 'VCHT07/GD-THPT (Bậc 3)', group: 3, subject: 'Thư viện', isPartyMember: false },
 ];
 
 // ============================================================================
@@ -346,13 +346,13 @@ const OFFICE_STAFF_CATALOG = {
 
 function getOfficeCatalogForStaff(staff) {
   if (!staff) return null;
-  if (staff.id === 77) return OFFICE_STAFF_CATALOG.KE_TOAN;
-  if (staff.id === 78) return OFFICE_STAFF_CATALOG.THIET_BI;
-  if (staff.id === 79) return OFFICE_STAFF_CATALOG.VAN_THU;
-  if (staff.id === 80) return OFFICE_STAFF_CATALOG.Y_TE;
-  if (staff.id === 81) return OFFICE_STAFF_CATALOG.THU_VIEN;
-  if (staff.id === 82) return OFFICE_STAFF_CATALOG.PHUC_VU;
-  if (staff.id === 83 || staff.id === 84) return OFFICE_STAFF_CATALOG.BAO_VE;
+  if (staff.id === 77 || staff.subject === 'Kế toán') return OFFICE_STAFF_CATALOG.KE_TOAN;
+  if (staff.id === 78 || staff.subject === 'Thiết bị, thí nghiệm') return OFFICE_STAFF_CATALOG.THIET_BI;
+  if (staff.id === 79 || staff.subject === 'Văn thư - Thủ quỹ') return OFFICE_STAFF_CATALOG.VAN_THU;
+  if (staff.id === 80 || staff.subject === 'Y tế trường học') return OFFICE_STAFF_CATALOG.Y_TE;
+  if (staff.id === 81 || staff.subject === 'Thư viện') return OFFICE_STAFF_CATALOG.THU_VIEN;
+  if (staff.id === 82 || staff.subject === 'Phục vụ') return OFFICE_STAFF_CATALOG.PHUC_VU;
+  if (staff.id === 83 || staff.id === 84 || staff.subject === 'Bảo vệ') return OFFICE_STAFF_CATALOG.BAO_VE;
   return null;
 }
 
@@ -437,6 +437,15 @@ const PCCM_ENTRIES = [
   { id: 44, classesText: 'GDTC: 11A10, 12A1, 12A7', weeklyPeriods: 6, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Bí thư Đoàn trường (8.5t), Phụ trách CLB (1.01t)', t1Split: { teachPts: 12, dutyPts: 13, dutyLabel: 'Công tác Phó Bí thư Đoàn trường (8,5t) & Phụ trách CLB (1,01t)' } },
   { id: 10, classesText: 'GDQP&AN: Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11', weeklyPeriods: 17, isHomeroom: false, homeroomClass: '', extraTask: '' },
   { id: 9, classesText: 'GDQP&AN: Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
+  // 08 vị trí Tổ Văn phòng theo QĐ 5464/QĐ-SGDĐT & QĐ 173/QĐ-THPT NT
+  { id: 77, classesText: 'Kế toán – VCHT12/GD-THPT (Bậc 3)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng VP; Tham mưu công tác cán bộ, HĐLĐ, tiếp tân, hỗ trợ giáo vụ' },
+  { id: 78, classesText: 'Thiết bị, thí nghiệm – VCHT04/GD-THPT (Bậc 3)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Giúp việc PHT chuyên môn, tiếp tân, hỗ trợ giáo vụ' },
+  { id: 80, classesText: 'Y tế trường học – VCHT06/GD-THPT (Bậc 2)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Giúp việc PHT CSVC/Học sinh, giám sát vệ sinh, tiếp tân, hỗ trợ giáo vụ' },
+  { id: 79, classesText: 'Văn thư – VCHT14/GD-THPT (Bậc 3)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Kiêm Thủ quỹ (VCHT13 – Bậc 2), Giáo vụ (VCHT03 – Bậc 3), tiếp tân' },
+  { id: 83, classesText: 'Bảo vệ – HĐ (NĐ 111/2022)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Gắn nhiệm vụ an ninh, an toàn, PCCC trụ sở (nhóm Quản trị công sở)' },
+  { id: 84, classesText: 'Bảo vệ – HĐ (NĐ 111/2022)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Gắn nhiệm vụ an ninh, an toàn, PCCC trụ sở (nhóm Quản trị công sở)' },
+  { id: 82, classesText: 'Phục vụ (Tạp vụ) – HĐ (NĐ 111/2022)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Gắn nhiệm vụ vệ sinh công sở, đánh trống, hậu cần, tiếp tân' },
+  { id: 81, classesText: 'Thư viện viên – VCHT07/GD-THPT (Bậc 3)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Phô tô công văn/tài liệu, kiểm kê tài sản, tiếp tân, hỗ trợ giáo vụ' },
 ];
 
 const APPENDIX_VII_PCCM = PCCM_ENTRIES.reduce((acc, item) => {
