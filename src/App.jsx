@@ -1,527 +1,274 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import {
-  Users,
-  Award,
-  CheckCircle2,
-  ClipboardCheck,
-  FileText,
-  Printer,
-  ShieldCheck,
-  Download,
-  Lock,
-  Unlock,
-  Search,
-  Plus,
-  Trash2,
-  RefreshCw,
-  LogOut,
-  KeyRound,
-  UserCheck,
-  Cloud,
-  CloudUpload,
-  CloudDownload,
-  CheckCircle,
-  AlertTriangle,
-  Eye,
-  Upload,
-  FolderOpen,
-  FileSpreadsheet,
-  Sliders,
-  X,
-  Building2,
-  History,
-  Calendar,
-  Filter,
-} from 'lucide-react';
-
-// ============================================================================
-// CẤU HÌNH KẾT NỐI CƠ SỞ DỮ LIỆU TẬP TRUNG (GOOGLE SHEETS APPS SCRIPT)
-// ============================================================================
 // ... existing code ...
-  return {
-    schoolExcellent: false,
-    staffRecords,
-    departments,
-    userPins,
-    auditLogs: [],
-  };
+// ============================================================================
+// 9B. BỘ PHÂN TÍCH NHẬP DỮ LIỆU NGƯỢC TỪ BIỂU MẪU 03 (WORD .DOC / .DOCX / BẢNG)
+// ============================================================================
+const normalizeViMatchText = (str) =>
+  String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const parsePercentCell = (raw) => {
+  if (raw === null || raw === undefined) return null;
+  const cleaned = String(raw).replace(/%/g, '').replace(/,/g, '.').trim();
+  if (!cleaned || cleaned === '-' || cleaned === '—') return null;
+  const match = cleaned.match(/-?\d+(\.\d+)?/);
+  if (!match) return null;
+  const num = Number(match[0]);
+  if (Number.isNaN(num)) return null;
+  return Math.max(0, Math.min(100, round2(num)));
 };
 
-// Chuẩn hóa dữ liệu nạp từ localStorage hoặc Google Sheets Cloud để tránh lỗi kiểu dữ liệu gây trắng trang
-const normalizeAppData = (raw) => {
-  const base = buildInitialState();
-  if (!raw || typeof raw !== 'object') return base;
+// Giải nén word/document.xml từ tệp .docx bằng DecompressionStream chuẩn của trình duyệt
+const extractRowsFromDocxBuffer = async (arrayBuffer) => {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
 
-  const safeRecords = { ...base.staffRecords };
-  if (raw.staffRecords && typeof raw.staffRecords === 'object') {
-    Object.keys(safeRecords).forEach((id) => {
-      const incoming = raw.staffRecords[id];
-      if (incoming && typeof incoming === 'object') {
-        safeRecords[id] = {
-          ...safeRecords[id],
-          ...incoming,
-          quarters: {
-            1: Array.isArray(incoming.quarters?.[1]) ? incoming.quarters[1] : safeRecords[id].quarters[1],
-            2: Array.isArray(incoming.quarters?.[2]) ? incoming.quarters[2] : safeRecords[id].quarters[2],
-            3: Array.isArray(incoming.quarters?.[3]) ? incoming.quarters[3] : safeRecords[id].quarters[3],
-          },
-          overrideQ: { ...safeRecords[id].overrideQ, ...(incoming.overrideQ || {}) },
-          approvals: { ...safeRecords[id].approvals, ...(incoming.approvals || {}) },
-          annualApproval: { ...safeRecords[id].annualApproval, ...(incoming.annualApproval || {}) },
-          criteriaA: { ...safeRecords[id].criteriaA, ...(incoming.criteriaA || {}) },
-          bm01: { ...safeRecords[id].bm01, ...(incoming.bm01 || {}) },
-        };
-      }
-    });
-  }
-
-  const safeDepts = { ...base.departments };
-  if (raw.departments && typeof raw.departments === 'object') {
-    Object.keys(safeDepts).forEach((dId) => {
-      if (raw.departments[dId] && typeof raw.departments[dId] === 'object') {
-        safeDepts[dId] = {
-          ...safeDepts[dId],
-          ...raw.departments[dId],
-          deptApproval: {
-            ...safeDepts[dId].deptApproval,
-            ...(raw.departments[dId].deptApproval || {}),
-          },
-        };
-      }
-    });
-  }
-
-  return {
-    schoolExcellent: Boolean(raw.schoolExcellent),
-    staffRecords: safeRecords,
-    departments: safeDepts,
-    userPins: { ...base.userPins, ...(raw.userPins && typeof raw.userPins === 'object' ? raw.userPins : {}) },
-    auditLogs: Array.isArray(raw.auditLogs) ? raw.auditLogs : [],
-  };
-};
-
-// Lớp bảo vệ giao diện (Error Boundary) ngăn chặn hoàn toàn trạng thái trắng trang
-class AppErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, errorMsg: '' };
-  }
-
-  static getDerivedStateFromError(error) {
-    return { hasError: true, errorMsg: error?.message || 'Lỗi hiển thị giao diện' };
-  }
-
-  componentDidCatch(error, info) {
-    console.error('AppErrorBoundary caught error:', error, info);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-rose-200 p-6 text-center space-y-3">
-            <AlertTriangle className="w-10 h-10 text-rose-600 mx-auto" />
-            <h2 className="text-base font-extrabold text-slate-900">Đã phát hiện sự cố phiên hiển thị</h2>
-            <p className="text-xs text-slate-600">{this.state.errorMsg}</p>
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.removeItem(AUTH_SESSION_KEY);
-                this.setState({ hasError: false, errorMsg: '' });
-              }}
-              className="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-bold"
-            >
-              Khôi phục phiên làm việc ngay
-            </button>
-          </div>
-        </div>
-      );
+  // Tìm End of Central Directory (0x06054b50)
+  let eocdOffset = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
     }
-    return this.props.children;
   }
-}
+  if (eocdOffset === -1) {
+    throw new Error('Không đọc được cấu trúc nén của tệp .docx');
+  }
 
-// ============================================================================
-// 8. HÀM TÍNH TOÁN KPI QUÝ, ĐIỂM NĂM, ĐIỀU KIỆN 227-QĐ/TW & TRẦN 20% - 25%
-// ============================================================================
-// ... existing code ...
+  const cdOffset = view.getUint32(eocdOffset + 16, true);
+  const cdEntries = view.getUint16(eocdOffset + 10, true);
+  const decoder = new TextDecoder('utf-8');
+  let ptr = cdOffset;
+
+  for (let idx = 0; idx < cdEntries && ptr + 46 <= bytes.length; idx++) {
+    if (view.getUint32(ptr, true) !== 0x02014b50) break;
+    const method = view.getUint16(ptr + 10, true);
+    const compSize = view.getUint32(ptr + 20, true);
+    const fnLen = view.getUint16(ptr + 28, true);
+    const exLen = view.getUint16(ptr + 30, true);
+    const commentLen = view.getUint16(ptr + 32, true);
+    const localHeaderOffset = view.getUint32(ptr + 42, true);
+    const fileName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + fnLen));
+
+    if (fileName === 'word/document.xml') {
+      const localFnLen = view.getUint16(localHeaderOffset + 26, true);
+      const localExLen = view.getUint16(localHeaderOffset + 28, true);
+      const dataStart = localHeaderOffset + 30 + localFnLen + localExLen;
+      const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+      let xmlText = '';
+      if (method === 0) {
+        xmlText = decoder.decode(compData);
+      } else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+        const ds = new DecompressionStream('deflate-raw');
+        const stream = new Blob([compData]).stream().pipeThrough(ds);
+        xmlText = await new Response(stream).text();
+      } else {
+        throw new Error('Trình duyệt không hỗ trợ giải nén tệp .docx này. Hãy lưu sang .doc hoặc copy bảng dán trực tiếp.');
+      }
+
+      const xmlDoc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const trList = Array.from(xmlDoc.getElementsByTagNameNS('*', 'tr'));
+      return trList.map((tr) => {
+        const tcList = Array.from(tr.getElementsByTagNameNS('*', 'tc'));
+        return tcList.map((tc) => {
+          const texts = Array.from(tc.getElementsByTagNameNS('*', 't')).map((t) => t.textContent || '');
+          return texts.join('').replace(/\s+/g, ' ').trim();
+        });
+      });
+    }
+    ptr += 46 + fnLen + exLen + commentLen;
+  }
+  throw new Error('Không tìm thấy nội dung bảng trong tệp .docx');
+};
+
+// Trích xuất các hàng bảng từ tệp .doc (HTML Word) hoặc văn bản dán từ Word/Excel
+const extractRowsFromHtmlOrText = (rawText) => {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) return [];
+
+  if (/<table|<tr|<td|<th/i.test(trimmed)) {
+    const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+    const allTables = Array.from(doc.querySelectorAll('table'));
+    // Ưu tiên bảng chứa nhiều dòng nhiệm vụ nhất
+    let targetRows = [];
+    allTables.forEach((tbl) => {
+      const rows = Array.from(tbl.querySelectorAll('tr')).map((tr) =>
+        Array.from(tr.querySelectorAll('th, td')).map((cell) =>
+          (cell.textContent || '').replace(/\s+/g, ' ').trim()
+        )
+      );
+      if (rows.length > targetRows.length) {
+        targetRows = rows;
+      }
+    });
+    if (targetRows.length > 0) return targetRows;
+  }
+
+  // Fallback: văn bản phân tách bằng ký tự Tab (copy từ Word/Excel)
+  return trimmed
+    .split(/\r?\n/)
+    .map((line) => line.split('\t').map((c) => c.trim()))
+    .filter((cells) => cells.length >= 4);
+};
+
+// Đối chiếu bảng BM 03 với danh sách nhiệm vụ quý hiện tại của viên chức (TUYỆT ĐỐI KHÔNG NHẬP MINH CHỨNG TỪ FILE)
+const parseBM03TablesToScoreUpdates = (rows, currentTasks) => {
+  if (!Array.isArray(rows) || rows.length === 0 || !Array.isArray(currentTasks)) return [];
+
+  // Tìm vị trí các cột SL%, CL%, TĐ% trên dòng tiêu đề nếu có
+  const slIndices = [];
+  const clIndices = [];
+  const tdIndices = [];
+
+  rows.slice(0, 12).forEach((r) => {
+    r.forEach((cell, idx) => {
+      const norm = normalizeViMatchText(cell);
+      if ((norm === 'sl' || norm === 'sl ' || norm.startsWith('sl ') || norm === 'so luong') && !slIndices.includes(idx)) {
+        slIndices.push(idx);
+      }
+      if ((norm === 'cl' || norm.startsWith('cl ') || norm === 'chat luong') && !clIndices.includes(idx)) {
+        clIndices.push(idx);
+      }
+      if ((norm === 'td' || norm.startsWith('td ') || norm === 'tien do') && !tdIndices.includes(idx)) {
+        tdIndices.push(idx);
+      }
+    });
+  });
+
+  // Mặc định chuẩn cột của BM 03 xuất từ hệ thống:
+  // [0: TT, 1: Trục/Mã, 2: Tên công việc, 3: Điểm giao, 4: Tự SL, 5: Tự CL, 6: Tự TĐ, 7: KPI TC, 8: Điểm TC, 9: ĐG SL, 10: ĐG CL, 11: ĐG TĐ...]
+  const selfCols = slIndices.length >= 1 && clIndices.length >= 1 && tdIndices.length >= 1
+    ? [slIndices[0], clIndices[0], tdIndices[0]]
+    : [4, 5, 6];
+  const evalCols = slIndices.length >= 2 && clIndices.length >= 2 && tdIndices.length >= 2
+    ? [slIndices[1], clIndices[1], tdIndices[1]]
+    : [9, 10, 11];
+
+  const matchedByTaskId = new Map();
+
+  rows.forEach((r) => {
+    if (!r || r.length < 5) return;
+    const col0 = String(r[0] || '').trim();
+    const col1 = String(r[1] || '').trim();
+    const col2 = String(r[2] || '').trim();
+    const rowHeaderCheck = normalizeViMatchText(`${col0} ${col1} ${col2}`);
+    if (
+      !rowHeaderCheck ||
+      rowHeaderCheck.includes('tong cong') ||
+      rowHeaderCheck.includes('san pham cong viec') ||
+      rowHeaderCheck.includes('noi dung cong viec') ||
+      rowHeaderCheck.startsWith('truc ')
+    ) {
+      return;
+    }
+
+    // 1. Khớp theo Mã công việc (VD: GV-01, CN-01, QL-02...)
+    const firstColsUpper = `${col0} ${col1} ${col2}`.toUpperCase();
+    let matchedTask = currentTasks.find(
+      (t) => t.code && firstColsUpper.includes(String(t.code).toUpperCase())
+    );
+
+    // 2. Khớp theo Tên công việc chuẩn hóa
+    if (!matchedTask && col2.length >= 6) {
+      const normCol2 = normalizeViMatchText(col2);
+      matchedTask = currentTasks.find((t) => {
+        const normTask = normalizeViMatchText(t.name);
+        return (
+          normTask === normCol2 ||
+          (normCol2.length >= 12 && normTask.includes(normCol2)) ||
+          (normTask.length >= 12 && normCol2.includes(normTask))
+        );
+      });
+    }
+
+    // 3. Khớp theo số thứ tự TT (1..N) nếu cột đầu là số nguyên hợp lệ và hàng có đủ số liệu điểm
+    if (!matchedTask && /^\d+$/.test(col0)) {
+      const idx = Number(col0) - 1;
+      if (idx >= 0 && idx < currentTasks.length) {
+        matchedTask = currentTasks[idx];
+      }
+    }
+
+    if (!matchedTask) return;
+
+    const sSL = parsePercentCell(r[selfCols[0]]);
+    const sCL = parsePercentCell(r[selfCols[1]]);
+    const sTD = parsePercentCell(r[selfCols[2]]);
+    const eSL = parsePercentCell(r[evalCols[0]]);
+    const eCL = parsePercentCell(r[evalCols[1]]);
+    const eTD = parsePercentCell(r[evalCols[2]]);
+
+    // Chỉ nhận dòng có ít nhất 1 chỉ số phần trăm hợp lệ
+    if ([sSL, sCL, sTD, eSL, eCL, eTD].every((v) => v === null)) return;
+
+    matchedByTaskId.set(matchedTask.id, {
+      taskId: matchedTask.id,
+      code: matchedTask.code,
+      name: matchedTask.name,
+      axis: matchedTask.axis,
+      assignedPoints: matchedTask.assignedPoints,
+      oldSelf: { sl: matchedTask.selfSL, cl: matchedTask.selfCL, td: matchedTask.selfTD },
+      newSelf: {
+        sl: sSL !== null ? sSL : matchedTask.selfSL,
+        cl: sCL !== null ? sCL : matchedTask.selfCL,
+        td: sTD !== null ? sTD : matchedTask.selfTD,
+      },
+      oldEval: { sl: matchedTask.evalSL, cl: matchedTask.evalCL, td: matchedTask.evalTD },
+      newEval: {
+        sl: eSL !== null ? eSL : matchedTask.evalSL,
+        cl: eCL !== null ? eCL : matchedTask.evalCL,
+        td: eTD !== null ? eTD : matchedTask.evalTD,
+      },
+      hasOnlineEvidence:
+        (Array.isArray(matchedTask.evidenceFiles) && matchedTask.evidenceFiles.length > 0) ||
+        Boolean(matchedTask.evidenceNote && matchedTask.evidenceNote.trim()),
+      onlineEvidenceCount: Array.isArray(matchedTask.evidenceFiles) ? matchedTask.evidenceFiles.length : 0,
+    });
+  });
+
+  return currentTasks
+    .filter((t) => matchedByTaskId.has(t.id))
+    .map((t) => matchedByTaskId.get(t.id));
+};
+
 // ============================================================================
 // 10. COMPONENT CHÍNH CỦA ỨNG DỤNG
 // ============================================================================
 function MainApp() {
-  // Khởi tạo dữ liệu hệ thống từ bộ nhớ cục bộ (luôn qua hàm chuẩn hóa)
-  const [data, setData] = useState(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_V2);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.staffRecords && parsed.departments) {
-          return normalizeAppData(parsed);
-        }
-      }
-    } catch (e) {
-      console.error('Lỗi đọc localStorage:', e);
-    }
-    return buildInitialState();
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(data));
-    } catch (e) {
-      console.error('Lỗi lưu localStorage:', e);
-    }
-  }, [data]);
-
-  // Kết nối Cloud Google Sheets (cố định DEFAULT_CLOUD_API_URL)
-  const [cloudUrl, setCloudUrl] = useState(() => {
-    return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_API_URL;
-  });
-  const [cloudStatus, setCloudStatus] = useState('Sẵn sàng kết nối');
-  const [isSyncing, setIsSyncing] = useState(false);
-
-  useEffect(() => {
-    if (cloudUrl) {
-      localStorage.setItem(CLOUD_URL_KEY, cloudUrl);
-    }
-  }, [cloudUrl]);
-
-  // Thông báo Toast (thay thế hoàn toàn alert())
-  const [toastMsg, setToastMsg] = useState(null);
-  const showToast = (msg, type = 'success') => {
-    setToastMsg({ msg, type });
-    setTimeout(() => {
-      setToastMsg((prev) => (prev && prev.msg === msg ? null : prev));
-    }, 3800);
-  };
-
-  // Trạng thái đăng nhập & xác thực mật khẩu (mặc định 123456 tự điền nếu chưa đổi)
-  const [currentUserId, setCurrentUserId] = useState(() => {
-    try {
-      const saved = localStorage.getItem(AUTH_SESSION_KEY);
-      if (saved !== null) {
-        const num = Number(saved);
-        if (LOGIN_ACCOUNTS.some((u) => u.id === num)) return num;
-      }
-    } catch (e) {}
-    return null;
-  });
-
-  const [loginDeptFilter, setLoginDeptFilter] = useState('ALL');
-  const [loginSelectedId, setLoginSelectedId] = useState(1);
-  const [loginPinInput, setLoginPinInput] = useState(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_V2);
-      const parsed = raw ? JSON.parse(raw) : null;
-      const pin = parsed?.userPins?.[1] || '123456';
-      return pin === '123456' ? '123456' : '';
-    } catch (e) {
-      return '123456';
-    }
-  });
-  const [loginError, setLoginError] = useState('');
-
-  // Tự động điền mật khẩu mặc định 123456 khi chọn tài khoản chưa đổi MK; xóa trống nếu đã đổi MK cá nhân
-  useEffect(() => {
-    if (currentUserId !== null) return;
-    const savedPin = data.userPins?.[loginSelectedId] || '123456';
-    setLoginPinInput(savedPin === '123456' ? '123456' : '');
-    setLoginError('');
-  }, [loginSelectedId, data.userPins, currentUserId]);
-
-  // Modal đổi mật khẩu & Modal xác nhận thao tác quản trị (không dùng window.confirm)
-  const [showPinModal, setShowPinModal] = useState(false);
-  const [oldPin, setOldPin] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-
-  const [confirmDialog, setConfirmDialog] = useState(null);
-  const [evidencePreviewModal, setEvidencePreviewModal] = useState(null);
-  const [importModalMode, setImportModalMode] = useState(null); // 'PCCM' | 'GVCN' | null
-  const [importText, setImportText] = useState('');
-  const [importSemester, setImportSemester] = useState(1);
-  const fileInputRef = useRef(null);
-  const [uploadingTaskTarget, setUploadingTaskTarget] = useState(null);
-
-  const currentUser = useMemo(() => {
-    if (currentUserId === null) return null;
-    return LOGIN_ACCOUNTS.find((u) => u.id === currentUserId) || null;
-  }, [currentUserId]);
-
-  // Tách bạch rõ vai trò: Admin kỹ thuật, Hiệu trưởng, Phó Hiệu trưởng (theo tổ phụ trách), Tổ trưởng, Viên chức
-  const isAdmin = useMemo(() => {
-    if (!currentUser) return false;
-    return Boolean(
-      currentUser.isAdmin ||
-      currentUser.id === 0 ||
-      currentUser.role === 'Quản trị hệ thống (Admin)'
-    );
-  }, [currentUser]);
-
-  const isHeadmaster = useMemo(() => {
-    if (!currentUser || isAdmin) return false;
-    return currentUser.group === 0 || currentUser.role === 'Hiệu trưởng' || currentUser.id === 1;
-  }, [currentUser, isAdmin]);
-
-  const isVicePrincipal = useMemo(() => {
-    if (!currentUser || isAdmin || isHeadmaster) return false;
-    return currentUser.role === 'Phó Hiệu trưởng' || [2, 3].includes(currentUser.id);
-  }, [currentUser, isAdmin, isHeadmaster]);
-
-  const isPrincipal = isHeadmaster || isVicePrincipal;
-  const isLeaderOrAdmin = isAdmin || isPrincipal;
-
-  const isDeptHead = useMemo(() => {
-    if (!currentUser || isLeaderOrAdmin) return false;
-    return isDeptHeadStaff(currentUser);
-  }, [currentUser, isLeaderOrAdmin]);
-
-  // Danh sách các tổ mà PHT/HT đang đăng nhập được phân công phụ trách
-  const assignedDeptsForBGH = useMemo(() => {
-    if (!currentUser) return [];
-    if (isAdmin) return DEPARTMENTS.map((d) => d.id);
-    return BGH_DEPT_CHARGE[currentUser.id] || [];
-  }, [currentUser, isAdmin]);
-
-  const canViewStaff = (staff) => {
-    if (!staff || !currentUser) return false;
-    if (isLeaderOrAdmin) return true;
-    if (isDeptHead) return staff.dept === currentUser.dept;
-    return staff.id === currentUser.id;
-  };
-
-  // Quyền lập/sửa Phiếu giao nhiệm vụ (BM 02):
-  // - Admin: toàn hệ thống
-  // - Hiệu trưởng (Đào Văn Duẩn): trực tiếp giao việc cho 07 Tổ trưởng & 02 Phó Hiệu trưởng (không giao riêng lẻ từng GV/NV)
-  // - Phó Hiệu trưởng (Nguyễn Văn Nam, Nguyễn Thị Nhàn): trực tiếp giao việc cho Tổ trưởng các tổ phụ trách (không giao riêng lẻ từng GV/NV)
-  // - Tổ trưởng: trực tiếp giao việc cho thành viên trong tổ (không giao cho PHT sinh hoạt tại tổ & không tự giao cho mình)
-  const canEditTaskAssignment = (staff) => {
-    if (!staff || !currentUser) return false;
-    if (isAdmin) return true;
-    if (isHeadmaster) {
-      return isVicePrincipalStaff(staff) || isDeptHeadStaff(staff);
-    }
-    if (isVicePrincipal) {
-      return assignedDeptsForBGH.includes(staff.dept) && isDeptHeadStaff(staff);
-    }
-    if (isDeptHead) {
-      return (
-        staff.dept === currentUser.dept &&
-        staff.id !== currentUser.id &&
-        staff.group !== 0 &&
-        !isVicePrincipalStaff(staff)
-      );
-    }
-    return false;
-  };
-
-  // Quyền tự chấm & tải tệp minh chứng cá nhân
-  const canSelfScore = (staff, quarter = null) => {
-    if (!staff || !currentUser) return false;
-    const rec = data.staffRecords[staff.id];
-    if (quarter && rec?.approvals?.[quarter]?.htApproved && !isAdmin && !isHeadmaster) return false;
-    if (isAdmin) return true;
-    return staff.id === currentUser.id;
-  };
-
-  // Quyền chấm cột "Người đánh giá":
-  // - Hiệu trưởng (Đào Văn Duẩn): trực tiếp đánh giá 07 Tổ trưởng & 02 Phó Hiệu trưởng (không chấm riêng lẻ từng GV/NV)
-  // - Phó Hiệu trưởng (Nguyễn Văn Nam, Nguyễn Thị Nhàn): trực tiếp đánh giá Tổ trưởng của các tổ thuộc phạm vi phụ trách (không chấm riêng lẻ từng GV/NV)
-  // - Tổ trưởng: trực tiếp chấm từng thành viên trong tổ (không chấm PHT sinh hoạt tại tổ và không tự chấm mình)
-  const canEvaluateStaff = (staff, quarter = null) => {
-    if (!staff || !currentUser) return false;
-    const rec = data.staffRecords[staff.id];
-    if (quarter && rec?.approvals?.[quarter]?.htApproved && !isAdmin && !isHeadmaster) return false;
-    if (isAdmin) return true;
-    if (isHeadmaster) {
-      return isVicePrincipalStaff(staff) || isDeptHeadStaff(staff);
-    }
-    if (isVicePrincipal) {
-      return assignedDeptsForBGH.includes(staff.dept) && isDeptHeadStaff(staff);
-    }
-    if (isDeptHead) {
-      return (
-        staff.dept === currentUser.dept &&
-        staff.id !== currentUser.id &&
-        staff.group !== 0 &&
-        !isVicePrincipalStaff(staff)
-      );
-    }
-    return false;
-  };
-
-  const canVerifyAsBGHInCharge = (deptId) => {
-    if (isAdmin || isHeadmaster) return true;
-    if (isVicePrincipal) return assignedDeptsForBGH.includes(deptId);
-    return false;
-  };
-
-  const canEditDept = (deptId) => {
-    if (!currentUser) return false;
-    if (isAdmin || isHeadmaster) return true;
-    if (isVicePrincipal) return assignedDeptsForBGH.includes(deptId);
-    if (isDeptHead) return currentUser.dept === deptId;
-    return false;
-  };
-
-  // Điều hướng các phân hệ
-  const [activeTab, setActiveTab] = useState('quarter');
-  const [selectedDeptId, setSelectedDeptId] = useState('ALL');
-  const [selectedStaffId, setSelectedStaffId] = useState(1);
-  const [selectedQuarter, setSelectedQuarter] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [partyFilter, setPartyFilter] = useState('ALL');
-  const [activeDeptEvalId, setActiveDeptEvalId] = useState('VAT_LY_CN');
-
-  // Bộ lọc riêng cho Nhật ký người dùng (chỉ Admin)
+// ... existing code ...
+  // Bộ lọc riêng cho Nhật ký người dùng (chỉ Admin — hiển thị đầy đủ 85 tài khoản toàn Trường)
+  const [logDeptFilter, setLogDeptFilter] = useState('ALL');
   const [logUserFilter, setLogUserFilter] = useState('ALL');
   const [logDateFrom, setLogDateFrom] = useState('');
   const [logDateTo, setLogDateTo] = useState('');
   const [logSearchText, setLogSearchText] = useState('');
 
-  useEffect(() => {
-    if (!currentUser) return;
-    if (isAdmin || isHeadmaster) {
-      setSelectedDeptId('ALL');
-      setSelectedStaffId(1);
-      setActiveDeptEvalId('VAT_LY_CN');
-    } else if (isVicePrincipal) {
-      const firstDept = BGH_DEPT_CHARGE[currentUser.id]?.[0] || currentUser.dept;
-      setSelectedDeptId('ALL');
-      const deptHead = STAFF_DATA.find((s) => s.dept === firstDept && isDeptHeadStaff(s));
-      setSelectedStaffId(deptHead ? deptHead.id : currentUser.id);
-      setActiveDeptEvalId(firstDept);
-    } else {
-      setSelectedDeptId(currentUser.dept);
-      setSelectedStaffId(currentUser.id);
-      setActiveDeptEvalId(currentUser.dept);
-    }
-  }, [currentUser, isAdmin, isHeadmaster, isVicePrincipal]);
-
-  // ============================================================================
-  // TOÀN BỘ USEMEMO TÍNH TOÁN ĐẶT CỐ ĐỊNH TRƯỚC MỌI CÂU LỆNH RETURN SỚM
-  // ============================================================================
-  const deptSummaries = useMemo(() => {
-    const out = {};
-    const eligibleList = [];
-    DEPARTMENTS.forEach((d) => {
-      const sum = calcDeptSummary(d, data.departments[d.id]);
-      out[d.id] = { ...sum, effectiveRank: sum.autoRank };
-      if (sum.eligibleHTXS) {
-        eligibleList.push({ id: d.id, ...sum });
-      }
-    });
-    eligibleList.sort((a, b) => {
-      if (b.totalEval !== a.totalEval) return b.totalEval - a.totalEval;
-      if (b.exceededPct !== a.exceededPct) return b.exceededPct - a.exceededPct;
-      return b.bEval - a.bEval;
-    });
-    eligibleList.forEach((item, idx) => {
-      if (idx > 0 && out[item.id].effectiveRank === 'Hoàn thành xuất sắc nhiệm vụ') {
-        out[item.id].effectiveRank = 'Hoàn thành tốt nhiệm vụ';
-      }
-    });
-    DEPARTMENTS.forEach((d) => {
-      const manual = data.departments[d.id]?.finalRank;
-      if (manual) out[d.id].effectiveRank = manual;
-    });
-    return out;
-  }, [data.departments]);
-
-  const annualStaffAnalysis = useMemo(() => {
-    const byId = {};
-    STAFF_DATA.forEach((st) => {
-      const rec = data.staffRecords[st.id];
-      const q1 = calcQuarterSummary(rec?.quarters?.[1] || [], 'eval');
-      const q2 = calcQuarterSummary(rec?.quarters?.[2] || [], 'eval');
-      const q3 = calcQuarterSummary(rec?.quarters?.[3] || [], 'eval');
-      const aSum = calcCriteriaASummary(rec?.criteriaA || {});
-
-      const q1Pts = rec?.overrideQ?.[1] ?? q1.achievedTotal;
-      const q2Pts = rec?.overrideQ?.[2] ?? q2.achievedTotal;
-      const q3Pts = rec?.overrideQ?.[3] ?? q3.achievedTotal;
-      const b06Months = round2((q1Pts + q2Pts) / 2);
-      const bYear = round2((q1Pts + q2Pts + q3Pts) / 3);
-      const totalYear = round2(aSum.evalTotal + bYear);
-
-      const totalTasksYear = q1.totalTasks + q2.totalTasks + q3.totalTasks;
-      const totalExceededYear = q1.exceededCount + q2.exceededCount + q3.exceededCount;
-      const exceededPctYear = totalTasksYear > 0 ? round2((totalExceededYear / totalTasksYear) * 100) : 0;
-
-      const hasFailedQuarter = q1Pts < 35 || q2Pts < 35 || q3Pts < 35;
-      const t1Completed = q1.t1AllDone && q2.t1AllDone && q3.t1AllDone;
-      const noZeroKpi = !q1.hasZeroKpi && !q2.hasZeroKpi && !q3.hasZeroKpi;
-      const meets227 =
-        totalYear >= 90 &&
-        aSum.isGoodStandard &&
-        t1Completed &&
-        noZeroKpi &&
-        exceededPctYear >= 30 &&
-        !hasFailedQuarter;
-
-      let autoRank = 'Hoàn thành tốt nhiệm vụ';
-      if (totalYear < 50) {
-        autoRank = 'Không hoàn thành nhiệm vụ';
-      } else if (totalYear < 70) {
-        autoRank = 'Hoàn thành nhiệm vụ';
-      }
-
-      byId[st.id] = {
-        q1Pts,
-        q2Pts,
-        q3Pts,
-        b06Months,
-        bYear,
-        aSelf: aSum.selfTotal,
-        aEval: aSum.evalTotal,
-        totalYear,
-        exceededPctYear,
-        meets227,
-        autoRank,
-        finalRank: rec?.bm01?.finalRank || autoRank,
-      };
-    });
-
-    const groupStats = { 1: { n: 0, quota: 0 }, 2: { n: 0, quota: 0 }, 3: { n: 0, quota: 0 } };
-    [1, 2, 3].forEach((g) => {
-      const members = STAFF_DATA.filter((s) => s.group === g);
-      const validMembers = members.filter((m) => byId[m.id].totalYear >= 70 && byId[m.id].autoRank !== 'Không hoàn thành nhiệm vụ');
-      const n = validMembers.length;
-      const divisor = data.schoolExcellent ? 5 : 6;
-      const quota = Math.floor(n / divisor);
-      groupStats[g] = { n, quota };
-
-      const candidates = validMembers
-        .filter((m) => {
-          if (!byId[m.id].meets227) return false;
-          if (isDeptHeadStaff(m) && deptSummaries[m.dept]?.effectiveRank !== 'Hoàn thành xuất sắc nhiệm vụ') {
-            return false;
-          }
-          return true;
-        })
-        .sort((a, b) => {
-          const sa = byId[a.id];
-          const sb = byId[b.id];
-          if (sb.totalYear !== sa.totalYear) return sb.totalYear - sa.totalYear;
-          if (sb.bYear !== sa.bYear) return sb.bYear - sa.bYear;
-          return sb.exceededPctYear - sa.exceededPctYear;
-        });
-
-      candidates.slice(0, quota).forEach((winner) => {
-        byId[winner.id].autoRank = 'Hoàn thành xuất sắc nhiệm vụ';
-        if (!data.staffRecords[winner.id]?.bm01?.finalRank) {
-          byId[winner.id].finalRank = 'Hoàn thành xuất sắc nhiệm vụ';
-        }
-      });
-    });
-
-    return { byId, groupStats };
-  }, [data.staffRecords, data.schoolExcellent, deptSummaries]);
-
+  // Trạng thái Modal nhập dữ liệu ngược từ tệp BM 03 (chỉ nhập điểm SL/CL/TĐ, minh chứng nhập trực tuyến)
+  const [showImportBM03Modal, setShowImportBM03Modal] = useState(false);
+  const [bm03ImportFileName, setBm03ImportFileName] = useState('');
+  const [bm03ImportPreview, setBm03ImportPreview] = useState([]);
+  const [bm03PasteRaw, setBm03PasteRaw] = useState('');
+  const bm03FileInputRef = useRef(null);
+// ... existing code ...
   const auditLogs = Array.isArray(data.auditLogs) ? data.auditLogs : [];
 
   const filteredAuditLogs = useMemo(() => {
     return auditLogs.filter((log) => {
+      if (logDeptFilter !== 'ALL') {
+        const actorAcc = LOGIN_ACCOUNTS.find((u) => String(u.id) === String(log.actorId));
+        if (logDeptFilter === 'ADMIN') {
+          if (!actorAcc?.isAdmin && String(log.actorId) !== '0') return false;
+        } else if (actorAcc?.dept !== logDeptFilter) {
+          return false;
+        }
+      }
       if (logUserFilter !== 'ALL' && String(log.actorId) !== String(logUserFilter)) return false;
       if (logDateFrom && log.isoDate < logDateFrom) return false;
       if (logDateTo && log.isoDate > logDateTo) return false;
@@ -532,350 +279,159 @@ function MainApp() {
       }
       return true;
     });
-  }, [auditLogs, logUserFilter, logDateFrom, logDateTo, logSearchText]);
+  }, [auditLogs, logDeptFilter, logUserFilter, logDateFrom, logDateTo, logSearchText]);
 
   // ============================================================================
   // HÀM GHI NHẬT KÝ NGƯỜI DÙNG CHI TIẾT ĐẾN TỪNG GIÂY (AUDIT LOG)
   // ============================================================================
 // ... existing code ...
-  const appendAuditLog = (moduleName, action, targetName, detail, customActor = null) => {
-    const actor = customActor || currentUser;
-    const entry = createAuditEntry(actor, moduleName, action, targetName, detail);
-    setData((prev) => ({
-      ...prev,
-      auditLogs: [entry, ...(Array.isArray(prev.auditLogs) ? prev.auditLogs : [])].slice(0, 5000),
-    }));
-  };
-
-  // ============================================================================
-  // CÁC HÀM CẬP NHẬT DỮ LIỆU & PHÊ DUYỆT 4 GIAI ĐOẠN
-  // ============================================================================
-  const handleLogin = (e) => {
-    e.preventDefault();
-    const acc = LOGIN_ACCOUNTS.find((u) => u.id === Number(loginSelectedId));
-    if (!acc) {
-      setLoginError('Vui lòng chọn tài khoản đăng nhập.');
-      return;
-    }
-    const expectedPin = data.userPins?.[acc.id] || '123456';
-    if (loginPinInput.trim() !== expectedPin) {
-      setLoginError('Mật khẩu không chính xác (Mật khẩu mặc định ban đầu là 123456).');
-      return;
-    }
-    const entry = createAuditEntry(acc, 'Xác thực', 'Đăng nhập hệ thống', acc.name, `Đăng nhập thành công với vai trò ${acc.role}`);
-    setData((prev) => ({
-      ...prev,
-      auditLogs: [entry, ...(Array.isArray(prev.auditLogs) ? prev.auditLogs : [])].slice(0, 5000),
-    }));
-    localStorage.setItem(AUTH_SESSION_KEY, String(acc.id));
-    setLoginError('');
-    setCurrentUserId(acc.id);
-    showToast(`Đăng nhập thành công: ${acc.name} (${acc.role})`);
-  };
-
-  const handleLogout = () => {
-    const prevUser = currentUser;
-    if (prevUser) {
-      const entry = createAuditEntry(prevUser, 'Xác thực', 'Đăng xuất hệ thống', prevUser.name, 'Kết thúc phiên làm việc');
-      setData((prev) => ({
-        ...prev,
-        auditLogs: [entry, ...(Array.isArray(prev.auditLogs) ? prev.auditLogs : [])].slice(0, 5000),
-      }));
-      const savedPin = data.userPins?.[prevUser.id] || '123456';
-      setLoginSelectedId(prevUser.id);
-      setLoginPinInput(savedPin === '123456' ? '123456' : '');
-    }
-    localStorage.removeItem(AUTH_SESSION_KEY);
-    setCurrentUserId(null);
-  };
-
-  const handleChangePin = (e) => {
-    e.preventDefault();
-    if (!currentUser) return;
-    const curPin = data.userPins?.[currentUser.id] || '123456';
-    if (oldPin !== curPin) {
-      showToast('Mật khẩu hiện tại không đúng!', 'error');
-      return;
-    }
-    if (newPin.length < 4 || newPin !== confirmPin) {
-      showToast('Mật khẩu mới phải từ 4 ký tự trở lên và khớp xác nhận!', 'error');
-      return;
-    }
-    const entry = createAuditEntry(currentUser, 'Bảo mật', 'Đổi mật khẩu cá nhân', currentUser.name, 'Cập nhật mật khẩu đăng nhập riêng mới');
-    setData((prev) => ({
-      ...prev,
-      userPins: { ...(prev.userPins || {}), [currentUser.id]: newPin },
-      auditLogs: [entry, ...(Array.isArray(prev.auditLogs) ? prev.auditLogs : [])].slice(0, 5000),
-    }));
     setOldPin('');
     setNewPin('');
     setConfirmPin('');
     setShowPinModal(false);
     showToast('Đã cập nhật mật khẩu cá nhân mới! Lần đăng nhập sau hệ thống sẽ yêu cầu mật khẩu mới này.');
   };
-// ... existing code ...
-  const handlePullFromCloud = async () => {
-    if (!cloudUrl) {
-      showToast('Chưa cấu hình URL Google Apps Script!', 'error');
+
+  // ============================================================================
+  // NHẬP DỮ LIỆU NGƯỢC TỪ FILE BM 03 (.DOC / .DOCX / BẢNG WORD) — MINH CHỨNG NHẬP TRỰC TUYẾN
+  // ============================================================================
+  const handleOpenBM03ImportModal = () => {
+    const st = STAFF_DATA.find((s) => s.id === selectedStaffId) || STAFF_DATA[0];
+    if (!canSelfScore(st, selectedQuarter) && !canEvaluateStaff(st, selectedQuarter)) {
+      showToast('Bạn không có quyền nhập điểm BM 03 cho hồ sơ hoặc quý đã khóa này!', 'error');
       return;
     }
-    setIsSyncing(true);
-    setCloudStatus('Đang tải dữ liệu từ Cloud...');
+    setBm03ImportFileName('');
+    setBm03ImportPreview([]);
+    setBm03PasteRaw('');
+    setShowImportBM03Modal(true);
+  };
+
+  const handleBM03FileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const st = STAFF_DATA.find((s) => s.id === selectedStaffId) || STAFF_DATA[0];
+    const currentTasks = data.staffRecords[st.id]?.quarters?.[selectedQuarter] || [];
+    setBm03ImportFileName(file.name);
+
     try {
-      const res = await fetch(`${cloudUrl}?action=GET_FULL_STATE&t=${Date.now()}`);
-      const json = await res.json();
-      if (json && json.payload && json.payload.staffRecords) {
-        setData(normalizeAppData(json.payload));
-        const timeStr = new Date().toLocaleTimeString('vi-VN');
-        setCloudStatus(`Đã tải dữ liệu từ Cloud lúc ${timeStr}`);
-        showToast('Đã đồng bộ dữ liệu mới nhất từ Google Sheets về máy!');
+      let rows = [];
+      if (file.name.toLowerCase().endsWith('.docx')) {
+        const buf = await file.arrayBuffer();
+        rows = await extractRowsFromDocxBuffer(buf);
       } else {
-        setCloudStatus('Cloud chưa có bản lưu nào');
-        showToast('Google Sheets chưa có dữ liệu. Hãy bấm "Đẩy 84 hồ sơ lên Cloud" trước!', 'error');
+        const text = await file.text();
+        rows = extractRowsFromHtmlOrText(text);
+      }
+      const preview = parseBM03TablesToScoreUpdates(rows, currentTasks);
+      setBm03ImportPreview(preview);
+      if (preview.length === 0) {
+        showToast('Không nhận diện được dòng điểm hợp lệ trong tệp BM 03. Bạn có thể mở Word, copy bảng và dán vào ô bên dưới!', 'error');
+      } else {
+        showToast(`Đã đọc thành công ${preview.length} đầu việc từ tệp "${file.name}".`);
       }
     } catch (err) {
-      setCloudStatus('Lỗi đọc dữ liệu từ Cloud');
-      showToast('Không đọc được dữ liệu từ Google Sheets. Kiểm tra quyền truy cập Web App!', 'error');
+      console.error('Lỗi đọc tệp BM 03:', err);
+      showToast(err?.message || 'Không đọc được tệp BM 03. Hãy thử copy bảng từ Word và dán trực tiếp!', 'error');
     } finally {
-      setIsSyncing(false);
+      e.target.value = '';
     }
   };
-// ... existing code ...
-  // ============================================================================
-  // GIAO DIỆN MÀN HÌNH ĐĂNG NHẬP KHI CHƯA XÁC THỰC
-  // ============================================================================
-  if (!currentUser) {
-    const filteredAccounts = LOGIN_ACCOUNTS.filter((acc) => {
-      if (loginDeptFilter === 'ALL') return true;
-      if (loginDeptFilter === 'ADMIN') return acc.isAdmin;
-      return !acc.isAdmin && acc.dept === loginDeptFilter;
-    });
-    const isUsingDefaultPwd = (data.userPins?.[loginSelectedId] || '123456') === '123456';
 
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
-        {toastMsg && (
-          <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white ${toastMsg.type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`}>
-            {toastMsg.msg}
-          </div>
-        )}
-        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-          <div className="bg-blue-950 text-white p-6 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center mx-auto mb-3">
-              <ShieldCheck className="w-7 h-7 text-amber-300" />
-            </div>
-            <p className="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Sở Giáo dục và Đào tạo Ninh Bình</p>
-            <h1 className="text-lg font-extrabold tracking-tight mt-0.5">TRƯỜNG THPT NAM TRỰC</h1>
-            <p className="text-xs text-blue-200 mt-1">Hệ thống Đánh giá, Xếp loại Chất lượng Tổ & Viên chức (2026–2027)</p>
-          </div>
+  const handleBM03PasteAnalyze = (rawVal) => {
+    setBm03PasteRaw(rawVal);
+    const st = STAFF_DATA.find((s) => s.id === selectedStaffId) || STAFF_DATA[0];
+    const currentTasks = data.staffRecords[st.id]?.quarters?.[selectedQuarter] || [];
+    const rows = extractRowsFromHtmlOrText(rawVal);
+    const preview = parseBM03TablesToScoreUpdates(rows, currentTasks);
+    setBm03ImportPreview(preview);
+  };
 
-          <form onSubmit={handleLogin} className="p-6 space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">1. Lọc theo Tổ / Vai trò</label>
-              <select
-                value={loginDeptFilter}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setLoginDeptFilter(val);
-                  const nextList = LOGIN_ACCOUNTS.filter((acc) => {
-                    if (val === 'ALL') return true;
-                    if (val === 'ADMIN') return acc.isAdmin;
-                    return !acc.isAdmin && acc.dept === val;
-                  });
-                  if (nextList[0]) setLoginSelectedId(nextList[0].id);
-                }}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-slate-50"
-              >
-                <option value="ALL">Tất cả tài khoản (84 CBGVNV + Admin)</option>
-                <option value="ADMIN">Quản trị kỹ thuật hệ thống (Admin)</option>
-                {DEPARTMENTS.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+  const handleConfirmBM03Import = () => {
+    const st = STAFF_DATA.find((s) => s.id === selectedStaffId) || STAFF_DATA[0];
+    const allowSelf = canSelfScore(st, selectedQuarter);
+    const allowEval = canEvaluateStaff(st, selectedQuarter);
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">2. Chọn Cán bộ, Giáo viên, Nhân viên</label>
-              <select
-                value={loginSelectedId}
-                onChange={(e) => setLoginSelectedId(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white"
-              >
-                {filteredAccounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} — {acc.role}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-slate-700">3. Mật khẩu đăng nhập</label>
-                {isUsingDefaultPwd ? (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Tự động điền MK mặc định 123456
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                    Đã đổi sang mật khẩu cá nhân
-                  </span>
-                )}
-              </div>
-              <input
-                type="password"
-                value={loginPinInput}
-                onChange={(e) => setLoginPinInput(e.target.value)}
-                placeholder={isUsingDefaultPwd ? '123456' : 'Nhập mật khẩu cá nhân đã đổi...'}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-              {loginError && <p className="text-xs text-rose-600 font-semibold mt-1.5">{loginError}</p>}
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2"
-            >
-              <KeyRound className="w-4 h-4" />
-              Đăng nhập Hệ thống
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
-  // ============================================================================
-  // DỮ LIỆU CHO GIAO DIỆN ĐÃ ĐĂNG NHẬP (KHÔNG GỌI THÊM HOOK SAU DÒNG NÀY)
-  // ============================================================================
-  const visibleStaffList = STAFF_DATA.filter((st) => {
-    if (!canViewStaff(st)) return false;
-    if (selectedDeptId !== 'ALL' && st.dept !== selectedDeptId) return false;
-    if (partyFilter === 'PARTY' && !st.isPartyMember) return false;
-    if (partyFilter === 'NON_PARTY' && st.isPartyMember) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        st.name.toLowerCase().includes(q) ||
-        st.role.toLowerCase().includes(q) ||
-        st.subject.toLowerCase().includes(q)
-      );
+    if (!allowSelf && !allowEval) {
+      showToast('Bạn không có quyền ghi điểm vào quý này!', 'error');
+      return;
     }
-    return true;
-  });
+    if (bm03ImportPreview.length === 0) {
+      showToast('Chưa có dữ liệu điểm hợp lệ từ BM 03 để nhập!', 'error');
+      return;
+    }
 
-  const activeStaff = STAFF_DATA.find((s) => s.id === selectedStaffId) || visibleStaffList[0] || STAFF_DATA[0];
-            {/* Danh sách toàn bộ CBGVNV trong phạm vi quản lý (đủ 84 người & lọc theo Tổ chuyên môn) */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-extrabold text-blue-950 uppercase">
-                    Danh sách CBGVNV trong phạm vi quản lý ({visibleStaffList.length}/{STAFF_DATA.filter((st) => canViewStaff(st)).length})
-                  </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Chọn Tổ chuyên môn / Tổ Văn phòng hoặc tìm kiếm theo họ tên để mở hồ sơ đánh giá chi tiết
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {isLeaderOrAdmin && (
-                    <select
-                      value={selectedDeptId}
-                      onChange={(e) => setSelectedDeptId(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-blue-300 bg-blue-50/70 text-blue-950 text-xs font-bold"
-                    >
-                      <option value="ALL">Tất cả 07 Tổ ({STAFF_DATA.length} CBGVNV)</option>
-                      {DEPARTMENTS.map((d) => {
-                        const count = STAFF_DATA.filter((st) => st.dept === d.id).length;
-                        return (
-                          <option key={d.id} value={d.id}>
-                            {d.name} ({count})
-                          </option>
-                        );
-                      })}
-                    </select>
-                  )}
-                  {isLeaderOrAdmin && selectedDeptId !== 'ALL' && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDeptId('ALL')}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
-                    >
-                      Hiện cả 84 CBGVNV
-                    </button>
-                  )}
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Tìm họ tên, môn, chức vụ..."
-                      className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold"
-                    />
-                  </div>
-                  <select
-                    value={partyFilter}
-                    onChange={(e) => setPartyFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white"
-                  >
-                    <option value="ALL">Tất cả CBGVNV</option>
-                    <option value="PARTY">Đảng viên</option>
-                    <option value="NON_PARTY">Chưa là Đảng viên</option>
-                  </select>
-                </div>
-              </div>
-              <div className="overflow-x-auto max-h-[520px]">
-                <table className="w-full text-xs border-collapse">
-                  <thead className="sticky top-0 z-10">
-                    <tr className="bg-slate-900 text-white">
-                      <th className="p-2.5 text-center w-12">TT</th>
-                      <th className="p-2.5 text-left">Họ và tên</th>
-                      <th className="p-2.5 text-left">Tổ công tác</th>
-                      <th className="p-2.5 text-left">Chức vụ / Môn</th>
-                      <th className="p-2.5 text-right">QI</th>
-                      <th className="p-2.5 text-right">QII</th>
-                      <th className="p-2.5 text-right">QIII</th>
-                      <th className="p-2.5 text-right">Điểm năm</th>
-                      <th className="p-2.5 text-center">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleStaffList.map((st, idx) => {
-                      const dName = DEPARTMENTS.find((d) => d.id === st.dept)?.shortName || st.dept;
-                      const an = annualStaffAnalysis.byId[st.id];
-                      return (
-                        <tr key={st.id} className="border-b border-slate-200 hover:bg-blue-50/40">
-                          <td className="p-2 text-center font-bold">{idx + 1}</td>
-                          <td className="p-2 font-bold text-slate-900">{st.name}</td>
-                          <td className="p-2 text-slate-600">{dName}</td>
-                          <td className="p-2 text-slate-600">{st.role} ({st.subject})</td>
-                          <td className="p-2 text-right font-semibold">{an.q1Pts.toFixed(2)}</td>
-                          <td className="p-2 text-right font-semibold">{an.q2Pts.toFixed(2)}</td>
-                          <td className="p-2 text-right font-semibold">{an.q3Pts.toFixed(2)}</td>
-                          <td className="p-2 text-right font-extrabold text-emerald-700">{an.totalYear.toFixed(2)}</td>
-                          <td className="p-2 text-center">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedStaffId(st.id);
-                                setActiveTab('quarter');
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 hover:bg-blue-100 font-bold text-[11px]"
-                            >
-                              Mở hồ sơ
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
+    const previewMap = new Map(bm03ImportPreview.map((item) => [item.taskId, item]));
+    let missingEvidenceCount = 0;
+
+    setData((prev) => {
+      const rec = prev.staffRecords[st.id];
+      const oldTasks = rec?.quarters?.[selectedQuarter] || [];
+      const updatedTasks = oldTasks.map((t) => {
+        const matched = previewMap.get(t.id);
+        if (!matched) return t;
+        const nextTask = { ...t };
+        if (allowSelf) {
+          nextTask.selfSL = matched.newSelf.sl;
+          nextTask.selfCL = matched.newSelf.cl;
+          nextTask.selfTD = matched.newSelf.td;
+        }
+        if (allowEval) {
+          nextTask.evalSL = matched.newEval.sl;
+          nextTask.evalCL = matched.newEval.cl;
+          nextTask.evalTD = matched.newEval.td;
+        }
+        // Tuyệt đối giữ nguyên minh chứng trực tuyến, không nhập minh chứng từ file Word
+        const hasOnlineEv =
+          (Array.isArray(nextTask.evidenceFiles) && nextTask.evidenceFiles.length > 0) ||
+          Boolean(nextTask.evidenceNote && nextTask.evidenceNote.trim());
+        const hasScore =
+          nextTask.selfSL > 0 || nextTask.selfCL > 0 || nextTask.selfTD > 0 ||
+          nextTask.evalSL > 0 || nextTask.evalCL > 0 || nextTask.evalTD > 0;
+        if (hasScore && !hasOnlineEv) {
+          missingEvidenceCount += 1;
+        }
+        return nextTask;
+      });
+
+      return {
+        ...prev,
+        staffRecords: {
+          ...prev.staffRecords,
+          [st.id]: {
+            ...rec,
+            quarters: {
+              ...rec.quarters,
+              [selectedQuarter]: updatedTasks,
+            },
+          },
+        },
+      };
+    });
+
+    const scopeLabel =
+      allowSelf && allowEval
+        ? 'Tự chấm & Người đánh giá'
+        : allowSelf
+        ? 'Viên chức tự chấm (SL/CL/TĐ)'
+        : 'Người đánh giá chấm (SL/CL/TĐ)';
+
+    appendAuditLog(
+      'KPI Quý (BM 03)',
+      'Nhập điểm ngược từ tệp BM 03',
+      `${st.name} (Quý ${selectedQuarter})`,
+      `Nhập ${bm03ImportPreview.length} đầu việc (${scopeLabel}) từ ${bm03ImportFileName || 'bảng Word dán trực tiếp'} — Minh chứng giữ nguyên chế độ nhập trực tuyến`
+    );
+
+    setShowImportBM03Modal(false);
+    if (missingEvidenceCount > 0) {
+      showToast(
+        `Đã nhập điểm ${bm03ImportPreview.length} đầu việc từ BM 03! Lưu ý: Còn ${missingEvidenceCount} đầu việc chưa có minh chứng, vui lòng tải minh chứng trực tuyến trên hệ thống.`
+      );
+    } else {
+      showToast(`Đã nhập thành công điểm ${bm03ImportPreview.length} đầu việc từ tệp BM 03!`);
+    }
+  };
 // ... existing code ...
                 <span className="flex items-center gap-1 font-semibold text-slate-700">
                   {canEvaluateStaff(activeStaff, selectedQuarter) ? <Unlock className="w-3.5 h-3.5 text-emerald-600" /> : <Lock className="w-3.5 h-3.5 text-rose-600" />}
@@ -894,69 +450,408 @@ function MainApp() {
                 </span>
               </div>
 
+              {/* Thanh công cụ Nhập dữ liệu ngược từ file BM 03 (.doc/.docx) — Minh chứng bắt buộc nhập trực tuyến */}
+              <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-extrabold text-blue-950 flex items-center gap-1.5">
+                    <FileSpreadsheet className="w-4 h-4 text-blue-700" />
+                    Đồng bộ 2 chiều Biểu mẫu 03 (BM 03 — Quý {selectedQuarter})
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Sau khi xuất BM 03 ra Word để nhập điểm SL% / CL% / TĐ%, bạn có thể <strong>nhập dữ liệu điểm ngược lại</strong> từ file Word. <span className="text-rose-700 font-bold">Riêng minh chứng bắt buộc phải tải lên / nhập trực tuyến trên phần mềm.</span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(canSelfScore(activeStaff, selectedQuarter) || canEvaluateStaff(activeStaff, selectedQuarter)) && (
+                    <button
+                      type="button"
+                      onClick={handleOpenBM03ImportModal}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Nhập điểm từ file BM 03 (.doc/.docx)
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {/* Thanh quy trình Phê duyệt 4 giai đoạn có lưu vết xác nhận điện tử */}
 // ... existing code ...
-      {showPinModal && (
+                              Mở hồ sơ
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* PHÂN HỆ 7: NHẬT KÝ NGƯỜI DÙNG CHI TIẾT ĐẾN TỪNG GIÂY (CHỈ ADMIN)      */}
+        {/* ==================================================================== */}
+        {activeTab === 'logs' && isAdmin && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-blue-950 uppercase flex items-center gap-2">
+                    <History className="w-5 h-5 text-blue-800" />
+                    Nhật ký hoạt động & lịch sử thay đổi dữ liệu toàn Trường (85 tài khoản)
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Ghi nhận tự động đến từng giây mọi thao tác đăng nhập, sửa điểm, nhập BM 03, nộp minh chứng và phê duyệt của toàn bộ 84 CBGVNV & Admin
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs font-extrabold">
+                    Hiển thị: {filteredAuditLogs.length} / {auditLogs.length} bản ghi
+                  </span>
+                  {(logDeptFilter !== 'ALL' || logUserFilter !== 'ALL' || logDateFrom || logDateTo || logSearchText) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLogDeptFilter('ALL');
+                        setLogUserFilter('ALL');
+                        setLogDateFrom('');
+                        setLogDateTo('');
+                        setLogSearchText('');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                    >
+                      Xóa bộ lọc
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Bộ lọc đa điều kiện: Tổ công tác (đủ 07 Tổ + Admin) -> Người thực hiện (đủ 85 tài khoản) -> Từ ngày -> Đến ngày -> Từ khóa */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">1. Lọc theo Tổ công tác</label>
+                  <select
+                    value={logDeptFilter}
+                    onChange={(e) => {
+                      setLogDeptFilter(e.target.value);
+                      setLogUserFilter('ALL');
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-blue-300 bg-blue-50/60 text-blue-950 text-xs font-bold"
+                  >
+                    <option value="ALL">Tất cả 07 Tổ & Admin ({LOGIN_ACCOUNTS.length} tài khoản)</option>
+                    <option value="ADMIN">Quản trị kỹ thuật (Admin)</option>
+                    {DEPARTMENTS.map((d) => {
+                      const cnt = LOGIN_ACCOUNTS.filter((u) => !u.isAdmin && u.dept === d.id).length;
+                      return (
+                        <option key={d.id} value={d.id}>
+                          {d.name} ({cnt})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">2. Người thực hiện (85 tài khoản)</label>
+                  <select
+                    value={logUserFilter}
+                    onChange={(e) => setLogUserFilter(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold"
+                  >
+                    <option value="ALL">
+                      Tất cả người dùng ({LOGIN_ACCOUNTS.filter((u) => {
+                        if (logDeptFilter === 'ALL') return true;
+                        if (logDeptFilter === 'ADMIN') return u.isAdmin;
+                        return !u.isAdmin && u.dept === logDeptFilter;
+                      }).length})
+                    </option>
+                    {LOGIN_ACCOUNTS.filter((u) => {
+                      if (logDeptFilter === 'ALL') return true;
+                      if (logDeptFilter === 'ADMIN') return u.isAdmin;
+                      return !u.isAdmin && u.dept === logDeptFilter;
+                    }).map((u) => {
+                      const deptShort = u.isAdmin
+                        ? 'Admin'
+                        : DEPARTMENTS.find((d) => d.id === u.dept)?.shortName || u.dept;
+                      return (
+                        <option key={u.id} value={u.id}>
+                          {u.name} — {deptShort}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">3. Từ ngày</label>
+                  <input
+                    type="date"
+                    value={logDateFrom}
+                    onChange={(e) => setLogDateFrom(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">4. Đến ngày</label>
+                  <input
+                    type="date"
+                    value={logDateTo}
+                    onChange={(e) => setLogDateTo(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">5. Tìm theo nội dung / đối tượng</label>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={logSearchText}
+                      onChange={(e) => setLogSearchText(e.target.value)}
+                      placeholder="Nhập tên, thao tác, chi tiết..."
+                      className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bảng hiển thị chi tiết Nhật ký đến từng giây */}
+              <div className="overflow-x-auto max-h-[560px] border border-slate-200 rounded-xl">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="sticky top-0 z-10 bg-slate-900 text-white">
+                    <tr>
+                      <th className="p-2.5 text-center w-12">TT</th>
+                      <th className="p-2.5 text-left w-40">Thời gian (Giây)</th>
+                      <th className="p-2.5 text-left">Người thực hiện</th>
+                      <th className="p-2.5 text-left">Phân hệ</th>
+                      <th className="p-2.5 text-left">Thao tác</th>
+                      <th className="p-2.5 text-left">Đối tượng tác động</th>
+                      <th className="p-2.5 text-left">Chi tiết thay đổi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredAuditLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="p-8 text-center text-slate-500 font-semibold">
+                          Chưa có bản ghi nhật ký nào khớp với điều kiện lọc hiện tại.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredAuditLogs.map((log, idx) => {
+                        const actorAcc = LOGIN_ACCOUNTS.find((u) => String(u.id) === String(log.actorId));
+                        const deptShort = actorAcc?.isAdmin
+                          ? 'Hệ thống'
+                          : DEPARTMENTS.find((d) => d.id === actorAcc?.dept)?.shortName || '';
+                        return (
+                          <tr key={log.id || idx} className="border-b border-slate-200 hover:bg-blue-50/40">
+                            <td className="p-2 text-center font-bold text-slate-500">{idx + 1}</td>
+                            <td className="p-2 font-mono font-bold text-blue-950 whitespace-nowrap">{log.timestamp}</td>
+                            <td className="p-2">
+                              <div className="font-bold text-slate-900">{log.actorName}</div>
+                              {deptShort && <div className="text-[10px] text-slate-500">{deptShort}</div>}
+                            </td>
+                            <td className="p-2">
+                              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[11px]">
+                                {log.module}
+                              </span>
+                            </td>
+                            <td className="p-2 font-bold text-emerald-800">{log.action}</td>
+                            <td className="p-2 font-semibold text-slate-800">{log.targetName}</td>
+                            <td className="p-2 text-slate-600">{log.detail}</td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+      {/* ==================================================================== */}
+      {/* MODAL NHẬP DỮ LIỆU NGƯỢC TỪ BIỂU MẪU 03 (.DOC / .DOCX / BẢNG WORD)   */}
+      {/* ==================================================================== */}
+      {showImportBM03Modal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <form onSubmit={handleChangePin} className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-blue-950">Đổi mật khẩu đăng nhập</h3>
-              <button type="button" onClick={() => setShowPinModal(false)} className="text-slate-400 hover:text-slate-700">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-blue-950 text-white px-5 py-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-extrabold uppercase flex items-center gap-2">
+                  <Upload className="w-4 h-4 text-emerald-300" />
+                  Nhập dữ liệu điểm ngược từ Biểu mẫu 03 (BM 03 — Quý {selectedQuarter})
+                </h3>
+                <p className="text-[11px] text-blue-200 mt-0.5">
+                  Hồ sơ: <strong>{activeStaff.name}</strong> ({DEPARTMENTS.find((d) => d.id === activeStaff.dept)?.shortName})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowImportBM03Modal(false)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <input
-              type="password"
-              placeholder="Mật khẩu hiện tại (mặc định: 123456)"
-              value={oldPin}
-              onChange={(e) => setOldPin(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-            />
-            <input
-              type="password"
-              placeholder="Mật khẩu mới (từ 4 ký tự)"
-              value={newPin}
-              onChange={(e) => setNewPin(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-            />
-            <input
-              type="password"
-              placeholder="Xác nhận mật khẩu mới"
-              value={confirmPin}
-              onChange={(e) => setConfirmPin(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-            />
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold">
-              Lưu mật khẩu mới
-            </button>
-          </form>
-        </div>
-      )}
-// ... existing code ...
-      {confirmDialog && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
-            <h3 className="text-sm font-extrabold text-rose-700">{confirmDialog.title}</h3>
-            <p className="text-xs text-slate-700">{confirmDialog.message}</p>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setConfirmDialog(null)} className="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">
-                Hủy bỏ
+
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-amber-950 space-y-1">
+                <div className="font-extrabold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  Quy định bắt buộc về Minh chứng trực tuyến:
+                </div>
+                <p className="text-[11px] leading-relaxed">
+                  1. Hệ thống chỉ nhập các chỉ số chấm điểm <strong>SL% (Số lượng), CL% (Chất lượng), TĐ% (Tiến độ)</strong> theo đúng thẩm quyền của tài khoản đang đăng nhập (
+                  <strong>
+                    {canSelfScore(activeStaff, selectedQuarter) && canEvaluateStaff(activeStaff, selectedQuarter)
+                      ? 'Tự chấm & Người đánh giá'
+                      : canSelfScore(activeStaff, selectedQuarter)
+                      ? 'Viên chức tự chấm'
+                      : 'Người đánh giá chấm'}
+                  </strong>
+                  ).
+                  <br />
+                  2. <strong>Riêng minh chứng bắt buộc phải tải lên / nhập trực tuyến</strong> trực tiếp tại cột Minh chứng trên phần mềm (tuyệt đối không lấy minh chứng từ file Word).
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="border-2 border-dashed border-blue-300 rounded-xl p-4 bg-blue-50/40 flex flex-col justify-between gap-2">
+                  <div>
+                    <div className="font-extrabold text-blue-950">Cách 1: Tải lên tệp Word BM 03 (.doc, .docx, .html)</div>
+                    <p className="text-[11px] text-slate-600 mt-1">
+                      Chọn tệp Biểu mẫu 03 đã xuất từ hệ thống và điền điểm trên Microsoft Word.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      ref={bm03FileInputRef}
+                      type="file"
+                      accept=".doc,.docx,.html,.htm"
+                      onChange={handleBM03FileUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => bm03FileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs flex items-center gap-1.5"
+                    >
+                      <FolderOpen className="w-3.5 h-3.5" />
+                      Chọn tệp BM 03 từ máy tính
+                    </button>
+                    {bm03ImportFileName && (
+                      <span className="text-[11px] font-bold text-emerald-700 truncate max-w-[180px]">
+                        {bm03ImportFileName}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="border border-slate-300 rounded-xl p-3 bg-slate-50 flex flex-col gap-1.5">
+                  <div className="font-extrabold text-slate-800">Cách 2: Copy bảng trong Word & dán trực tiếp</div>
+                  <textarea
+                    rows={3}
+                    value={bm03PasteRaw}
+                    onChange={(e) => handleBM03PasteAnalyze(e.target.value)}
+                    placeholder="Mở file BM 03 trên Word -> Bôi đen bảng nhiệm vụ -> Bấm Ctrl+C -> Dán (Ctrl+V) vào đây..."
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+              </div>
+
+              {/* Bảng xem trước đối chiếu dữ liệu trước khi ghi */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-extrabold text-slate-900 uppercase text-xs">
+                    Bảng đối chiếu điểm trước khi cập nhật ({bm03ImportPreview.length} đầu việc khớp)
+                  </h4>
+                </div>
+                <div className="overflow-x-auto max-h-64 border border-slate-200 rounded-xl">
+                  <table className="w-full text-[11px] border-collapse">
+                    <thead className="sticky top-0 bg-slate-900 text-white">
+                      <tr>
+                        <th className="p-2 text-left">Mã</th>
+                        <th className="p-2 text-left">Sản phẩm, công việc</th>
+                        <th className="p-2 text-center">Tự chấm (Cũ → Mới)</th>
+                        <th className="p-2 text-center">Người ĐG (Cũ → Mới)</th>
+                        <th className="p-2 text-left">Trạng thái Minh chứng trực tuyến</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bm03ImportPreview.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="p-6 text-center text-slate-500 font-semibold">
+                            Chưa có dữ liệu đối chiếu. Hãy chọn tệp BM 03 (.doc/.docx) hoặc dán bảng từ Word ở phía trên.
+                          </td>
+                        </tr>
+                      ) : (
+                        bm03ImportPreview.map((item) => (
+                          <tr key={item.taskId} className="border-b border-slate-200">
+                            <td className="p-2 font-bold text-blue-900 whitespace-nowrap">{item.code}</td>
+                            <td className="p-2 font-semibold text-slate-800">{item.name}</td>
+                            <td className="p-2 text-center whitespace-nowrap">
+                              <span className="text-slate-400">
+                                {item.oldSelf.sl}/{item.oldSelf.cl}/{item.oldSelf.td}
+                              </span>
+                              {' → '}
+                              <span className={`font-extrabold ${canSelfScore(activeStaff, selectedQuarter) ? 'text-blue-700' : 'text-slate-400 line-through'}`}>
+                                {item.newSelf.sl}/{item.newSelf.cl}/{item.newSelf.td}
+                              </span>
+                            </td>
+                            <td className="p-2 text-center whitespace-nowrap">
+                              <span className="text-slate-400">
+                                {item.oldEval.sl}/{item.oldEval.cl}/{item.oldEval.td}
+                              </span>
+                              {' → '}
+                              <span className={`font-extrabold ${canEvaluateStaff(activeStaff, selectedQuarter) ? 'text-emerald-700' : 'text-slate-400 line-through'}`}>
+                                {item.newEval.sl}/{item.newEval.cl}/{item.newEval.td}
+                              </span>
+                            </td>
+                            <td className="p-2">
+                              {item.hasOnlineEvidence ? (
+                                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                                  Đã có minh chứng trực tuyến ({item.onlineEvidenceCount > 0 ? `${item.onlineEvidenceCount} tệp` : 'Ghi chú'})
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+                                  Bắt buộc tải minh chứng trực tuyến
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowImportBM03Modal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold"
+              >
+                Đóng
               </button>
-              <button type="button" onClick={confirmDialog.onConfirm} className="px-4 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-bold">
-                Xác nhận thực hiện
+              <button
+                type="button"
+                disabled={bm03ImportPreview.length === 0}
+                onClick={handleConfirmBM03Import}
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-xs font-extrabold flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                Xác nhận nhập điểm từ BM 03
               </button>
             </div>
           </div>
         </div>
       )}
-    </div>
-  );
-}
 
-export default function App() {
-  return (
-    <AppErrorBoundary>
-      <MainApp />
-    </AppErrorBoundary>
-  );
-}
+      {showPinModal && (
+// ... existing code ...
