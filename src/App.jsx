@@ -387,7 +387,7 @@ function MainApp() {
       setActiveDeptEvalId('VAT_LY_CN');
     } else if (isVicePrincipal) {
       const firstDept = BGH_DEPT_CHARGE[currentUser.id]?.[0] || currentUser.dept;
-      setSelectedDeptId(firstDept);
+      setSelectedDeptId('ALL');
       const deptHead = STAFF_DATA.find((s) => s.dept === firstDept && isDeptHeadStaff(s));
       setSelectedStaffId(deptHead ? deptHead.id : currentUser.id);
       setActiveDeptEvalId(firstDept);
@@ -767,57 +767,102 @@ function MainApp() {
   });
 
   const activeStaff = STAFF_DATA.find((s) => s.id === selectedStaffId) || visibleStaffList[0] || STAFF_DATA[0];
-  const activeRecord = data.staffRecords[activeStaff.id];
-  const activeTasks = activeRecord?.quarters?.[selectedQuarter] || [];
-  const activeQuarterSelf = calcQuarterSummary(activeTasks, 'self');
-  const activeQuarterEval = calcQuarterSummary(activeTasks, 'eval');
-
-  const activeStaffAnnual = annualStaffAnalysis.byId[activeStaff.id];
-  const activeDeptMeta = DEPARTMENTS.find((d) => d.id === activeStaff.dept) || DEPARTMENTS[0];
-
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const todayLogsCount = auditLogs.filter((l) => l.isoDate === todayIso).length;
-  const uniqueActorsCount = new Set(auditLogs.map((l) => l.actorId)).size;
-
-  // Đếm tổng số lớp chủ nhiệm thực tế
-  const homeroomClassCount = Object.values(APPENDIX_VII_PCCM).filter((p) => p.homeroomClass).length;
-// ... existing code ...
-            <button
-              type="button"
-              onClick={() => setShowPinModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 transition"
-            >
-              <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden md:inline">Đổi MK</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold flex items-center gap-1.5 transition"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Thoát</span>
-            </button>
-          </div>
-        </div>
-      {/* THANH ĐIỀU HƯỚNG 06 PHÂN HỆ NGHIỆP VỤ (+ NHẬT KÝ RIÊNG CHO ADMIN) */}
-// ... existing code ...
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
-                  <p className="font-extrabold text-blue-950">Hiệu trưởng: Đào Văn Duẩn</p>
-                  <p className="text-slate-700 mt-1">• Trực tiếp giao việc & đánh giá: <strong>07 Tổ trưởng</strong> và <strong>02 Phó Hiệu trưởng</strong>.</p>
-                  <p className="text-slate-700">• Không chấm riêng lẻ từng GV/NV; trực tiếp phụ trách <strong>Tổ Vật lý - CN</strong> & thẩm định/phê duyệt toàn Trường.</p>
+            {/* Danh sách toàn bộ CBGVNV trong phạm vi quản lý (đủ 84 người & lọc theo Tổ chuyên môn) */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-extrabold text-blue-950 uppercase">
+                    Danh sách CBGVNV trong phạm vi quản lý ({visibleStaffList.length}/{STAFF_DATA.filter((st) => canViewStaff(st)).length})
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Chọn Tổ chuyên môn / Tổ Văn phòng hoặc tìm kiếm theo họ tên để mở hồ sơ đánh giá chi tiết
+                  </p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                  <p className="font-extrabold text-emerald-950">Phó Hiệu trưởng: Nguyễn Văn Nam</p>
-                  <p className="text-slate-700 mt-1">• Trực tiếp giao việc & đánh giá Tổ trưởng 03 tổ phụ trách: <strong>Toán - Tin</strong>, <strong>Hóa - Sinh</strong>, <strong>Sử - Địa - GDKT&PL - TD - QPAN</strong>.</p>
-                  <p className="text-slate-700">• Chấm thẩm định chung của 03 tổ tại Phân hệ 4 (không chấm riêng lẻ từng GV/NV).</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(isLeaderOrAdmin) && (
+                    <select
+                      value={selectedDeptId}
+                      onChange={(e) => setSelectedDeptId(e.target.value)}
+                      className="px-3 py-1.5 rounded-xl border border-blue-300 bg-blue-50/70 text-blue-950 text-xs font-bold"
+                    >
+                      <option value="ALL">Tất cả 07 Tổ ({STAFF_DATA.length} CBGVNV)</option>
+                      {DEPARTMENTS.map((d) => {
+                        const count = STAFF_DATA.filter((st) => st.dept === d.id).length;
+                        return (
+                          <option key={d.id} value={d.id}>
+                            {d.name} ({count})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  )}
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm họ tên, môn, chức vụ..."
+                      className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold"
+                    />
+                  </div>
+                  <select
+                    value={partyFilter}
+                    onChange={(e) => setPartyFilter(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+                  >
+                    <option value="ALL">Tất cả CBGVNV</option>
+                    <option value="PARTY">Đảng viên</option>
+                    <option value="NON_PARTY">Chưa là Đảng viên</option>
+                  </select>
                 </div>
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
-                  <p className="font-extrabold text-amber-950">Phó Hiệu trưởng: Nguyễn Thị Nhàn</p>
-                  <p className="text-slate-700 mt-1">• Trực tiếp giao việc & đánh giá Tổ trưởng 03 tổ phụ trách: <strong>Ngữ văn</strong>, <strong>Tiếng Anh</strong>, <strong>Văn phòng</strong>.</p>
-                  <p className="text-slate-700">• Chấm thẩm định chung của 03 tổ tại Phân hệ 4 (không chấm riêng lẻ từng GV/NV).</p>
-                </div>
+              </div>
+              <div className="overflow-x-auto max-h-[520px]">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="sticky top-0 z-10">
+                    <tr className="bg-slate-900 text-white">
+                      <th className="p-2.5 text-center w-12">TT</th>
+                      <th className="p-2.5 text-left">Họ và tên</th>
+                      <th className="p-2.5 text-left">Tổ công tác</th>
+                      <th className="p-2.5 text-left">Chức vụ / Môn</th>
+                      <th className="p-2.5 text-right">QI</th>
+                      <th className="p-2.5 text-right">QII</th>
+                      <th className="p-2.5 text-right">QIII</th>
+                      <th className="p-2.5 text-right">Điểm năm</th>
+                      <th className="p-2.5 text-center">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleStaffList.map((st, idx) => {
+                      const dName = DEPARTMENTS.find((d) => d.id === st.dept)?.shortName || st.dept;
+                      const an = annualStaffAnalysis.byId[st.id];
+                      return (
+                        <tr key={st.id} className="border-b border-slate-200 hover:bg-blue-50/40">
+                          <td className="p-2 text-center font-bold">{idx + 1}</td>
+                          <td className="p-2 font-bold text-slate-900">{st.name}</td>
+                          <td className="p-2 text-slate-600">{dName}</td>
+                          <td className="p-2 text-slate-600">{st.role} ({st.subject})</td>
+                          <td className="p-2 text-right font-semibold">{an.q1Pts.toFixed(2)}</td>
+                          <td className="p-2 text-right font-semibold">{an.q2Pts.toFixed(2)}</td>
+                          <td className="p-2 text-right font-semibold">{an.q3Pts.toFixed(2)}</td>
+                          <td className="p-2 text-right font-extrabold text-emerald-700">{an.totalYear.toFixed(2)}</td>
+                          <td className="p-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedStaffId(st.id);
+                                setActiveTab('quarter');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 hover:bg-blue-100 font-bold text-[11px]"
+                            >
+                              Mở hồ sơ
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
