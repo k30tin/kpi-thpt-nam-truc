@@ -1,647 +1,299 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  ShieldCheck,
   Users,
-  Calendar,
   Award,
-  FileSpreadsheet,
-  FolderCheck,
-  Printer,
   CheckCircle2,
-  AlertTriangle,
-  Info,
-  Plus,
-  Trash2,
+  ClipboardCheck,
+  FileText,
+  Printer,
+  ShieldCheck,
   Download,
-  RefreshCw,
-  Building2,
   Lock,
   Unlock,
-  CheckSquare,
-  X,
+  Search,
+  Plus,
+  Trash2,
+  RefreshCw,
   LogOut,
-  LogIn,
   KeyRound,
+  UserCheck,
   Cloud,
-  UploadCloud,
-  Upload,
-  Paperclip,
+  CloudUpload,
+  CloudDownload,
+  CheckCircle,
+  AlertTriangle,
   Eye,
-  FileText,
+  Upload,
+  FolderOpen,
+  FileSpreadsheet,
+  Sliders,
+  X,
+  Building2,
+  History,
+  Calendar,
+  Filter,
 } from 'lucide-react';
 
 // ============================================================================
 // CẤU HÌNH KẾT NỐI CƠ SỞ DỮ LIỆU TẬP TRUNG (GOOGLE SHEETS APPS SCRIPT)
 // ============================================================================
-const STORAGE_KEY_V2 = 'thpt_namtruc_kpi_v9_zero_default';
+const STORAGE_KEY_V2 = 'thpt_namtruc_kpi_v11_pht_depthead_auditlog';
 const CLOUD_URL_KEY = 'thpt_namtruc_kpi_cloud_url';
-const AUTH_SESSION_KEY = 'thpt_namtruc_kpi_auth_session';
-const DEFAULT_USER_PIN = '123456';
+const AUTH_SESSION_KEY = 'thpt_namtruc_kpi_auth_session_v3';
+const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxfBqD0ki3X19YJO4lzpy8_oYMtxsYijbyYD0Dl6PwQYeBWMsGX64ZAA6ukKkub1MPV/exec';
 
-// Tài khoản Quản trị hệ thống tách biệt hoàn toàn với 84 CBGVNV và Hiệu trưởng
-const SYSTEM_ADMIN_ACCOUNT = {
+// ============================================================================
+// 1. DANH MỤC 07 TỔ & PHÂN CÔNG PHỤ TRÁCH CỦA BAN GIÁM HIỆU
+// ============================================================================
+const DEPARTMENTS = [
+  { id: 'TOAN_TIN', name: 'Tổ Toán - Tin', shortName: 'Toán - Tin', hasCM12: false, phtInCharge: 'Nguyễn Văn Nam (PHT)', leaderId: 2 },
+  { id: 'NGU_VAN', name: 'Tổ Ngữ văn', shortName: 'Ngữ văn', hasCM12: false, phtInCharge: 'Nguyễn Thị Nhàn (PHT)', leaderId: 3 },
+  { id: 'TIENG_ANH', name: 'Tổ Tiếng Anh', shortName: 'Tiếng Anh', hasCM12: false, phtInCharge: 'Nguyễn Thị Nhàn (PHT)', leaderId: 3 },
+  { id: 'VAT_LY_CN', name: 'Tổ Vật lý - CN', shortName: 'Vật lý - CN', hasCM12: false, phtInCharge: 'Đào Văn Duẩn (HT)', leaderId: 1 },
+  { id: 'HOA_SINH', name: 'Tổ Hóa - Sinh', shortName: 'Hóa - Sinh', hasCM12: false, phtInCharge: 'Nguyễn Văn Nam (PHT)', leaderId: 2 },
+  { id: 'SU_DIA_GDCD', name: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', shortName: 'Sử - Địa - GDCD - TD', hasCM12: false, phtInCharge: 'Nguyễn Văn Nam (PHT)', leaderId: 2 },
+  { id: 'VAN_PHONG', name: 'Tổ Văn phòng', shortName: 'Văn phòng', hasCM12: false, phtInCharge: 'Nguyễn Thị Nhàn (PHT)', leaderId: 3 },
+];
+
+// Phân công phụ trách tổ của Ban Giám hiệu:
+// - Hiệu trưởng Đào Văn Duẩn (id: 1): Phụ trách Tổ Vật lý - CN & phê duyệt toàn Trường
+// - PHT Nguyễn Văn Nam (id: 2): Phụ trách Tổ Toán - Tin, Tổ Hóa - Sinh, Tổ Sử - Địa - GDKT&PL - TD - QPAN (Tổng hợp)
+// - PHT Nguyễn Thị Nhàn (id: 3): Phụ trách Tổ Ngữ văn, Tổ Tiếng Anh, Tổ Văn phòng
+const BGH_DEPT_CHARGE = {
+  1: ['VAT_LY_CN'],
+  2: ['TOAN_TIN', 'HOA_SINH', 'SU_DIA_GDCD'],
+  3: ['NGU_VAN', 'TIENG_ANH', 'VAN_PHONG'],
+};
+
+const isVicePrincipalStaff = (staff) =>
+  Boolean(staff && (staff.role === 'Phó Hiệu trưởng' || staff.id === 2 || staff.id === 3));
+
+const isDeptHeadStaff = (staff) =>
+  Boolean(staff && staff.role.includes('Tổ trưởng') && !staff.role.includes('Phó Tổ trưởng'));
+
+// Tài khoản Quản trị kỹ thuật hệ thống độc lập (không tính vào 84 CBGVNV & trần 20%-25%)
+const ADMIN_ACCOUNT = {
   id: 0,
   name: 'Quản trị hệ thống (Admin)',
   email: 'admin.thptnamtruc@gmail.com',
-  dept: 'SYSTEM_ADMIN',
+  dept: 'VAN_PHONG',
   role: 'Quản trị hệ thống (Admin)',
-  vtvlCode: 'SYS-ADMIN',
+  vtvlCode: 'ADMIN-SYS',
   group: -1,
-  subject: 'Quản trị CSDL & Phân quyền',
+  subject: 'Quản trị kỹ thuật & CSDL',
   isPartyMember: false,
   isAdmin: true,
 };
 
 // ============================================================================
-// BỘ KHUNG CHỐNG TRẮNG TRANG (ERROR BOUNDARY)
+// 2. DANH SÁCH 84 CÁN BỘ, GIÁO VIÊN, NHÂN VIÊN TRƯỜNG THPT NAM TRỰC (2026-2027)
 // ============================================================================
-class ErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, errorMessage: '' };
-  }
-  static getDerivedStateFromError(error) {
-    return { hasError: true, errorMessage: error?.message || 'Lỗi không xác định' };
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-          <div className="bg-white max-w-lg w-full rounded-2xl shadow-xl border border-rose-200 p-6 space-y-4">
-            <div className="flex items-center gap-3 text-rose-600">
-              <AlertTriangle className="w-8 h-8 shrink-0" />
-              <h2 className="text-lg font-bold">Hệ thống phát hiện xung đột dữ liệu trình duyệt</h2>
-            </div>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Dữ liệu lưu tạm từ phiên bản cũ trên trình duyệt không tương thích với bản cập nhật mới.
-              Vui lòng bấm nút bên dưới để làm mới bộ nhớ tạm và khởi động lại hệ thống.
-            </p>
-            <div className="bg-rose-50 text-rose-800 text-xs font-mono p-3 rounded-lg border border-rose-100 break-words">
-              {this.state.errorMessage}
-            </div>
-            <button
-              onClick={() => {
-                try {
-                  localStorage.removeItem(STORAGE_KEY_V2);
-                  localStorage.removeItem(AUTH_SESSION_KEY);
-                } catch {}
-                window.location.reload();
-              }}
-              className="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white rounded-xl font-bold text-sm transition"
-            >
-              Xóa bộ nhớ tạm & Tải lại trang ngay
-            </button>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
-// ============================================================================
-// DỮ LIỆU GỐC TRƯỜNG THPT NAM TRỰC (NĂM HỌC 2026 - 2027)
-// Căn cứ QĐ 158/QĐ-THPT NT, QĐ 5464/QĐ-SGDĐT, Quy chế 26/11/2026 & Bảng Email
-// ============================================================================
-
-const DEPARTMENTS = [
-  { id: 'TOAN_TIN', name: 'Tổ Toán - Tin', shortName: 'Toán - Tin', hasCM12: false, phtInCharge: 'Đào Văn Duẩn (HT)' },
-  { id: 'NGU_VAN', name: 'Tổ Ngữ văn', shortName: 'Ngữ văn', hasCM12: true, phtInCharge: 'Nguyễn Thị Nhàn (PHT)' },
-  { id: 'TIENG_ANH', name: 'Tổ Tiếng Anh', shortName: 'Tiếng Anh', hasCM12: false, phtInCharge: 'Nguyễn Thị Nhàn (PHT)' },
-  { id: 'VAT_LY_CN', name: 'Tổ Vật lý - CN', shortName: 'Vật lý - CN', hasCM12: true, phtInCharge: 'Nguyễn Văn Nam (PHT)' },
-  { id: 'HOA_SINH', name: 'Tổ Hóa - Sinh', shortName: 'Hóa - Sinh', hasCM12: false, phtInCharge: 'Nguyễn Văn Nam (PHT)' },
-  { id: 'SU_DIA_GDCD', name: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', shortName: 'Sử - Địa - GDCD - TD', hasCM12: false, phtInCharge: 'Nguyễn Thị Nhàn (PHT)' },
-  { id: 'VAN_PHONG', name: 'Tổ Văn phòng', shortName: 'Văn phòng', hasCM12: false, phtInCharge: 'Đào Văn Duẩn (HT)' },
-];
-
 const STAFF_DATA = [
-  // Ban Giám hiệu (3) - Hiệu trưởng Đào Văn Duẩn sinh hoạt tại Tổ Vật lý - CN
-  { id: 1, name: 'Đào Văn Duẩn', email: 'daovanduan.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Hiệu trưởng', vtvlCode: 'VCQL 01/GD-THPT', group: 0, subject: 'Vật lý', isPartyMember: true },
+  // I. BAN GIÁM HIỆU (3)
+  { id: 1, name: 'Đào Văn Duẩn', email: 'daovanduan.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Hiệu trưởng', vtvlCode: 'VCQL 01/GD-THPT', group: 0, subject: 'Vật lí', isPartyMember: true },
   { id: 2, name: 'Nguyễn Văn Nam', email: 'nguyenvannam.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Phó Hiệu trưởng', vtvlCode: 'VCQL 02/GD-THPT', group: 1, subject: 'Hóa học', isPartyMember: true },
-  { id: 3, name: 'Nguyễn Thị Nhàn', email: 'nguyenthinhannd811@gmail.com', dept: 'NGU_VAN', role: 'Phó Hiệu trưởng', vtvlCode: 'VCQL 02/GD-THPT', group: 1, subject: 'Ngữ văn', isPartyMember: true },
+  { id: 3, name: 'Nguyễn Thị Nhàn', email: 'nguyenthinhan.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Phó Hiệu trưởng', vtvlCode: 'VCQL 02/GD-THPT', group: 1, subject: 'Ngữ văn', isPartyMember: true },
 
-  // Tổ Vật lý - CN (12 người + Hiệu trưởng sinh hoạt tại tổ)
-  { id: 4, name: 'Đoàn Văn Ngư', email: 'congnghe.ngu@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Công nghệ (KTCN)', isPartyMember: true },
-  { id: 5, name: 'Đoàn Thị Phương', email: 'doanphuong190590@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Công nghệ (KTCN)', isPartyMember: true },
-  { id: 19, name: 'Đoàn Văn Doanh', email: 'qkkich@gmail.com', dept: 'VAT_LY_CN', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Vật lý', isPartyMember: true },
-  { id: 20, name: 'Vũ Thị Minh Ngọc', email: 'v.ngoc77@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: true },
-  { id: 21, name: 'Trần Văn Toan', email: 'tranvantoan2981@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: true },
-  { id: 22, name: 'Vũ Hữu Ích', email: 'vuichthptnamtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
-  { id: 23, name: 'Nguyễn Thị Bích', email: 'nbich0602@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
-  { id: 24, name: 'Trần Thị Ngân', email: 'tranngan190789@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
-  { id: 25, name: 'Nguyễn Thị Phượng', email: 'phuonglynamtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: true },
-  { id: 26, name: 'Đoàn Thị Mơ', email: 'doanmok52@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
-  { id: 27, name: 'Nguyễn Lệ Thủy', email: 'thuychung.nd89@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
-  { id: 29, name: 'Trần Thị Xuyến', email: 'tranxuyenlv@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lý', isPartyMember: false },
+  // II. TỔ TOÁN - TIN (13)
+  { id: 4, name: 'Đỗ Hải Thu', email: 'dohaithu.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Toán', isPartyMember: true },
+  { id: 5, name: 'Vũ Đức Đoàn', email: 'vuducdoan.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
+  { id: 6, name: 'Đoàn Thị Hậu', email: 'doanthihau.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: true },
+  { id: 7, name: 'Tô Thị Huệ', email: 'tothihue.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: true },
+  { id: 8, name: 'Trần Thị Minh Ngọc', email: 'tranthiminhngoc.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: true },
+  { id: 9, name: 'Cao Thị Thắm', email: 'caothitham.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
+  { id: 10, name: 'Bùi Thị Thủy', email: 'buithithuy.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Toán', isPartyMember: true },
+  { id: 11, name: 'Trần Thanh Tùng', email: 'tranthanhtung.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
+  { id: 12, name: 'Đặng Quang Bốn', email: 'dangquangbon.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tin học', isPartyMember: true },
+  { id: 13, name: 'Nguyễn Thị Ngọc', email: 'nguyenthingoc.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tin học', isPartyMember: false },
+  { id: 14, name: 'Nguyễn Thị Thanh', email: 'nguyenthithanh.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tin học', isPartyMember: false },
+  { id: 15, name: 'Hoàng Quốc Việt', email: 'hoangquocviet.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Tin học', isPartyMember: true },
+  { id: 16, name: 'Đàm Thuý Vinh', email: 'damthuyvinh.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tin học', isPartyMember: true },
 
-  // Tổ Hóa - Sinh (12 người)
-  { id: 6, name: 'Trần Thị Dừa', email: 'duadhsphn@gmail.com', dept: 'HOA_SINH', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Hóa học', isPartyMember: true },
-  { id: 7, name: 'Triệu Thị Hảo', email: 'Trieuhao.sp2301@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: false },
-  { id: 8, name: 'Trần Thị Dung', email: 'dungsphoak50@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: false },
-  { id: 11, name: 'Trương Thị Nga', email: 'ngango.ak59hoa@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: false },
-  { id: 12, name: 'Trần Văn Ngọc', email: 'ngoctrank46hoa@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: true },
-  { id: 13, name: 'Vũ Ngọc Ánh', email: 'anhnt6682@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: false },
-  { id: 14, name: 'Hoàng Văn Đoàn', email: 'hoangdoan201188@gamil.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: false },
-  { id: 15, name: 'Trần Văn Chiêm', email: 'tranchiem.nt@gmail.com', dept: 'HOA_SINH', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Sinh học', isPartyMember: true },
-  { id: 16, name: 'Trần Thị Tho', email: 'hongthogvsnt@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Sinh học', isPartyMember: true },
-  { id: 17, name: 'Đặng Thị Huệ', email: 'minhkhanh0712@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Sinh học', isPartyMember: false },
-  { id: 18, name: 'Nguyễn Như Quỳnh', email: 'nqminhkhang@mail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Sinh học', isPartyMember: false },
-  { id: 28, name: 'Vũ Thị Nhàn', email: 'vuthinhannt@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Sinh học', isPartyMember: false },
+  // III. TỔ NGỮ VĂN (11)
+  { id: 17, name: 'Trần Thị Thìn', email: 'tranthithin.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Ngữ văn', isPartyMember: true },
+  { id: 18, name: 'Mai Thu Đông', email: 'maithudong.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: true },
+  { id: 19, name: 'Lê Thị Ánh Tuyết', email: 'lethianhtuyet.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: true },
+  { id: 20, name: 'Trần Thị Xuân Nhiệm', email: 'tranthixuannhiem.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
+  { id: 21, name: 'Vũ Thị Hoài', email: 'vuthihoai.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: true },
+  { id: 22, name: 'Nguyễn Thị Vân', email: 'nguyenthivan.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: true },
+  { id: 23, name: 'Lương Thị Phương', email: 'luongthiphuong.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
+  { id: 24, name: 'Trần Thị Khánh Linh', email: 'tranthikhanhlinh.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
+  { id: 25, name: 'Nguyễn Thị Hoa', email: 'nguyenthihoa.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: true },
+  { id: 26, name: 'Lê Kiêm Huyền', email: 'lekiemhuyen.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
+  { id: 27, name: 'Vũ Thị Hiền', email: 'vuthihien.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
 
-  // Tổ Sử - Địa - GDKT&PL - TD - QPAN (17 người)
-  { id: 9, name: 'Đoàn Thị Hoa', email: 'Lily66666688@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDQP&AN', isPartyMember: false },
-  { id: 10, name: 'Lê Xuân Tiến', email: 'tientdnamtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDQP&AN', isPartyMember: true },
-  { id: 30, name: 'Nguyễn Thị Trang', email: 'thutrang23071883@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Địa lý', isPartyMember: true },
-  { id: 31, name: 'Lưu Thị Nga', email: 'luunga051085@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Địa lý', isPartyMember: false },
-  { id: 32, name: 'Trần Quang Phụng', email: 'tranquangphungnamtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Địa lý', isPartyMember: true },
-  { id: 33, name: 'Vũ Thị Hồng Gấm', email: 'vuhonggamthptnamtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDKT&PL', isPartyMember: false },
-  { id: 34, name: 'Phạm Thị Loan', email: 'thanhloannamtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDKT&PL', isPartyMember: true },
-  { id: 35, name: 'Đỗ Thị Yến', email: 'dothihaiyennamtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Lịch sử', isPartyMember: true },
-  { id: 36, name: 'Lê Thị Xuân Thu', email: 'lexuanthu1980@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Lịch sử', isPartyMember: false },
-  { id: 37, name: 'Lê Thị Mây', email: 'lemaythptnt85@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Lịch sử', isPartyMember: false },
-  { id: 38, name: 'Trần Thị Phương Thảo', email: 'phuongthaosphn@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Lịch sử', isPartyMember: false },
-  { id: 39, name: 'Nguyễn Thị Thu Hương', email: 'huongndtq@gmail.com', dept: 'SU_DIA_GDCD', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Lịch sử', isPartyMember: true },
-  { id: 40, name: 'Trần Công Đắc', email: 'dacdaika@gmail.com', dept: 'SU_DIA_GDCD', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'GDTC', isPartyMember: true },
-  { id: 41, name: 'Đoàn Văn Hiện', email: 'vanhien.namtruc.09@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDTC', isPartyMember: false },
-  { id: 42, name: 'Đỗ Văn Ngợi', email: 'minhngoi.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDTC', isPartyMember: false },
-  { id: 43, name: 'Mai Thị Thanh', email: 'maithanh.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDTC', isPartyMember: false },
-  { id: 44, name: 'Trần Thị Thanh Thúy', email: 'thuytran.91.tt@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDTC', isPartyMember: true },
+  // IV. TỔ TIẾNG ANH (8)
+  { id: 28, name: 'Trần Thị Hạnh', email: 'tranthihanh.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Tiếng Anh', isPartyMember: true },
+  { id: 29, name: 'Trần Thanh Mai', email: 'tranthanhmai.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: true },
+  { id: 30, name: 'Nguyễn Ngọc Hà', email: 'nguyenngocha.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
+  { id: 31, name: 'Trần Thị Nhung', email: 'tranthinhung.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
+  { id: 32, name: 'Vũ Thị Thúy', email: 'vuthithuy.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: true },
+  { id: 33, name: 'Nguyễn Thị Thư', email: 'nguyenthithu.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
+  { id: 34, name: 'Trần Thị Hải Ly', email: 'tranthihaily.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
+  { id: 35, name: 'Nguyễn Thị Mai Thu', email: 'nguyenthimaithu.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
 
-  // Tổ Tiếng Anh (8 người)
-  { id: 45, name: 'Trần Thị Hạnh', email: 'tranthihanh.thpt.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Tiếng Anh', isPartyMember: true },
-  { id: 46, name: 'Trần Thanh Mai', email: 'maithanhtran81@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
-  { id: 47, name: 'Nguyễn Ngọc Hà', email: 'ngochamitan2015@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
-  { id: 48, name: 'Trần Thị Nhung', email: 'trannhungnd84@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
-  { id: 49, name: 'Vũ Thị Thúy', email: 'thuyvunt@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
-  { id: 50, name: 'Nguyễn Thị Thư', email: 'duythu8186@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
-  { id: 51, name: 'Trần Thị Hải Ly', email: 'lyhaitran.namtruc@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
-  { id: 52, name: 'Nguyễn Thị Mai Thu', email: 'Maithu.ulis@gmail.com', dept: 'TIENG_ANH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tiếng Anh', isPartyMember: false },
+  // V. TỔ VẬT LÝ - CN (12)
+  { id: 36, name: 'Đoàn Văn Doanh', email: 'doanvandoanh.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Vật lí', isPartyMember: true },
+  { id: 37, name: 'Vũ Thị Minh Ngọc', email: 'vuthiminhngoc.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: true },
+  { id: 38, name: 'Trần Văn Toan', email: 'tranvantoan.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: true },
+  { id: 39, name: 'Vũ Hữu Ích', email: 'vuhuuich.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: false },
+  { id: 40, name: 'Nguyễn Thị Bích', email: 'nguyenthibich.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: true },
+  { id: 41, name: 'Nguyễn Thị Phượng', email: 'nguyenthiphuong.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: false },
+  { id: 42, name: 'Đoàn Thị Mơ', email: 'doanthimo.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: false },
+  { id: 43, name: 'Nguyễn Lệ Thủy', email: 'nguyenlethuy.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: true },
+  { id: 44, name: 'Trần Thị Ngân', email: 'tranthingan.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: false },
+  { id: 45, name: 'Trần Thị Xuyến', email: 'tranthixuyen.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Vật lí', isPartyMember: false },
+  { id: 46, name: 'Đoàn Văn Ngư', email: 'doanvanngu.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Công nghệ', isPartyMember: true },
+  { id: 47, name: 'Đoàn Thị Phương', email: 'doanthiphuong.namtruc@gmail.com', dept: 'VAT_LY_CN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Công nghệ', isPartyMember: false },
 
-  // Tổ Toán - Tin (13 người)
-  { id: 53, name: 'Đặng Quang Bốn', email: 'bontnd@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tin học', isPartyMember: true },
-  { id: 54, name: 'Nguyễn Thị Ngọc', email: 'nguyenngoc31tin@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tin học', isPartyMember: false },
-  { id: 55, name: 'Nguyễn Thị Thanh', email: 'thanhthanh.13590@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tin học', isPartyMember: false },
-  { id: 56, name: 'Hoàng Quốc Việt', email: 'k30tin@gmail.com', dept: 'TOAN_TIN', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Tin học', isPartyMember: true },
-  { id: 57, name: 'Đàm Thuý Vinh', email: 'damthuyvinh.nt@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Tin học', isPartyMember: false },
-  { id: 58, name: 'Vũ Đức Đoàn', email: 'vudoan002@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
-  { id: 59, name: 'Trần Thị Minh Ngọc', email: 'ngoccuong2285@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
-  { id: 60, name: 'Đỗ Hải Thu', email: 'dothu.namtruc@gmail.com', dept: 'TOAN_TIN', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Toán', isPartyMember: true },
-  { id: 61, name: 'Đoàn Thị Hậu', email: 'doanhau83@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
-  { id: 62, name: 'Cao Thị Thắm', email: 'caothamsp2@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
-  { id: 63, name: 'Tô Thị Huệ', email: 'huesinhson@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
-  { id: 64, name: 'Bùi Thị Thủy', email: 'thuthuy1988.nt@gmail.com', dept: 'TOAN_TIN', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Toán', isPartyMember: true },
-  { id: 65, name: 'Trần Thanh Tùng', email: 'gatco1989@gmail.com', dept: 'TOAN_TIN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Toán', isPartyMember: false },
+  // VI. TỔ HÓA - SINH (12)
+  { id: 48, name: 'Trần Thị Dừa', email: 'tranthidua.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Hóa học', isPartyMember: true },
+  { id: 49, name: 'Triệu Thị Hảo', email: 'trieuthihao.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: false },
+  { id: 50, name: 'Trần Thị Dung', email: 'tranthidung.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: true },
+  { id: 51, name: 'Trương Thị Nga', email: 'truongthinga.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: false },
+  { id: 52, name: 'Trần Văn Ngọc', email: 'tranvanngoc.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: true },
+  { id: 53, name: 'Vũ Ngọc Ánh', email: 'vungocanh.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: true },
+  { id: 54, name: 'Hoàng Văn Đoàn', email: 'hoangvandoan.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Hóa học', isPartyMember: false },
+  { id: 55, name: 'Trần Văn Chiêm', email: 'tranvanchiem.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Sinh học', isPartyMember: true },
+  { id: 56, name: 'Trần Thị Tho', email: 'tranthitho.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Sinh học', isPartyMember: true },
+  { id: 57, name: 'Đặng Thị Huệ', email: 'dangthihue.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Sinh học', isPartyMember: false },
+  { id: 58, name: 'Nguyễn Như Quỳnh', email: 'nguyennhuquynh.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Sinh học', isPartyMember: true },
+  { id: 59, name: 'Vũ Thị Nhàn', email: 'vuthinhan.namtruc@gmail.com', dept: 'HOA_SINH', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Sinh học', isPartyMember: false },
 
-  // Tổ Ngữ văn (11 người)
-  { id: 66, name: 'Trần Thị Thìn', email: 'tranthuthinnt@gmail.com', dept: 'NGU_VAN', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Ngữ văn', isPartyMember: true },
-  { id: 67, name: 'Mai Thu Đông', email: 'thudongnv12@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: true },
-  { id: 68, name: 'Lê Thị Ánh Tuyết', email: 'anhtuyet.namtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 69, name: 'Trần Thị Xuân Nhiệm', email: 'trannhiem0378@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 70, name: 'Vũ Thị Hoài', email: 'hoaiptnt78@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 71, name: 'Nguyễn Thị Vân', email: 'nguyenvanntnd@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 72, name: 'Lương Thị Phương', email: 'mangcaugai2004.comil.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 73, name: 'Trần Thị Khánh Linh', email: 'khanhlinhnamtruc@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 74, name: 'Nguyễn Thị Hoa', email: 'haitrieuhoa@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 75, name: 'Lê Kiêm Huyền', email: 'kiemhuyen89@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
-  { id: 76, name: 'Vũ Thị Hiền', email: 'vuhiensp.92@gmail.com', dept: 'NGU_VAN', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Ngữ văn', isPartyMember: false },
+  // VII. TỔ SỬ - ĐỊA - GDKT&PL - TD - QPAN (17)
+  { id: 60, name: 'Nguyễn Thị Thu Hương', email: 'nguyenthithuhuong.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Tổ trưởng CM', vtvlCode: 'VCQL 03/GD-THPT', group: 1, subject: 'Lịch sử', isPartyMember: true },
+  { id: 61, name: 'Đỗ Thị Yến', email: 'dothiyen.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Lịch sử', isPartyMember: true },
+  { id: 62, name: 'Lê Thị Xuân Thu', email: 'lethixuanthu.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Lịch sử', isPartyMember: true },
+  { id: 63, name: 'Lê Thị Mây', email: 'lethimay.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Lịch sử', isPartyMember: false },
+  { id: 64, name: 'Trần Thị Phương Thảo', email: 'tranthiphuongthao.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Lịch sử', isPartyMember: false },
+  { id: 65, name: 'Trần Quang Phụng', email: 'tranquangphung.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'Địa lí', isPartyMember: true },
+  { id: 66, name: 'Nguyễn Thị Trang', email: 'nguyenthitrang.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Địa lí', isPartyMember: false },
+  { id: 67, name: 'Lưu Thị Nga', email: 'luuthinga.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'Địa lí', isPartyMember: false },
+  { id: 68, name: 'Phạm Thị Loan', email: 'phamthiloan.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDKT&PL', isPartyMember: true },
+  { id: 69, name: 'Vũ Thị Hồng Gấm', email: 'vuthihonggam.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDKT&PL', isPartyMember: true },
+  { id: 70, name: 'Trần Công Đắc', email: 'trancongdac.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Phó Tổ trưởng CM', vtvlCode: 'VCQL 04/GD-THPT', group: 1, subject: 'GDTC', isPartyMember: true },
+  { id: 71, name: 'Đoàn Văn Hiện', email: 'doanvanhien.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDTC', isPartyMember: false },
+  { id: 72, name: 'Mai Thị Thanh', email: 'maithithanh.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDTC', isPartyMember: false },
+  { id: 73, name: 'Đỗ Văn Ngợi', email: 'dovanngoi.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDTC', isPartyMember: true },
+  { id: 74, name: 'Trần Thị Thanh Thúy', email: 'tranthithanhthuy.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDTC', isPartyMember: true },
+  { id: 75, name: 'Lê Xuân Tiến', email: 'lexuantien.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDQP&AN', isPartyMember: true },
+  { id: 76, name: 'Đoàn Thị Hoa', email: 'doanthihoa.namtruc@gmail.com', dept: 'SU_DIA_GDCD', role: 'Giáo viên', vtvlCode: 'CMNV 01/GD-THPT', group: 2, subject: 'GDQP&AN', isPartyMember: false },
 
-  // Tổ Văn phòng (8 người - Đủ 08 vị trí theo QĐ 5464/QĐ-SGDĐT & Phụ lục VII)
-  { id: 77, name: 'Lê Thị Thịnh', email: 'hongthinhttnt@gmail.com', dept: 'VAN_PHONG', role: 'Tổ trưởng VP (Kế toán)', vtvlCode: 'VCHT12/GD-THPT (Bậc 3)', group: 1, subject: 'Kế toán', isPartyMember: true },
-  { id: 78, name: 'Bùi Thu Hà', email: 'buiviethand2000@gmail.com', dept: 'VAN_PHONG', role: 'Thiết bị, thí nghiệm', vtvlCode: 'VCHT04/GD-THPT (Bậc 3)', group: 3, subject: 'Thiết bị, thí nghiệm', isPartyMember: false },
-  { id: 80, name: 'Vũ Thị Phượng', email: 'hoahongcogaint@gmail.com', dept: 'VAN_PHONG', role: 'Y tế trường học', vtvlCode: 'VCHT06/GD-THPT (Bậc 2)', group: 3, subject: 'Y tế trường học', isPartyMember: false },
-  { id: 79, name: 'Nguyễn Thị Mai', email: 'mai0916359760@gmail.com', dept: 'VAN_PHONG', role: 'Văn thư kiêm Thủ quỹ, Giáo vụ', vtvlCode: 'VCHT14/GD-THPT (Bậc 3)', group: 3, subject: 'Văn thư - Thủ quỹ', isPartyMember: false },
-  { id: 83, name: 'Trần Văn Năm', email: 'tanthenam@gmail.com', dept: 'VAN_PHONG', role: 'Bảo vệ (HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Bảo vệ', isPartyMember: false },
-  { id: 84, name: 'Lê Anh Vũ', email: 'abcd@gmail.com', dept: 'VAN_PHONG', role: 'Bảo vệ (HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Bảo vệ', isPartyMember: false },
-  { id: 82, name: 'Đặng Tất Thắng', email: 'abc@gmail.com', dept: 'VAN_PHONG', role: 'Phục vụ (Tạp vụ - HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Phục vụ', isPartyMember: false },
-  { id: 81, name: 'Vũ Thị Minh Nguyệt', email: 'vunguyetnt1984@gmail.com', dept: 'VAN_PHONG', role: 'Thư viện viên', vtvlCode: 'VCHT07/GD-THPT (Bậc 3)', group: 3, subject: 'Thư viện', isPartyMember: false },
+  // VIII. TỔ VĂN PHÒNG - ĐỦ 08 VỊ TRÍ THEO QĐ 5464 & QĐ 173 (8)
+  { id: 77, name: 'Lê Thị Thịnh', email: 'lethithinh.namtruc@gmail.com', dept: 'VAN_PHONG', role: 'Tổ trưởng Tổ Văn phòng (Kế toán)', vtvlCode: 'VCHT12/GD-THPT', group: 1, subject: 'Kế toán (Bậc 3)', isPartyMember: true },
+  { id: 78, name: 'Bùi Thu Hà', email: 'buithuha.namtruc@gmail.com', dept: 'VAN_PHONG', role: 'Nhân viên Thiết bị, thí nghiệm', vtvlCode: 'VCHT04/GD-THPT', group: 3, subject: 'Thiết bị, TN (Bậc 3)', isPartyMember: false },
+  { id: 79, name: 'Vũ Thị Phượng', email: 'vuthiphuong.namtruc@gmail.com', dept: 'VAN_PHONG', role: 'Nhân viên Y tế trường học', vtvlCode: 'VCHT06/GD-THPT', group: 3, subject: 'Y tế trường học (Bậc 2)', isPartyMember: false },
+  { id: 80, name: 'Nguyễn Thị Mai', email: 'nguyenthimai.namtruc@gmail.com', dept: 'VAN_PHONG', role: 'Nhân viên Văn thư kiêm Thủ quỹ, Giáo vụ', vtvlCode: 'VCHT14/GD-THPT', group: 3, subject: 'Văn thư - Thủ quỹ (Bậc 3)', isPartyMember: true },
+  { id: 81, name: 'Trần Văn Năm', email: 'tranvannam.namtruc@gmail.com', dept: 'VAN_PHONG', role: 'Nhân viên Bảo vệ (HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Bảo vệ trụ sở', isPartyMember: false },
+  { id: 82, name: 'Lê Anh Vũ', email: 'leanhvu.namtruc@gmail.com', dept: 'VAN_PHONG', role: 'Nhân viên Bảo vệ (HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Bảo vệ trụ sở', isPartyMember: false },
+  { id: 83, name: 'Đặng Tất Thắng', email: 'dangtatthang.namtruc@gmail.com', dept: 'VAN_PHONG', role: 'Nhân viên Phục vụ (HĐ)', vtvlCode: 'HĐ (NĐ 111/2022)', group: 4, subject: 'Phục vụ / Tạp vụ', isPartyMember: false },
+  { id: 84, name: 'Vũ Thị Minh Nguyệt', email: 'vuthiminhnguyet.namtruc@gmail.com', dept: 'VAN_PHONG', role: 'Nhân viên Thư viện', vtvlCode: 'VCHT07/GD-THPT', group: 3, subject: 'Thư viện viên (Bậc 3)', isPartyMember: false },
 ];
 
-// ============================================================================
-// DANH MỤC SẢN PHẨM, CÔNG VIỆC CHUẨN CỦA QUẢN LÝ & GIÁO VIÊN (5 VỊ TRÍ CỐT LÕI)
-// Tổng 70,00 điểm/quý: T1 (25đ) | T2 (10đ) | T3 (10đ) | T4 (10đ) | T5 (8đ) | T6 (7đ)
-// ============================================================================
-
-const CORE_ROLE_CATALOG = {
-  PHO_HIEU_TRUONG: [
-    { axis: 'T1', code: 'QL1.01', name: 'Xây dựng và tổ chức thực hiện kế hoạch công tác năm học, học kỳ, tháng, tuần thuộc lĩnh vực được Hiệu trưởng phân công phụ trách', assigned: 8.5, mc: 'KeHoachLinhVuc_LichCongTac' },
-    { axis: 'T1', code: 'QL1.02', name: 'Chỉ đạo, điều hành hoạt động các tổ chuyên môn/bộ phận phụ trách; thẩm định kế hoạch giáo dục tổ và phê duyệt phân công chuyên môn', assigned: 8.5, mc: 'BienBanChiDao_DuLieuThamDinh' },
-    { axis: 'T1', code: 'QL1.03', name: 'Thực hiện nhiệm vụ giảng dạy trực tiếp theo định mức tiết dạy của Phó Hiệu trưởng (04 tiết/tuần); cập nhật hồ sơ dạy học đúng quy định', assigned: 8, mc: 'TKB_SoDauBai_GiaoAn_PHT' },
-    { axis: 'T2', code: 'QL2.01', name: 'Theo dõi, kiểm tra tiến độ thực hiện chương trình, quy chế chuyên môn, hồ sơ sổ sách và công tác kiểm tra, đánh giá học sinh trong toàn Trường', assigned: 5, mc: 'BaoCaoKiemTra_SoDiemVnEdu' },
-    { axis: 'T2', code: 'QL2.02', name: 'Thẩm định Phiếu giao nhiệm vụ quý (BM02) và kết quả chấm điểm KPI quý (BM03) của các tổ thuộc lĩnh vực phụ trách trước khi trình Hiệu trưởng duyệt', assigned: 5, mc: 'HoSoThamDinh_BM02_BM03' },
-    { axis: 'T3', code: 'QL3.01', name: 'Chỉ đạo nâng cao chất lượng giáo dục mũi nhọn và đại trà: ôn thi tốt nghiệp THPT lớp 12, bồi dưỡng HSG, KHKT, phụ đạo học sinh chưa đạt', assigned: 5, mc: 'KeHoachOnThi_KetQuaKhaoSat_HSG' },
-    { axis: 'T3', code: 'QL3.02', name: 'Chỉ đạo các hoạt động giáo dục toàn diện, trải nghiệm hướng nghiệp, tư vấn học đường, quản lý CSVC/học sinh theo mảng được phân công', assigned: 5, mc: 'KeHoach_BaoCao_HoatDongGD' },
-    { axis: 'T4', code: 'QL4.01', name: 'Chỉ đạo đổi mới sinh hoạt tổ chuyên môn theo nghiên cứu bài học; dự giờ, đánh giá giáo viên theo chuẩn nghề nghiệp và bồi dưỡng đội ngũ', assigned: 4, mc: 'PhieuDuGio_HoSoChuanNgheNghiep' },
-    { axis: 'T4', code: 'QL4.02', name: 'Tham gia đầy đủ các lớp tập huấn, bồi dưỡng cán bộ quản lý; tự học, tự bồi dưỡng nâng cao năng lực quản trị nhà trường', assigned: 3, mc: 'ChungNhanBoiDuong_CBQL' },
-    { axis: 'T4', code: 'QL4.03', name: 'Chỉ đạo quản lý, khai thác hiệu quả cơ sở vật chất, trang thiết bị dạy học, phòng học bộ môn, thư viện và công tác an toàn trường học', assigned: 3, mc: 'SoTheoDoiCSVC_BienBanKiemKe' },
-    { axis: 'T5', code: 'QL5.01', name: 'Chỉ đạo triển khai chuyển đổi số, ứng dụng CNTT, học bạ số, CSDL ngành và vận hành hệ thống đánh giá viên chức trực tuyến', assigned: 4, mc: 'DuLieuCSDLNganh_HocBaSo' },
-    { axis: 'T5', code: 'QL5.02', name: 'Nghiên cứu sáng kiến kinh nghiệm/giải pháp quản lý cấp trường hoặc cấp ngành; cải tiến quy trình phối hợp giải quyết công việc', assigned: 4, mc: 'HoSoSangKien_QuyTrinhCaiTien' },
-    { axis: 'T6', code: 'QL6.01', name: 'Chủ trì/tham gia công tác kiểm tra nội bộ nhà trường; chỉ đạo hoàn thiện hồ sơ minh chứng tự đánh giá, kiểm định chất lượng giáo dục', assigned: 3, mc: 'KeHoach_BienBan_KiemTraNoiBo' },
-    { axis: 'T6', code: 'QL6.02', name: 'Phối hợp với các cơ quan, ban ngành địa phương, Ban đại diện CMHS; thực hiện đầy đủ, đúng hạn báo cáo chuyên môn gửi Sở GD&ĐT', assigned: 2, mc: 'BaoCaoSoGDDT_BienBanPhoiHop' },
-    { axis: 'T6', code: 'QL6.03', name: 'Thực hiện các nhiệm vụ quản lý, điều hành đột xuất khác theo phân công và ủy quyền của Hiệu trưởng', assigned: 2, mc: 'VanBanPhanCong_KetQuaThucHien' },
-  ],
-  TO_TRUONG_CM: [
-    { axis: 'T1', code: 'TT1.01', name: 'Xây dựng và tổ chức thực hiện kế hoạch giáo dục của tổ chuyên môn năm học/học kỳ; tham mưu phương án phân công chuyên môn, chủ nhiệm, bồi dưỡng', assigned: 8.5, mc: 'KeHoachGDTo_PhuongAnPCCM' },
-    { axis: 'T1', code: 'TT1.02', name: 'Điều hành hoạt động của tổ; lập Phiếu giao nhiệm vụ quý (BM02), theo dõi, kiểm tra minh chứng và chấm điểm KPI quý (BM03) cho viên chức trong tổ', assigned: 8.5, mc: 'PhieuGiaoBM02_BangChamBM03' },
-    { axis: 'T1', code: 'TT1.03', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn (và công tác chủ nhiệm lớp nếu được phân công) theo định mức tiết dạy của Tổ trưởng chuyên môn', assigned: 8, mc: 'TKB_GiaoAn_SoDauBai_TTCM' },
-    { axis: 'T2', code: 'TT2.01', name: 'Quản lý, kiểm tra kế hoạch bài dạy, tiến độ chương trình, ma trận/đề kiểm tra định kỳ và tiến độ cập nhật điểm số trên VnEdu của giáo viên trong tổ', assigned: 5, mc: 'SoKiemTraHoSo_MaTranDe_VnEdu' },
-    { axis: 'T2', code: 'TT2.02', name: 'Lập, cập nhật và lưu trữ đầy đủ hệ thống hồ sơ sổ sách của tổ chuyên môn (sổ nghị quyết, hồ sơ đánh giá viên chức BM04, BM05, mẫu TC-01→TC-06)', assigned: 5, mc: 'SoNghiQuyetTo_HoSoBM04_BM05' },
-    { axis: 'T3', code: 'TT3.01', name: 'Tổ chức, giám sát kế hoạch phụ đạo học sinh chưa đạt yêu cầu, ôn tập thi tốt nghiệp THPT lớp 12 và bồi dưỡng HSG, hướng dẫn KHKT của tổ', assigned: 5, mc: 'KeHoach_KetQua_OnThi_HSG_To' },
-    { axis: 'T3', code: 'TT3.02', name: 'Phối hợp với Ban Giám hiệu, các tổ chuyên môn, GVCN và Đoàn trường trong giáo dục học sinh, tổ chức hoạt động trải nghiệm, ngoại khóa', assigned: 5, mc: 'KeHoach_BienBan_PhoiHopGD' },
-    { axis: 'T4', code: 'TT4.01', name: 'Chủ trì sinh hoạt tổ chuyên môn định kỳ (ít nhất 01 lần/02 tuần) theo hướng nghiên cứu bài học; tổ chức dự giờ, thao giảng rút kinh nghiệm', assigned: 4, mc: 'BienBanSHCM_PhieuDuGioTo' },
-    { axis: 'T4', code: 'TT4.02', name: 'Bồi dưỡng, hỗ trợ chuyên môn nghiệp vụ cho thành viên trong tổ; tham gia đánh giá giáo viên theo chuẩn nghề nghiệp và hoàn thành BDTX', assigned: 3, mc: 'KeHoachBoiDuong_ChuanNgheNghiep' },
-    { axis: 'T4', code: 'TT4.03', name: 'Đề xuất mua sắm, quản lý và kiểm tra việc khai thác học liệu, thiết bị dạy học, phòng học bộ môn của các giáo viên trong tổ', assigned: 3, mc: 'DanhMucDeXuat_SoThietBiTo' },
-    { axis: 'T5', code: 'TT5.01', name: 'Triển khai ứng dụng CNTT, chuyển đổi số, khai thác kho học liệu số và chuẩn hóa dữ liệu điểm số, học bạ số của tổ trên phần mềm', assigned: 4, mc: 'KhoHocLieuSo_DuLieuVnEduTo' },
-    { axis: 'T5', code: 'TT5.02', name: 'Chủ trì/hướng dẫn đổi mới phương pháp dạy học, kiểm tra đánh giá; thực hiện sáng kiến kinh nghiệm hoặc giải pháp cải tiến quản lý tổ', assigned: 4, mc: 'HoSoSangKien_ChuyenDeDoiMoi' },
-    { axis: 'T6', code: 'TT6.01', name: 'Thực hiện kiểm tra nội bộ hoạt động sư phạm của giáo viên trong tổ; hoàn thiện hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng', assigned: 3, mc: 'BienBanKTNB_MinhChungKDCL' },
-    { axis: 'T6', code: 'TT6.02', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo sơ kết, tổng kết, thống kê số liệu chất lượng bộ môn của tổ gửi Ban Giám hiệu', assigned: 2, mc: 'BaoCaoSoKet_TongKet_ToCM' },
-    { axis: 'T6', code: 'TT6.03', name: 'Thực hiện nhiệm vụ coi thi, chấm thi và các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng và Phó Hiệu trưởng phụ trách', assigned: 2, mc: 'LichCoiChamThi_NhiemVuDotXuat' },
-  ],
-  PHO_TO_TRUONG_CM: [
-    { axis: 'T1', code: 'TP1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn (và công tác chủ nhiệm lớp nếu có) theo định mức tiết dạy đã giảm trừ 01 tiết/tuần chức vụ Phó Tổ trưởng', assigned: 15, mc: 'TKB_GiaoAn_SoDauBai_TPCM' },
-    { axis: 'T1', code: 'TP1.02', name: 'Giúp việc Tổ trưởng xây dựng kế hoạch giáo dục tổ; trực tiếp phụ trách mảng chuyên môn/nhóm môn hoặc nhiệm vụ được Tổ trưởng phân công', assigned: 10, mc: 'KeHoachNhomMon_PhanCongTPCM' },
-    { axis: 'T2', code: 'TP2.01', name: 'Xây dựng kế hoạch bài dạy đầy đủ; ra đề, coi, chấm kiểm tra định kỳ và cập nhật điểm số, học bạ điện tử VnEdu chính xác, đúng hạn', assigned: 5, mc: 'GiaoAn_MaTranDe_SoDiemVnEdu' },
-    { axis: 'T2', code: 'TP2.02', name: 'Hỗ trợ Tổ trưởng kiểm tra giáo án, tiến độ chương trình, sổ điểm của giáo viên trong tổ và ghi chép đầy đủ sổ nghị quyết sinh hoạt tổ', assigned: 5, mc: 'SoNghiQuyetTo_PhieuKiemTraHS' },
-    { axis: 'T3', code: 'TP3.01', name: 'Trực tiếp giảng dạy phụ đạo học sinh chưa đạt, ôn tập lớp 12 hoặc bồi dưỡng HSG/KHKT; hỗ trợ Tổ trưởng theo dõi chất lượng khảo sát các khối', assigned: 5, mc: 'KeHoach_KetQua_OnTap_HSG' },
-    { axis: 'T3', code: 'TP3.02', name: 'Phối hợp với GVCN, các tổ chuyên môn và Đoàn trường trong giáo dục học sinh, tổ chức hoạt động trải nghiệm, ngoại khóa của bộ môn', assigned: 5, mc: 'KeHoach_BienBan_NgoaiKhoa' },
-    { axis: 'T4', code: 'TP4.01', name: 'Tham gia đầy đủ sinh hoạt tổ chuyên môn (≥ 01 lần/02 tuần); chủ trì sinh hoạt nhóm chuyên môn, chuyên đề nghiên cứu bài học theo phân công', assigned: 4, mc: 'BienBanSHNhom_ChuyenDeNCBH' },
-    { axis: 'T4', code: 'TP4.02', name: 'Dự giờ, hỗ trợ đồng nghiệp nâng cao tay nghề; hoàn thành đầy đủ chương trình bồi dưỡng thường xuyên (BDTX) và tự bồi dưỡng chuyên môn', assigned: 3, mc: 'PhieuDuGio_ChungNhanBDTX' },
-    { axis: 'T4', code: 'TP4.03', name: 'Khai thác hiệu quả thiết bị dạy học, phòng học bộ môn, đồ dùng thí nghiệm và hỗ trợ Tổ trưởng theo dõi việc sử dụng thiết bị trong tổ', assigned: 3, mc: 'SoMuonTraThietBi_ThucHanh' },
-    { axis: 'T5', code: 'TP5.01', name: 'Ứng dụng CNTT, học liệu số, trí tuệ nhân tạo (AI) trong dạy học và hỗ trợ Tổ trưởng tổng hợp, chuẩn hóa dữ liệu số của tổ', assigned: 4, mc: 'HocLieuSo_BangTongHopDuLieu' },
-    { axis: 'T5', code: 'TP5.02', name: 'Đổi mới phương pháp dạy học, kiểm tra đánh giá; thực hiện sáng kiến kinh nghiệm hoặc giải pháp cải tiến chất lượng chuyên môn', assigned: 4, mc: 'HoSoSangKien_GiaiPhapCaiTien' },
-    { axis: 'T6', code: 'TP6.01', name: 'Tham gia kiểm tra nội bộ hoạt động chuyên môn trong tổ và hỗ trợ hoàn thiện hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng', assigned: 3, mc: 'BienBanKTNB_MinhChungTo' },
-    { axis: 'T6', code: 'TP6.02', name: 'Tổng hợp số liệu, báo cáo chuyên đề/định kỳ mảng được phân công cho Tổ trưởng; thay mặt Tổ trưởng điều hành khi được ủy quyền', assigned: 2, mc: 'BaoCaoChuyenDe_ThongKeNhom' },
-    { axis: 'T6', code: 'TP6.03', name: 'Thực hiện nhiệm vụ coi thi, chấm thi và các nhiệm vụ đột xuất khác theo phân công của Tổ trưởng và Ban Giám hiệu', assigned: 2, mc: 'LichCoiChamThi_NhiemVuGiao' },
-  ],
-  GV_KHONG_GVCN: [
-    { axis: 'T1', code: 'GV1.01', name: 'Giảng dạy môn học, chuyên đề học tập theo phân công thời khóa biểu bảo đảm đủ định mức 17 tiết/tuần và đúng tiến độ chương trình GDPT 2018', assigned: 18, mc: 'TKB_SoDauBaiDienTu_VnEdu' },
-    { axis: 'T1', code: 'GV1.02', name: 'Bảo đảm chất lượng giảng dạy bộ môn: tỷ lệ học sinh đạt yêu cầu cần đạt, điểm kiểm tra định kỳ và khảo sát chất lượng đạt hoặc vượt chỉ tiêu tổ giao', assigned: 7, mc: 'BangThongKeDiem_KetQuaKhaoSat' },
-    { axis: 'T2', code: 'GV2.01', name: 'Xây dựng kế hoạch dạy học cá nhân, kế hoạch bài dạy (giáo án) đầy đủ, đúng chuẩn kiến thức – kỹ năng – phẩm chất, năng lực trước khi lên lớp', assigned: 5, mc: 'KeHoachDayHoc_GiaoAnCaNhan' },
-    { axis: 'T2', code: 'GV2.02', name: 'Ra đề, coi, chấm kiểm tra định kỳ đúng quy chế; cập nhật điểm số, nhận xét học bạ điện tử VnEdu chính xác 100% và đúng thời hạn quy định', assigned: 5, mc: 'MaTran_DeKiemTra_SoDiemVnEdu' },
-    { axis: 'T3', code: 'GV3.01', name: 'Tổ chức phụ đạo học sinh chưa đạt yêu cầu cần đạt, ôn tập thi tốt nghiệp THPT lớp 12 hoặc bồi dưỡng HSG, hướng dẫn KHKT theo phân công', assigned: 6, mc: 'KeHoach_DanhSach_KetQuaOnTap' },
-    { axis: 'T3', code: 'GV3.02', name: 'Phối hợp chặt chẽ với GVCN, cha mẹ học sinh và Đoàn trường trong quản lý, giáo dục học sinh các lớp giảng dạy; tổ chức hoạt động trải nghiệm', assigned: 4, mc: 'SoTraoDoiGVCN_HoatDongHDTN' },
-    { axis: 'T4', code: 'GV4.01', name: 'Tham gia đầy đủ, tích cực đóng góp ý kiến trong sinh hoạt tổ/nhóm chuyên môn (ít nhất 01 lần/02 tuần) và chấp hành nghiêm quy chế chuyên môn', assigned: 4, mc: 'BienBanSHCM_SoGhiChepSHCM' },
-    { axis: 'T4', code: 'GV4.02', name: 'Hoàn thành kế hoạch bồi dưỡng thường xuyên (BDTX), dự giờ đồng nghiệp, thao giảng và tự học nâng cao năng lực nghề nghiệp Bậc 3/Bậc 4', assigned: 3, mc: 'PhieuDuGio_KetQuaBDTX_CaNhan' },
-    { axis: 'T4', code: 'GV4.03', name: 'Khai thác, sử dụng hiệu quả thiết bị dạy học, phòng học bộ môn, đồ dùng thí nghiệm và phối hợp bảo quản tài sản tại các lớp giảng dạy', assigned: 3, mc: 'SoMuonTraThietBi_NhatKyPTN' },
-    { axis: 'T5', code: 'GV5.01', name: 'Ứng dụng CNTT, chuyển đổi số, khai thác và xây dựng học liệu số, bài giảng điện tử, công cụ kiểm tra đánh giá trực tuyến trong dạy học', assigned: 4, mc: 'KhoHocLieuSo_BaiGiangDienTu' },
-    { axis: 'T5', code: 'GV5.02', name: 'Tham gia nghiên cứu bài học, đổi mới phương pháp dạy học; thực hiện sáng kiến kinh nghiệm hoặc giải pháp cải tiến nâng cao chất lượng bộ môn', assigned: 4, mc: 'HoSoSangKien_SanPhamNCBH' },
-    { axis: 'T6', code: 'GV6.01', name: 'Tham gia kiểm tra nội bộ chuyên môn, rà soát hồ sơ cá nhân và cung cấp đầy đủ minh chứng phục vụ tự đánh giá, kiểm định chất lượng giáo dục', assigned: 2.5, mc: 'BienBanKTNB_MinhChungCaNhan' },
-    { axis: 'T6', code: 'GV6.02', name: 'Thực hiện đầy đủ, chính xác, đúng hạn chế độ báo cáo, thống kê chất lượng bộ môn và cập nhật dữ liệu trên các phần mềm quản lý của ngành', assigned: 2.5, mc: 'BaoCaoThongKeBoMon_CSDL' },
-    { axis: 'T6', code: 'GV6.03', name: 'Thực hiện nhiệm vụ coi thi, chấm thi, trực trường và các nhiệm vụ đột xuất khác theo phân công của Tổ trưởng chuyên môn và Ban Giám hiệu', assigned: 2, mc: 'LichCoiChamThi_NhiemVuChung' },
-  ],
-  GV_CO_GVCN: [
-    { axis: 'T1', code: 'GVCN1.01', name: 'Giảng dạy môn học, chuyên đề học tập theo thời khóa biểu (định mức 13 tiết/tuần, đã giảm trừ 04 tiết/tuần công tác chủ nhiệm) bảo đảm chất lượng bộ môn', assigned: 18, mc: 'TKB_SoDauBai_KetQuaBoMon' },
-    { axis: 'T1', code: 'GVCN1.02', name: 'Thực hiện công tác giáo viên chủ nhiệm lớp: quản lý sĩ số, duy trì nề nếp, giáo dục đạo đức/kỹ năng sống, xếp loại rèn luyện và phối hợp cha mẹ học sinh', assigned: 7, mc: 'SoChuNhiem_KetQuaRenLuyenLop' },
-    { axis: 'T2', code: 'GVCN2.01', name: 'Xây dựng kế hoạch dạy học, kế hoạch bài dạy (giáo án); ra đề, coi, chấm kiểm tra định kỳ và cập nhật điểm bộ môn trên VnEdu chính xác, đúng hạn', assigned: 5, mc: 'GiaoAn_DeKiemTra_SoDiemVnEdu' },
-    { axis: 'T2', code: 'GVCN2.02', name: 'Lập kế hoạch chủ nhiệm năm/học kỳ/tuần; ghi chép đầy đủ Sổ chủ nhiệm, hoàn thiện học bạ điện tử, hồ sơ thi đua – khen thưởng – kỷ luật của lớp', assigned: 5, mc: 'KeHoachCN_SoChuNhiem_HocBaSo' },
-    { axis: 'T3', code: 'GVCN3.01', name: 'Tổ chức phụ đạo học sinh chưa đạt yêu cầu, ôn tập thi tốt nghiệp THPT lớp 12 hoặc bồi dưỡng HSG, hướng dẫn KHKT theo phân công chuyên môn', assigned: 5, mc: 'KeHoach_KetQua_OnTap_PhuDao' },
-    { axis: 'T3', code: 'GVCN3.02', name: 'Tổ chức sinh hoạt lớp hàng tuần, hoạt động trải nghiệm, hướng nghiệp, tư vấn chọn tổ hợp/nghề nghiệp và tổ chức họp cha mẹ học sinh định kỳ', assigned: 5, mc: 'BienBanHopCMHS_NhatKySHL' },
-    { axis: 'T4', code: 'GVCN4.01', name: 'Tham gia đầy đủ sinh hoạt tổ/nhóm chuyên môn (≥ 01 lần/02 tuần) và sinh hoạt Hội đồng giáo viên chủ nhiệm theo triệu tập của Ban Giám hiệu', assigned: 4, mc: 'BienBanSHCM_HopHoiDongGVCN' },
-    { axis: 'T4', code: 'GVCN4.02', name: 'Hoàn thành bồi dưỡng thường xuyên (BDTX), dự giờ đồng nghiệp, thao giảng và tự bồi dưỡng kỹ năng công tác chủ nhiệm, tư vấn tâm lý học đường', assigned: 3, mc: 'PhieuDuGio_ChungNhanBDTX' },
-    { axis: 'T4', code: 'GVCN4.03', name: 'Khai thác hiệu quả thiết bị dạy học; quản lý, hướng dẫn học sinh giữ gìn cơ sở vật chất, vệ sinh lớp học, phòng chống bạo lực học đường và ATGT', assigned: 3, mc: 'SoThietBi_CamKetAnToanLop' },
-    { axis: 'T5', code: 'GVCN5.01', name: 'Ứng dụng CNTT, chuyển đổi số trong dạy học (học liệu số, bài giảng điện tử) và quản lý lớp chủ nhiệm (kênh thông tin số với CMHS, học bạ số)', assigned: 4, mc: 'HocLieuSo_KenhThongTinCMHS' },
-    { axis: 'T5', code: 'GVCN5.02', name: 'Đổi mới phương pháp dạy học và biện pháp giáo dục học sinh cá biệt; thực hiện sáng kiến kinh nghiệm hoặc giải pháp cải tiến hiệu quả', assigned: 4, mc: 'HoSoSangKien_GiaiPhapChuNhiem' },
-    { axis: 'T6', code: 'GVCN6.01', name: 'Phối hợp kiểm tra nội bộ chuyên môn, kiểm tra nề nếp lớp chủ nhiệm và hoàn thiện hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng', assigned: 2.5, mc: 'BienBanKTNB_MinhChungLopCN' },
-    { axis: 'T6', code: 'GVCN6.02', name: 'Thực hiện đầy đủ, đúng hạn báo cáo thống kê chất lượng bộ môn, báo cáo sĩ số – kết quả học tập, rèn luyện của lớp chủ nhiệm gửi Ban Giám hiệu', assigned: 2.5, mc: 'BaoCaoBoMon_TongHopLopCN' },
-    { axis: 'T6', code: 'GVCN6.03', name: 'Thực hiện nhiệm vụ coi thi, chấm thi, trực trường và các nhiệm vụ đột xuất khác theo phân công của Tổ trưởng chuyên môn và Ban Giám hiệu', assigned: 2, mc: 'LichCoiChamThi_NhiemVuChung' },
-  ],
-};
+const LOGIN_ACCOUNTS = [ADMIN_ACCOUNT, ...STAFF_DATA];
 
 // ============================================================================
-// DANH MỤC SẢN PHẨM, CÔNG VIỆC RIÊNG CỦA 08 VỊ TRÍ TỔ VĂN PHÒNG & HỖ TRỢ (QĐ 5464 & QĐ 173)
-// Tổng 70,00 điểm/quý: T1 (25đ) | T2 (10đ) | T3 (10đ) | T4 (10đ) | T5 (8đ) | T6 (7đ)
+// 3. DỮ LIỆU PHÂN CÔNG CHUYÊN MÔN, 33 GVCN, CHUYÊN ĐỀ AI & KHKT/STEM (2026-2027)
 // ============================================================================
-
-const OFFICE_STAFF_CATALOG = {
-  KE_TOAN: [
-    { axis: 'T1', code: 'KT1.01', name: 'Ghi chép, hạch toán kế toán thu – chi; soát xét chứng từ; tham mưu cập nhật Quy chế chi tiêu nội bộ & quy trình thanh toán', assigned: 8.5, mc: 'SoKeToan_QCTNB_ChungTu' },
-    { axis: 'T1', code: 'KT1.02', name: 'Lập dự toán, dự trù chi tiêu; lập Báo cáo tài chính, Báo cáo kế toán quản trị, Báo cáo quyết toán định kỳ', assigned: 8.5, mc: 'DuToan_BCTC_QuyetToan' },
-    { axis: 'T1', code: 'KT1.03', name: 'Hoàn thành chuyển kinh phí chi lương cho CBGVNV trước ngày 15 hàng tháng & giải quyết kịp thời chế độ, chính sách', assigned: 8, mc: 'BangLuong_UNC_CheDo' },
-    { axis: 'T2', code: 'KT2.01', name: 'Dự trù, thanh quyết toán kịp thời kinh phí dạy học, kỳ thi, hội họp; phân tích sử dụng kinh phí tiết kiệm, hiệu quả', assigned: 5, mc: 'DuTru_ThanhToan_PhanTich' },
-    { axis: 'T2', code: 'KT2.02', name: 'Lập bảng biểu, niêm yết và thực hiện công khai Báo cáo tài chính, công khai các loại quỹ ngoài ngân sách', assigned: 5, mc: 'BieuMau_BienBan_CongKhaiTC' },
-    { axis: 'T3', code: 'KT3.01', name: 'Tham mưu công tác cán bộ; theo dõi nâng lương, PCTN, Hội đồng lương & đối chiếu BHXH, BHYT, BHTN cho CBGVNV', assigned: 3.5, mc: 'SoNangLuong_HDL_BHXH' },
-    { axis: 'T3', code: 'KT3.02', name: 'Đề xuất phương án, dự thảo hợp đồng lao động; hướng dẫn CBGVNV, học sinh, phụ huynh hoàn thiện thủ tục tài chính', assigned: 3.5, mc: 'ToTrinh_HDLD_HoTroTC' },
-    { axis: 'T3', code: 'KT3.03', name: 'Tham gia tập huấn, bồi dưỡng, tự bồi dưỡng cập nhật chính sách, chế độ kế toán – tài chính nâng cao năng lực bậc 3', assigned: 3, mc: 'ChungNhan_BoiDuong_KT' },
-    { axis: 'T4', code: 'KT4.01', name: 'Bảo quản, lưu trữ hồ sơ, tài liệu, chứng từ kế toán đúng nguyên tắc và bảo mật; phòng ngừa sai sót, thất thoát', assigned: 3.5, mc: 'DanhMuc_LuuTru_ChungTu' },
-    { axis: 'T4', code: 'KT4.02', name: 'Phối hợp cùng thủ quỹ kiểm kê quỹ tiền mặt định kỳ hàng tháng và báo cáo tình hình thu – chi, tồn quỹ với Hiệu trưởng', assigned: 3.5, mc: 'BienBan_KiemKeQuy_HangThang' },
-    { axis: 'T4', code: 'KT4.03', name: 'Theo dõi sổ sách tài sản công, CCDC; phối hợp kiểm kê tài sản định kỳ & hoàn thiện hồ sơ mua sắm, sửa chữa CSVC', assigned: 3, mc: 'SoTaiSan_BienBan_KiemKe' },
-    { axis: 'T5', code: 'KT5.01', name: 'Vận hành phần mềm kế toán, DVC Kho bạc điện tử, hóa đơn điện tử, BHXH điện tử & thanh toán không dùng tiền mặt', assigned: 4, mc: 'NhatKy_DVC_KhoBac_PMKT' },
-    { axis: 'T5', code: 'KT5.02', name: 'Đổi mới, chuẩn hóa biểu mẫu chứng từ, số hóa sổ sách tài chính & cải tiến quy trình thanh toán nội bộ', assigned: 4, mc: 'BoMauBieu_CaiTien_QuyTrinh' },
-    { axis: 'T6', code: 'KT6.01', name: 'Tự kiểm tra tài chính – kế toán; phối hợp kiểm tra nội bộ, thanh tra/kiểm toán, giải trình và khắc phục sau kiểm tra', assigned: 2, mc: 'BaoCao_TuKiemTra_TCKT' },
-    { axis: 'T6', code: 'KT6.02', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo định kỳ, đột xuất về thu – chi tài chính, tài sản công gửi HT & Sở GD&ĐT', assigned: 2, mc: 'BaoCao_DinhKy_DotXuat_TC' },
-    { axis: 'T6', code: 'KT6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, mc: 'LichPhanCong_TiepTan_GV' },
-    { axis: 'T6', code: 'KT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_KT' },
-  ],
-  THIET_BI: [
-    { axis: 'T1', code: 'TB1.01', name: 'Lập kế hoạch sử dụng, mua sắm, sửa chữa thiết bị năm học; tiếp nhận đăng ký & theo dõi tiết dạy phòng chức năng', assigned: 8.5, mc: 'KeHoachTB_SoDangKyPhong' },
-    { axis: 'T1', code: 'TB1.02', name: 'Phối hợp GV chuẩn bị đầy đủ thiết bị, hóa chất, vật liệu thực hành tại phòng Lý, Hóa – Sinh, vi tính, Nghe – Nhìn', assigned: 8.5, mc: 'PhieuMuonTra_NhatKyPTN' },
-    { axis: 'T1', code: 'TB1.03', name: 'Quản lý, bảo quản, sử dụng tài sản, thiết bị các phòng bộ môn; lưu giữ hồ sơ thiết bị & trực tiếp sửa chữa đơn giản', assigned: 8, mc: 'SoTaiSanTB_NhatKySuaChua' },
-    { axis: 'T2', code: 'TB2.01', name: 'Chủ trì sinh hoạt chuyên đề về thiết bị, thí nghiệm ở trường; chủ trì tổ chức làm đồ dùng dạy học tự làm', assigned: 5, mc: 'BienBanChuyenDe_DoDungTuLam' },
-    { axis: 'T2', code: 'TB2.02', name: 'Phối hợp tổ chức, hỗ trợ kỹ thuật và tham gia đánh giá các cuộc thi KHKT, STEM của học sinh từ cấp trường trở lên', assigned: 5, mc: 'BienBan_HoTro_KHKT_STEM' },
-    { axis: 'T3', code: 'TB3.01', name: 'Trực tiếp giúp việc PHT phụ trách (ông Nguyễn Văn Nam); phối hợp tổ CM, GV, HS khai thác hiệu quả thiết bị dạy học', assigned: 3.5, mc: 'SoTheoDoi_KhaiThac_TBDH' },
-    { axis: 'T3', code: 'TB3.02', name: 'Thứ 6 hàng tuần kiểm tra kỹ thuật, vệ sinh thiết bị, phòng chức năng; báo cáo PHT số tiết GV không dạy theo đăng ký', assigned: 3.5, mc: 'SoKiemTraThu6_BaoCaoPHT' },
-    { axis: 'T3', code: 'TB3.03', name: 'Hoàn thành chương trình bồi dưỡng; tự học, tự bồi dưỡng nâng cao năng lực nghiệp vụ thiết bị, thí nghiệm bậc 3', assigned: 3, mc: 'ChungNhan_BoiDuong_TB' },
-    { axis: 'T4', code: 'TB4.01', name: 'Bảo đảm an toàn lao động, an toàn hóa chất, điện và PCCC trong suốt quá trình chuẩn bị, thực hành, thí nghiệm & lưu kho', assigned: 4, mc: 'SoHoaChat_KiemTraPCCC_PTN' },
-    { axis: 'T4', code: 'TB4.02', name: 'Báo cáo và đề xuất với Hiệu trưởng phương án thanh lý, tiêu hủy thiết bị, hóa chất hỏng, hết hạn sử dụng đúng quy định', assigned: 3, mc: 'ToTrinh_BienBan_ThanhLyTB' },
-    { axis: 'T4', code: 'TB4.03', name: 'Kiểm kê định kỳ trang thiết bị, hóa chất, đồ dùng dạy học; tham gia kiểm kê tài sản định kỳ hàng năm của nhà trường', assigned: 3, mc: 'BienBan_KiemKe_TB_TaiSan' },
-    { axis: 'T5', code: 'TB5.01', name: 'Chủ trì khai thác, vận hành phần mềm quản lý thiết bị dạy học; số hóa danh mục thiết bị, hóa chất & sổ thực hành', assigned: 4, mc: 'DuLieu_PhanMem_QuanLyTB' },
-    { axis: 'T5', code: 'TB5.02', name: 'Cải tiến đăng ký mượn thiết bị/phòng bộ môn trực tuyến; hỗ trợ GV khai thác phòng vi tính, Nghe – Nhìn & thí nghiệm số', assigned: 4, mc: 'LichDangKyOnline_HuongDanSo' },
-    { axis: 'T6', code: 'TB6.01', name: 'Lập báo cáo định kỳ công tác thiết bị; cuối HKI & năm học thống kê số tiết thực hành, thí nghiệm, sử dụng CNTT', assigned: 2, mc: 'BaoCao_ThongKe_ThucHanh' },
-    { axis: 'T6', code: 'TB6.02', name: 'Phối hợp kiểm tra nội bộ công tác thiết bị, thí nghiệm & chuẩn bị hồ sơ minh chứng kiểm định trường chuẩn quốc gia', assigned: 2, mc: 'BienBanKTNB_MinhChungKDCL' },
-    { axis: 'T6', code: 'TB6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, mc: 'LichPhanCong_TiepTan_GV' },
-    { axis: 'T6', code: 'TB6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_TB' },
-  ],
-  Y_TE: [
-    { axis: 'T1', code: 'YT1.01', name: 'Lập kế hoạch y tế trường học; tổ chức khám sức khỏe định kỳ đầu năm học & cập nhật sổ theo dõi sức khỏe học sinh', assigned: 8.5, mc: 'KeHoachYT_SoSucKhoeHS' },
-    { axis: 'T1', code: 'YT1.02', name: 'Khám chữa bệnh thông thường, sơ cấp cứu ban đầu cho HS, CBGVNV; tư vấn bệnh tật, dinh dưỡng, thể chất, tinh thần', assigned: 8.5, mc: 'SoTrucYTe_CapThuoc_TuVan' },
-    { axis: 'T1', code: 'YT1.03', name: 'Lập sổ theo dõi vệ sinh học đường hàng ngày; từng buổi học kiểm tra vệ sinh, bàn ghế, ánh sáng, phòng chống dịch bệnh', assigned: 8, mc: 'SoVeSinh_KiemTraPhongHoc' },
-    { axis: 'T2', code: 'YT2.01', name: 'Tuyên truyền giáo dục sức khỏe, bệnh học đường, HIV/AIDS, ATTP; bảo đảm ATVSLĐ, phòng chống tai nạn thương tích', assigned: 5, mc: 'TaiLieu_BienBan_TruyenThongYT' },
-    { axis: 'T2', code: 'YT2.02', name: 'Bảo đảm trực y tế, cơ số thuốc và dụng cụ sơ cứu phục vụ kỳ thi, hội thao, hoạt động trải nghiệm, ngoại khóa', assigned: 5, mc: 'LichTrucYTe_KyThi_SuKien' },
-    { axis: 'T3', code: 'YT3.01', name: 'Hàng ngày hướng dẫn và giám sát nhân viên vệ sinh quét dọn trường học; chịu trách nhiệm trước HT về vệ sinh học đường', assigned: 3.5, mc: 'SoGiamSat_VeSinh_HangNgay' },
-    { axis: 'T3', code: 'YT3.02', name: 'Phối hợp gia đình, GVCN, Đoàn trường và cộng đồng chăm sóc sức khỏe người học & chấn chỉnh nề nếp vệ sinh các lớp', assigned: 3.5, mc: 'SoPhoiHop_ChamDiemVeSinh' },
-    { axis: 'T3', code: 'YT3.03', name: 'Tham gia đầy đủ tập huấn, bồi dưỡng chuyên môn y tế trường học, phòng chống dịch bệnh và sơ cấp cứu', assigned: 3, mc: 'ChungNhan_TapHuan_YTe' },
-    { axis: 'T4', code: 'YT4.01', name: 'Tham mưu bảo đảm CSVC, thiết bị phòng y tế, tủ thuốc thiết yếu; quản lý xuất – nhập thuốc chặt chẽ, không để quá hạn', assigned: 3.5, mc: 'SoXuatNhapThuoc_KiemKeTuThuoc' },
-    { axis: 'T4', code: 'YT4.02', name: 'Giám sát vệ sinh môi trường, nước uống, công trình vệ sinh, xử lý rác thải; đề xuất khắc phục hư hỏng mất an toàn', assigned: 3.5, mc: 'BaoCao_VSMT_PhieuDeXuatSC' },
-    { axis: 'T4', code: 'YT4.03', name: 'Quản lý, lưu trữ bảo mật hồ sơ y tế trường học, phòng chống dịch bệnh và phối hợp quản lý dữ liệu BHYT học sinh', assigned: 3, mc: 'DanhMucHoSoYTe_DSBHYT' },
-    { axis: 'T5', code: 'YT5.01', name: 'Số hóa danh sách theo dõi sức khỏe HS, sổ vệ sinh học đường; cập nhật dữ liệu y tế ngành & hướng dẫn DVC BHYT', assigned: 4, mc: 'DuLieuSo_SucKhoe_VeSinh' },
-    { axis: 'T5', code: 'YT5.02', name: 'Cải tiến kiểm tra & phản hồi nhanh vệ sinh, an toàn phòng học từng buổi qua bảng kiểm chuẩn hóa và nhóm Zalo trường', assigned: 4, mc: 'BangKiemChuanHoa_NhatKyZalo' },
-    { axis: 'T6', code: 'YT6.01', name: 'Trực tiếp giúp việc PHT phụ trách (bà Nguyễn Thị Nhàn) về công tác y tế, lao động vệ sinh, trường xanh – sạch – đẹp', assigned: 2, mc: 'KeHoach_MinhChung_KiemDinhYT' },
-    { axis: 'T6', code: 'YT6.02', name: 'Đầu mối phối hợp Trạm Y tế xã triển khai y tế trường học; thống kê, báo cáo định kỳ, đột xuất theo quy định', assigned: 2, mc: 'BienBanPhoiHop_BaoCaoYTe' },
-    { axis: 'T6', code: 'YT6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, mc: 'LichPhanCong_TiepTan_GV' },
-    { axis: 'T6', code: 'YT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Ban Giám hiệu', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_YT' },
-  ],
-  VAN_THU: [
-    { axis: 'T1', code: 'VT1.01', name: 'Tiếp nhận, vào sổ công văn đi – đến; hàng ngày 02 lần cập nhật Gmail trường & vnptioffice.vn, chuyển văn bản kịp thời', assigned: 9, mc: 'SoCongVan_NhatKy_iOffice' },
-    { axis: 'T1', code: 'VT1.02', name: 'Quản lý, sử dụng an toàn con dấu nhà trường; soát xét thể thức văn bản ban hành; quản lý, cấp phát văn bằng, chứng chỉ', assigned: 8, mc: 'SoCapPhatBang_QuanLyConDau' },
-    { axis: 'T1', code: 'VT1.03', name: 'Quản lý, lập hồ sơ, lưu giữ và thống kê lưu trữ văn bản đi – đến cùng hồ sơ chung (bản giấy và Google Drive)', assigned: 8, mc: 'DanhMucLuuTru_KhoDrive' },
-    { axis: 'T2', code: 'VT2.01', name: 'Kiêm nhiệm giáo vụ: quản lý, chuẩn hóa, lưu trữ hệ thống hồ sơ, sổ sách học sinh (học bạ, sổ đăng bộ, chuyển trường...)', assigned: 5, mc: 'SoDangBo_BienBanGiaoNhanHS' },
-    { axis: 'T2', code: 'VT2.02', name: 'Phối hợp tuyển sinh lớp 10, kiểm tra định kỳ, thi tốt nghiệp THPT & tổng hợp kết quả học tập, rèn luyện học sinh', assigned: 5, mc: 'HoSoTuyenSinh_KyThi_GiaoVu' },
-    { axis: 'T3', code: 'VT3.01', name: 'Trực tiếp giúp việc PHT phụ trách chuyên môn (ông Nguyễn Văn Nam) trong tổng hợp, quản lý sổ sách, hồ sơ giáo vụ', assigned: 3.5, mc: 'BangTongHop_XacNhanPHT' },
-    { axis: 'T3', code: 'VT3.02', name: 'Phối hợp các tổ CM, GVCN, CBGVNV, phụ huynh, học sinh luân chuyển văn bản, sao y, xác nhận và trả hồ sơ hành chính', assigned: 3.5, mc: 'SoCapGiayXacNhan_GiaoNhanHS' },
-    { axis: 'T3', code: 'VT3.03', name: 'Hoàn thành chương trình bồi dưỡng, tự bồi dưỡng nâng cao nghiệp vụ văn thư – lưu trữ, giáo vụ và thủ quỹ bậc 3', assigned: 3, mc: 'ChungNhan_BoiDuong_VTLT' },
-    { axis: 'T4', code: 'VT4.01', name: 'Kiêm nhiệm thủ quỹ: thu – chi tiền mặt theo chứng từ; bảo quản an toàn tuyệt đối tiền mặt; cập nhật sổ quỹ & kiểm kê tháng', assigned: 4, mc: 'SoQuyTienMat_BienBanKiemKe' },
-    { axis: 'T4', code: 'VT4.02', name: 'Bảo đảm an ninh, bảo mật con dấu, tài liệu mật, phôi văn bằng và dữ liệu hồ sơ học sinh, CBGVNV', assigned: 3, mc: 'NhatKy_BaoMat_Dau_TaiLieu' },
-    { axis: 'T4', code: 'VT4.03', name: 'Tham gia kiểm kê tài sản định kỳ hàng năm và bảo quản thiết bị văn phòng được giao sử dụng', assigned: 3, mc: 'BienBan_KiemKeTaiSan_Nam' },
-    { axis: 'T5', code: 'VT5.01', name: 'Vận hành thông suốt vnptioffice.vn, ký số, lập hồ sơ điện tử chuẩn hóa trên Google Drive & hướng dẫn DVC trực tuyến', assigned: 4, mc: 'HeThong_iOffice_HoSoDienTu' },
-    { axis: 'T5', code: 'VT5.02', name: 'Cải tiến quy trình tiếp nhận, phân luồng văn bản, thống kê lưu trữ và giải quyết thủ tục hồ sơ học sinh theo hướng số hóa', assigned: 4, mc: 'QuyTrinh_MauBieu_CaiTienVT' },
-    { axis: 'T6', code: 'VT6.01', name: 'Phối hợp kiểm tra nội bộ công tác văn thư – lưu trữ, kiểm kê quỹ tiền mặt & hoàn thiện hồ sơ minh chứng kiểm định', assigned: 2, mc: 'BienBanKTNB_KhacPhuc_VTLT' },
-    { axis: 'T6', code: 'VT6.02', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo, thống kê định kỳ và đột xuất về văn thư – lưu trữ, bằng cấp, giáo vụ, tiền mặt', assigned: 2, mc: 'BaoCaoThongKe_VTLT_Quy' },
-    { axis: 'T6', code: 'VT6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách đến công tác, làm việc', assigned: 1.5, mc: 'LichTiepKhach_DanhGiaLD' },
-    { axis: 'T6', code: 'VT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_VT' },
-  ],
-  BAO_VE: [
-    { axis: 'T1', code: 'BV1.01', name: 'Bảo vệ tài sản nhà trường; bảo vệ tính mạng, tài sản của CBGVNV, học sinh khi đến trường công tác, học tập', assigned: 9, mc: 'SoGiaoNhanCa_BaoCaoAnNinh' },
-    { axis: 'T1', code: 'BV1.02', name: 'Thường xuyên đóng cổng, kiểm soát người & phương tiện ra vào ngày đêm; không cho người lạ vào & HS ra ngoài giờ học', assigned: 8, mc: 'SoRaVaoCong_GiayXinPhepHS' },
-    { axis: 'T1', code: 'BV1.03', name: 'Nghiêm túc trực 24/24 theo lịch phân công giữa 02 nhân viên; thực hiện tuần tra ban đêm và bàn giao ca chặt chẽ', assigned: 8, mc: 'LichTruc_SoTuanTra_BanGiaoCa' },
-    { axis: 'T2', code: 'BV2.01', name: 'Khóa, mở cửa các phòng học, phòng họp, phòng chức năng theo thời khóa biểu và lịch công tác', assigned: 5, mc: 'NhatKy_MoKhoaPhongHoc' },
-    { axis: 'T2', code: 'BV2.02', name: 'Bảo đảm trật tự an ninh khu vực cổng, sân trường, nhà xe; phục vụ bảo vệ các kỳ thi, lễ khai giảng, hội họp, sự kiện', assigned: 5, mc: 'LichTrucSuKien_KyThi_BV' },
-    { axis: 'T3', code: 'BV3.01', name: 'Chấp hành kỷ luật lao động, nội quy cơ quan, lịch trực luân phiên; trang phục gọn gàng, lịch sự khi làm việc', assigned: 5, mc: 'BangChamCong_SoTrucLanhDao' },
-    { axis: 'T3', code: 'BV3.02', name: 'Ứng xử văn hóa khi tiếp khách đến trường; nhiệt tình, chu đáo hướng dẫn khách đến đúng bộ phận làm việc', assigned: 5, mc: 'SoTheoDoiKhach_PhanHoi' },
-    { axis: 'T4', code: 'BV4.01', name: 'Phát hiện, ngăn chặn, trấn áp kịp thời kẻ xấu đột nhập ngày đêm; bảo vệ danh dự, thân thể, tài sản của trường & thành viên', assigned: 4, mc: 'SoTrucAnNinh_BienBanXuLy' },
-    { axis: 'T4', code: 'BV4.02', name: 'Kiểm tra, phát hiện các lớp/cá nhân làm hư hỏng tài sản nhà trường; báo ngay Lãnh đạo trực và lập biên bản xử lý', assigned: 3, mc: 'BienBanHienTruong_BaoCaoLD' },
-    { axis: 'T4', code: 'BV4.03', name: 'Kiểm tra an toàn PCCC, phòng chống thiên tai, hệ thống điện, nước và khu vực thi công/dễ phát sinh rủi ro trong ca trực', assigned: 3, mc: 'SoTrucPCCC_AnToanTruSo' },
-    { axis: 'T5', code: 'BV5.01', name: 'Khai thác hiệu quả hệ thống camera an ninh và sử dụng kênh liên lạc nhanh (nhóm Zalo trực/điện thoại) báo cáo tình huống', assigned: 4, mc: 'NhatKyCamera_BaoCaoZalo' },
-    { axis: 'T5', code: 'BV5.02', name: 'Cải tiến lộ trình tuần tra, kiểm soát an ninh và thực hành tiết kiệm điện, nước tại các dãy phòng học, sân trường sau giờ', assigned: 4, mc: 'SoTruc_DeXuatCaiTienAnNinh' },
-    { axis: 'T6', code: 'BV6.01', name: 'Phối hợp chính quyền địa phương, Công an xã và lực lượng bảo vệ pháp luật bảo đảm ANTT địa bàn và cổng trường', assigned: 2.5, mc: 'BienBanPhoiHop_CongAnXa' },
-    { axis: 'T6', code: 'BV6.02', name: 'Ghi chép đầy đủ sổ giao ca, sổ theo dõi ra vào và báo cáo định kỳ, đột xuất tình hình an ninh, CSVC cho Lãnh đạo', assigned: 2.5, mc: 'SoTrucBaoVe_BaoCaoAnNinh' },
-    { axis: 'T6', code: 'BV6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác theo sự phân công của Lãnh đạo nhà trường', assigned: 2, mc: 'PhieuGiaoViec_DotXuat_BV' },
-  ],
-  PHUC_VU: [
-    { axis: 'T1', code: 'PV1.01', name: 'Làm vệ sinh khu hiệu bộ, các phòng làm việc của Lãnh đạo đơn vị, phòng chờ giáo viên và khu vực được phân công', assigned: 9, mc: 'NhatKyKiemTraVeSinh_HieuBo' },
-    { axis: 'T1', code: 'PV1.02', name: 'Đánh trống trường, duy trì chính xác hiệu lệnh ra/vào tiết, chào cờ, kiểm tra, thi cử và hoạt động tập thể theo quy định', assigned: 8.5, mc: 'LichDanhTrong_PhanHoiGV' },
-    { axis: 'T1', code: 'PV1.03', name: 'Chuẩn bị nước uống phục vụ cán bộ, giáo viên tại phòng chờ và các phòng làm việc đầy đủ, sạch sẽ, hợp vệ sinh', assigned: 7.5, mc: 'HienTrangPhucVu_DanhGiaCBGV' },
-    { axis: 'T2', code: 'PV2.01', name: 'Chuẩn bị hậu cần (vệ sinh, bàn ghế, nước uống, ấm chén) phục vụ các cuộc họp, hội nghị, tập huấn, lễ kỷ niệm, họp PH', assigned: 5, mc: 'LichHopSuKien_XacNhanBTC' },
-    { axis: 'T2', code: 'PV2.02', name: 'Hỗ trợ hậu cần, vệ sinh khu vực hội đồng thi, phòng chấm thi và các đợt kiểm tra, đánh giá quan trọng của nhà trường', assigned: 5, mc: 'LichPhucVuKyThi_XacNhanHDT' },
-    { axis: 'T3', code: 'PV3.01', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách đến công tác, làm việc (đón tiếp, pha trà/nước chu đáo)', assigned: 5, mc: 'LichTiepKhach_NhanXetLD' },
-    { axis: 'T3', code: 'PV3.02', name: 'Chấp hành hướng dẫn, giám sát của y tế học đường; phối hợp tổ văn phòng giữ gìn vệ sinh chung và cảnh quan cơ quan', assigned: 5, mc: 'SoGiamSatVeSinh_NhanXetTT' },
-    { axis: 'T4', code: 'PV4.01', name: 'Quản lý, bảo quản tài sản, ấm chén, thiết bị, dụng cụ và hóa chất vệ sinh được giao; dự trù bổ sung vật tư kịp thời', assigned: 3.5, mc: 'DanhMucDungCu_PhieuLinhVT' },
-    { axis: 'T4', code: 'PV4.02', name: 'Bảo đảm vệ sinh an toàn nguồn nước uống; thu gom, phân loại rác thải khu hiệu bộ đúng nơi quy định cuối mỗi buổi', assigned: 3.5, mc: 'KetQuaKiemTraVeSinh_YTe' },
-    { axis: 'T4', code: 'PV4.03', name: 'Kiểm tra tắt điện, quạt, điều hòa, khóa nước và đóng khóa cửa khu hiệu bộ, phòng chờ GV sau khi dọn vệ sinh & hết giờ', assigned: 3, mc: 'SoTrucBaoVe_KiemTraDotXuat' },
-    { axis: 'T5', code: 'PV5.01', name: 'Chủ động cập nhật lịch công tác tuần, lịch họp, thay đổi giờ học/giờ trống qua bảng lịch hoặc nhóm Zalo cơ quan', assigned: 4, mc: 'NhatKyZalo_LichTuan_ThucTe' },
-    { axis: 'T5', code: 'PV5.02', name: 'Sắp xếp quy trình làm việc khoa học theo khung giờ; sử dụng tiết kiệm điện, nước, chè và vật tư vệ sinh', assigned: 4, mc: 'DinhMucVatTu_DanhGiaLD' },
-    { axis: 'T6', code: 'PV6.01', name: 'Phối hợp kiểm tra vệ sinh định kỳ với Y tế học đường, Lãnh đạo phụ trách và khắc phục kịp thời điểm chưa đạt yêu cầu', assigned: 2.5, mc: 'SoTheoDoiVeSinh_XacNhanYT' },
-    { axis: 'T6', code: 'PV6.02', name: 'Kịp thời phát hiện, phản ánh với Lãnh đạo/bộ phận CSVC khi có hư hỏng thiết bị điện, nước, bàn ghế, khóa cửa phụ trách', assigned: 2.5, mc: 'SoBaoHong_GuiPHT_CSVC' },
-    { axis: 'T6', code: 'PV6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác do Lãnh đạo đơn vị phân công', assigned: 2, mc: 'PhieuGiaoViec_DotXuat_PV' },
-  ],
-  THU_VIEN: [
-    { axis: 'T1', code: 'TV1.01', name: 'Xây dựng kế hoạch thư viện năm học và kế hoạch cá nhân; thực hiện đầy đủ quy trình nghiệp vụ thư viện (nhập kho, đăng ký, phân loại, biên mục, sắp xếp kho sách)', assigned: 8.5, mc: 'KeHoachTV_SoNghiepVuTV' },
-    { axis: 'T1', code: 'TV1.02', name: 'Quản lý toàn bộ sách, báo, tạp chí, tài liệu tham khảo; tổ chức phục vụ đọc tại chỗ, mượn – trả nghiên cứu cho CB, GV, NV và học sinh theo quy định', assigned: 8.5, mc: 'SoMuonTraSach_NhatKyPhongDoc' },
-    { axis: 'T1', code: 'TV1.03', name: 'Hàng tháng biên soạn, giới thiệu thư mục sách, báo, tạp chí phục vụ GV và học sinh; rà soát, đề xuất bổ sung tài liệu phục vụ giảng dạy và giáo dục', assigned: 8, mc: 'ThuMucSachThang_ToTrinhBoSung' },
-    { axis: 'T2', code: 'TV2.01', name: 'Phối hợp Đoàn Thanh niên, các tổ chuyên môn và CLB đọc sách tổ chức các cuộc thi thư viện, Ngày Sách và Văn hóa đọc, Tuần lễ học tập suốt đời', assigned: 5, mc: 'KeHoach_KetQua_VanHoaDoc' },
-    { axis: 'T2', code: 'TV2.02', name: 'Liên kết hoạt động thư viện giữa các trường trao đổi, làm phong phú nguồn tài liệu; hỗ trợ nguồn tài liệu phục vụ dạy học, ôn thi, bồi dưỡng HSG', assigned: 5, mc: 'BienBanLienKetTV_SoLieuBanDoc' },
-    { axis: 'T3', code: 'TV3.01', name: 'Tham dự đầy đủ các cuộc họp, hội thảo chuyên môn thư viện trong và ngoài đơn vị; tham gia góp ý các chương trình công tác của Lãnh đạo khi được phân công', assigned: 3.5, mc: 'LichHop_TaiLieu_BanGopY' },
-    { axis: 'T3', code: 'TV3.02', name: 'Phối hợp hiệu quả với các tổ chuyên môn, GVCN, CBGVNV và học sinh khai thác thư viện; duy trì giao tiếp ứng xử chuẩn mực, thân thiện, phục vụ tận tình', assigned: 3.5, mc: 'SoLuotBanDoc_PhanHoiHaiLong' },
-    { axis: 'T3', code: 'TV3.03', name: 'Tham gia đầy đủ các lớp tập huấn, đào tạo, bồi dưỡng; tự học, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ thông tin – thư viện bậc 3', assigned: 3, mc: 'ChungNhan_BoiDuong_ThuVien' },
-    { axis: 'T4', code: 'TV4.01', name: 'Thứ 6 hàng tuần thực hiện vệ sinh, bảo quản, sắp xếp và tu sửa sách, báo, tài liệu; phòng chống ẩm mốc, mối mọt, hư hỏng kho sách và phòng đọc', assigned: 4, mc: 'NhatKy_VeSinhBaoQuan_Thu6' },
-    { axis: 'T4', code: 'TV4.02', name: 'Kiểm kê định kỳ sách, báo, tạp chí và thiết bị thư viện; tham gia kiểm kê tài sản định kỳ hàng năm và đề xuất thanh lý tài liệu rách nát, lạc hậu đúng quy định', assigned: 3, mc: 'BienBanKiemKeTV_ToTrinhThanhLy' },
-    { axis: 'T4', code: 'TV4.03', name: 'Bảo đảm an toàn, an ninh, phòng chống cháy nổ (PCCC) phòng thư viện, kho tài liệu; quản lý, bảo quản và sử dụng an toàn máy tính, trang thiết bị được giao', assigned: 3, mc: 'NoiQuyPhongDoc_BienBanAnToan' },
-    { axis: 'T5', code: 'TV5.01', name: 'Ứng dụng CNTT trong quản lý thư viện; vận hành phần mềm quản lý thư viện, xây dựng, cập nhật và duy trì hiệu quả thư viện điện tử (kho học liệu số, sách điện tử)', assigned: 4, mc: 'DuLieuPMTV_ThuVienDienTu' },
-    { axis: 'T5', code: 'TV5.02', name: 'Nghiên cứu, ứng dụng KHCN, đổi mới phương thức giới thiệu sách và cải tiến quy trình mượn – trả, tra cứu trực tuyến; hướng dẫn bạn đọc khai thác học liệu số', assigned: 4, mc: 'QuyTrinhCaiTien_BaiGioiThieuSo' },
-    { axis: 'T6', code: 'TV6.01', name: 'Cuối năm lập báo cáo tổng kết công tác thư viện, tổng hợp số lượng, tình trạng sách báo nộp PHT phụ trách (bà Nguyễn Thị Nhàn); phối hợp kiểm tra nội bộ & kiểm định', assigned: 2, mc: 'BaoCaoTongKetTV_MinhChungKDCL' },
-    { axis: 'T6', code: 'TV6.02', name: 'Thực hiện phô tô kịp thời, chính xác, bảo mật các loại công văn, đề kiểm tra, tài liệu của nhà trường khi được Lãnh đạo yêu cầu', assigned: 2, mc: 'SoNhatKyPhoto_XacNhanLanhDao' },
-    { axis: 'T6', code: 'TV6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, mc: 'LichPhanCong_TiepTan_GiaoVu' },
-    { axis: 'T6', code: 'TV6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_TV' },
-  ],
-};
-
-function getOfficeCatalogForStaff(staff) {
-  if (!staff) return null;
-  if (staff.id === 77 || staff.subject === 'Kế toán') return OFFICE_STAFF_CATALOG.KE_TOAN;
-  if (staff.id === 78 || staff.subject === 'Thiết bị, thí nghiệm') return OFFICE_STAFF_CATALOG.THIET_BI;
-  if (staff.id === 79 || staff.subject === 'Văn thư - Thủ quỹ') return OFFICE_STAFF_CATALOG.VAN_THU;
-  if (staff.id === 80 || staff.subject === 'Y tế trường học') return OFFICE_STAFF_CATALOG.Y_TE;
-  if (staff.id === 81 || staff.subject === 'Thư viện') return OFFICE_STAFF_CATALOG.THU_VIEN;
-  if (staff.id === 82 || staff.subject === 'Phục vụ') return OFFICE_STAFF_CATALOG.PHUC_VU;
-  if (staff.id === 83 || staff.id === 84 || staff.subject === 'Bảo vệ') return OFFICE_STAFF_CATALOG.BAO_VE;
-  return null;
-}
-
-// ============================================================================
-// DANH MỤC SẢN PHẨM, CÔNG VIỆC CỦA 04 VỊ TRÍ GIÁO VIÊN KIÊM NHIỆM (QĐ 5464, TT 05/2025 & QĐ 173)
-// Tổng 70,00 điểm/quý: T1 (25đ) | T2 (10đ) | T3 (10đ) | T4 (10đ) | T5 (8đ) | T6 (7đ)
-// ============================================================================
-
-const CONCURRENT_TEACHER_CATALOG = {
-  BI_THU_DOAN: [
-    { axis: 'T1', code: 'BT1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức tiết dạy (đã giảm trừ kiêm nhiệm theo TT 05/2025/TT-BGDĐT); xây dựng kế hoạch bài dạy, kiểm tra đánh giá và cập nhật học bạ điện tử', assigned: 8.5, mc: 'TKB_GiaoAn_SoDiem_VnEdu' },
-    { axis: 'T1', code: 'BT1.02', name: 'Xây dựng chương trình, kế hoạch công tác Đoàn và phong trào thanh niên năm học trình Hiệu trưởng phê duyệt; chủ trì chỉ đạo toàn diện hoạt động của Đoàn TNCS Hồ Chí Minh nhà trường', assigned: 8.5, mc: 'KeHoachDoan_NghiQuyetBCH' },
-    { axis: 'T1', code: 'BT1.03', name: 'Chủ trì xây dựng quy chế thi đua các lớp, tiêu chuẩn tập thể tiên tiến; phối hợp quản lý nề nếp khối học sinh, thẩm định kết quả thi đua định kỳ trình PHT phụ trách duyệt', assigned: 8, mc: 'QuyCheThiDua_BangTongHopThiDua' },
-    { axis: 'T2', code: 'BT2.01', name: 'Phát động, duy trì các phong trào thi đua của học sinh; chỉ đạo tổ chức các ngày kỷ niệm, tháng hành động, hoạt động ngoại khóa và ngoài giờ lên lớp theo kế hoạch năm học', assigned: 5, mc: 'KeHoach_KichBan_SuKienDoan' },
-    { axis: 'T2', code: 'BT2.02', name: 'Quản lý, chỉ đạo định hướng hoạt động của toàn bộ các câu lạc bộ (CLB) học sinh trong nhà trường; tổ chức Đại hội Đoàn trường và bình xét danh hiệu học sinh tiêu biểu', assigned: 5, mc: 'BaoCaoCLB_HoSoDaiHoiDoan' },
-    { axis: 'T3', code: 'BT3.01', name: 'Chỉ đạo công tác phát triển đoàn viên, bồi dưỡng cảm tình Đoàn, đánh giá phân loại đoàn viên, bồi dưỡng đoàn viên ưu tú giới thiệu nguồn phát triển Đảng', assigned: 3.5, mc: 'SoDoanVien_GioiThieuDang' },
-    { axis: 'T3', code: 'BT3.02', name: 'Điều hành, tập huấn nghiệp vụ cho BCH Đoàn trường, Bí thư các chi đoàn; phối hợp chặt chẽ với GVCN, tổ chuyên môn và phụ huynh trong giáo dục đạo đức, lối sống học sinh', assigned: 3.5, mc: 'TapHuanCanBoDoan_PhoiHopGVCN' },
-    { axis: 'T3', code: 'BT3.03', name: 'Tham gia sinh hoạt tổ chuyên môn, bồi dưỡng nâng cao trình độ chuyên môn dạy học (Bậc 3/Bậc 4) và tập huấn công tác Đoàn do Đoàn cấp trên, ngành GD&ĐT tổ chức', assigned: 3, mc: 'SoSHCM_ChungNhanBoiDuong' },
-    { axis: 'T4', code: 'BT4.01', name: 'Tham gia theo dõi, chứng kiến việc thực hiện các quy định về công khai trong nhà trường và tham gia các Hội đồng (thi đua, khen thưởng, kỷ luật học sinh...) theo phân công', assigned: 3.5, mc: 'BienBanCongKhai_HopHoiDong' },
-    { axis: 'T4', code: 'BT4.02', name: 'Quản lý, lưu trữ hệ thống hồ sơ, sổ sách Đoàn trường, con dấu Đoàn (nếu có), đoàn phí và tài sản/trang thiết bị phục vụ hoạt động phong trào đúng quy định', assigned: 3.5, mc: 'HoSoDoan_SoQuyDoanPhi' },
-    { axis: 'T4', code: 'BT4.03', name: 'Tham mưu và tổ chức biện pháp bảo đảm an toàn, an ninh học đường, phòng chống bạo lực học đường, tệ nạn xã hội, ATGT, PCCC trong mọi hoạt động tập thể của học sinh', assigned: 3, mc: 'PhuongAnAnToan_TuyenTruyenATGT' },
-    { axis: 'T5', code: 'BT5.01', name: 'Ứng dụng CNTT và chuyển đổi số trong quản lý đoàn viên (phần mềm Quản lý đoàn viên), điều hành BCH, chấm điểm thi đua và tổ chức giảng dạy bộ môn', assigned: 4, mc: 'DuLieuPhanMemDoanVien_ThiDuaSo' },
-    { axis: 'T5', code: 'BT5.02', name: 'Đổi mới phương thức truyền thông Đoàn trường trên nền tảng số; nghiên cứu sáng kiến kinh nghiệm/giải pháp đổi mới trong dạy học hoặc công tác giáo dục học sinh', assigned: 4, mc: 'TruyenThongSo_HoSoSangKien' },
-    { axis: 'T6', code: 'BT6.01', name: 'Kiểm tra, giám sát hoạt động các chi đoàn, CLB và phối hợp kiểm tra nội bộ về nề nếp, công tác Đoàn; hoàn thiện hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng', assigned: 2, mc: 'BienBanKiemTraChiDoan_KDCL' },
-    { axis: 'T6', code: 'BT6.02', name: 'Phối hợp với Đoàn cấp trên, chính quyền địa phương, Công an xã và các tổ chức xã hội tổ chức hoạt động giáo dục pháp luật, tình nguyện, an sinh xã hội, khuyến học', assigned: 2, mc: 'BienBanPhoiHop_TinhNguyen' },
-    { axis: 'T6', code: 'BT6.03', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo định kỳ, đột xuất về công tác Đoàn và phong trào thanh niên gửi Ban Giám hiệu và Đoàn cấp trên', assigned: 1.5, mc: 'BaoCaoCongTacDoan_DinhKy' },
-    { axis: 'T6', code: 'BT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác do Hiệu trưởng và Phó Hiệu trưởng phụ trách phân công', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_BT' },
-  ],
-  PHO_BI_THU_DOAN: [
-    { axis: 'T1', code: 'PBT1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức tiết dạy (đã giảm trừ kiêm nhiệm theo TT 05/2025/TT-BGDĐT); xây dựng kế hoạch bài dạy, kiểm tra đánh giá và cập nhật học bạ điện tử', assigned: 8.5, mc: 'TKB_GiaoAn_SoDiem_VnEdu' },
-    { axis: 'T1', code: 'PBT1.02', name: 'Trực tiếp tổ chức điều hành đội cờ đỏ/đội thanh niên xung kích kiểm tra nề nếp, nội quy học sinh hàng ngày; tổng hợp, đối chiếu điểm thi đua các lớp theo tuần, tháng, học kỳ', assigned: 8.5, mc: 'SoTrucCoDo_BangDiemThiDua' },
-    { axis: 'T1', code: 'PBT1.03', name: 'Tham mưu, giúp việc Bí thư Đoàn xây dựng và trực tiếp tổ chức triển khai các hoạt động phong trào, văn hóa – văn nghệ, TDTT, ngày kỷ niệm, tháng hành động của học sinh', assigned: 8, mc: 'KeHoach_KichBan_PhongTrao' },
-    { axis: 'T2', code: 'PBT2.01', name: 'Trực tiếp theo dõi, đôn đốc lịch sinh hoạt, nội dung hoạt động và hiệu quả sản phẩm của các câu lạc bộ học sinh trong nhà trường', assigned: 5, mc: 'SoTheoDoiCLB_BaoCaoCLB' },
-    { axis: 'T2', code: 'PBT2.02', name: 'Trực tiếp triển khai các hoạt động ngoại khóa, ngoài giờ lên lớp, trải nghiệm hướng nghiệp tập thể và các cuộc thi ngoài chuyên môn dành cho học sinh', assigned: 5, mc: 'DanhSachThamGia_KetQuaCuocThi' },
-    { axis: 'T3', code: 'PBT3.01', name: 'Trực tiếp phụ trách hồ sơ công tác đoàn vụ: tổ chức lớp cảm tình Đoàn, hoàn thiện hồ sơ kết nạp đoàn viên, cấp phát/chuyển sinh hoạt sổ đoàn viên và quản lý chi đoàn', assigned: 3.5, mc: 'HoSoKetNap_SoQuanLyDoanVien' },
-    { axis: 'T3', code: 'PBT3.02', name: 'Phối hợp chặt chẽ với GVCN, nhân viên y tế, bảo vệ và Ban cán sự các lớp trong nhắc nhở, uốn nắn học sinh vi phạm nội quy, vệ sinh và an toàn giao thông', assigned: 3.5, mc: 'SoTheoDoiNeNep_PhoiHopGVCN' },
-    { axis: 'T3', code: 'PBT3.03', name: 'Tham gia sinh hoạt tổ chuyên môn, bồi dưỡng nâng cao năng lực giảng dạy (Bậc 3/Bậc 4) và tham gia đầy đủ lớp tập huấn nghiệp vụ công tác Đoàn – phong trào', assigned: 3, mc: 'SoSHCM_ChungNhanTapHuanDoan' },
-    { axis: 'T4', code: 'PBT4.01', name: 'Tham gia theo dõi, chứng kiến công tác công khai trong nhà trường khi được phân công; phối hợp đối chiếu số liệu thi đua, khen thưởng, kỷ luật học sinh', assigned: 3.5, mc: 'BienBanCongKhai_DoiChieuThiDua' },
-    { axis: 'T4', code: 'PBT4.02', name: 'Quản lý, ghi chép đầy đủ sổ biên bản họp BCH, sổ trực tuần, hồ sơ các phong trào và theo dõi bảo quản trang thiết bị âm thanh, khánh tiết, dụng cụ hoạt động Đoàn', assigned: 3.5, mc: 'SoBienBanBCH_SoMuonTraDungCu' },
-    { axis: 'T4', code: 'PBT4.03', name: 'Giám sát an toàn cho học sinh trong các buổi tập luyện văn nghệ, thi đấu TDTT, hoạt động ngoại khóa và trực cổng kiểm tra ATGT đầu/cuối buổi học', assigned: 3, mc: 'LichTrucATGT_GiamSatNgoaiKhoa' },
-    { axis: 'T5', code: 'PBT5.01', name: 'Vận hành công cụ số hóa chấm điểm thi đua lớp, tổng hợp kết quả nề nếp trực tuyến, cập nhật dữ liệu đoàn viên số và ứng dụng CNTT trong giảng dạy', assigned: 4, mc: 'HeThongChamThiDuaSo_DoanVien' },
-    { axis: 'T5', code: 'PBT5.02', name: 'Triển khai truyền thông trực quan (ảnh, tin bài, poster, video) cho các hoạt động CLB, ngoại khóa; tham gia sáng kiến kinh nghiệm hoặc giải pháp cải tiến giáo dục', assigned: 4, mc: 'AnPhamTruyenThong_HoSoSangKien' },
-    { axis: 'T6', code: 'PBT6.01', name: 'Phối hợp Bí thư Đoàn kiểm tra việc thực hiện nề nếp, sinh hoạt chi đoàn và chuẩn bị hồ sơ minh chứng công tác Đoàn phục vụ kiểm tra nội bộ, kiểm định chất lượng', assigned: 2, mc: 'BienBanKiemTra_MinhChungKDCL' },
-    { axis: 'T6', code: 'PBT6.02', name: 'Phối hợp tổ chức các hoạt động tình nguyện, vệ sinh môi trường, đền ơn đáp nghĩa, giao lưu thanh niên cùng tổ chức Đoàn địa phương và các đơn vị bạn', assigned: 2, mc: 'KeHoach_KetQua_HoatDongTinhNguyen' },
-    { axis: 'T6', code: 'PBT6.03', name: 'Tổng hợp số liệu, hỗ trợ Bí thư Đoàn lập các báo cáo định kỳ, báo cáo chuyên đề và báo cáo đột xuất về nề nếp, phong trào, CLB gửi Ban Giám hiệu và Đoàn cấp trên', assigned: 1.5, mc: 'BangSoLieu_DuThaoBaoCaoDoan' },
-    { axis: 'T6', code: 'PBT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo sự phân công của Ban Giám hiệu và Bí thư Đoàn trường', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_PBT' },
-  ],
-  CNTT: [
-    { axis: 'T1', code: 'CNTT1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức tiết dạy (đã giảm trừ kiêm nhiệm); xây dựng kế hoạch bài dạy, kiểm tra đánh giá và cập nhật học bạ điện tử', assigned: 8.5, mc: 'TKB_GiaoAn_SoDiem_VnEdu' },
-    { axis: 'T1', code: 'CNTT1.02', name: 'Quản lý, vận hành ổn định hạ tầng kỹ thuật CNTT, hệ thống mạng, Website trường, email chung và các phần mềm dùng chung (VnEdu, CSDL ngành, quản lý thi, học bạ số...)', assigned: 8.5, mc: 'NhatKyVanHanh_Website_VnEdu' },
-    { axis: 'T1', code: 'CNTT1.03', name: 'Tham mưu xây dựng và tổ chức thực hiện kế hoạch chuyển đổi số, ứng dụng CNTT năm học; cập nhật, rà soát đồng bộ hồ sơ CBGVNV, học sinh và thông tin nhà trường trên CSDL toàn ngành', assigned: 8, mc: 'KeHoachCDS_DoiSoatCSDLNganh' },
-    { axis: 'T2', code: 'CNTT2.01', name: 'Hỗ trợ kỹ thuật các kỳ thi, kiểm tra định kỳ, tuyển sinh lớp 10, thi tốt nghiệp THPT; tổ chức xuất dữ liệu, in ấn học bạ, sổ điểm, sổ đăng bộ từ phần mềm VnEdu theo phân công', assigned: 5, mc: 'DuLieuKyThi_BanGiaoHocBaSoDiem' },
-    { axis: 'T2', code: 'CNTT2.02', name: 'Hỗ trợ giáo viên và học sinh ứng dụng CNTT, học liệu số, trí tuệ nhân tạo (AI) trong dạy học, thiết kế bài giảng điện tử và tham gia các cuộc thi về CNTT, STEM, KHKT', assigned: 5, mc: 'TaiLieuHuongDanAI_SanPhamDuThi' },
-    { axis: 'T3', code: 'CNTT3.01', name: 'Tham gia xây dựng quy chế, quy trình, tài liệu hướng dẫn kỹ thuật; tổ chức tập huấn, bồi dưỡng kỹ năng số, khai thác phần mềm quản lý và dịch vụ công trực tuyến cho CBGVNV, học sinh', assigned: 3.5, mc: 'TaiLieuKyThuat_TapHuanKyNangSo' },
-    { axis: 'T3', code: 'CNTT3.02', name: 'Phối hợp chặt chẽ với PHT phụ trách CNTT (bà Nguyễn Thị Nhàn), các tổ chuyên môn, văn thư, kế toán và thiết bị trong đồng bộ dữ liệu, vận hành các kênh truyền thông số', assigned: 3.5, mc: 'NhatKyHoTroKyThuat_XacNhanPHT' },
-    { axis: 'T3', code: 'CNTT3.03', name: 'Tham gia sinh hoạt tổ chuyên môn; chủ động tập huấn, tự bồi dưỡng nâng cao trình độ giảng dạy (Bậc 3/Bậc 4) và cập nhật công nghệ, an toàn thông tin mới', assigned: 3, mc: 'SoSHCM_ChungNhanTapHuanCDS' },
-    { axis: 'T4', code: 'CNTT4.01', name: 'Kiểm tra, kiểm định, đánh giá tính tuân thủ quy định về CNTT và an toàn thông tin; quản trị phân quyền tài khoản, sao lưu định kỳ dữ liệu chuyên ngành của nhà trường', assigned: 4, mc: 'NhatKySaoLuu_PhanQuyen_ATTT' },
-    { axis: 'T4', code: 'CNTT4.02', name: 'Theo dõi hiện trạng thiết bị CNTT (máy chủ, thiết bị mạng, phòng máy tính, máy chiếu/tivi thông minh...); kịp thời tham mưu phương án bảo trì, sửa chữa, nâng cấp', assigned: 3, mc: 'SoTheoDoiThietBiCNTT_DeXuatSC' },
-    { axis: 'T4', code: 'CNTT4.03', name: 'Quản lý, lưu trữ bảo mật hồ sơ kỹ thuật hệ thống, thông tin tên miền/tài khoản quản trị, chữ ký số tập trung và nhật ký xử lý sự cố CNTT', assigned: 3, mc: 'HoSoKyThuatHeThong_QuanLyTK' },
-    { axis: 'T5', code: 'CNTT5.01', name: 'Nghiên cứu, đề xuất và triển khai ứng dụng các giải pháp số, công cụ tự động hóa, bảng theo dõi số phục vụ điều hành, quản trị dữ liệu và dạy học trong nhà trường', assigned: 4, mc: 'CongCuSoTuDongHoa_BaoCaoHieuQua' },
-    { axis: 'T5', code: 'CNTT5.02', name: 'Thực hiện sáng kiến kinh nghiệm hoặc đề tài/chuyên đề ứng dụng CNTT, chuyển đổi số trong dạy học và quản lý giáo dục', assigned: 4, mc: 'HoSoSangKien_ChuyenDeCNTT' },
-    { axis: 'T6', code: 'CNTT6.01', name: 'Phối hợp kiểm tra nội bộ mảng CNTT – chuyển đổi số và chuẩn bị đầy đủ hồ sơ minh chứng tiêu chuẩn ứng dụng CNTT phục vụ tự đánh giá, kiểm định chất lượng', assigned: 2, mc: 'BienBanKTNB_MinhChungCDS' },
-    { axis: 'T6', code: 'CNTT6.02', name: 'Tham gia thực hiện nhiệm vụ phối hợp về an ninh mạng theo quy định/yêu cầu cơ quan có thẩm quyền; bảo đảm kỹ thuật cho các hội nghị, tập huấn trực tuyến của trường', assigned: 2, mc: 'PhoiHopAnNinhMang_TrucHoiNghi' },
-    { axis: 'T6', code: 'CNTT6.03', name: 'Thực hiện chế độ báo cáo định kỳ, đột xuất về ứng dụng CNTT, mức độ chuyển đổi số và thống kê dữ liệu trên hệ thống của Sở GD&ĐT', assigned: 1.5, mc: 'BaoCaoMucDoCDS_SoGDDT' },
-    { axis: 'T6', code: 'CNTT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng và Phó Hiệu trưởng phụ trách', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_CNTT' },
-  ],
-  TU_VAN_HS: [
-    { axis: 'T1', code: 'TVHS1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức tiết dạy (đã giảm trừ kiêm nhiệm); xây dựng kế hoạch bài dạy, kiểm tra đánh giá và cập nhật học bạ điện tử', assigned: 8.5, mc: 'TKB_GiaoAn_SoDiem_VnEdu' },
-    { axis: 'T1', code: 'TVHS1.02', name: 'Lập kế hoạch công tác tư vấn học sinh và công tác xã hội trường học hàng năm trình cấp có thẩm quyền phê duyệt; tổ chức triển khai theo đúng lộ trình', assigned: 8.5, mc: 'KeHoachTuVanHS_LichTrucPhongTV' },
-    { axis: 'T1', code: 'TVHS1.03', name: 'Tổ chức thực hiện hoạt động tư vấn học sinh toàn diện (bao gồm tư vấn chủ động theo chuyên đề và tư vấn cá nhân/nhóm theo nhu cầu của học sinh, phụ huynh)', assigned: 8, mc: 'SoTrucTuVan_HoSoCaTuVan' },
-    { axis: 'T2', code: 'TVHS2.01', name: 'Phối hợp với giáo viên, Đoàn trường, nhân viên nhà trường tổ chức tọa đàm, chuyên đề tư vấn tâm lý lứa tuổi, kỹ năng sống, chọn tổ hợp môn, định hướng nghề nghiệp, phòng ngừa bạo lực học đường và xâm hại', assigned: 5, mc: 'KeHoach_TaiLieu_ChuyenDeTuVan' },
-    { axis: 'T2', code: 'TVHS2.02', name: 'Thực hiện sàng lọc, phát hiện sớm và tổ chức hỗ trợ kịp thời học sinh gặp khó khăn tâm lý, áp lực học tập, hoàn cảnh đặc biệt hoặc có nguy cơ vi phạm nội quy, bỏ học', assigned: 5, mc: 'PhieuKhaoSatSangLoc_HoSoHoTro' },
-    { axis: 'T3', code: 'TVHS3.01', name: 'Phối hợp chặt chẽ với GVCN, giáo viên bộ môn, cha mẹ học sinh và Ban Giám hiệu trong theo dõi, thống nhất biện pháp đồng hành hỗ trợ học sinh', assigned: 3.5, mc: 'SoPhoiHopGVCN_PhuHuynh' },
-    { axis: 'T3', code: 'TVHS3.02', name: 'Xây dựng tài liệu, chương trình bồi dưỡng/chia sẻ chuyên môn ngắn cho GVCN và lực lượng hỗ trợ về kỹ năng lắng nghe, nhận diện và hỗ trợ tâm lý học sinh', assigned: 3.5, mc: 'TaiLieuChiaSe_ChuyenDeGVCN' },
-    { axis: 'T3', code: 'TVHS3.03', name: 'Tham gia sinh hoạt tổ chuyên môn; hoàn thành các chương trình bồi dưỡng, tự học, tự bồi dưỡng nâng cao năng lực giảng dạy và nghiệp vụ tư vấn học sinh', assigned: 3, mc: 'ChungNhanBoiDuongTuVan_SoTuHoc' },
-    { axis: 'T4', code: 'TVHS4.01', name: 'Quản lý, theo dõi đầy đủ hệ thống hồ sơ, sổ sách liên quan đến công tác tư vấn học sinh và công tác xã hội trường học theo quy định', assigned: 3.5, mc: 'DanhMucHoSoTuVan_SoTheoDoiCa' },
-    { axis: 'T4', code: 'TVHS4.02', name: 'Tuân thủ tuyệt đối quy định bảo mật thông tin cá nhân, đời tư, hồ sơ tâm lý của học sinh và phụ huynh; bảo quản cơ sở vật chất phòng tư vấn thân thiện, riêng tư', assigned: 3.5, mc: 'NoiQuyPhongTV_BaoMatHoSo' },
-    { axis: 'T4', code: 'TVHS4.03', name: 'Tham mưu phương án ứng phó, phòng ngừa rủi ro khủng hoảng tâm lý, bạo lực học đường, an toàn không gian mạng; kịp thời đề xuất kết nối chuyển gửi chuyên gia khi vượt thẩm quyền', assigned: 3, mc: 'QuyTrinhUngPho_ChuyenGuiChuyenGia' },
-    { axis: 'T5', code: 'TVHS5.01', name: 'Xây dựng và duy trì kênh tiếp nhận nhu cầu, đặt lịch và tư vấn trực tuyến an toàn, bảo mật (hòm thư số, biểu mẫu trực tuyến, góc tư vấn số) hỗ trợ học sinh, phụ huynh', assigned: 4, mc: 'HomThuTuVanSo_ThongKePhanHoi' },
-    { axis: 'T5', code: 'TVHS5.02', name: 'Ứng dụng CNTT trong khảo sát nhu cầu tâm lý – hướng nghiệp học sinh, phân tích dữ liệu khảo sát; thực hiện sáng kiến kinh nghiệm/giải pháp cải tiến trong giảng dạy hoặc tư vấn', assigned: 4, mc: 'BaoCaoKhaoSatSo_HoSoSangKien' },
-    { axis: 'T6', code: 'TVHS6.01', name: 'Phối hợp kiểm tra nội bộ công tác tư vấn – công tác xã hội trường học và hoàn thiện bộ hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng', assigned: 2, mc: 'BienBanKTNB_MinhChungTuVan' },
-    { axis: 'T6', code: 'TVHS6.02', name: 'Phối hợp với các tổ chức, cơ quan địa phương (Công an xã, Trạm Y tế, Hội Phụ nữ, cơ sở tư vấn chuyên môn) trong công tác bảo vệ trẻ em, phòng ngừa tệ nạn và công tác xã hội', assigned: 2, mc: 'BienBanPhoiHop_BaoVeTreEm' },
-    { axis: 'T6', code: 'TVHS6.03', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo định kỳ, thường xuyên và đột xuất về công tác tư vấn học sinh, công tác xã hội gửi PHT phụ trách, Hiệu trưởng và Sở GD&ĐT', assigned: 1.5, mc: 'BaoCaoTuVanHocSinh_DinhKy' },
-    { axis: 'T6', code: 'TVHS6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng và Phó Hiệu trưởng phụ trách', assigned: 1.5, mc: 'PhieuGiaoViec_DotXuat_TVHS' },
-  ],
-};
-
-function getConcurrentCatalogForStaff(staff) {
-  if (!staff) return null;
-  // 1. GV kiêm Bí thư Đoàn trường: Đoàn Văn Ngư (id: 4)
-  if (staff.id === 4) return CONCURRENT_TEACHER_CATALOG.BI_THU_DOAN;
-  // 2. GV kiêm Phó Bí thư Đoàn trường: Trần Thị Thanh Thúy (id: 44)
-  if (staff.id === 44) return CONCURRENT_TEACHER_CATALOG.PHO_BI_THU_DOAN;
-  // 3. GV kiêm nhiệm Công nghệ thông tin: Hoàng Quốc Việt (id: 56)
-  if (staff.id === 56) return CONCURRENT_TEACHER_CATALOG.CNTT;
-  // 4. GV kiêm nhiệm Tư vấn học sinh: Nguyễn Như Quỳnh (id: 18), Vũ Thị Hiền (id: 76)
-  if (staff.id === 18 || staff.id === 76) return CONCURRENT_TEACHER_CATALOG.TU_VAN_HS;
-  return null;
-}
-
-// ============================================================================
-// PHÂN CÔNG CHUYÊN MÔN & KIÊM NHIỆM (PHỤ LỤC VII & NHÓM TIN HỌC CHUYÊN ĐỀ AI)
-// ============================================================================
-
 const PCCM_ENTRIES = [
-  { id: 1, classesText: 'HĐTN-HN Khối 11 (01 lớp)', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Hiệu trưởng (15t quy đổi)' },
-  { id: 2, classesText: 'Hóa học: 12A2', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Hiệu trưởng (13t quy đổi)' },
-  { id: 3, classesText: 'HĐTN-HN Khối 11 (01 lớp)', weeklyPeriods: 3, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Hiệu trưởng (13t), Tư vấn tâm lý (2t)' },
-  { id: 60, classesText: 'Toán: 10A6, 12A7, 12A10; 11A5 (HKI)', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Toán - Tin (3t)' },
-  { id: 58, classesText: 'Toán: 10A8, 10A9, 11A4, 11A7', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 61, classesText: 'Toán: 11A3, 11A9, 12A4, 12A5', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 63, classesText: 'Toán: 10A2, 12A2, 12A8', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '12A2', extraTask: '' },
-  { id: 59, classesText: 'Toán: 11A10, 12A1, 12A3', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Bồi dưỡng HSG Toán (2t)' },
-  { id: 62, classesText: 'Toán: 11A1, 11A6, 12A6, 12A11', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Rà soát Hồ sơ chuyên môn (0.5t)' },
-  { id: 64, classesText: 'Toán: 10A1, 10A4, 11A2', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '10A1', extraTask: 'Phó Tổ trưởng CM Toán - Tin (1t)' },
-  { id: 65, classesText: 'Toán: 10A3, 10A5, 10A7, 12A9', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 53, classesText: 'Tin học: 10A3, 10A4, 11A3, 12A3, 12A5; Chuyên đề AI: 12A1, 12A2, 12A3, 12A4, 12A5 (5 lớp)', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Công tác Giáo vụ (4t) & Thư ký Hội đồng' },
-  { id: 54, classesText: 'Tin học: 10A5, 10A11, 11A11, 12A10; Chuyên đề AI: 10A9, 10A10, 10A11, 12A6 (4 lớp); Tr.N: 10A10', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Phụ trách CLB (1t), Hồ sơ CM & KTNT (0.5t), Con nhỏ (3t)' },
-  { id: 55, classesText: 'Tin học: 10A2, 10A6, 11A4, 12A7, 12A11; Chuyên đề AI: 10A1–10A8 (8 lớp); Tr.N: 12A1', weeklyPeriods: 19, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 56, classesText: 'Tin học: 10A1, 11A1, 12A1, 12A2; Chuyên đề AI: 12A7, 12A8, 12A9, 12A10, 12A11 (5 lớp)', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Tổ trưởng CM (1t), CNTT (3t), Bồi dưỡng HSG (2t)' },
-  { id: 57, classesText: 'Tin học: 10A10, 11A2, 12A4, 12A6; Chuyên đề AI: 11A1–11A11 (11 lớp)', weeklyPeriods: 19, isHomeroom: true, homeroomClass: '10A10', extraTask: 'Hướng dẫn Dự án STEM cấp Tỉnh (QĐ 238/QĐ-THPTNT: Xây dựng ứng dụng web Quản lí nề nếp - thi đua các lớp với sự hỗ trợ của AI — HS Vũ Thanh Hà 12A1, Nguyễn Trường Sơn 12A2)' },
-  { id: 66, classesText: 'Ngữ văn: 11A7, 12A2, 12A6; KHKT, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A6', extraTask: 'Tổ trưởng CM Ngữ văn (3t), Hướng dẫn Dự án KHKT cấp Tỉnh (QĐ 238/QĐ-THPTNT: Đề tài "Lạm dụng chatbot AI trong học tập và chia sẻ cảm xúc..." — HS Nguyễn Gia Bảo 12A2, Ngô Phương Thảo 11A1), GDĐP (0.2t)' },
-  { id: 67, classesText: 'Ngữ văn: 11A5, 11A8, 11A9; HĐTN-HN (10A4, 10A5)', weeklyPeriods: 9, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 10A4, 10A5 (6t)' },
-  { id: 68, classesText: 'Ngữ văn: 10A4, 10A7, 12A5; GDĐP 08 lớp', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '10A7', extraTask: 'GDĐP 08 lớp (2t)' },
-  { id: 69, classesText: 'Ngữ văn: 10A1, 10A8, 12A7; CLB, GDĐP 07 lớp', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A7', extraTask: 'Phụ trách CLB (1t), GDĐP 07 lớp (1.8t)' },
-  { id: 70, classesText: 'Ngữ văn: 10A9, 12A8, 12A10; GDĐP 06 lớp', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '10A9', extraTask: 'GDĐP 06 lớp (1.5t)' },
-  { id: 71, classesText: 'Ngữ văn: 10A6, 12A1, 12A11', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '12A11', extraTask: 'Bồi dưỡng HSG Ngữ văn (2t)' },
-  { id: 72, classesText: 'Ngữ văn: 10A3, 10A5, 11A1; HĐTN (10A1, 10A3)', weeklyPeriods: 9, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 02 lớp (6t), HSTS (1t), Hồ sơ CM (0.5t)' },
-  { id: 73, classesText: 'Ngữ văn: 10A2, 10A10, 11A3; GDĐP 06 lớp', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A3', extraTask: 'GDĐP 06 lớp (1.5t)' },
-  { id: 74, classesText: 'Ngữ văn: 11A2, 11A10, 12A4; HĐTN (10A2)', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A10', extraTask: 'HĐTN 10A2 (3t), Hồ sơ CM (0.5t)' },
-  { id: 75, classesText: 'Ngữ văn: 11A4, 11A6, 11A11; GDĐP 03 lớp', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '11A11', extraTask: 'HSTS (1t), GDĐP 03 lớp (0.8t)' },
-  { id: 76, classesText: 'Ngữ văn: 10A11, 12A3, 12A9; GDĐP 02 lớp', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '10A11', extraTask: 'Tư vấn tâm lý (2t), GDĐP 02 lớp (0.5t)' },
-  { id: 45, classesText: 'Tiếng Anh: 10A3, 10A10, 12A6, 12A11', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Tiếng Anh (3t), Đội tuyển HSG (2t)' },
-  { id: 46, classesText: 'Tiếng Anh: 10A4, 10A6, 11A4, 11A7, 11A8', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Đội tuyển IELTS (1t)' },
-  { id: 47, classesText: 'HĐTN-HN Khối 12: 12A3, 12A7, 12A8, 12A9', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 04 lớp K12 (12t), Đội tuyển IELTS (1t)' },
-  { id: 48, classesText: 'Tiếng Anh: 11A1, 11A6, 12A7, 12A9', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '11A6', extraTask: '' },
-  { id: 49, classesText: 'Tiếng Anh: 10A5, 10A7, 12A2, 12A8', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '12A8', extraTask: '' },
-  { id: 50, classesText: 'Tiếng Anh: 10A2, 10A8, 11A2, 11A5, 11A10, 11A11', weeklyPeriods: 18, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 51, classesText: 'Tiếng Anh: 11A3, 11A9, 12A1, 12A3', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Hồ sơ CM & Tuyển sinh (1t)' },
-  { id: 52, classesText: 'Tiếng Anh: 10A1, 10A9, 10A11, 12A4, 12A5, 12A10', weeklyPeriods: 18, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 19, classesText: 'Vật lí: 10A6, 10A8, 11A6', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '10A6', extraTask: 'Tổ trưởng CM Vật lý - CN (3t), CLB Vật lí (1t)' },
-  { id: 20, classesText: 'Vật lí: 10A5, 11A5, 11A8; HĐTN 11, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '10A5', extraTask: 'HĐTN 11 (3t), GDĐP (0.2t)' },
-  { id: 21, classesText: 'Vật lí: 10A3, 12A1, 12A8', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A1', extraTask: 'Bồi dưỡng HSG Vật lí (2t)' },
-  { id: 22, classesText: 'Vật lí: 11A2, 12A5, 12A7; HĐTN 01 lớp', weeklyPeriods: 8, isHomeroom: true, homeroomClass: '12A5', extraTask: 'Hồ sơ CM & TS (1.5t), HĐTN 01 lớp (3t)' },
-  { id: 23, classesText: 'Vật lí: 10A4, 10A9, 11A4', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A4', extraTask: 'Hồ sơ CM & TS (1.5t), CLB (1t)' },
-  { id: 25, classesText: 'Vật lí: 11A3, 12A9, 12A10; HĐTN 11, GDĐP 11', weeklyPeriods: 8, isHomeroom: true, homeroomClass: '12A9', extraTask: 'HĐTN 11 (3t), GDĐP 11 (0.2t)' },
-  { id: 26, classesText: 'Vật lí: 10A7, 10A10, 11A10, 11A11; HĐTN 02 lớp, GDĐP 03 lớp', weeklyPeriods: 10, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 02 lớp (6t), GDĐP 03 lớp (0.5t)' },
-  { id: 27, classesText: 'Vật lí: 11A1, 12A3, 12A6; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A1', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
-  { id: 24, classesText: 'Vật lí: 10A2, 11A7, 11A9; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A9', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
-  { id: 29, classesText: 'Vật lí: 10A1, 12A2, 12A4; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A4', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
-  { id: 4, classesText: 'Công nghệ: 12A9, 12A10', weeklyPeriods: 4, isHomeroom: false, homeroomClass: '', extraTask: 'Bí thư Đoàn trường (14.5t)' },
-  { id: 5, classesText: 'Công nghệ: 10A7, 10A8, 10A9, 10A10, 11A9, 11A10, 11A11, 12A8', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 6, classesText: 'Hóa học: 10A2, 10A8, 11A3, 11A9', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Hóa - Sinh (3t), Tư vấn tâm lý (2t)' },
-  { id: 7, classesText: 'Hóa học: 10A3, 10A11, 11A8, 11A10', weeklyPeriods: 11, isHomeroom: true, homeroomClass: '11A8', extraTask: '' },
-  { id: 8, classesText: 'Hóa học: 10A1, 10A9, 12A3, 12A6', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '12A3', extraTask: '' },
-  { id: 11, classesText: 'Hóa học: 11A1, 11A5, 12A5, 12A9', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '11A5', extraTask: 'Hướng dẫn Khởi nghiệp (2t)' },
-  { id: 12, classesText: 'Hóa học: 10A4, 10A7, 12A1, 12A7, 12A11', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Bồi dưỡng HSG Hóa học (2t)' },
-  { id: 13, classesText: 'Hóa học: 11A2, 11A7, 12A4, 12A8; HĐTN-HN 10A10', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 10A10 (3t)' },
-  { id: 14, classesText: 'Hóa học: 10A5, 10A6, 11A4, 11A6; HĐTN-HN 10A9', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 10A9 (3t)' },
-  { id: 15, classesText: 'Sinh học: 10A1, 10A5, 12A2, 12A5; HĐTN 02 lớp, GDĐP 12', weeklyPeriods: 8, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Tổ trưởng CM Hóa - Sinh (1t), HĐTN 02 lớp (6t), GDĐP 12 (0.4t)' },
-  { id: 16, classesText: 'Sinh học: 11A2, 11A4, 12A1, 12A7', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A2', extraTask: 'Bồi dưỡng HSG Sinh học (2t)' },
-  { id: 17, classesText: 'Sinh học: 10A4, 10A6, 12A3, 12A4, 12A6', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '10A4', extraTask: 'Hồ sơ CM (0.5t)' },
-  { id: 18, classesText: 'Sinh học: 10A2, 10A3, 11A1, 11A3', weeklyPeriods: 8, isHomeroom: true, homeroomClass: '10A2', extraTask: 'Tư vấn tâm lý (2t), HSTS (1t), KHKT (2t)' },
-  { id: 28, classesText: 'Sinh học: 11A5, 11A7, 11A8; HĐTN 02 lớp, GDĐP 10 lớp', weeklyPeriods: 6, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 02 lớp (6t), GDĐP 10 lớp (1.5t), Hồ sơ CM (0.5t)' },
-  { id: 39, classesText: 'Lịch sử: 11A11, 12A4, 12A11; HĐTN 12, GDĐP', weeklyPeriods: 5.5, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Sử - Địa - KTPL - TD - QPAN (3t), HĐTN 12 (3t), HSG Sử (2t), GDĐP (1.3t), CLB (1t)' },
-  { id: 35, classesText: 'Lịch sử: 11A1, 11A3, 11A5, 11A6, 11A7, 12A1, 12A6; GDĐP Sử 03 lớp', weeklyPeriods: 10.5, isHomeroom: true, homeroomClass: '11A7', extraTask: 'GDĐP Sử 03 lớp (0.7t)' },
-  { id: 36, classesText: 'Lịch sử: 10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9; GDĐP Sử 03 lớp', weeklyPeriods: 10.5, isHomeroom: true, homeroomClass: '10A3', extraTask: 'GDĐP Sử 03 lớp (0.7t)' },
-  { id: 37, classesText: 'Lịch sử: 11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10; GDĐP Sử 15 lớp', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'GDĐP Sử 15 lớp (3.7t)' },
-  { id: 38, classesText: 'Lịch sử: 10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7; GDĐP Sử 07 lớp', weeklyPeriods: 13, isHomeroom: false, homeroomClass: '', extraTask: 'GDĐP Sử 07 lớp (2.1t), Rà soát hồ sơ (0.5t)' },
-  { id: 32, classesText: 'Địa lí: 11A8, 12A10; HĐTN, GDĐP', weeklyPeriods: 5, isHomeroom: true, homeroomClass: '12A10', extraTask: 'Phó Tổ trưởng CM (1t), HĐTN (3t), HSG Địa lí (2t), GDĐP (0.5t)' },
-  { id: 30, classesText: 'Địa lí: 11A7, 11A11, 12A11; HĐTN 10A8, GDĐP Địa 15 lớp', weeklyPeriods: 8, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 10A8 (3t), GDĐP Địa 15 lớp (3.1t)' },
-  { id: 31, classesText: 'Địa lí: 10A10, 10A11, 11A6; HĐTN 10A7, GDĐP Địa 16 lớp', weeklyPeriods: 8, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 10A7 (3t), GDĐP Địa 16 lớp (3.4t)' },
-  { id: 34, classesText: 'GDKT&PL: 10A8, 11A9, 11A10, 12A8, 12A9; GDĐP 16 lớp', weeklyPeriods: 10, isHomeroom: true, homeroomClass: '10A8', extraTask: 'GDĐP 16 lớp (2t), Hồ sơ CM (0.5t)' },
-  { id: 33, classesText: 'GDKT&PL: 10A7, 10A9, 10A11, 11A5, 11A6, 12A11; GDĐP 17 lớp', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'GDĐP 17 lớp (2t), Hồ sơ CM (1t)' },
-  { id: 40, classesText: 'GDTC: 11A2, 11A4, 11A6, 11A8, 11A11, 12A2, 12A4, 12A8', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Tổ trưởng CM (1t)' },
-  { id: 41, classesText: 'GDTC: 11A1, 11A3, 11A5, 11A7, 11A9, 12A6, 12A9', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Bồi dưỡng HSG TDTT (2t)' },
-  { id: 43, classesText: 'GDTC: 10A1, 10A3, 10A5, 10A7, 10A9, 10A11, 12A3, 12A11', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 42, classesText: 'GDTC: 10A2, 10A4, 10A6, 10A8, 10A10, 12A5, 12A10', weeklyPeriods: 14, isHomeroom: false, homeroomClass: '', extraTask: 'Bồi dưỡng HSG TDTT (2t)' },
-  { id: 44, classesText: 'GDTC: 11A10, 12A1, 12A7', weeklyPeriods: 6, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Bí thư Đoàn trường (8.5t), Phụ trách CLB (1.01t)' },
-  { id: 10, classesText: 'GDQP&AN: Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11', weeklyPeriods: 17, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 9, classesText: 'GDQP&AN: Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  // 08 vị trí Tổ Văn phòng theo QĐ 5464/QĐ-SGDĐT & QĐ 173/QĐ-THPT NT
-  { id: 77, classesText: 'Kế toán – VCHT12/GD-THPT (Bậc 3)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng VP; Tham mưu công tác cán bộ, HĐLĐ, tiếp tân, hỗ trợ giáo vụ' },
-  { id: 78, classesText: 'Thiết bị, thí nghiệm – VCHT04/GD-THPT (Bậc 3)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Giúp việc PHT chuyên môn, tiếp tân, hỗ trợ giáo vụ' },
-  { id: 80, classesText: 'Y tế trường học – VCHT06/GD-THPT (Bậc 2)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Giúp việc PHT CSVC/Học sinh, giám sát vệ sinh, tiếp tân, hỗ trợ giáo vụ' },
-  { id: 79, classesText: 'Văn thư – VCHT14/GD-THPT (Bậc 3)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Kiêm Thủ quỹ (VCHT13 – Bậc 2), Giáo vụ (VCHT03 – Bậc 3), tiếp tân' },
-  { id: 83, classesText: 'Bảo vệ – HĐ (NĐ 111/2022)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Gắn nhiệm vụ an ninh, an toàn, PCCC trụ sở (nhóm Quản trị công sở)' },
-  { id: 84, classesText: 'Bảo vệ – HĐ (NĐ 111/2022)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Gắn nhiệm vụ an ninh, an toàn, PCCC trụ sở (nhóm Quản trị công sở)' },
-  { id: 82, classesText: 'Phục vụ (Tạp vụ) – HĐ (NĐ 111/2022)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Gắn nhiệm vụ vệ sinh công sở, đánh trống, hậu cần, tiếp tân' },
-  { id: 81, classesText: 'Thư viện viên – VCHT07/GD-THPT (Bậc 3)', weeklyPeriods: 0, isHomeroom: false, homeroomClass: '', extraTask: 'Phô tô công văn/tài liệu, kiểm kê tài sản, tiếp tân, hỗ trợ giáo vụ' },
+  { id: 1, name: 'Đào Văn Duẩn', subject: 'Vật lí', classes: 'HĐTN-HN Khối 11 (01 lớp)', periods: 3, homeroomClass: '', concurrent: 'Hiệu trưởng (15t quy đổi), Dạy HĐTN-HN K11 (3t)' },
+  { id: 2, name: 'Nguyễn Văn Nam', subject: 'Hóa học', classes: '12A2', periods: 3, homeroomClass: '', concurrent: 'Phó Hiệu trưởng (13t quy đổi)' },
+  { id: 3, name: 'Nguyễn Thị Nhàn', subject: 'Ngữ văn', classes: 'HĐTN-HN Khối 11 (01 lớp)', periods: 3, homeroomClass: '', concurrent: 'Phó Hiệu trưởng (13t), Tư vấn tâm lý (2t), HĐTN-HN K11 (3t)' },
+
+  // Tổ Toán - Tin (nhóm Tin học đã cập nhật chuyên đề AI HK1)
+  { id: 4, name: 'Đỗ Hải Thu', subject: 'Toán', classes: '10A6, 12A7, 12A10; 11A5 (HKI)', periods: 14, homeroomClass: '', concurrent: 'Tổ trưởng CM Toán - Tin (3t)' },
+  { id: 5, name: 'Vũ Đức Đoàn', subject: 'Toán', classes: '10A8, 10A9, 11A4, 11A7', periods: 16, homeroomClass: '', concurrent: '' },
+  { id: 6, name: 'Đoàn Thị Hậu', subject: 'Toán', classes: '11A3, 11A9, 12A4, 12A5', periods: 16, homeroomClass: '', concurrent: '' },
+  { id: 7, name: 'Tô Thị Huệ', subject: 'Toán', classes: '10A2, 12A2, 12A8', periods: 12, homeroomClass: '12A2', concurrent: 'GVCN 12A2 (4t)' },
+  { id: 8, name: 'Trần Thị Minh Ngọc', subject: 'Toán', classes: '11A10, 12A1, 12A3', periods: 12, homeroomClass: '', concurrent: 'Bồi dưỡng HSG Toán (2t)' },
+  { id: 9, name: 'Cao Thị Thắm', subject: 'Toán', classes: '11A1, 11A6, 12A6, 12A11', periods: 15, homeroomClass: '', concurrent: 'Rà soát Hồ sơ chuyên môn (0.5t)' },
+  { id: 10, name: 'Bùi Thị Thủy', subject: 'Toán', classes: '10A1, 10A4, 11A2', periods: 12, homeroomClass: '10A1', concurrent: 'Phó Tổ trưởng CM (1t), GVCN 10A1 (4t)' },
+  { id: 11, name: 'Trần Thanh Tùng', subject: 'Toán', classes: '10A3, 10A5, 10A7, 12A9', periods: 16, homeroomClass: '', concurrent: '' },
+  { id: 12, name: 'Đặng Quang Bốn', subject: 'Tin học', classes: 'Tin: 10A3, 10A4, 11A3, 12A3, 12A5; Chuyên đề AI: 12A1–12A5 (5 lớp)', periods: 15, homeroomClass: '', concurrent: 'Giáo vụ (4t) & Thư ký Hội đồng' },
+  { id: 13, name: 'Nguyễn Thị Ngọc', subject: 'Tin học', classes: 'Tin: 10A5, 10A11, 11A11, 12A10; Chuyên đề AI: 10A9–10A11, 12A6; Tr.N: 10A10', periods: 15, homeroomClass: '', concurrent: 'CLB (1t), Hồ sơ CM & KTNT (0.5t), Con nhỏ (3t)' },
+  { id: 14, name: 'Nguyễn Thị Thanh', subject: 'Tin học', classes: 'Tin: 10A2, 10A6, 11A4, 12A7, 12A11; Chuyên đề AI: 10A1–10A8 (8 lớp); Tr.N: 12A1', periods: 19, homeroomClass: '', concurrent: '' },
+  { id: 15, name: 'Hoàng Quốc Việt', subject: 'Tin học', classes: 'Tin: 10A1, 11A1, 12A1, 12A2; Chuyên đề AI: 12A7–12A11 (5 lớp)', periods: 15, homeroomClass: '', concurrent: 'Phó TTCM (1t), Phụ trách CNTT (3t), Bồi dưỡng HSG Tin (2t)' },
+  { id: 16, name: 'Đàm Thuý Vinh', subject: 'Tin học', classes: 'Tin: 10A10, 11A2, 12A4, 12A6; Chuyên đề AI: 11A1–11A11 (11 lớp)', periods: 19, homeroomClass: '10A10', concurrent: 'GVCN 10A10 (4t); Hướng dẫn Dự án STEM cấp Tỉnh (QĐ 238/QĐ-THPTNT: Web Quản lí nề nếp - thi đua AI)' },
+
+  // Tổ Ngữ văn
+  { id: 17, name: 'Trần Thị Thìn', subject: 'Ngữ văn', classes: '11A7, 12A2, 12A6', periods: 9, homeroomClass: '12A6', concurrent: 'TTCM Ngữ văn (3t), GVCN 12A6 (4t), Hướng dẫn Dự án KHKT cấp Tỉnh (QĐ 238/QĐ-THPTNT: Chatbot AI), GDĐP (0.2t)' },
+  { id: 18, name: 'Mai Thu Đông', subject: 'Ngữ văn', classes: '11A5, 11A8, 11A9', periods: 9, homeroomClass: '', concurrent: 'Dạy HĐTN-HN 10A4, 10A5 (6t)' },
+  { id: 19, name: 'Lê Thị Ánh Tuyết', subject: 'Ngữ văn', classes: '10A4, 10A7, 12A5', periods: 9, homeroomClass: '10A7', concurrent: 'GVCN 10A7 (4t), GDĐP 08 lớp (2t)' },
+  { id: 20, name: 'Trần Thị Xuân Nhiệm', subject: 'Ngữ văn', classes: '10A1, 10A8, 12A7', periods: 9, homeroomClass: '12A7', concurrent: 'GVCN 12A7 (4t), CLB (1t), GDĐP 07 lớp (1.8t)' },
+  { id: 21, name: 'Vũ Thị Hoài', subject: 'Ngữ văn', classes: '10A9, 12A8, 12A10', periods: 10, homeroomClass: '10A9', concurrent: 'GVCN 10A9 (4t), GDĐP 06 lớp (1.5t)' },
+  { id: 22, name: 'Nguyễn Thị Vân', subject: 'Ngữ văn', classes: '10A6, 12A1, 12A11', periods: 10, homeroomClass: '12A11', concurrent: 'GVCN 12A11 (4t), Bồi dưỡng HSG Ngữ văn (2t)' },
+  { id: 23, name: 'Lương Thị Phương', subject: 'Ngữ văn', classes: '10A3, 10A5, 11A1', periods: 9, homeroomClass: '', concurrent: 'HĐTN 10A1, 10A3 (6t), HSTS (1t), Hồ sơ CM (0.5t)' },
+  { id: 24, name: 'Trần Thị Khánh Linh', subject: 'Ngữ văn', classes: '10A2, 10A10, 11A3', periods: 9, homeroomClass: '11A3', concurrent: 'GVCN 11A3 (4t), GDĐP 06 lớp (1.5t)' },
+  { id: 25, name: 'Nguyễn Thị Hoa', subject: 'Ngữ văn', classes: '11A2, 11A10, 12A4', periods: 9, homeroomClass: '11A10', concurrent: 'GVCN 11A10 (4t), HĐTN 10A2 (3t), Hồ sơ CM (0.5t)' },
+  { id: 26, name: 'Lê Kiêm Huyền', subject: 'Ngữ văn', classes: '11A4, 11A6, 11A11', periods: 10, homeroomClass: '11A11', concurrent: 'GVCN 11A11 (4t), HSTS (1t), GDĐP 03 lớp (0.8t)' },
+  { id: 27, name: 'Vũ Thị Hiền', subject: 'Ngữ văn', classes: '10A11, 12A3, 12A9', periods: 10, homeroomClass: '10A11', concurrent: 'GVCN 10A11 (4t), Tư vấn tâm lý (2t), GDĐP 02 lớp (0.5t)' },
+
+  // Tổ Tiếng Anh
+  { id: 28, name: 'Trần Thị Hạnh', subject: 'Tiếng Anh', classes: '10A3, 10A10, 12A6, 12A11', periods: 12, homeroomClass: '', concurrent: 'TTCM Tiếng Anh (3t), Đội tuyển HSG Tiếng Anh (2t)' },
+  { id: 29, name: 'Trần Thanh Mai', subject: 'Tiếng Anh', classes: '10A4, 10A6, 11A4, 11A7, 11A8', periods: 15, homeroomClass: '', concurrent: 'Đội tuyển IELTS (1t)' },
+  { id: 30, name: 'Nguyễn Ngọc Hà', subject: 'Tiếng Anh', classes: 'HĐTN-HN: 12A3, 12A7, 12A8, 12A9', periods: 12, homeroomClass: '', concurrent: 'Dạy HĐTN-HN 04 lớp K12 (12t), Đội tuyển IELTS (1t)' },
+  { id: 31, name: 'Trần Thị Nhung', subject: 'Tiếng Anh', classes: '11A1, 11A6, 12A7, 12A9', periods: 12, homeroomClass: '11A6', concurrent: 'GVCN 11A6 (4t)' },
+  { id: 32, name: 'Vũ Thị Thúy', subject: 'Tiếng Anh', classes: '10A5, 10A7, 12A2, 12A8', periods: 12, homeroomClass: '12A8', concurrent: 'GVCN 12A8 (4t)' },
+  { id: 33, name: 'Nguyễn Thị Thư', subject: 'Tiếng Anh', classes: '10A2, 10A8, 11A2, 11A5, 11A10, 11A11', periods: 18, homeroomClass: '', concurrent: 'Dạy đủ/vượt định mức chuẩn' },
+  { id: 34, name: 'Trần Thị Hải Ly', subject: 'Tiếng Anh', classes: '11A3, 11A9, 12A1, 12A3', periods: 12, homeroomClass: '', concurrent: 'Hồ sơ CM & Tuyển sinh (1t)' },
+  { id: 35, name: 'Nguyễn Thị Mai Thu', subject: 'Tiếng Anh', classes: '10A1, 10A9, 10A11, 12A4, 12A5, 12A10', periods: 18, homeroomClass: '', concurrent: 'Dạy đủ/vượt định mức chuẩn' },
+
+  // Tổ Vật lý - CN
+  { id: 36, name: 'Đoàn Văn Doanh', subject: 'Vật lí', classes: '10A6, 10A8, 11A6', periods: 9, homeroomClass: '10A6', concurrent: 'TTCM Vật lý - CN (3t), CLB Vật lí (1t), GVCN 10A6 (4t)' },
+  { id: 37, name: 'Vũ Thị Minh Ngọc', subject: 'Vật lí', classes: '10A5, 11A5, 11A8', periods: 9, homeroomClass: '10A5', concurrent: 'GVCN 10A5 (4t), HĐTN 11 (3t), GDĐP (0.2t)' },
+  { id: 38, name: 'Trần Văn Toan', subject: 'Vật lí', classes: '10A3, 12A1, 12A8', periods: 9, homeroomClass: '12A1', concurrent: 'Bồi dưỡng HSG Vật lí (2t), GVCN 12A1 (4t)' },
+  { id: 39, name: 'Vũ Hữu Ích', subject: 'Vật lí', classes: '11A2, 12A5, 12A7', periods: 8, homeroomClass: '12A5', concurrent: 'GVCN 12A5 (4t), Hồ sơ CM & TS (1.5t), HĐTN 01 lớp (3t)' },
+  { id: 40, name: 'Nguyễn Thị Bích', subject: 'Vật lí', classes: '10A4, 10A9, 11A4', periods: 9, homeroomClass: '11A4', concurrent: 'GVCN 11A4 (4t), Hồ sơ CM & TS (1.5t), CLB (1t)' },
+  { id: 41, name: 'Nguyễn Thị Phượng', subject: 'Vật lí', classes: '11A3, 12A9, 12A10', periods: 8, homeroomClass: '12A9', concurrent: 'GVCN 12A9 (4t), HĐTN 11 (3t), GDĐP 11 (0.2t)' },
+  { id: 42, name: 'Đoàn Thị Mơ', subject: 'Vật lí', classes: '10A7, 10A10, 11A10, 11A11', periods: 10, homeroomClass: '', concurrent: 'HĐTN 02 lớp (6t), GDĐP 03 lớp (0.5t)' },
+  { id: 43, name: 'Nguyễn Lệ Thủy', subject: 'Vật lí', classes: '11A1, 12A3, 12A6', periods: 9, homeroomClass: '11A1', concurrent: 'GVCN 11A1 (4t), HĐTN 01 lớp (3t), GDĐP (0.2t)' },
+  { id: 44, name: 'Trần Thị Ngân', subject: 'Vật lí', classes: '10A2, 11A7, 11A9', periods: 9, homeroomClass: '11A9', concurrent: 'GVCN 11A9 (4t), HĐTN 01 lớp (3t), GDĐP (0.2t)' },
+  { id: 45, name: 'Trần Thị Xuyến', subject: 'Vật lí', classes: '10A1, 12A2, 12A4', periods: 9, homeroomClass: '12A4', concurrent: 'GVCN 12A4 (4t), HĐTN 01 lớp (3t), GDĐP (0.2t)' },
+  { id: 46, name: 'Đoàn Văn Ngư', subject: 'Công nghệ', classes: '12A9, 12A10', periods: 4, homeroomClass: '', concurrent: 'Bí thư Đoàn trường (14.5t)' },
+  { id: 47, name: 'Đoàn Thị Phương', subject: 'Công nghệ', classes: '10A7, 10A8, 10A9, 10A10; 11A9, 11A10, 11A11; 12A8', periods: 16, homeroomClass: '', concurrent: '' },
+
+  // Tổ Hóa - Sinh
+  { id: 48, name: 'Trần Thị Dừa', subject: 'Hóa học', classes: '10A2, 10A8, 11A3, 11A9', periods: 12, homeroomClass: '', concurrent: 'TTCM Hóa - Sinh (3t), Tư vấn tâm lý (2t)' },
+  { id: 49, name: 'Triệu Thị Hảo', subject: 'Hóa học', classes: '10A3, 10A11, 11A8, 11A10', periods: 11, homeroomClass: '11A8', concurrent: 'GVCN 11A8 (4t)' },
+  { id: 50, name: 'Trần Thị Dung', subject: 'Hóa học', classes: '10A1, 10A9, 12A3, 12A6', periods: 12, homeroomClass: '12A3', concurrent: 'GVCN 12A3 (4t)' },
+  { id: 51, name: 'Trương Thị Nga', subject: 'Hóa học', classes: '11A1, 11A5, 12A5, 12A9', periods: 12, homeroomClass: '11A5', concurrent: 'GVCN 11A5 (4t), Hướng dẫn Khởi nghiệp (2t)' },
+  { id: 52, name: 'Trần Văn Ngọc', subject: 'Hóa học', classes: '10A4, 10A7, 12A1, 12A7, 12A11', periods: 14, homeroomClass: '', concurrent: 'Bồi dưỡng HSG Hóa học (2t)' },
+  { id: 53, name: 'Vũ Ngọc Ánh', subject: 'Hóa học', classes: '11A2, 11A7, 12A4, 12A8', periods: 12, homeroomClass: '', concurrent: 'Dạy HĐTN-HN 10A10 (3t)' },
+  { id: 54, name: 'Hoàng Văn Đoàn', subject: 'Hóa học', classes: '10A5, 10A6, 11A4, 11A6', periods: 12, homeroomClass: '', concurrent: 'Dạy HĐTN-HN 10A9 (3t)' },
+  { id: 55, name: 'Trần Văn Chiêm', subject: 'Sinh học', classes: '10A1, 10A5, 12A2, 12A5', periods: 8, homeroomClass: '', concurrent: 'Phó TTCM (1t), HĐTN 02 lớp (6t), GDĐP 12 (0.4t)' },
+  { id: 56, name: 'Trần Thị Tho', subject: 'Sinh học', classes: '11A2, 11A4, 12A1, 12A7', periods: 9, homeroomClass: '11A2', concurrent: 'GVCN 11A2 (4t), Bồi dưỡng HSG Sinh học (2t)' },
+  { id: 57, name: 'Đặng Thị Huệ', subject: 'Sinh học', classes: '10A4, 10A6, 12A3, 12A4, 12A6', periods: 10, homeroomClass: '10A4', concurrent: 'GVCN 10A4 (4t), Hồ sơ CM (0.5t)' },
+  { id: 58, name: 'Nguyễn Như Quỳnh', subject: 'Sinh học', classes: '10A2, 10A3, 11A1, 11A3', periods: 8, homeroomClass: '10A2', concurrent: 'GVCN 10A2 (4t), Tư vấn tâm lý (2t), HSTS (1t), KHKT (2t)' },
+  { id: 59, name: 'Vũ Thị Nhàn', subject: 'Sinh học', classes: '11A5, 11A7, 11A8', periods: 6, homeroomClass: '', concurrent: 'HĐTN 02 lớp (6t), GDĐP 10 lớp (1.5t), Hồ sơ CM (0.5t)' },
+
+  // Tổ Sử - Địa - GDKT&PL - TD - QPAN
+  { id: 60, name: 'Nguyễn Thị Thu Hương', subject: 'Lịch sử', classes: '11A11, 12A4, 12A11', periods: 5.5, homeroomClass: '', concurrent: 'TTCM Sử-Địa-GDCD-TD (3t), HĐTN 12 (3t), HSG Sử (2t), GDĐP (1.3t), CLB (1t)' },
+  { id: 61, name: 'Đỗ Thị Yến', subject: 'Lịch sử', classes: '11A1, 11A3, 11A5, 11A6, 11A7, 12A1, 12A6', periods: 10.5, homeroomClass: '11A7', concurrent: 'GVCN 11A7 (4t), GDĐP Sử 03 lớp (0.7t)' },
+  { id: 62, name: 'Lê Thị Xuân Thu', subject: 'Lịch sử', classes: '10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9', periods: 10.5, homeroomClass: '10A3', concurrent: 'GVCN 10A3 (4t), GDĐP Sử 03 lớp (0.7t)' },
+  { id: 63, name: 'Lê Thị Mây', subject: 'Lịch sử', classes: '11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10', periods: 12, homeroomClass: '', concurrent: 'GDĐP Sử 15 lớp (3.7t)' },
+  { id: 64, name: 'Trần Thị Phương Thảo', subject: 'Lịch sử', classes: '10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7', periods: 13, homeroomClass: '', concurrent: 'GDĐP Sử 07 lớp (2.1t), Rà soát hồ sơ (0.5t)' },
+  { id: 65, name: 'Trần Quang Phụng', subject: 'Địa lí', classes: '11A8, 12A10', periods: 5, homeroomClass: '12A10', concurrent: 'Phó TTCM (1t), GVCN 12A10 (4t), HĐTN (3t), HSG Địa (2t), GDĐP (0.5t)' },
+  { id: 66, name: 'Nguyễn Thị Trang', subject: 'Địa lí', classes: '11A7, 11A11, 12A11', periods: 8, homeroomClass: '', concurrent: 'HĐTN 10A8 (3t), GDĐP Địa 15 lớp (3.1t)' },
+  { id: 67, name: 'Lưu Thị Nga', subject: 'Địa lí', classes: '10A10, 10A11, 11A6', periods: 8, homeroomClass: '', concurrent: 'HĐTN 10A7 (3t), GDĐP Địa 16 lớp (3.4t)' },
+  { id: 68, name: 'Phạm Thị Loan', subject: 'GDKT&PL', classes: '10A8, 11A9, 11A10, 12A8, 12A9', periods: 10, homeroomClass: '10A8', concurrent: 'GVCN 10A8 (4t), GDĐP 16 lớp (2t), Hồ sơ CM (0.5t)' },
+  { id: 69, name: 'Vũ Thị Hồng Gấm', subject: 'GDKT&PL', classes: '10A7, 10A9, 10A11, 11A5, 11A6, 12A11', periods: 12, homeroomClass: '', concurrent: 'GDĐP 17 lớp (2t), Hồ sơ CM (1t)' },
+  { id: 70, name: 'Trần Công Đắc', subject: 'GDTC', classes: '11A2, 11A4, 11A6, 11A8, 11A11, 12A2, 12A4, 12A8', periods: 16, homeroomClass: '', concurrent: 'Phó TTCM (1t)' },
+  { id: 71, name: 'Đoàn Văn Hiện', subject: 'GDTC', classes: '11A1, 11A3, 11A5, 11A7, 11A9, 12A6, 12A9', periods: 14, homeroomClass: '', concurrent: 'Bồi dưỡng HSG TDTT (2t)' },
+  { id: 72, name: 'Mai Thị Thanh', subject: 'GDTC', classes: '10A1, 10A3, 10A5, 10A7, 10A9, 10A11, 12A3, 12A11', periods: 16, homeroomClass: '', concurrent: '' },
+  { id: 73, name: 'Đỗ Văn Ngợi', subject: 'GDTC', classes: '10A2, 10A4, 10A6, 10A8, 10A10, 12A5, 12A10', periods: 14, homeroomClass: '', concurrent: 'Bồi dưỡng HSG TDTT (2t)' },
+  { id: 74, name: 'Trần Thị Thanh Thúy', subject: 'GDTC', classes: '11A10, 12A1, 12A7', periods: 6, homeroomClass: '', concurrent: 'Phó Bí thư Đoàn trường (8.5t), Phụ trách CLB (1.01t)' },
+  { id: 75, name: 'Lê Xuân Tiến', subject: 'GDQP&AN', classes: 'Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11', periods: 17, homeroomClass: '', concurrent: '' },
+  { id: 76, name: 'Đoàn Thị Hoa', subject: 'GDQP&AN', classes: 'Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8', periods: 16, homeroomClass: '', concurrent: '' },
+
+  // Tổ Văn phòng (8 vị trí)
+  { id: 77, name: 'Lê Thị Thịnh', subject: 'Kế toán (Bậc 3)', classes: '', periods: 0, homeroomClass: '', concurrent: 'Tổ trưởng Tổ VP, Kế toán viên (VCHT12/GD-THPT), tham mưu cán bộ, HĐLĐ, tiếp tân' },
+  { id: 78, name: 'Bùi Thu Hà', subject: 'Thiết bị, TN (Bậc 3)', classes: '', periods: 0, homeroomClass: '', concurrent: 'Nhân viên Thiết bị, thí nghiệm (VCHT04/GD-THPT), giúp việc PHT chuyên môn, tiếp tân' },
+  { id: 79, name: 'Vũ Thị Phượng', subject: 'Y tế trường học (Bậc 2)', classes: '', periods: 0, homeroomClass: '', concurrent: 'Nhân viên Y tế trường học (VCHT06/GD-THPT), giám sát vệ sinh học đường, tiếp tân' },
+  { id: 80, name: 'Nguyễn Thị Mai', subject: 'Văn thư - Thủ quỹ (Bậc 3)', classes: '', periods: 0, homeroomClass: '', concurrent: 'Văn thư (VCHT14) kiêm Thủ quỹ (VCHT13), Giáo vụ (VCHT03), tiếp tân' },
+  { id: 81, name: 'Trần Văn Năm', subject: 'Bảo vệ trụ sở', classes: '', periods: 0, homeroomClass: '', concurrent: 'Nhân viên Bảo vệ (HĐ NĐ 111/2022), trực 24/24, an ninh trật tự, PCCC' },
+  { id: 82, name: 'Lê Anh Vũ', subject: 'Bảo vệ trụ sở', classes: '', periods: 0, homeroomClass: '', concurrent: 'Nhân viên Bảo vệ (HĐ NĐ 111/2022), trực 24/24, an ninh trật tự, PCCC' },
+  { id: 83, name: 'Đặng Tất Thắng', subject: 'Phục vụ / Tạp vụ', classes: '', periods: 0, homeroomClass: '', concurrent: 'Nhân viên Phục vụ/Tạp vụ (HĐ NĐ 111/2022), vệ sinh khu hiệu bộ, đánh trống, hậu cần' },
+  { id: 84, name: 'Vũ Thị Minh Nguyệt', subject: 'Thư viện viên (Bậc 3)', classes: '', periods: 0, homeroomClass: '', concurrent: 'Nhân viên Thư viện (VCHT07/GD-THPT), phô tô công văn/tài liệu, kiểm kê tài sản, tiếp tân' },
 ];
 
 const APPENDIX_VII_PCCM = PCCM_ENTRIES.reduce((acc, item) => {
@@ -649,34 +301,495 @@ const APPENDIX_VII_PCCM = PCCM_ENTRIES.reduce((acc, item) => {
   return acc;
 }, {});
 
-// Đường dẫn Web App Google Apps Script cố định của Trường THPT Nam Trực
-const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxfBqD0ki3X19YJO4lzpy8_oYMtxsYijbyYD0Dl6PwQYeBWMsGX64ZAA6ukKkub1MPV/exec';
+// ============================================================================
+// 4. DANH MỤC 16 BỘ SẢN PHẨM, CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM (70 ĐIỂM / QUÝ)
+// ============================================================================
+const JOB_CATALOGS = {
+  QL: {
+    title: 'Phó Hiệu trưởng (VCQL 02/GD-THPT)',
+    items: [
+      { axis: 'T1', code: 'QL1.01', name: 'Chỉ đạo, điều hành toàn diện các lĩnh vực công tác và các tổ được Hiệu trưởng phân công phụ trách', assigned: 10.0, evidence: 'Kế hoạch chỉ đạo, thông báo kết luận, biên bản họp tổ/lĩnh vực' },
+      { axis: 'T1', code: 'QL1.02', name: 'Thẩm định kế hoạch giáo dục, phân công chuyên môn, thời khóa biểu / công tác CSVC, tài chính, đoàn thể theo mảng phụ trách', assigned: 9.0, evidence: 'Hồ sơ thẩm định, tờ trình phê duyệt kế hoạch năm học/học kỳ' },
+      { axis: 'T1', code: 'QL1.03', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn / HĐTN-HN theo định mức tiết dạy quy định cho CBQL', assigned: 6.0, evidence: 'Thời khóa biểu, giáo án, sổ đầu bài / sổ điểm điện tử VnEdu' },
+      { axis: 'T2', code: 'QL2.01', name: 'Xây dựng kế hoạch công tác tuần, tháng, học kỳ theo mảng phụ trách; chủ trì tổ chức các kỳ thi, kiểm tra, hội thi cấp trường', assigned: 5.0, evidence: 'Kế hoạch công tác định kỳ, hồ sơ tổ chức kỳ thi/kiểm tra' },
+      { axis: 'T2', code: 'QL2.02', name: 'Thẩm định Phiếu giao nhiệm vụ quý (BM 02) và kết quả chấm điểm quý (BM 03) của các tổ thuộc phạm vi phụ trách', assigned: 5.0, evidence: 'Phiếu BM 02, BM 03 đã thẩm định đúng thời hạn quy định' },
+      { axis: 'T3', code: 'QL3.01', name: 'Tổ chức bồi dưỡng chuyên môn, sinh hoạt chuyên đề cụm/trường; chỉ đạo công tác bồi dưỡng HSG, ôn thi tốt nghiệp / nề nếp học sinh', assigned: 5.0, evidence: 'Kế hoạch bồi dưỡng, báo cáo chất lượng khảo sát/thi' },
+      { axis: 'T3', code: 'QL3.02', name: 'Phối hợp giữa các tổ chuyên môn, Tổ Văn phòng, Công đoàn, Đoàn trường và cha mẹ học sinh', assigned: 5.0, evidence: 'Biên bản phối hợp, kết quả giải quyết công việc liên bộ phận' },
+      { axis: 'T4', code: 'QL4.01', name: 'Quản lý hồ sơ chuyên môn/CSVC, kiểm soát việc thực hiện quy chế dân chủ, công khai và kỷ luật lao động trong mảng phụ trách', assigned: 5.0, evidence: 'Sổ kiểm tra hồ sơ, biên bản công khai, báo cáo kỷ cương nề nếp' },
+      { axis: 'T4', code: 'QL4.02', name: 'Quản lý, sử dụng hiệu quả thiết bị dạy học, phòng chức năng và cơ sở vật chất thuộc lĩnh vực phụ trách', assigned: 5.0, evidence: 'Sổ theo dõi sử dụng CSVC/thiết bị, đề xuất bảo trì, mua sắm' },
+      { axis: 'T5', code: 'QL5.01', name: 'Chỉ đạo ứng dụng CNTT, chuyển đổi số trong quản lý chuyên môn, học bạ số, CSDL ngành và điều hành trực tuyến', assigned: 4.0, evidence: 'Dữ liệu đồng bộ trên VnEdu, CSDL ngành, hệ thống vnptioffice' },
+      { axis: 'T5', code: 'QL5.02', name: 'Đề xuất giải pháp, sáng kiến đổi mới quản trị nhà trường, nâng cao chất lượng giáo dục toàn diện', assigned: 4.0, evidence: 'Văn bản đề xuất giải pháp, hồ sơ sáng kiến kinh nghiệm' },
+      { axis: 'T6', code: 'QL6.01', name: 'Thực hiện kiểm tra xác suất hồ sơ, minh chứng của các tổ, viên chức thuộc lĩnh vực phụ trách ít nhất 01 lần/quý (Điều 35.3)', assigned: 3.0, evidence: 'Biên bản kiểm tra xác suất hằng quý, nhận xét khắc phục' },
+      { axis: 'T6', code: 'QL6.02', name: 'Thực hiện chế độ báo cáo định kỳ, đột xuất gửi Hiệu trưởng và Sở GD&ĐT; tham gia tự đánh giá, kiểm định chất lượng', assigned: 2.0, evidence: 'Các báo cáo định kỳ/đột xuất, hồ sơ minh chứng kiểm định' },
+      { axis: 'T6', code: 'QL6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng', assigned: 2.0, evidence: 'Văn bản phân công, kết quả hoàn thành nhiệm vụ' },
+    ],
+  },
+  TT: {
+    title: 'Tổ trưởng chuyên môn (VCQL 03/GD-THPT)',
+    items: [
+      { axis: 'T1', code: 'TT1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo phân công chuyên môn (đã giảm trừ 03 tiết/tuần chức vụ Tổ trưởng)', assigned: 15.0, evidence: 'Thời khóa biểu, giáo án, sổ đầu bài, sổ điểm điện tử VnEdu' },
+      { axis: 'T1', code: 'TT1.02', name: 'Xây dựng và tổ chức thực hiện Kế hoạch giáo dục của tổ; tham mưu phân công chuyên môn, chủ nhiệm, bồi dưỡng hợp lý', assigned: 5.0, evidence: 'Kế hoạch giáo dục của tổ được duyệt, phương án phân công CM' },
+      { axis: 'T1', code: 'TT1.03', name: 'Điều hành hoạt động của tổ bảo đảm 100% nhiệm vụ kế hoạch hoàn thành đúng tiến độ, chất lượng (liên thông Mẫu TC-01..TC-06)', assigned: 5.0, evidence: 'Sổ theo dõi nhiệm vụ tổ (Mẫu TC-03), kết quả đánh giá tổ' },
+      { axis: 'T2', code: 'TT2.01', name: 'Lập Phiếu giao nhiệm vụ quý (BM 02) cho viên chức trong tổ đúng hạn; quản lý hồ sơ, sổ sách của tổ khoa học', assigned: 5.0, evidence: 'Phiếu BM 02 của các thành viên, hồ sơ lưu trữ tổ chuyên môn' },
+      { axis: 'T2', code: 'TT2.02', name: 'Quản lý chất lượng ra đề, chấm kiểm tra, cập nhật điểm số và đánh giá học sinh trong toàn tổ đúng quy chế', assigned: 5.0, evidence: 'Ma trận, đặc tả, đề kiểm tra đã duyệt, thống kê chất lượng bộ môn' },
+      { axis: 'T3', code: 'TT3.01', name: 'Tổ chức bồi dưỡng HSG, hướng dẫn NCKH/KHKT, phụ đạo học sinh chưa đạt yêu cầu và ôn tập thi tốt nghiệp THPT trong tổ', assigned: 6.0, evidence: 'Kế hoạch và kết quả bồi dưỡng HSG, KHKT, ôn thi TN THPT' },
+      { axis: 'T3', code: 'TT3.02', name: 'Xây dựng tập thể tổ đoàn kết, kỷ cương; phối hợp chặt chẽ với BGH, các tổ chuyên môn và Đoàn trường', assigned: 4.0, evidence: 'Biên bản họp tổ (ít nhất 01 lần/02 tuần), kết quả phối hợp' },
+      { axis: 'T4', code: 'TT4.01', name: 'Chủ trì sinh hoạt chuyên môn theo nghiên cứu bài học (ít nhất 01 lần/02 tuần); dự giờ, hỗ trợ đồng nghiệp nâng cao tay nghề', assigned: 6.0, evidence: 'Biên bản sinh hoạt chuyên môn, phiếu dự giờ, chuyên đề tổ' },
+      { axis: 'T4', code: 'TT4.02', name: 'Tham gia bồi dưỡng thường xuyên; quản lý khai thác thiết bị dạy học, phòng bộ môn và học liệu của tổ hiệu quả', assigned: 4.0, evidence: 'Chứng nhận BDTX, sổ đăng ký sử dụng thiết bị dạy học' },
+      { axis: 'T5', code: 'TT5.01', name: 'Thúc đẩy ứng dụng CNTT, AI, học liệu số và quản lý dữ liệu điện tử (VnEdu, học bạ số) trong toàn tổ', assigned: 4.0, evidence: 'Kho học liệu số của tổ, tỷ lệ nhập điểm/học bạ số đúng hạn' },
+      { axis: 'T5', code: 'TT5.02', name: 'Chủ trì sáng kiến kinh nghiệm, giải pháp đổi mới phương pháp dạy học và kiểm tra đánh giá của tổ', assigned: 4.0, evidence: 'Hồ sơ sáng kiến/giải pháp cải tiến được áp dụng tại tổ' },
+      { axis: 'T6', code: 'TT6.01', name: 'Theo dõi, kiểm tra minh chứng hằng tháng và chấm điểm quý (BM 03) công bằng, khách quan cho viên chức trong tổ', assigned: 3.0, evidence: 'Bảng chấm điểm BM 03, nhận xét giải trình chênh lệch điểm' },
+      { axis: 'T6', code: 'TT6.02', name: 'Thực hiện đầy đủ chế độ báo cáo sơ kết, tổng kết chuyên môn, thống kê chất lượng gửi BGH đúng hạn', assigned: 2.0, evidence: 'Các báo cáo định kỳ, đột xuất của tổ chuyên môn' },
+      { axis: 'T6', code: 'TT6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác do Hiệu trưởng và Phó Hiệu trưởng phụ trách phân công', assigned: 2.0, evidence: 'Văn bản/phiếu giao việc, xác nhận kết quả thực hiện' },
+    ],
+  },
+  TP: {
+    title: 'Phó Tổ trưởng chuyên môn (VCQL 04/GD-THPT)',
+    items: [
+      { axis: 'T1', code: 'TP1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo phân công chuyên môn (đã giảm trừ 01 tiết/tuần chức vụ Phó Tổ trưởng)', assigned: 18.0, evidence: 'Thời khóa biểu, giáo án, sổ đầu bài, sổ điểm điện tử VnEdu' },
+      { axis: 'T1', code: 'TP1.02', name: 'Giúp việc Tổ trưởng điều hành công tác chuyên môn, trực tiếp phụ trách mảng/nhóm môn được phân công hoàn thành đúng tiến độ', assigned: 7.0, evidence: 'Biên bản phân công trong tổ, kết quả mảng chuyên môn phụ trách' },
+      { axis: 'T2', code: 'TP2.01', name: 'Xây dựng kế hoạch bài dạy cá nhân; tham gia rà soát hồ sơ chuyên môn, giáo án, sổ điểm của thành viên theo phân công', assigned: 5.0, evidence: 'Kế hoạch bài dạy, biên bản kiểm tra hồ sơ chuyên môn tổ' },
+      { axis: 'T2', code: 'TP2.02', name: 'Thực hiện ra đề, chấm kiểm tra, phân tích phổ điểm và hỗ trợ Tổ trưởng quản lý chất lượng kiểm tra đánh giá', assigned: 5.0, evidence: 'Ma trận, đề kiểm tra, bảng phân tích kết quả khảo sát' },
+      { axis: 'T3', code: 'TP3.01', name: 'Tham gia bồi dưỡng HSG, ôn tập thi tốt nghiệp THPT hoặc phụ đạo học sinh chưa đạt yêu cầu theo phân công', assigned: 6.0, evidence: 'Kế hoạch, giáo án bồi dưỡng/ôn tập, kết quả khảo sát' },
+      { axis: 'T3', code: 'TP3.02', name: 'Phối hợp chặt chẽ với Tổ trưởng, GVCN và đồng nghiệp giữ vững kỷ luật, nề nếp chuyên môn trong tổ', assigned: 4.0, evidence: 'Biên bản sinh hoạt tổ, xác nhận phối hợp công tác' },
+      { axis: 'T4', code: 'TP4.01', name: 'Tham gia đầy đủ sinh hoạt chuyên môn, dự giờ đồng nghiệp; chủ trì hoặc báo cáo chuyên đề đổi mới phương pháp', assigned: 6.0, evidence: 'Biên bản SHCM, phiếu dự giờ, tài liệu chuyên đề' },
+      { axis: 'T4', code: 'TP4.02', name: 'Hoàn thành bồi dưỡng thường xuyên; khai thác hiệu quả thiết bị dạy học và học liệu phục vụ bộ môn', assigned: 4.0, evidence: 'Chứng nhận BDTX, sổ mượn sử dụng thiết bị' },
+      { axis: 'T5', code: 'TP5.01', name: 'Ứng dụng CNTT, học liệu số, phần mềm quản lý giáo dục (VnEdu) trong giảng dạy và hỗ trợ quản lý dữ liệu tổ', assigned: 4.0, evidence: 'Bài giảng điện tử, dữ liệu điểm số cập nhật đúng hạn' },
+      { axis: 'T5', code: 'TP5.02', name: 'Có sáng kiến kinh nghiệm hoặc giải pháp cải tiến phương pháp dạy học, kiểm tra đánh giá áp dụng hiệu quả', assigned: 4.0, evidence: 'Hồ sơ sáng kiến/giải pháp cải tiến được tổ ghi nhận' },
+      { axis: 'T6', code: 'TP6.01', name: 'Giúp Tổ trưởng theo dõi, đối chiếu minh chứng hằng tháng của các thành viên trong tổ trước kỳ chấm điểm quý', assigned: 3.0, evidence: 'Phiếu đối chiếu minh chứng, biên bản kiểm tra nội bộ tổ' },
+      { axis: 'T6', code: 'TP6.02', name: 'Thực hiện nhiệm vụ coi thi, chấm thi, trực ban và chế độ báo cáo thống kê theo phân công', assigned: 2.0, evidence: 'Lịch phân công coi/chấm thi, báo cáo thống kê' },
+      { axis: 'T6', code: 'TP6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác do Hiệu trưởng và Tổ trưởng phân công', assigned: 2.0, evidence: 'Phiếu giao việc, xác nhận hoàn thành' },
+    ],
+  },
+  GV: {
+    title: 'Giáo viên THPT – Không làm GVCN (CMNV 01/GD-THPT)',
+    items: [
+      { axis: 'T1', code: 'GV1.01', name: 'Thực hiện giảng dạy bộ môn đủ định mức tiết dạy theo phân công chuyên môn, bảo đảm chuẩn kiến thức kỹ năng GDPT 2018', assigned: 18.0, evidence: 'Thời khóa biểu, sổ đầu bài, lịch báo giảng' },
+      { axis: 'T1', code: 'GV1.02', name: 'Bảo đảm chất lượng giảng dạy đại trà, tỷ lệ học sinh đạt yêu cầu trở lên theo chỉ tiêu kế hoạch của tổ', assigned: 7.0, evidence: 'Bảng thống kê điểm kiểm tra định kỳ, học kỳ trên VnEdu' },
+      { axis: 'T2', code: 'GV2.01', name: 'Xây dựng kế hoạch dạy học, kế hoạch bài dạy (giáo án) đầy đủ, đúng tiến độ và quy định chuyên môn', assigned: 5.0, evidence: 'Kế hoạch dạy học cá nhân, giáo án được tổ kiểm tra' },
+      { axis: 'T2', code: 'GV2.02', name: 'Ra đề, coi, chấm kiểm tra đánh giá đúng quy chế; cập nhật điểm số và học bạ điện tử chính xác, đúng hạn', assigned: 5.0, evidence: 'Ma trận, đề kiểm tra, bài chấm, sổ điểm/học bạ điện tử VnEdu' },
+      { axis: 'T3', code: 'GV3.01', name: 'Thực hiện bồi dưỡng HSG / ôn tập thi tốt nghiệp THPT / phụ đạo học sinh chưa đạt yêu cầu hoặc dạy HĐTN-HN, GDĐP theo phân công', assigned: 6.0, evidence: 'Kế hoạch, tài liệu bồi dưỡng/ôn tập, kết quả khảo sát/thi' },
+      { axis: 'T3', code: 'GV3.02', name: 'Phối hợp với GVCN, cha mẹ học sinh và Đoàn trường trong quản lý, giáo dục đạo đức, nề nếp học sinh các lớp giảng dạy', assigned: 4.0, evidence: 'Sổ liên lạc, thông tin trao đổi phối hợp với GVCN' },
+      { axis: 'T4', code: 'GV4.01', name: 'Tham gia đầy đủ sinh hoạt tổ/nhóm chuyên môn (ít nhất 01 lần/02 tuần), dự giờ đồng nghiệp theo quy định', assigned: 6.0, evidence: 'Biên bản sinh hoạt chuyên môn, sổ dự giờ cá nhân' },
+      { axis: 'T4', code: 'GV4.02', name: 'Hoàn thành chương trình bồi dưỡng thường xuyên; khai thác, bảo quản thiết bị dạy học và phòng bộ môn hiệu quả', assigned: 4.0, evidence: 'Chứng nhận BDTX, sổ đăng ký mượn sử dụng thiết bị' },
+      { axis: 'T5', code: 'GV5.01', name: 'Ứng dụng CNTT, thiết bị số, trí tuệ nhân tạo (AI) và học liệu số trong thiết kế bài dạy và kiểm tra đánh giá', assigned: 4.0, evidence: 'Bài giảng điện tử, học liệu số chia sẻ trên kho dữ liệu tổ' },
+      { axis: 'T5', code: 'GV5.02', name: 'Tham gia nghiên cứu bài học, viết sáng kiến kinh nghiệm hoặc đề xuất cải tiến phương pháp dạy học hiệu quả', assigned: 4.0, evidence: 'Hồ sơ sáng kiến kinh nghiệm hoặc báo cáo cải tiến được tổ ghi nhận' },
+      { axis: 'T6', code: 'GV6.01', name: 'Chấp hành nghiêm kỷ luật lao động, quy chế chuyên môn; thực hiện coi thi, chấm thi, tuyển sinh đúng quy chế', assigned: 3.0, evidence: 'Bảng chấm công, quyết định/lịch phân công coi chấm thi' },
+      { axis: 'T6', code: 'GV6.02', name: 'Cập nhật minh chứng đánh giá hằng tháng và thực hiện đầy đủ chế độ báo cáo, thống kê bộ môn đúng hạn', assigned: 2.0, evidence: 'Minh chứng trên hệ thống, báo cáo thống kê bộ môn' },
+      { axis: 'T6', code: 'GV6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng và Tổ trưởng chuyên môn', assigned: 2.0, evidence: 'Lịch/phiếu giao việc, xác nhận hoàn thành' },
+    ],
+  },
+  GVCN: {
+    title: 'Giáo viên THPT – Giáo viên Chủ nhiệm lớp (CMNV 01/GD-THPT)',
+    items: [
+      { axis: 'T1', code: 'GVCN1.01', name: 'Thực hiện giảng dạy bộ môn theo phân công chuyên môn (đã giảm trừ 04 tiết/tuần công tác chủ nhiệm lớp)', assigned: 18.0, evidence: 'Thời khóa biểu, giáo án, sổ đầu bài, sổ điểm điện tử VnEdu' },
+      { axis: 'T1', code: 'GVCN1.02', name: 'Thực hiện toàn diện công tác Giáo viên Chủ nhiệm lớp: quản lý sỹ số, nề nếp, hạnh kiểm, rèn luyện và chất lượng học tập của lớp chủ nhiệm', assigned: 7.0, evidence: 'Sổ chủ nhiệm, tổng hợp xếp loại thi đua lớp, kết quả rèn luyện HS' },
+      { axis: 'T2', code: 'GVCN2.01', name: 'Xây dựng kế hoạch bài dạy cá nhân và kế hoạch công tác chủ nhiệm lớp năm học, học kỳ, tháng đầy đủ, khả thi', assigned: 5.0, evidence: 'Kế hoạch bài dạy, kế hoạch chủ nhiệm lớp được duyệt' },
+      { axis: 'T2', code: 'GVCN2.02', name: 'Hoàn thiện hồ sơ lớp chủ nhiệm (sổ gọi tên ghi điểm, học bạ điện tử, hồ sơ miễn giảm, BHYT...) chính xác, đúng hạn', assigned: 5.0, evidence: 'Học bạ điện tử VnEdu, hồ sơ quản lý lớp chủ nhiệm' },
+      { axis: 'T3', code: 'GVCN3.01', name: 'Tổ chức hiệu quả giờ sinh hoạt lớp, HĐTN-HN; hướng dẫn học sinh tham gia phong trào thi đua, văn nghệ, TDTT / NCKH-STEM', assigned: 6.0, evidence: 'Kịch bản/nội dung sinh hoạt lớp, kết quả hoạt động phong trào lớp' },
+      { axis: 'T3', code: 'GVCN3.02', name: 'Phối hợp chặt chẽ với cha mẹ học sinh (họp PHHS, trao đổi thường xuyên), giáo viên bộ môn và Đoàn trường hỗ trợ học sinh cá biệt', assigned: 4.0, evidence: 'Biên bản họp phụ huynh, sổ liên lạc điện tử, nhật ký tư vấn HS' },
+      { axis: 'T4', code: 'GVCN4.01', name: 'Tham gia đầy đủ sinh hoạt tổ chuyên môn và sinh hoạt cụm/nhóm GVCN; dự giờ đồng nghiệp theo quy định', assigned: 6.0, evidence: 'Biên bản SHCM, biên bản họp GVCN, phiếu dự giờ' },
+      { axis: 'T4', code: 'GVCN4.02', name: 'Hoàn thành bồi dưỡng thường xuyên; quản lý, bảo quản cơ sở vật chất phòng học được giao cho lớp chủ nhiệm', assigned: 4.0, evidence: 'Chứng nhận BDTX, biên bản bàn giao CSVC phòng học' },
+      { axis: 'T5', code: 'GVCN5.01', name: 'Ứng dụng CNTT trong giảng dạy và quản lý lớp chủ nhiệm (VnEdu, kênh thông tin phụ huynh, quản lý điểm danh/thi đua số)', assigned: 4.0, evidence: 'Dữ liệu học bạ số VnEdu, kênh trao đổi thông tin lớp' },
+      { axis: 'T5', code: 'GVCN5.02', name: 'Có sáng kiến kinh nghiệm hoặc giải pháp đổi mới trong giảng dạy bộ môn hoặc công tác giáo dục đạo đức học sinh lớp chủ nhiệm', assigned: 4.0, evidence: 'Hồ sơ sáng kiến/giải pháp cải tiến công tác dạy học hoặc chủ nhiệm' },
+      { axis: 'T6', code: 'GVCN6.01', name: 'Chấp hành nghiêm quy chế chuyên môn; thực hiện coi thi, chấm thi, trực tuần và bảo đảm an toàn học đường cho lớp', assigned: 3.0, evidence: 'Bảng chấm công, lịch coi/chấm thi, nhật ký an toàn lớp' },
+      { axis: 'T6', code: 'GVCN6.02', name: 'Cập nhật minh chứng hằng tháng và nộp đầy đủ các báo cáo thống kê lớp chủ nhiệm, bộ môn đúng thời hạn', assigned: 2.0, evidence: 'Báo cáo thống kê lớp chủ nhiệm, minh chứng trên hệ thống' },
+      { axis: 'T6', code: 'GVCN6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng, Phó Hiệu trưởng và Tổ trưởng', assigned: 2.0, evidence: 'Phiếu giao việc, xác nhận kết quả thực hiện' },
+    ],
+  },
+  BT: {
+    title: 'GV kiêm Bí thư Đoàn trường (GV THPT + Đoàn TN)',
+    items: [
+      { axis: 'T1', code: 'BT1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức tiết dạy (đã giảm trừ kiêm nhiệm theo TT 05/2025/TT-BGDĐT); cập nhật học bạ điện tử', assigned: 8.5, evidence: 'Thời khóa biểu, giáo án, sổ điểm/học bạ điện tử VnEdu' },
+      { axis: 'T1', code: 'BT1.02', name: 'Xây dựng chương trình, kế hoạch công tác Đoàn và phong trào thanh niên năm học trình Hiệu trưởng phê duyệt; chủ trì chỉ đạo toàn diện', assigned: 8.5, evidence: 'Kế hoạch năm học được Hiệu trưởng duyệt, nghị quyết/biên bản họp BCH' },
+      { axis: 'T1', code: 'BT1.03', name: 'Chủ trì xây dựng quy chế thi đua các lớp, tiêu chuẩn tập thể tiên tiến; phối hợp quản lý nề nếp học sinh, thẩm định kết quả thi đua định kỳ', assigned: 8.0, evidence: 'Quy chế thi đua, bảng tổng hợp thi đua tuần/tháng/kỳ' },
+      { axis: 'T2', code: 'BT2.01', name: 'Phát động, duy trì các phong trào thi đua của học sinh; chỉ đạo tổ chức các ngày kỷ niệm, tháng hành động, hoạt động ngoại khóa', assigned: 5.0, evidence: 'Kế hoạch, kịch bản, báo cáo kết quả và hình ảnh hoạt động' },
+      { axis: 'T2', code: 'BT2.02', name: 'Quản lý, chỉ đạo định hướng hoạt động toàn bộ các CLB học sinh trong nhà trường; tổ chức Đại hội Đoàn trường và bình xét khen thưởng', assigned: 5.0, evidence: 'Kế hoạch và báo cáo CLB, hồ sơ Đại hội Đoàn, quyết định khen thưởng' },
+      { axis: 'T3', code: 'BT3.01', name: 'Chỉ đạo công tác phát triển đoàn viên, bồi dưỡng cảm tình Đoàn, phân loại đoàn viên, giới thiệu đoàn viên ưu tú nguồn phát triển Đảng', assigned: 3.5, evidence: 'Sổ đoàn viên, nghị quyết kết nạp, hồ sơ giới thiệu đoàn viên ưu tú' },
+      { axis: 'T3', code: 'BT3.02', name: 'Điều hành, tập huấn nghiệp vụ cho BCH Đoàn trường, Bí thư chi đoàn; phối hợp chặt chẽ với GVCN, tổ CM và phụ huynh giáo dục đạo đức HS', assigned: 3.5, evidence: 'Kế hoạch/biên bản tập huấn cán bộ Đoàn, biên bản họp phối hợp' },
+      { axis: 'T3', code: 'BT3.03', name: 'Tham gia sinh hoạt tổ chuyên môn, bồi dưỡng nâng cao trình độ dạy học và tập huấn công tác Đoàn do Đoàn cấp trên, ngành tổ chức', assigned: 3.0, evidence: 'Sổ sinh hoạt chuyên môn, giấy chứng nhận bồi dưỡng' },
+      { axis: 'T4', code: 'BT4.01', name: 'Tham gia theo dõi, chứng kiến thực hiện quy định công khai trong nhà trường và tham gia các Hội đồng (thi đua, khen thưởng, kỷ luật HS)', assigned: 3.5, evidence: 'Biên bản niêm yết/chứng kiến công khai, biên bản họp Hội đồng' },
+      { axis: 'T4', code: 'BT4.02', name: 'Quản lý, lưu trữ hệ thống hồ sơ, sổ sách Đoàn trường, đoàn phí và tài sản/trang thiết bị phục vụ hoạt động phong trào đúng quy định', assigned: 3.5, evidence: 'Tủ hồ sơ Đoàn, sổ quỹ đoàn phí, biên bản bàn giao thiết bị' },
+      { axis: 'T4', code: 'BT4.03', name: 'Tham mưu và tổ chức biện pháp bảo đảm an toàn, an ninh học đường, phòng chống bạo lực học đường, tệ nạn xã hội, ATGT, PCCC sự kiện', assigned: 3.0, evidence: 'Phương án tổ chức hoạt động, biên bản tuyên truyền, nhật ký an toàn' },
+      { axis: 'T5', code: 'BT5.01', name: 'Ứng dụng CNTT và chuyển đổi số trong quản lý đoàn viên (phần mềm Quản lý đoàn viên), điều hành BCH, chấm điểm thi đua và giảng dạy', assigned: 4.0, evidence: 'Dữ liệu phần mềm Quản lý đoàn viên, bảng tổng hợp thi đua số' },
+      { axis: 'T5', code: 'BT5.02', name: 'Đổi mới phương thức truyền thông Đoàn trường trên nền tảng số; nghiên cứu sáng kiến kinh nghiệm/giải pháp đổi mới giáo dục học sinh', assigned: 4.0, evidence: 'Kênh truyền thông chính thức của trường/Đoàn, hồ sơ sáng kiến' },
+      { axis: 'T6', code: 'BT6.01', name: 'Kiểm tra, giám sát hoạt động các chi đoàn, CLB; hoàn thiện hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng mảng công tác Đoàn', assigned: 2.0, evidence: 'Biên bản kiểm tra chi đoàn, tập hồ sơ minh chứng kiểm định' },
+      { axis: 'T6', code: 'BT6.02', name: 'Phối hợp với Đoàn cấp trên, chính quyền địa phương, Công an xã tổ chức hoạt động giáo dục pháp luật, tình nguyện, an sinh xã hội', assigned: 2.0, evidence: 'Văn bản/biên bản phối hợp, báo cáo kết quả hoạt động xã hội' },
+      { axis: 'T6', code: 'BT6.03', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo định kỳ, đột xuất về công tác Đoàn và phong trào thanh niên gửi BGH và Đoàn cấp trên', assigned: 1.5, evidence: 'Các bản báo cáo đã gửi Ban Giám hiệu và Đoàn cấp trên' },
+      { axis: 'T6', code: 'BT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác do Hiệu trưởng và Phó Hiệu trưởng phụ trách phân công', assigned: 1.5, evidence: 'Văn bản/phiếu giao việc, xác nhận kết quả của Lãnh đạo' },
+    ],
+  },
+  PBT: {
+    title: 'GV kiêm Phó Bí thư Đoàn trường (GV THPT + Đoàn TN)',
+    items: [
+      { axis: 'T1', code: 'PBT1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức tiết dạy (đã giảm trừ kiêm nhiệm theo TT 05/2025/TT-BGDĐT); cập nhật học bạ điện tử', assigned: 8.5, evidence: 'Thời khóa biểu, giáo án, sổ điểm/học bạ điện tử VnEdu' },
+      { axis: 'T1', code: 'PBT1.02', name: 'Trực tiếp điều hành đội cờ đỏ/thanh niên xung kích kiểm tra nề nếp, nội quy học sinh hàng ngày; tổng hợp điểm thi đua các lớp tuần/tháng/kỳ', assigned: 8.5, evidence: 'Sổ theo dõi nề nếp, bảng điểm thi đua tuần/tháng/học kỳ' },
+      { axis: 'T1', code: 'PBT1.03', name: 'Tham mưu, giúp việc Bí thư Đoàn xây dựng và trực tiếp tổ chức triển khai các hoạt động phong trào, văn hóa – văn nghệ, TDTT, ngày kỷ niệm', assigned: 8.0, evidence: 'Kế hoạch/kịch bản chương trình, báo cáo và hình ảnh thực hiện' },
+      { axis: 'T2', code: 'PBT2.01', name: 'Trực tiếp theo dõi, đôn đốc lịch sinh hoạt, nội dung hoạt động và hiệu quả sản phẩm của các câu lạc bộ học sinh trong nhà trường', assigned: 5.0, evidence: 'Sổ theo dõi CLB, báo cáo định kỳ của các Chủ nhiệm CLB' },
+      { axis: 'T2', code: 'PBT2.02', name: 'Trực tiếp triển khai các hoạt động ngoại khóa, ngoài giờ lên lớp, trải nghiệm hướng nghiệp tập thể và các cuộc thi ngoài chuyên môn', assigned: 5.0, evidence: 'Danh sách tham gia, biên bản chấm giải, kết quả cuộc thi' },
+      { axis: 'T3', code: 'PBT3.01', name: 'Trực tiếp phụ trách hồ sơ công tác đoàn vụ: tổ chức lớp cảm tình Đoàn, hoàn thiện hồ sơ kết nạp, cấp phát/chuyển sinh hoạt sổ đoàn viên', assigned: 3.5, evidence: 'Danh sách kết nạp, sổ quản lý đoàn viên, sổ chuyển sinh hoạt Đoàn' },
+      { axis: 'T3', code: 'PBT3.02', name: 'Phối hợp chặt chẽ với GVCN, nhân viên y tế, bảo vệ và Ban cán sự các lớp nhắc nhở, uốn nắn học sinh vi phạm nội quy, vệ sinh, ATGT', assigned: 3.5, evidence: 'Sổ theo dõi nề nếp, biên bản làm việc với học sinh/GVCN' },
+      { axis: 'T3', code: 'PBT3.03', name: 'Tham gia sinh hoạt tổ chuyên môn, bồi dưỡng nâng cao năng lực giảng dạy và tham gia đầy đủ lớp tập huấn nghiệp vụ công tác Đoàn', assigned: 3.0, evidence: 'Sổ sinh hoạt chuyên môn, chứng nhận tập huấn/bồi dưỡng' },
+      { axis: 'T4', code: 'PBT4.01', name: 'Tham gia theo dõi, chứng kiến công tác công khai trong nhà trường khi được phân công; phối hợp đối chiếu số liệu thi đua, khen thưởng, kỷ luật', assigned: 3.5, evidence: 'Biên bản chứng kiến công khai, bảng đối chiếu số liệu' },
+      { axis: 'T4', code: 'PBT4.02', name: 'Quản lý, ghi chép đầy đủ sổ biên bản họp BCH, sổ trực tuần, hồ sơ các phong trào và theo dõi bảo quản thiết bị âm thanh, khánh tiết Đoàn', assigned: 3.5, evidence: 'Sổ biên bản, tủ hồ sơ phong trào, sổ mượn – trả dụng cụ' },
+      { axis: 'T4', code: 'PBT4.03', name: 'Giám sát an toàn cho học sinh trong các buổi tập luyện văn nghệ, thi đấu TDTT, ngoại khóa và trực cổng kiểm tra ATGT đầu/cuối buổi học', assigned: 3.0, evidence: 'Lịch trực ATGT, báo cáo giám sát hoạt động ngoại khóa' },
+      { axis: 'T5', code: 'PBT5.01', name: 'Vận hành công cụ số hóa chấm điểm thi đua lớp, tổng hợp kết quả nề nếp trực tuyến, cập nhật dữ liệu đoàn viên số và ứng dụng CNTT giảng dạy', assigned: 4.0, evidence: 'File/hệ thống chấm điểm thi đua số, ảnh trích xuất dữ liệu' },
+      { axis: 'T5', code: 'PBT5.02', name: 'Triển khai truyền thông trực quan (ảnh, tin bài, poster, video) cho các hoạt động CLB, ngoại khóa; tham gia sáng kiến/giải pháp cải tiến', assigned: 4.0, evidence: 'Tin bài/ấn phẩm trên kênh nhà trường, hồ sơ sáng kiến' },
+      { axis: 'T6', code: 'PBT6.01', name: 'Phối hợp Bí thư Đoàn kiểm tra việc thực hiện nề nếp, sinh hoạt chi đoàn và chuẩn bị hồ sơ minh chứng công tác Đoàn phục vụ kiểm định', assigned: 2.0, evidence: 'Biên bản kiểm tra, tập minh chứng kiểm định' },
+      { axis: 'T6', code: 'PBT6.02', name: 'Phối hợp tổ chức các hoạt động tình nguyện, vệ sinh môi trường, đền ơn đáp nghĩa, giao lưu thanh niên cùng tổ chức Đoàn địa phương', assigned: 2.0, evidence: 'Kế hoạch, danh sách tham gia, biên bản/ảnh hoạt động' },
+      { axis: 'T6', code: 'PBT6.03', name: 'Tổng hợp số liệu, hỗ trợ Bí thư Đoàn lập các báo cáo định kỳ, chuyên đề và đột xuất về nề nếp, phong trào, CLB gửi BGH và Đoàn cấp trên', assigned: 1.5, evidence: 'Bảng tổng hợp số liệu, dự thảo và bản báo cáo chính thức' },
+      { axis: 'T6', code: 'PBT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo sự phân công của Ban Giám hiệu và Bí thư Đoàn trường', assigned: 1.5, evidence: 'Văn bản/phiếu giao việc, xác nhận của Lãnh đạo/Bí thư Đoàn' },
+    ],
+  },
+  CNTT: {
+    title: 'GV kiêm nhiệm Công nghệ thông tin & CĐS (Bậc 3)',
+    items: [
+      { axis: 'T1', code: 'CNTT1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức tiết dạy (đã giảm trừ kiêm nhiệm); xây dựng kế hoạch bài dạy và cập nhật học bạ điện tử', assigned: 8.5, evidence: 'Thời khóa biểu, giáo án, sổ điểm/học bạ điện tử VnEdu' },
+      { axis: 'T1', code: 'CNTT1.02', name: 'Quản lý, vận hành ổn định hạ tầng kỹ thuật CNTT, hệ thống mạng, Website trường, email chung và các phần mềm dùng chung (VnEdu, CSDL ngành)', assigned: 8.5, evidence: 'Nhật ký vận hành hệ thống, Website trường, dữ liệu VnEdu/CSDL ngành' },
+      { axis: 'T1', code: 'CNTT1.03', name: 'Tham mưu xây dựng và thực hiện kế hoạch chuyển đổi số, ứng dụng CNTT năm học; cập nhật, rà soát đồng bộ hồ sơ CBGVNV, học sinh trên CSDL ngành', assigned: 8.0, evidence: 'Kế hoạch được duyệt, báo cáo đối soát CSDL ngành và VnEdu' },
+      { axis: 'T2', code: 'CNTT2.01', name: 'Hỗ trợ kỹ thuật các kỳ thi, kiểm tra định kỳ, tuyển sinh lớp 10, thi tốt nghiệp THPT; tổ chức xuất dữ liệu, in ấn học bạ, sổ điểm, sổ đăng bộ', assigned: 5.0, evidence: 'Hồ sơ dữ liệu thi, biên bản bàn giao học bạ/sổ điểm/sổ đăng bộ' },
+      { axis: 'T2', code: 'CNTT2.02', name: 'Hỗ trợ giáo viên và học sinh ứng dụng CNTT, học liệu số, trí tuệ nhân tạo (AI) trong dạy học và tham gia các cuộc thi về CNTT, STEM, KHKT', assigned: 5.0, evidence: 'Tài liệu hướng dẫn, danh sách/sản phẩm dự thi được hỗ trợ' },
+      { axis: 'T3', code: 'CNTT3.01', name: 'Tham gia xây dựng quy chế, tài liệu hướng dẫn kỹ thuật; tổ chức tập huấn, bồi dưỡng kỹ năng số, khai thác phần mềm quản lý và DVC trực tuyến', assigned: 3.5, evidence: 'Tài liệu hướng dẫn, biên bản/danh sách tham dự tập huấn CNTT' },
+      { axis: 'T3', code: 'CNTT3.02', name: 'Phối hợp chặt chẽ với PHT phụ trách CNTT (bà Nguyễn Thị Nhàn), các tổ chuyên môn, văn thư, kế toán và thiết bị trong đồng bộ dữ liệu, truyền thông số', assigned: 3.5, evidence: 'Nhật ký hỗ trợ kỹ thuật, xác nhận của PHT phụ trách và các bộ phận' },
+      { axis: 'T3', code: 'CNTT3.03', name: 'Tham gia sinh hoạt tổ chuyên môn; chủ động tập huấn, tự bồi dưỡng nâng cao trình độ giảng dạy và cập nhật công nghệ, an toàn thông tin mới', assigned: 3.0, evidence: 'Sổ sinh hoạt chuyên môn, chứng nhận tập huấn CNTT/CĐS' },
+      { axis: 'T4', code: 'CNTT4.01', name: 'Kiểm tra, đánh giá tính tuân thủ quy định về CNTT và an toàn thông tin; quản trị phân quyền tài khoản, sao lưu định kỳ dữ liệu chuyên ngành', assigned: 4.0, evidence: 'Nhật ký sao lưu dữ liệu, bảng phân quyền, biên bản kiểm tra ATTT' },
+      { axis: 'T4', code: 'CNTT4.02', name: 'Theo dõi hiện trạng thiết bị CNTT (máy chủ, thiết bị mạng, phòng máy tính, máy chiếu/tivi thông minh...); tham mưu phương án bảo trì, sửa chữa', assigned: 3.0, evidence: 'Sổ theo dõi thiết bị CNTT, phiếu đề xuất sửa chữa gửi bộ phận CSVC' },
+      { axis: 'T4', code: 'CNTT4.03', name: 'Quản lý, lưu trữ bảo mật hồ sơ kỹ thuật hệ thống, thông tin tên miền/tài khoản quản trị, chữ ký số tập trung và nhật ký xử lý sự cố CNTT', assigned: 3.0, evidence: 'Hồ sơ kỹ thuật hệ thống, sổ bàn giao/quản lý tài khoản' },
+      { axis: 'T5', code: 'CNTT5.01', name: 'Nghiên cứu, đề xuất và triển khai ứng dụng các giải pháp số, công cụ tự động hóa, bảng theo dõi số phục vụ điều hành, quản trị dữ liệu và dạy học', assigned: 4.0, evidence: 'Sản phẩm/công cụ số đã đưa vào sử dụng, báo cáo tổng kết' },
+      { axis: 'T5', code: 'CNTT5.02', name: 'Thực hiện sáng kiến kinh nghiệm hoặc đề tài/chuyên đề ứng dụng CNTT, chuyển đổi số trong dạy học và quản lý giáo dục', assigned: 4.0, evidence: 'Hồ sơ sáng kiến/chuyên đề, biên bản nghiệm thu' },
+      { axis: 'T6', code: 'CNTT6.01', name: 'Phối hợp kiểm tra nội bộ mảng CNTT – chuyển đổi số và chuẩn bị đầy đủ hồ sơ minh chứng tiêu chuẩn ứng dụng CNTT phục vụ kiểm định chất lượng', assigned: 2.0, evidence: 'Biên bản kiểm tra nội bộ, bộ minh chứng tự đánh giá/kiểm định' },
+      { axis: 'T6', code: 'CNTT6.02', name: 'Tham gia thực hiện nhiệm vụ phối hợp về an ninh mạng theo quy định; bảo đảm kỹ thuật cho các hội nghị, tập huấn trực tuyến của trường', assigned: 2.0, evidence: 'Văn bản phối hợp an ninh mạng, lịch và nhật ký trực kỹ thuật' },
+      { axis: 'T6', code: 'CNTT6.03', name: 'Thực hiện chế độ báo cáo định kỳ, đột xuất về ứng dụng CNTT, mức độ chuyển đổi số và thống kê dữ liệu trên hệ thống của Sở GD&ĐT', assigned: 1.5, evidence: 'Văn bản báo cáo, xác nhận hoàn thành trên hệ thống báo cáo ngành' },
+      { axis: 'T6', code: 'CNTT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng và Phó Hiệu trưởng phụ trách', assigned: 1.5, evidence: 'Văn bản/phiếu giao việc, xác nhận kết quả thực hiện' },
+    ],
+  },
+  TVHS: {
+    title: 'GV kiêm nhiệm công tác Tư vấn học sinh (Bậc 3)',
+    items: [
+      { axis: 'T1', code: 'TVHS1.01', name: 'Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức tiết dạy (đã giảm trừ kiêm nhiệm); xây dựng kế hoạch bài dạy và cập nhật học bạ điện tử', assigned: 8.5, evidence: 'Thời khóa biểu, giáo án, sổ điểm/học bạ điện tử VnEdu' },
+      { axis: 'T1', code: 'TVHS1.02', name: 'Lập kế hoạch công tác tư vấn học sinh và công tác xã hội trường học hàng năm trình cấp có thẩm quyền phê duyệt; tổ chức triển khai đúng lộ trình', assigned: 8.5, evidence: 'Kế hoạch năm học được Hiệu trưởng phê duyệt, lịch trực tư vấn' },
+      { axis: 'T1', code: 'TVHS1.03', name: 'Tổ chức thực hiện hoạt động tư vấn học sinh toàn diện (bao gồm tư vấn chủ động theo chuyên đề và tư vấn cá nhân/nhóm theo nhu cầu HS, phụ huynh)', assigned: 8.0, evidence: 'Sổ trực phòng tư vấn, phiếu/hồ sơ tư vấn, biên bản chuyên đề' },
+      { axis: 'T2', code: 'TVHS2.01', name: 'Phối hợp tổ chức tọa đàm, chuyên đề tư vấn tâm lý lứa tuổi, kỹ năng sống, chọn tổ hợp môn, định hướng nghề nghiệp, phòng ngừa bạo lực học đường', assigned: 5.0, evidence: 'Kế hoạch, tài liệu chuyên đề, biên bản và hình ảnh hoạt động' },
+      { axis: 'T2', code: 'TVHS2.02', name: 'Thực hiện sàng lọc, phát hiện sớm và tổ chức hỗ trợ kịp thời học sinh gặp khó khăn tâm lý, áp lực học tập, hoàn cảnh đặc biệt hoặc nguy cơ bỏ học', assigned: 5.0, evidence: 'Phiếu khảo sát sàng lọc, hồ sơ theo dõi hỗ trợ (bảo mật)' },
+      { axis: 'T3', code: 'TVHS3.01', name: 'Phối hợp chặt chẽ với GVCN, giáo viên bộ môn, cha mẹ học sinh và Ban Giám hiệu trong theo dõi, thống nhất biện pháp đồng hành hỗ trợ học sinh', assigned: 3.5, evidence: 'Sổ phối hợp GVCN – phụ huynh, biên bản làm việc' },
+      { axis: 'T3', code: 'TVHS3.02', name: 'Xây dựng tài liệu, chương trình bồi dưỡng/chia sẻ chuyên môn ngắn cho GVCN và lực lượng hỗ trợ về kỹ năng lắng nghe, nhận diện tâm lý học sinh', assigned: 3.5, evidence: 'Tài liệu tập huấn/chia sẻ, biên bản sinh hoạt chuyên đề GVCN' },
+      { axis: 'T3', code: 'TVHS3.03', name: 'Tham gia sinh hoạt tổ chuyên môn; hoàn thành các chương trình bồi dưỡng, tự học, tự bồi dưỡng nâng cao năng lực giảng dạy và nghiệp vụ tư vấn HS', assigned: 3.0, evidence: 'Giấy chứng nhận bồi dưỡng, sổ tự bồi dưỡng chuyên môn' },
+      { axis: 'T4', code: 'TVHS4.01', name: 'Quản lý, theo dõi đầy đủ hệ thống hồ sơ, sổ sách liên quan đến công tác tư vấn học sinh và công tác xã hội trường học theo quy định', assigned: 3.5, evidence: 'Sổ trực tư vấn, sổ theo dõi ca, danh mục hồ sơ lưu trữ' },
+      { axis: 'T4', code: 'TVHS4.02', name: 'Tuân thủ tuyệt đối quy định bảo mật thông tin cá nhân, đời tư, hồ sơ tâm lý của học sinh và phụ huynh; bảo quản cơ sở vật chất phòng tư vấn', assigned: 3.5, evidence: 'Tủ hồ sơ có khóa, nội quy phòng tư vấn, kết quả kiểm tra nội bộ' },
+      { axis: 'T4', code: 'TVHS4.03', name: 'Tham mưu phương án ứng phó, phòng ngừa rủi ro khủng hoảng tâm lý, bạo lực học đường, an toàn không gian mạng; đề xuất kết nối chuyển gửi chuyên gia', assigned: 3.0, evidence: 'Quy trình ứng phó tình huống, biên bản tham mưu chuyển gửi' },
+      { axis: 'T5', code: 'TVHS5.01', name: 'Xây dựng và duy trì kênh tiếp nhận nhu cầu, đặt lịch và tư vấn trực tuyến an toàn, bảo mật (hòm thư số, biểu mẫu trực tuyến, góc tư vấn số)', assigned: 4.0, evidence: 'Link biểu mẫu/hòm thư số, thống kê lượt tiếp nhận và phản hồi' },
+      { axis: 'T5', code: 'TVHS5.02', name: 'Ứng dụng CNTT trong khảo sát nhu cầu tâm lý – hướng nghiệp học sinh, phân tích dữ liệu khảo sát; thực hiện sáng kiến kinh nghiệm/giải pháp cải tiến', assigned: 4.0, evidence: 'Báo cáo khảo sát trực tuyến, hồ sơ sáng kiến kinh nghiệm' },
+      { axis: 'T6', code: 'TVHS6.01', name: 'Phối hợp kiểm tra nội bộ công tác tư vấn – công tác xã hội trường học và hoàn thiện bộ hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng', assigned: 2.0, evidence: 'Biên bản kiểm tra nội bộ, bộ minh chứng kiểm định' },
+      { axis: 'T6', code: 'TVHS6.02', name: 'Phối hợp với các tổ chức, cơ quan địa phương (Công an xã, Trạm Y tế, Hội Phụ nữ, cơ sở tư vấn chuyên môn) trong bảo vệ trẻ em, công tác xã hội', assigned: 2.0, evidence: 'Văn bản/biên bản phối hợp, báo cáo kết quả hỗ trợ' },
+      { axis: 'T6', code: 'TVHS6.03', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo định kỳ, thường xuyên và đột xuất về công tác tư vấn học sinh gửi PHT phụ trách, Hiệu trưởng và Sở GD&ĐT', assigned: 1.5, evidence: 'Các bản báo cáo định kỳ, đột xuất đã nộp' },
+      { axis: 'T6', code: 'TVHS6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng và Phó Hiệu trưởng phụ trách', assigned: 1.5, evidence: 'Văn bản/phiếu giao việc, xác nhận kết quả thực hiện' },
+    ],
+  },
+  KT: {
+    title: 'Kế toán – VCHT12/GD-THPT (Bậc 3)',
+    items: [
+      { axis: 'T1', code: 'KT1.01', name: 'Trực tiếp ghi chép, hạch toán kế toán thu – chi các nguồn kinh phí; soát xét chứng từ; tham mưu xây dựng, cập nhật Quy chế chi tiêu nội bộ', assigned: 8.5, evidence: 'Sổ kế toán, Quy chế chi tiêu nội bộ, văn bản tham mưu, bộ chứng từ' },
+      { axis: 'T1', code: 'KT1.02', name: 'Lập dự toán, dự trù chi tiêu; triển khai lập Báo cáo tài chính, Báo cáo kế toán quản trị, Báo cáo quyết toán định kỳ theo chế độ kế toán', assigned: 8.5, evidence: 'Dự toán được duyệt, Báo cáo tài chính, Báo cáo quyết toán tháng/quý/năm' },
+      { axis: 'T1', code: 'KT1.03', name: 'Hoàn thành thủ tục chuyển kinh phí chi lương cho CBGVNV trước ngày 15 hàng tháng và giải quyết kịp thời, chính xác các chế độ, chính sách', assigned: 8.0, evidence: 'Bảng thanh toán lương, ủy nhiệm chi, hồ sơ chi trả chế độ chính sách' },
+      { axis: 'T2', code: 'KT2.01', name: 'Bảo đảm dự trù, thanh quyết toán kịp thời kinh phí phục vụ dạy học, các kỳ thi, hội thi, hội họp; phân tích, đánh giá tình hình sử dụng kinh phí', assigned: 5.0, evidence: 'Dự trù được duyệt, chứng từ thanh toán, báo cáo phân tích tài chính' },
+      { axis: 'T2', code: 'KT2.02', name: 'Chuẩn bị nội dung, lập bảng biểu, tổ chức niêm yết và thực hiện công khai Báo cáo tài chính, công khai các loại quỹ ngoài ngân sách đúng luật', assigned: 5.0, evidence: 'Biểu mẫu công khai, biên bản niêm yết, báo cáo công khai' },
+      { axis: 'T3', code: 'KT3.01', name: 'Tham mưu công tác cán bộ; theo dõi nâng lương, phụ cấp thâm niên (PCTN), lập biểu mẫu họp Hội đồng lương và đối chiếu dữ liệu BHXH, BHYT, BHTN', assigned: 3.5, evidence: 'Sổ theo dõi lương, biên bản Hội đồng lương, thông báo đóng BHXH' },
+      { axis: 'T3', code: 'KT3.02', name: 'Nghiên cứu văn bản, đề xuất phương án và dự thảo các hợp đồng lao động trong nhà trường; giao tiếp chuẩn mực, hướng dẫn thủ tục tài chính', assigned: 3.5, evidence: 'Tờ trình, dự thảo và bản hợp đồng lao động đã ký, phản hồi CBGVNV' },
+      { axis: 'T3', code: 'KT3.03', name: 'Tham gia đầy đủ các lớp tập huấn, đào tạo, bồi dưỡng, tự bồi dưỡng cập nhật chính sách, chế độ kế toán – tài chính nhà nước nâng cao năng lực bậc 3', assigned: 3.0, evidence: 'Giấy chứng nhận bồi dưỡng, tài liệu tập huấn, văn bản áp dụng mới' },
+      { axis: 'T4', code: 'KT4.01', name: 'Bảo quản, lưu trữ hồ sơ, tài liệu, chứng từ kế toán đúng nguyên tắc tài chính và bảo mật thông tin; phòng ngừa sai sót, thất thoát công quỹ', assigned: 3.5, evidence: 'Kho chứng từ kế toán, danh mục hồ sơ lưu trữ' },
+      { axis: 'T4', code: 'KT4.02', name: 'Phối hợp cùng thủ quỹ kiểm kê quỹ tiền mặt định kỳ hàng tháng và báo cáo tình hình thu – chi, tồn quỹ với Hiệu trưởng', assigned: 3.5, evidence: 'Biên bản kiểm kê quỹ hàng tháng, báo cáo trình Hiệu trưởng' },
+      { axis: 'T4', code: 'KT4.03', name: 'Theo dõi sổ sách tài sản công, công cụ dụng cụ; phối hợp kiểm kê tài sản định kỳ, đánh giá hiệu quả quản lý sử dụng tài sản và hồ sơ CSVC', assigned: 3.0, evidence: 'Sổ tài sản, biên bản kiểm kê, hồ sơ thanh toán mua sắm/CSVC' },
+      { axis: 'T5', code: 'KT5.01', name: 'Vận hành thành thạo phần mềm kế toán, dịch vụ công Kho bạc điện tử, hóa đơn điện tử, BHXH điện tử, thanh toán không dùng tiền mặt', assigned: 4.0, evidence: 'Nhật ký giao dịch DVC Kho bạc, dữ liệu phần mềm kế toán' },
+      { axis: 'T5', code: 'KT5.02', name: 'Đổi mới, chuẩn hóa biểu mẫu chứng từ, số hóa sổ sách tài chính và cải tiến quy trình thanh toán nội bộ; đề xuất giải pháp tháo gỡ vướng mắc', assigned: 4.0, evidence: 'Bộ mẫu biểu, kho lưu trữ số, báo cáo kết quả cải tiến' },
+      { axis: 'T6', code: 'KT6.01', name: 'Triển khai thực hiện công tác tự kiểm tra tài chính – kế toán; phối hợp kiểm tra nội bộ, thanh tra/kiểm toán, giải trình và khắc phục sau kiểm tra', assigned: 2.0, evidence: 'Biên bản tự kiểm tra, biên bản kiểm tra/kiểm toán, báo cáo khắc phục' },
+      { axis: 'T6', code: 'KT6.02', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo định kỳ, đột xuất về thu – chi tài chính, tài sản công gửi Hiệu trưởng, Sở GD&ĐT và cơ quan chức năng', assigned: 2.0, evidence: 'Văn bản báo cáo, xác nhận nộp trên hệ thống báo cáo' },
+      { axis: 'T6', code: 'KT6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, evidence: 'Lịch phân công, xác nhận của Lãnh đạo phụ trách' },
+      { axis: 'T6', code: 'KT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, evidence: 'Văn bản/phiếu giao việc, sản phẩm và xác nhận hoàn thành' },
+    ],
+  },
+  TB: {
+    title: 'Thiết bị, thí nghiệm – VCHT04/GD-THPT (Bậc 3)',
+    items: [
+      { axis: 'T1', code: 'TB1.01', name: 'Lập kế hoạch phục vụ dạy học, kế hoạch sử dụng, mua sắm, sửa chữa thiết bị năm học; tiếp nhận đăng ký và theo dõi tiết dạy tại phòng chức năng', assigned: 8.5, evidence: 'Kế hoạch năm học được duyệt, sổ đăng ký và theo dõi phòng chức năng' },
+      { axis: 'T1', code: 'TB1.02', name: 'Phối hợp với giáo viên chuẩn bị kịp thời, đầy đủ thiết bị, hóa chất, vật liệu cần thiết cho các bài thực hành, thí nghiệm Vật lý, Hóa – Sinh, vi tính', assigned: 8.5, evidence: 'Phiếu/sổ mượn trả thiết bị, nhật ký phòng thí nghiệm, phản hồi của GV' },
+      { axis: 'T1', code: 'TB1.03', name: 'Quản lý, bảo quản, sử dụng toàn bộ tài sản, thiết bị các phòng vi tính, phòng thí nghiệm Vật lý, Hóa – Sinh, Nghe – Nhìn; trực tiếp sửa chữa đơn giản', assigned: 8.0, evidence: 'Sổ tài sản thiết bị, hồ sơ kỹ thuật, sổ nhật ký sửa chữa/bảo dưỡng' },
+      { axis: 'T2', code: 'TB2.01', name: 'Chủ trì các nội dung sinh hoạt chuyên đề về thiết bị, thí nghiệm ở trường; chủ trì tổ chức làm đồ dùng dạy học, thiết bị đơn giản tự làm', assigned: 5.0, evidence: 'Kế hoạch, tài liệu, biên bản sinh hoạt chuyên đề; biên bản nghiệm thu đồ dùng' },
+      { axis: 'T2', code: 'TB2.02', name: 'Phối hợp tổ chức, hỗ trợ kỹ thuật và tham gia đánh giá các cuộc thi khoa học kỹ thuật (KHKT), STEM của học sinh từ cấp trường trở lên', assigned: 5.0, evidence: 'Quyết định phân công, biên bản hỗ trợ/chấm thi KHKT – STEM' },
+      { axis: 'T3', code: 'TB3.01', name: 'Trực tiếp giúp việc Phó Hiệu trưởng phụ trách (ông Nguyễn Văn Nam); phối hợp chặt chẽ với các tổ chuyên môn, GV và HS trong khai thác thiết bị', assigned: 3.5, evidence: 'Sổ theo dõi sử dụng thiết bị, xác nhận của Phó Hiệu trưởng phụ trách' },
+      { axis: 'T3', code: 'TB3.02', name: 'Thứ 6 hàng tuần kiểm tra kỹ thuật, vệ sinh thiết bị, phòng chức năng; báo cáo PHT phụ trách số tiết GV không dạy theo kế hoạch và lịch đăng ký', assigned: 3.5, evidence: 'Sổ kiểm tra kỹ thuật Thứ 6 hàng tuần, báo cáo gửi Phó Hiệu trưởng' },
+      { axis: 'T3', code: 'TB3.03', name: 'Hoàn thành các chương trình bồi dưỡng; tự học, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ về thiết bị, thí nghiệm bậc 3', assigned: 3.0, evidence: 'Chứng nhận bồi dưỡng, sổ tự bồi dưỡng chuyên môn' },
+      { axis: 'T4', code: 'TB4.01', name: 'Bảo đảm đầy đủ các điều kiện về an toàn lao động, an toàn hóa chất, điện và phòng chống cháy nổ (PCCC) trong thực hành, thí nghiệm và lưu kho', assigned: 4.0, evidence: 'Sổ quản lý hóa chất, nhật ký kiểm tra an toàn PCCC phòng thí nghiệm' },
+      { axis: 'T4', code: 'TB4.02', name: 'Báo cáo và đề xuất với Hiệu trưởng phương án thanh lý, tiêu hủy thiết bị, hóa chất hỏng, hết hạn sử dụng theo đúng quy định', assigned: 3.0, evidence: 'Tờ trình đề xuất, quyết định và biên bản thanh lý/tiêu hủy' },
+      { axis: 'T4', code: 'TB4.03', name: 'Kiểm kê định kỳ trang thiết bị, hóa chất, đồ dùng dạy học; tham gia công tác kiểm kê tài sản định kỳ hàng năm của nhà trường', assigned: 3.0, evidence: 'Biên bản kiểm kê định kỳ, báo cáo đề xuất mua sắm/sửa chữa' },
+      { axis: 'T5', code: 'TB5.01', name: 'Chủ trì khai thác, vận hành phần mềm ứng dụng quản lý thiết bị dạy học đúng quy trình; số hóa danh mục thiết bị, hóa chất và sổ thực hành', assigned: 4.0, evidence: 'Dữ liệu trích xuất từ phần mềm quản lý thiết bị, nhật ký cập nhật' },
+      { axis: 'T5', code: 'TB5.02', name: 'Cải tiến phương thức đăng ký mượn thiết bị/phòng bộ môn trực tuyến; ứng dụng CNTT hỗ trợ GV khai thác hiệu quả phòng vi tính, thí nghiệm số', assigned: 4.0, evidence: 'Link/lịch đăng ký trực tuyến, tài liệu hướng dẫn, số liệu khai thác' },
+      { axis: 'T6', code: 'TB6.01', name: 'Lập báo cáo định kỳ công tác thiết bị; kết thúc HK I và năm học báo cáo thống kê số tiết thực hành, thí nghiệm, sử dụng CNTT và nghe nhìn', assigned: 2.0, evidence: 'Báo cáo định kỳ, báo cáo thống kê HK I và cả năm' },
+      { axis: 'T6', code: 'TB6.02', name: 'Phối hợp kiểm tra nội bộ công tác thiết bị, thí nghiệm và chuẩn bị hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng trường chuẩn', assigned: 2.0, evidence: 'Biên bản kiểm tra nội bộ, bộ minh chứng kiểm định chất lượng' },
+      { axis: 'T6', code: 'TB6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, evidence: 'Lịch phân công, xác nhận của Lãnh đạo phụ trách' },
+      { axis: 'T6', code: 'TB6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, evidence: 'Văn bản/phiếu giao việc, xác nhận kết quả thực hiện' },
+    ],
+  },
+  YT: {
+    title: 'Y tế trường học – VCHT06/GD-THPT (Bậc 2)',
+    items: [
+      { axis: 'T1', code: 'YT1.01', name: 'Lập kế hoạch y tế trường học năm học; tham mưu và tổ chức khám, kiểm tra sức khỏe định kỳ đầu năm cho HS; lập, cập nhật sổ sức khỏe học sinh', assigned: 8.5, evidence: 'Kế hoạch năm học, biên bản khám sức khỏe, sổ theo dõi sức khỏe HS' },
+      { axis: 'T1', code: 'YT1.02', name: 'Thực hiện khám chữa bệnh thông thường, sơ cứu, sơ cấp cứu ban đầu cho người học, CBGVNV; tư vấn sức khỏe, dinh dưỡng, phòng chống bệnh tật', assigned: 8.5, evidence: 'Sổ trực y tế, sổ cấp phát thuốc, sổ tư vấn sức khỏe, biên bản xử lý sự cố' },
+      { axis: 'T1', code: 'YT1.03', name: 'Lập sổ theo dõi vệ sinh học đường hàng ngày từng lớp và toàn trường; từng buổi học kiểm tra vệ sinh, bàn ghế, ánh sáng, an toàn phòng học, phòng dịch', assigned: 8.0, evidence: 'Sổ theo dõi vệ sinh học đường, nhật ký kiểm tra phòng học, hồ sơ phòng dịch' },
+      { axis: 'T2', code: 'YT2.01', name: 'Tuyên truyền, giáo dục sức khỏe, phòng chống bệnh học đường, HIV/AIDS, vệ sinh ATTP; bảo đảm an toàn, vệ sinh lao động, phòng chống tai nạn thương tích', assigned: 5.0, evidence: 'Bài tuyên truyền, kế hoạch, ảnh/biên bản các buổi truyền thông' },
+      { axis: 'T2', code: 'YT2.02', name: 'Bảo đảm công tác trực y tế, cơ số thuốc và dụng cụ sơ cứu phục vụ các kỳ thi, hội thao, hoạt động trải nghiệm, ngoại khóa và hoạt động tập thể', assigned: 5.0, evidence: 'Lịch trực y tế kỳ thi/sự kiện, xác nhận của Ban Tổ chức' },
+      { axis: 'T3', code: 'YT3.01', name: 'Hàng ngày hướng dẫn và giám sát nhân viên vệ sinh quét dọn vệ sinh trường học; chịu trách nhiệm trước Hiệu trưởng về vệ sinh học đường', assigned: 3.5, evidence: 'Sổ giám sát vệ sinh, báo cáo đánh giá hàng tuần/tháng' },
+      { axis: 'T3', code: 'YT3.02', name: 'Xây dựng mối liên hệ giữa nhà trường với gia đình, GVCN, Đoàn trường và cộng đồng chăm sóc sức khỏe người học và chấn chỉnh nề nếp vệ sinh lớp', assigned: 3.5, evidence: 'Sổ phối hợp gia đình/GVCN, bảng tổng hợp vệ sinh lớp gửi Đoàn trường' },
+      { axis: 'T3', code: 'YT3.03', name: 'Tham gia đầy đủ các lớp tập huấn, bồi dưỡng chuyên môn nghiệp vụ y tế trường học, phòng chống dịch bệnh và sơ cấp cứu nâng cao năng lực', assigned: 3.0, evidence: 'Giấy chứng nhận bồi dưỡng, tài liệu tập huấn y tế' },
+      { axis: 'T4', code: 'YT4.01', name: 'Tham mưu Ban Giám hiệu bảo đảm CSVC, trang thiết bị phòng y tế, tủ thuốc thiết yếu và vật tư tiêu hao; quản lý xuất – nhập thuốc chặt chẽ', assigned: 3.5, evidence: 'Sổ xuất – nhập thuốc, biên bản kiểm kê tủ thuốc, dự trù' },
+      { axis: 'YT4.02', name: 'Giám sát bảo đảm vệ sinh môi trường học tập, nguồn nước uống, công trình vệ sinh, thu gom rác thải; đề xuất khắc phục kịp thời hư hỏng phòng học', assigned: 3.5, evidence: 'Sổ theo dõi phòng học/công trình vệ sinh, phiếu đề xuất sửa chữa' },
+      { axis: 'YT4.03', name: 'Quản lý, lưu trữ bảo mật hồ sơ y tế trường học, hồ sơ phòng chống dịch bệnh và phối hợp quản lý dữ liệu bảo hiểm y tế (BHYT) học sinh', assigned: 3.0, evidence: 'Tủ hồ sơ y tế, danh mục hồ sơ lưu trữ, danh sách BHYT học sinh' },
+      { axis: 'T5', code: 'YT5.01', name: 'Số hóa danh sách theo dõi sức khỏe học sinh, sổ vệ sinh học đường; cập nhật dữ liệu y tế trên hệ thống quản lý và hướng dẫn DVC BHYT trực tuyến', assigned: 4.0, evidence: 'File dữ liệu số, báo cáo trích xuất từ phần mềm/CSDL' },
+      { axis: 'T5', code: 'YT5.02', name: 'Cải tiến phương thức kiểm tra và phản hồi nhanh tình trạng vệ sinh, an toàn phòng học từng buổi học qua bảng kiểm chuẩn hóa và kênh điều hành số', assigned: 4.0, evidence: 'Mẫu bảng kiểm, nhật ký phản hồi trên nhóm Zalo nhà trường' },
+      { axis: 'T6', code: 'YT6.01', name: 'Trực tiếp giúp việc Phó Hiệu trưởng phụ trách (bà Nguyễn Thị Nhàn) về công tác y tế, lao động vệ sinh, xây dựng trường học xanh – sạch – đẹp, an toàn', assigned: 2.0, evidence: 'Kế hoạch, báo cáo tổng hợp, hồ sơ minh chứng kiểm định' },
+      { axis: 'T6', code: 'YT6.02', name: 'Làm đầu mối phối hợp với cơ sở y tế địa phương (Trạm Y tế xã) triển khai hoạt động y tế trường học; thống kê, báo cáo định kỳ, đột xuất', assigned: 2.0, evidence: 'Văn bản/biên bản phối hợp y tế, các báo cáo định kỳ và đột xuất' },
+      { axis: 'T6', code: 'YT6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, evidence: 'Lịch phân công, xác nhận của Lãnh đạo phụ trách' },
+      { axis: 'T6', code: 'YT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Ban Giám hiệu', assigned: 1.5, evidence: 'Phiếu/văn bản giao việc, xác nhận kết quả thực hiện' },
+    ],
+  },
+  VT: {
+    title: 'Văn thư kiêm Thủ quỹ, Giáo vụ – VCHT14/GD-THPT (Bậc 3)',
+    items: [
+      { axis: 'T1', code: 'VT1.01', name: 'Trực tiếp thực thi nhiệm vụ văn thư: tiếp nhận, vào sổ công văn đi – đến; hàng ngày 02 lần cập nhật Gmail trường và vnptioffice.vn, chuyển văn bản kịp thời', assigned: 9.0, evidence: 'Sổ công văn đi – đến, nhật ký hệ thống vnptioffice.vn và Gmail trường' },
+      { axis: 'T1', code: 'VT1.02', name: 'Quản lý, sử dụng an toàn con dấu nhà trường; soát xét thể thức văn bản ban hành; thực hiện quản lý, cấp phát văn bằng, chứng chỉ đúng quy định', assigned: 8.0, evidence: 'Sổ cấp phát bằng, biên bản bàn giao bằng, hồ sơ quản lý sử dụng con dấu' },
+      { axis: 'T1', code: 'VT1.03', name: 'Thực hiện quản lý, lập hồ sơ, lưu giữ và thống kê lưu trữ văn bản đi – đến cùng hồ sơ, sổ sách chung (bản giấy và Google Drive) đúng nghiệp vụ', assigned: 8.0, evidence: 'Danh mục hồ sơ lưu trữ, tủ hồ sơ, kho lưu trữ Google Drive, bảng thống kê' },
+      { axis: 'T2', code: 'VT2.01', name: 'Thực hiện công tác giáo vụ (kiêm nhiệm): quản lý, chuẩn hóa, lưu trữ và hoàn thiện hệ thống hồ sơ, sổ sách học sinh (học bạ, sổ đăng bộ, chuyển trường)', assigned: 5.0, evidence: 'Sổ đăng bộ, hồ sơ học sinh, biên bản giao nhận hồ sơ' },
+      { axis: 'T2', code: 'VT2.02', name: 'Phối hợp thực hiện công tác tuyển sinh lớp 10, kiểm tra định kỳ, thi tốt nghiệp THPT, đánh giá học sinh và tổng hợp kết quả học tập, rèn luyện', assigned: 5.0, evidence: 'Hồ sơ tuyển sinh/kỳ thi, danh sách phòng thi, báo cáo tổng hợp giáo vụ' },
+      { axis: 'T3', code: 'VT3.01', name: 'Trực tiếp giúp việc Phó Hiệu trưởng phụ trách chuyên môn (ông Nguyễn Văn Nam) trong tổng hợp, quản lý sổ sách và triển khai hồ sơ giáo vụ', assigned: 3.5, evidence: 'Hồ sơ chuyên môn, xác nhận của Phó Hiệu trưởng phụ trách' },
+      { axis: 'T3', code: 'VT3.02', name: 'Phối hợp các tổ chuyên môn, GVCN, CBGVNV, phụ huynh và học sinh trong luân chuyển văn bản, sao y, xác nhận và trả hồ sơ hành chính', assigned: 3.5, evidence: 'Sổ giao nhận hồ sơ, sổ cấp giấy xác nhận, phản hồi của phụ huynh/CBGVNV' },
+      { axis: 'T3', code: 'VT3.03', name: 'Hoàn thành các chương trình bồi dưỡng, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ văn thư – lưu trữ, giáo vụ và thủ quỹ đáp ứng chuẩn bậc 3', assigned: 3.0, evidence: 'Giấy chứng nhận bồi dưỡng, sổ theo dõi cập nhật văn bản nghiệp vụ' },
+      { axis: 'T4', code: 'VT4.01', name: 'Kiêm nhiệm thủ quỹ: thu – chi tiền mặt theo chứng từ; bảo quản an toàn tuyệt đối tiền mặt; cập nhật sổ quỹ chính xác, kiểm kê quỹ cuối ngày/tháng', assigned: 4.0, evidence: 'Sổ quỹ tiền mặt, biên bản kiểm kê quỹ, báo cáo Hiệu trưởng hàng tháng' },
+      { axis: 'T4', code: 'VT4.02', name: 'Bảo đảm an ninh, bảo mật con dấu, tài liệu mật, phôi văn bằng và dữ liệu hồ sơ học sinh, CBGVNV', assigned: 3.0, evidence: 'Nhật ký bảo quản dấu/tài liệu, kết quả kiểm tra nội bộ' },
+      { axis: 'T4', code: 'VT4.03', name: 'Tham gia công tác kiểm kê tài sản định kỳ hàng năm và bảo quản thiết bị văn phòng được giao sử dụng', assigned: 3.0, evidence: 'Quyết định/biên bản kiểm kê tài sản hàng năm' },
+      { axis: 'T5', code: 'VT5.01', name: 'Vận hành thông suốt hệ thống quản lý tài liệu điện tử (vnptioffice.vn), ký số, lập hồ sơ điện tử chuẩn hóa trên Google Drive và hướng dẫn DVC trực tuyến', assigned: 4.0, evidence: 'Hệ thống vnptioffice.vn, kho hồ sơ điện tử Google Drive của trường' },
+      { axis: 'T5', code: 'VT5.02', name: 'Cải tiến quy trình tiếp nhận, phân luồng văn bản, thống kê lưu trữ và giải quyết thủ tục hồ sơ học sinh theo hướng số hóa, tinh gọn', assigned: 4.0, evidence: 'Mẫu biểu chuẩn hóa, báo cáo kết quả cải tiến quy trình' },
+      { axis: 'T6', code: 'VT6.01', name: 'Phối hợp kiểm tra nội bộ công tác văn thư – lưu trữ, kiểm kê quỹ tiền mặt và hoàn thiện hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng', assigned: 2.0, evidence: 'Biên bản kiểm tra nội bộ, hồ sơ khắc phục' },
+      { axis: 'T6', code: 'VT6.02', name: 'Thực hiện đầy đủ, đúng hạn chế độ báo cáo, thống kê định kỳ và đột xuất về văn thư – lưu trữ, cấp phát bằng, giáo vụ và sử dụng tiền mặt', assigned: 2.0, evidence: 'Văn bản báo cáo, nhật ký nộp báo cáo' },
+      { axis: 'T6', code: 'VT6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách đến công tác, làm việc', assigned: 1.5, evidence: 'Lịch tiếp khách, đánh giá của Lãnh đạo' },
+      { axis: 'T6', code: 'VT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, evidence: 'Văn bản/phiếu giao việc, sản phẩm hoàn thành' },
+    ],
+  },
+  BV: {
+    title: 'Bảo vệ – Hợp đồng lao động (NĐ 111/2022)',
+    items: [
+      { axis: 'T1', code: 'BV1.01', name: 'Bảo vệ tài sản nhà trường; bảo vệ tính mạng, tài sản của CBGVNV, học sinh khi đến trường công tác, học tập', assigned: 9.0, evidence: 'Sổ giao nhận ca, biên bản kiểm kê, báo cáo an ninh' },
+      { axis: 'T1', code: 'BV1.02', name: 'Thường xuyên đóng cổng, kiểm soát người và phương tiện ra, vào cơ quan cả ngày lẫn đêm; không cho học sinh ra ngoài trong giờ học trái quy định', assigned: 8.0, evidence: 'Sổ đăng ký ra vào cổng, giấy xin phép có xác nhận Lãnh đạo, camera cổng' },
+      { axis: 'T1', code: 'BV1.03', name: 'Nghiêm túc trực 24/24 theo lịch phân công giữa 02 nhân viên; thực hiện tuần tra ban đêm và bàn giao ca chặt chẽ', assigned: 8.0, evidence: 'Lịch trực, sổ giao nhận ca có đủ chữ ký 2 bên, dữ liệu camera' },
+      { axis: 'T2', code: 'BV2.01', name: 'Khóa, mở cửa các phòng học, phòng họp, phòng chức năng theo thời khóa biểu và lịch công tác', assigned: 5.0, evidence: 'Nhật ký mở/khóa phòng, phản hồi của GVCN và Lãnh đạo trực' },
+      { axis: 'T2', code: 'BV2.02', name: 'Bảo đảm trật tự an ninh khu vực cổng, sân trường, nhà xe; phục vụ công tác bảo vệ các kỳ thi, lễ khai giảng, hội họp và hoạt động tập thể', assigned: 5.0, evidence: 'Lịch trực sự kiện/kỳ thi, xác nhận của Lãnh đạo phụ trách' },
+      { axis: 'T3', code: 'BV3.01', name: 'Chấp hành kỷ luật lao động, nội quy cơ quan, lịch trực luân phiên; trang phục gọn gàng, lịch sự khi làm việc', assigned: 5.0, evidence: 'Bảng chấm công, sổ trực lãnh đạo, kết quả kiểm tra đột xuất' },
+      { axis: 'T3', code: 'BV3.02', name: 'Ứng xử văn hóa khi tiếp khách đến trường; nhiệt tình, chu đáo hướng dẫn khách đến đúng bộ phận làm việc', assigned: 5.0, evidence: 'Sổ theo dõi khách, phản hồi của CBGVNV, khách và phụ huynh' },
+      { axis: 'T4', code: 'BV4.01', name: 'Phát hiện, ngăn chặn, trấn áp kịp thời kẻ xấu đột nhập vào trường ngày cũng như đêm; bảo vệ danh dự, thân thể, tài sản nhà trường và thành viên', assigned: 4.0, evidence: 'Sổ trực an ninh, biên bản xử lý sự việc (nếu phát sinh)' },
+      { axis: 'T4', code: 'BV4.02', name: 'Kiểm tra, phát hiện các lớp/cá nhân làm hư hỏng tài sản nhà trường; báo ngay Lãnh đạo trực và lập biên bản xử lý', assigned: 3.0, evidence: 'Biên bản lập tại hiện trường, sổ báo cáo Lãnh đạo trực' },
+      { axis: 'T4', code: 'BV4.03', name: 'Kiểm tra an toàn phòng chống cháy nổ (PCCC), phòng chống thiên tai, hệ thống điện, nước và khu vực thi công/dễ phát sinh rủi ro trong ca trực', assigned: 3.0, evidence: 'Sổ trực PCCC, biên bản diễn tập/kiểm tra an toàn trụ sở' },
+      { axis: 'T5', code: 'BV5.01', name: 'Khai thác hiệu quả hệ thống camera an ninh và sử dụng kênh liên lạc nhanh (nhóm Zalo trực/điện thoại) để báo cáo kịp thời tình huống', assigned: 4.0, evidence: 'Nhật ký kiểm tra camera, lịch sử báo cáo gửi Lãnh đạo' },
+      { axis: 'T5', code: 'BV5.02', name: 'Cải tiến lộ trình tuần tra, kiểm soát an ninh và thực hành tiết kiệm điện, nước tại các dãy phòng học, sân trường sau giờ làm việc', assigned: 4.0, evidence: 'Sổ trực, đề xuất sửa chữa/cải tiến gửi Phó Hiệu trưởng CSVC' },
+      { axis: 'T6', code: 'BV6.01', name: 'Phối hợp với chính quyền địa phương, Công an xã và lực lượng bảo vệ pháp luật trong bảo đảm an ninh, trật tự địa bàn và cổng trường', assigned: 2.5, evidence: 'Sổ liên hệ/biên bản phối hợp với Công an xã, chính quyền' },
+      { axis: 'T6', code: 'BV6.02', name: 'Ghi chép đầy đủ sổ giao ca, sổ theo dõi ra vào và báo cáo định kỳ, đột xuất tình hình an ninh, cơ sở vật chất cho Lãnh đạo', assigned: 2.5, evidence: 'Sổ trực, báo cáo tình hình an ninh' },
+      { axis: 'T6', code: 'BV6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác theo sự phân công của Lãnh đạo nhà trường', assigned: 2.0, evidence: 'Lịch/phiếu giao việc, xác nhận của Lãnh đạo' },
+    ],
+  },
+  PV: {
+    title: 'Phục vụ / Tạp vụ – Hợp đồng lao động (NĐ 111/2022)',
+    items: [
+      { axis: 'T1', code: 'PV1.01', name: 'Làm vệ sinh khu hiệu bộ, các phòng làm việc của Lãnh đạo đơn vị, phòng chờ giáo viên và khu vực được phân công', assigned: 9.0, evidence: 'Nhật ký kiểm tra vệ sinh của Y tế/Lãnh đạo, hiện trạng thực tế' },
+      { axis: 'T1', code: 'PV1.02', name: 'Đánh trống trường, duy trì chính xác hiệu lệnh ra/vào tiết, chào cờ, kiểm tra, thi cử và các hoạt động tập thể theo quy định', assigned: 8.5, evidence: 'Lịch đánh trống, phản hồi từ Ban Giám hiệu và giáo viên trực' },
+      { axis: 'T1', code: 'PV1.03', name: 'Chuẩn bị nước uống phục vụ cán bộ, giáo viên tại phòng chờ và các phòng làm việc', assigned: 7.5, evidence: 'Hiện trạng phục vụ hàng ngày, đánh giá của CBGVNV' },
+      { axis: 'T2', code: 'PV2.01', name: 'Chuẩn bị hậu cần (vệ sinh, bàn ghế, nước uống, ấm chén) phục vụ các cuộc họp, hội nghị, tập huấn, lễ kỷ niệm, họp phụ huynh', assigned: 5.0, evidence: 'Lịch họp/sự kiện, xác nhận của bộ phận tổ chức' },
+      { axis: 'T2', code: 'PV2.02', name: 'Hỗ trợ hậu cần, vệ sinh khu vực hội đồng thi, phòng chấm thi và các đợt kiểm tra, đánh giá quan trọng của nhà trường', assigned: 5.0, evidence: 'Lịch phục vụ kỳ thi, xác nhận của Lãnh đạo Hội đồng thi' },
+      { axis: 'T3', code: 'PV3.01', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách đến công tác, làm việc', assigned: 5.0, evidence: 'Lịch tiếp khách, nhận xét của Lãnh đạo đơn vị' },
+      { axis: 'T3', code: 'PV3.02', name: 'Chấp hành sự hướng dẫn, giám sát chuyên môn của nhân viên y tế học đường; phối hợp tốt với tổ văn phòng giữ gìn vệ sinh chung và cảnh quan cơ quan', assigned: 5.0, evidence: 'Sổ giám sát vệ sinh của Y tế học đường, nhận xét của Tổ trưởng/PHT' },
+      { axis: 'T4', code: 'PV4.01', name: 'Quản lý, bảo quản tài sản, ấm chén, thiết bị, dụng cụ và hóa chất vệ sinh được giao; dự trù bổ sung vật tư kịp thời', assigned: 3.5, evidence: 'Danh mục dụng cụ bàn giao, phiếu lĩnh vật tư' },
+      { axis: 'T4', code: 'PV4.02', name: 'Bảo đảm vệ sinh an toàn nguồn nước uống; thu gom, phân loại rác thải khu hiệu bộ đúng nơi quy định', assigned: 3.5, evidence: 'Kết quả kiểm tra vệ sinh học đường của Y tế/Ban Giám hiệu' },
+      { axis: 'T4', code: 'PV4.03', name: 'Kiểm tra tắt điện, quạt, điều hòa, khóa nước và đóng khóa cửa khu hiệu bộ, phòng chờ giáo viên sau khi dọn vệ sinh và hết giờ', assigned: 3.0, evidence: 'Sổ trực bảo vệ, kết quả kiểm tra đột xuất của Lãnh đạo' },
+      { axis: 'T5', code: 'PV5.01', name: 'Chủ động cập nhật lịch công tác tuần, lịch họp, thay đổi giờ học/giờ trống qua bảng lịch hoặc nhóm Zalo cơ quan', assigned: 4.0, evidence: 'Tương tác tiếp nhận thông tin trên nhóm Zalo/lịch tuần, kết quả thực tế' },
+      { axis: 'T5', code: 'PV5.02', name: 'Sắp xếp quy trình làm việc khoa học theo khung giờ; sử dụng tiết kiệm điện, nước, chè và vật tư vệ sinh', assigned: 4.0, evidence: 'Định mức cấp phát vật tư, đánh giá của Lãnh đạo phụ trách' },
+      { axis: 'T6', code: 'PV6.01', name: 'Phối hợp kiểm tra vệ sinh định kỳ với Y tế học đường, Lãnh đạo phụ trách và khắc phục kịp thời các điểm chưa đạt yêu cầu', assigned: 2.5, evidence: 'Sổ theo dõi vệ sinh, xác nhận khắc phục của Y tế học đường' },
+      { axis: 'T6', code: 'PV6.02', name: 'Kịp thời phát hiện, phản ánh với Lãnh đạo/bộ phận CSVC khi có hư hỏng thiết bị điện, nước, bàn ghế, khóa cửa tại khu vực phụ trách', assigned: 2.5, evidence: 'Tin nhắn/sổ báo hỏng gửi Phó Hiệu trưởng phụ trách CSVC' },
+      { axis: 'T6', code: 'PV6.03', name: 'Thực hiện các nhiệm vụ đột xuất khác do Lãnh đạo đơn vị phân công', assigned: 2.0, evidence: 'Lịch/phiếu giao việc, xác nhận của Lãnh đạo' },
+    ],
+  },
+  TV: {
+    title: 'Thư viện viên – VCHT07/GD-THPT (Bậc 3)',
+    items: [
+      { axis: 'T1', code: 'TV1.01', name: 'Xây dựng kế hoạch thư viện năm học và kế hoạch công tác cá nhân; tổ chức thực hiện đầy đủ quy trình nghiệp vụ thư viện (nhập kho, đăng ký, phân loại, biên mục)', assigned: 8.5, evidence: 'Kế hoạch thư viện được duyệt, kế hoạch cá nhân, sổ đăng ký tổng quát/cá biệt' },
+      { axis: 'T1', code: 'TV1.02', name: 'Quản lý toàn bộ sách, báo, tạp chí, tài liệu tham khảo và tổ chức phục vụ đọc tại chỗ, mượn – trả nghiên cứu cho CB, GV, NV và học sinh đúng quy định', assigned: 8.5, evidence: 'Sổ theo dõi mượn – trả sách báo, thẻ bạn đọc, nhật ký phòng đọc' },
+      { axis: 'T1', code: 'TV1.03', name: 'Hàng tháng biên soạn, giới thiệu thư mục sách, báo, tạp chí phục vụ GV và học sinh; rà soát, đề xuất bổ sung sách báo phục vụ giảng dạy và giáo dục', assigned: 8.0, evidence: 'Bản giới thiệu thư mục sách hàng tháng, tờ trình đề xuất mua bổ sung sách báo' },
+      { axis: 'T2', code: 'TV2.01', name: 'Kết hợp với Đoàn Thanh niên, các tổ chuyên môn và CLB đọc sách hàng năm tổ chức các cuộc thi thư viện, Ngày Sách và Văn hóa đọc, Tuần lễ học tập suốt đời', assigned: 5.0, evidence: 'Kế hoạch phối hợp, biên bản/báo cáo kết quả cuộc thi, hình ảnh hoạt động' },
+      { axis: 'T2', code: 'TV2.02', name: 'Liên kết hoạt động thư viện giữa các trường nhằm trao đổi, làm phong phú nguồn tài liệu nghiên cứu; hỗ trợ nguồn tài liệu dạy học, ôn thi, bồi dưỡng HSG', assigned: 5.0, evidence: 'Biên bản/văn bản liên kết thư viện, danh mục tài liệu trao đổi, số liệu bạn đọc' },
+      { axis: 'T3', code: 'TV3.01', name: 'Tham dự đầy đủ các cuộc họp, hội thảo chuyên môn thư viện theo phân công; tham gia góp ý các chương trình công tác của Lãnh đạo khi được phân công', assigned: 3.5, evidence: 'Giấy triệu tập/lịch họp, tài liệu chuẩn bị, bản góp ý văn bản' },
+      { axis: 'T3', code: 'TV3.02', name: 'Phối hợp hiệu quả với các tổ chuyên môn, GVCN, CBGVNV và học sinh trong khai thác thư viện; duy trì giao tiếp ứng xử rõ ràng, chuẩn mực, thân thiện', assigned: 3.5, evidence: 'Sổ theo dõi lượt bạn đọc theo lớp/tổ, nhận xét của Lãnh đạo và đồng nghiệp' },
+      { axis: 'T3', code: 'TV3.03', name: 'Tham gia đầy đủ các lớp tập huấn, đào tạo, bồi dưỡng; tự học, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ thông tin – thư viện bậc 3', assigned: 3.0, evidence: 'Giấy chứng nhận bồi dưỡng, sổ tự học/tài liệu tập huấn nghiệp vụ thư viện' },
+      { axis: 'T4', code: 'TV4.01', name: 'Thứ 6 hàng tuần thực hiện vệ sinh, bảo quản, sắp xếp và tu sửa sách, báo, tài liệu; phòng chống ẩm mốc, mối mọt, hư hỏng kho sách và phòng đọc', assigned: 4.0, evidence: 'Sổ nhật ký vệ sinh – bảo quản thư viện Thứ 6 hàng tuần, kết quả kiểm tra thực tế' },
+      { axis: 'T4', code: 'TV4.02', name: 'Thực hiện kiểm kê định kỳ sách, báo, tạp chí và thiết bị thư viện; tham gia kiểm kê tài sản định kỳ hàng năm và đề xuất thanh lý tài liệu lạc hậu', assigned: 3.0, evidence: 'Biên bản kiểm kê thư viện, biên bản kiểm kê tài sản năm học, tờ trình thanh lý' },
+      { axis: 'T4', code: 'TV4.03', name: 'Bảo đảm an toàn, an ninh, phòng chống cháy nổ (PCCC) phòng thư viện, kho tài liệu; quản lý, bảo quản và sử dụng an toàn máy tính, thiết bị được giao', assigned: 3.0, evidence: 'Nội quy phòng đọc, biên bản kiểm tra an toàn' },
+      { axis: 'T5', code: 'TV5.01', name: 'Ứng dụng CNTT trong quản lý thư viện; vận hành phần mềm quản lý thư viện, xây dựng, cập nhật và duy trì hiệu quả thư viện điện tử (kho học liệu số)', assigned: 4.0, evidence: 'Dữ liệu phần mềm quản lý thư viện, đường dẫn/kho học liệu thư viện điện tử' },
+      { axis: 'T5', code: 'TV5.02', name: 'Nghiên cứu ứng dụng công nghệ, đổi mới phương thức giới thiệu sách và cải tiến quy trình mượn – trả, tra cứu tài liệu trực tuyến; hướng dẫn khai thác số', assigned: 4.0, evidence: 'Quy trình/mẫu biểu cải tiến, bài đăng giới thiệu sách trên kênh số, số liệu truy cập' },
+      { axis: 'T6', code: 'TV6.01', name: 'Cuối năm lập báo cáo tổng kết công tác thư viện nộp Phó Hiệu trưởng phụ trách (bà Nguyễn Thị Nhàn); phối hợp kiểm tra nội bộ và hồ sơ thư viện chuẩn', assigned: 2.0, evidence: 'Báo cáo tổng kết năm nộp PHT phụ trách, biên bản kiểm tra nội bộ, hồ sơ kiểm định' },
+      { axis: 'T6', code: 'TV6.02', name: 'Thực hiện phô tô kịp thời, chính xác, bảo mật các loại công văn, đề kiểm tra, tài liệu của nhà trường khi được Lãnh đạo yêu cầu', assigned: 2.0, evidence: 'Sổ nhật ký phô tô công văn/tài liệu, xác nhận của Lãnh đạo và bộ phận yêu cầu' },
+      { axis: 'T6', code: 'TV6.03', name: 'Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập', assigned: 1.5, evidence: 'Lịch phân công, xác nhận của Lãnh đạo phụ trách' },
+      { axis: 'T6', code: 'TV6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị', assigned: 1.5, evidence: 'Văn bản/phiếu giao việc, sản phẩm và xác nhận hoàn thành' },
+    ],
+  },
+};
 
 // ============================================================================
-// TẠO DỮ LIỆU MẪU BÁM SÁT ĐẦY ĐỦ 16 DANH MỤC VỊ TRÍ VIỆC LÀM (84 CBGV & 07 TỔ)
+// 5. TIÊU CHÍ CHUNG VIÊN CHỨC (PHỤ LỤC 2 - BIỂU MẪU 07 - 30 ĐIỂM)
 // ============================================================================
+const CRITERIA_A_ITEMS = [
+  // Nhóm 1 (10đ)
+  { key: '1a', group: 1, label: '1.a. Chấp hành đường lối, chủ trương của Đảng, chính sách, pháp luật của Nhà nước và quy định của cơ quan, đơn vị', max: 1 },
+  { key: '1b', group: 1, label: '1.b. Có lập trường chính trị vững vàng; giữ gìn phẩm chất đạo đức, lối sống lành mạnh; không có biểu hiện suy thoái', max: 1 },
+  { key: '1c', group: 1, label: '1.c. Thực hiện đúng chuẩn mực đạo đức nhà giáo, đạo đức nghề nghiệp; trung thực, khách quan, công bằng trong đánh giá HS và thực hiện nhiệm vụ', max: 1 },
+  { key: '1d', group: 1, label: '1.d. Không tham nhũng, tiêu cực, lãng phí; không lợi dụng vị trí công tác để vụ lợi (kể cả dạy thêm, thu chi trái quy định)', max: 1 },
+  { key: '1đ', group: 1, label: '1.đ. Có tinh thần đoàn kết, hợp tác trong công tác', max: 1 },
+  { key: '1e', group: 1, label: '1.e. Có tinh thần tự phê bình và phê bình; chủ động nhận diện hạn chế và khắc phục', max: 1 },
+  { key: '1g', group: 1, label: '1.g. Chấp hành sự phân công của tổ chức; thực hiện đầy đủ chức trách, nhiệm vụ', max: 1 },
+  { key: '1h', group: 1, label: '1.h. Thực hiện các quy định, quy chế, nội quy của Trường (giờ giấc, hồ sơ, quy tắc ứng xử)', max: 1 },
+  { key: '1i', group: 1, label: '1.i. Thực hiện kê khai và công khai tài sản, thu nhập theo quy định (người không có nghĩa vụ kê khai tính điểm tối đa)', max: 1 },
+  { key: '1k', group: 1, label: '1.k. Báo cáo đầy đủ, trung thực, chính xác với cấp trên khi được yêu cầu', max: 1 },
+  // Nhóm 2 (10đ)
+  { key: '2a', group: 2, label: '2.a. Năng lực chuyên môn, nghiệp vụ theo yêu cầu của vị trí việc làm, chuẩn nghề nghiệp', max: 3 },
+  { key: '2b', group: 2, label: '2.b. Khả năng đáp ứng nhiệm vụ thường xuyên và đột xuất', max: 2 },
+  { key: '2c', group: 2, label: '2.c. Tinh thần trách nhiệm trong thực hiện nhiệm vụ', max: 3 },
+  { key: '2d', group: 2, label: '2.d. Thái độ phục vụ học sinh, cha mẹ học sinh, người học và khả năng phối hợp với đồng nghiệp', max: 2 },
+  // Nhóm 3 (10đ)
+  { key: '3a', group: 3, label: '3.a. Có sản phẩm, giải pháp đột phá, sáng tạo mang lại giá trị, hiệu quả thiết thực cho công việc của tổ, của Trường (Bảng 2.3)', max: 4, isInnovation: true },
+  { key: '3b', group: 3, label: '3.b. Chịu trách nhiệm trước kết quả công việc; chủ động nhận trách nhiệm khi có sai sót', max: 3 },
+  { key: '3c', group: 3, label: '3.c. Chủ động đề xuất, quyết định trong phạm vi nhiệm vụ được giao; tiên phong thực hiện nhiệm vụ mới, khó', max: 3 },
+];
 
-function mapCatalogToQuarterTasks(staff, q, tier, catalog, customizer = null) {
-  return catalog.map((item, idx) => {
-    const finalName = customizer ? customizer(item, idx) : item.name;
+// ============================================================================
+// 6. TIÊU CHÍ ĐÁNH GIÁ TỔ CHUYÊN MÔN & TỔ VĂN PHÒNG (PHỤ LỤC 1 - MẪU TC-01..TC-06)
+// ============================================================================
+const DEPT_CRITERIA_A = [
+  { code: 'A1.1', group: 'A1', name: 'Chấp hành chủ trương, pháp luật, quy định chuyên ngành; nội quy, quy chế của Trường', max: 2 },
+  { code: 'A1.2', group: 'A1', name: 'Thực hiện chỉ đạo, điều hành của Hiệu trưởng, cấp trên', max: 2 },
+  { code: 'A1.3', group: 'A1', name: 'Tham gia xây dựng kế hoạch phát triển; lập kế hoạch của tổ đúng hạn', max: 2 },
+  { code: 'A1.4', group: 'A1', name: 'Tổ chức thực hiện, kiểm tra, điều chỉnh kế hoạch của tổ', max: 2 },
+  { code: 'A1.5', group: 'A1', name: 'Nhận diện yêu cầu mới, chủ động thích ứng (chương trình, thi, tuyển sinh, chuyển đổi số)', max: 2 },
+  { code: 'A2.1', group: 'A2', name: 'Tham mưu phân công nhiệm vụ hợp lý; tham gia đánh giá viên chức đúng quy trình', max: 2 },
+  { code: 'A2.2', group: 'A2', name: 'Xây dựng môi trường làm việc chuyên nghiệp, minh bạch, công khai trong tổ', max: 2 },
+  { code: 'A2.3', group: 'A2', name: 'Bồi dưỡng, hỗ trợ chuyên môn cho thành viên', max: 2 },
+  { code: 'A2.4', group: 'A2', name: 'Phối hợp với các tổ, bộ phận; đoàn kết nội bộ', max: 2 },
+  { code: 'A2.5', group: 'A2', name: 'Kỷ luật, kỷ cương; chế độ sinh hoạt tổ (CM >= 01 lần/02 tuần; VP >= 01 lần/tháng)', max: 2 },
+  { code: 'A3.1', group: 'A3', name: 'Giải quyết công việc, phục vụ học sinh, cha mẹ học sinh đúng quy trình, thời hạn', max: 2 },
+  { code: 'A3.2', group: 'A3', name: 'Ứng dụng công nghệ thông tin, quản lý dữ liệu (sổ điểm, học bạ, hồ sơ điện tử)', max: 2 },
+  { code: 'A3.3', group: 'A3', name: 'Rà soát, kiến nghị cải tiến quy chế, quy trình nội bộ', max: 2 },
+  { code: 'A3.4', group: 'A3', name: 'Xác định biện pháp khắc phục hạn chế đã được chỉ ra', max: 2 },
+  { code: 'A3.5', group: 'A3', name: 'Thực hiện, kiểm tra kết quả khắc phục', max: 2 },
+];
+
+const CM_DEPT_TASKS = [
+  { code: 'CM01', name: 'Xây dựng kế hoạch giáo dục của tổ; tham gia kế hoạch Trường; đề xuất phân công CM', max25: 2, max30: 2 },
+  { code: 'CM02', name: 'Dạy học môn học, chuyên đề học tập và hoạt động giáo dục theo phân công', max25: 6, max30: 8 },
+  { code: 'CM03', name: 'Kiểm tra, đánh giá; cập nhật, phân tích kết quả môn học', max25: 3, max30: 4 },
+  { code: 'CM04', name: 'Hỗ trợ học sinh chưa đáp ứng yêu cầu cần đạt', max25: 2, max30: 3 },
+  { code: 'CM05', name: 'Ôn tập lớp 12 theo kế hoạch được giao', max25: 2, max30: 3 },
+  { code: 'CM06', name: 'Bồi dưỡng học sinh giỏi; hướng dẫn nghiên cứu khoa học, kỹ thuật (nếu được giao)', max25: 2, max30: 2 },
+  { code: 'CM07', name: 'Sinh hoạt chuyên môn, nghiên cứu bài học (ít nhất 01 lần/02 tuần)', max25: 2, max30: 2 },
+  { code: 'CM08', name: 'Bồi dưỡng, hỗ trợ đồng nghiệp; vận dụng kết quả bồi dưỡng', max25: 1, max30: 1 },
+  { code: 'CM09', name: 'Đề xuất, khai thác học liệu, thiết bị dạy học, học liệu số', max25: 1, max30: 1 },
+  { code: 'CM10', name: 'Phối hợp giáo dục học sinh, hoạt động trải nghiệm, hướng nghiệp theo phân công', max25: 1, max30: 1 },
+  { code: 'CM11', name: 'Tham gia đánh giá giáo viên theo chuẩn nghề nghiệp; theo dõi, đánh giá viên chức của tổ', max25: 1, max30: 1 },
+  { code: 'CM12', name: 'Thư viện, thiết bị, thí nghiệm, tư vấn học sinh theo phân công (nếu có nhân viên tại tổ)', max25: 2, max30: 2 },
+];
+
+const VP_DEPT_TASKS = [
+  { code: 'VP01', name: 'Lập kế hoạch hoạt động và tổ chức sinh hoạt tổ (ít nhất 01 lần/tháng)', max25: 2, max30: 2 },
+  { code: 'VP02', name: 'Tiếp nhận, đăng ký, chuyển giao, phát hành văn bản; quản lý con dấu, thiết bị ký số', max25: 4, max30: 5 },
+  { code: 'VP03', name: 'Lập, thu nhận, giao nộp, bảo quản hồ sơ và lưu trữ', max25: 3, max30: 4 },
+  { code: 'VP04', name: 'Giáo vụ; phối hợp tổ chức kiểm tra, thi, tuyển sinh lớp 10', max25: 3, max30: 4 },
+  { code: 'VP05', name: 'Nghiệp vụ kế toán; tham mưu hồ sơ tài chính theo phân công', max25: 2, max30: 2 },
+  { code: 'VP06', name: 'Nghiệp vụ thủ quỹ', max25: 1, max30: 1 },
+  { code: 'VP07', name: 'Tổng hợp thống kê, rà soát dữ liệu; cập nhật cơ sở dữ liệu ngành', max25: 2, max30: 3 },
+  { code: 'VP08', name: 'Y tế trường học; tư vấn học sinh, hỗ trợ giáo dục học sinh khuyết tật theo phân công', max25: 2, max30: 2 },
+  { code: 'VP09', name: 'Hỗ trợ công nghệ thông tin, chuyển đổi số, xử lý sự cố', max25: 1, max30: 1 },
+  { code: 'VP10', name: 'Thư viện; thiết bị, thí nghiệm; phòng học bộ môn; theo dõi tài sản được giao', max25: 2, max30: 3 },
+  { code: 'VP11', name: 'Bảo vệ, phục vụ, quản lý học sinh; bảo đảm nền nếp, an toàn', max25: 2, max30: 2 },
+  { code: 'VP12', name: 'Bồi dưỡng nghiệp vụ; tham gia đánh giá nhân sự hỗ trợ giáo dục', max25: 1, max30: 1 },
+];
+
+// ============================================================================
+// 7. HÀM ÁNH XẠ BỘ DANH MỤC CÔNG VIỆC & KHỞI TẠO DỮ LIỆU MẶC ĐỊNH (0%)
+// ============================================================================
+const getCatalogKeyForStaff = (staff) => {
+  if (!staff) return 'GV';
+  if (staff.id === 46) return 'BT'; // Đoàn Văn Ngư - Bí thư Đoàn trường
+  if (staff.id === 74) return 'PBT'; // Trần Thị Thanh Thúy - Phó Bí thư Đoàn trường
+  if (staff.id === 15) return 'CNTT'; // Hoàng Quốc Việt - Kiêm nhiệm CNTT & CĐS
+  if (staff.id === 27 || staff.id === 58) return 'TVHS'; // Vũ Thị Hiền, Nguyễn Như Quỳnh - Tư vấn học sinh
+
+  if (staff.dept === 'VAN_PHONG') {
+    if (staff.id === 77) return 'KT'; // Lê Thị Thịnh - Kế toán
+    if (staff.id === 78) return 'TB'; // Bùi Thu Hà - Thiết bị, TN
+    if (staff.id === 79) return 'YT'; // Vũ Thị Phượng - Y tế
+    if (staff.id === 80) return 'VT'; // Nguyễn Thị Mai - Văn thư
+    if (staff.id === 81 || staff.id === 82) return 'BV'; // Trần Văn Năm, Lê Anh Vũ - Bảo vệ
+    if (staff.id === 83) return 'PV'; // Đặng Tất Thắng - Phục vụ
+    if (staff.id === 84) return 'TV'; // Vũ Thị Minh Nguyệt - Thư viện viên
+  }
+
+  if (staff.group === 0 || staff.role === 'Phó Hiệu trưởng') return 'QL';
+  if (staff.role.includes('Tổ trưởng') && !staff.role.includes('Phó Tổ trưởng')) return 'TT';
+  if (staff.role.includes('Phó Tổ trưởng')) return 'TP';
+
+  const pccm = APPENDIX_VII_PCCM[staff.id];
+  if (pccm && pccm.homeroomClass) return 'GVCN';
+  return 'GV';
+};
+
+// Khởi tạo danh sách nhiệm vụ quý cho từng CBGVNV:
+// Mặc định toàn bộ điểm tự chấm & người đánh giá chấm để 0% (tránh để mặc định 100%)
+const buildTasksForStaff = (staff, quarter = 1) => {
+  const catKey = getCatalogKeyForStaff(staff);
+  const catalog = JOB_CATALOGS[catKey] || JOB_CATALOGS.GV;
+  const pccm = APPENDIX_VII_PCCM[staff.id];
+
+  return catalog.items.map((item, idx) => {
+    let customName = item.name;
+    if (pccm) {
+      if (
+        idx === 0 &&
+        ['GV1.01', 'GVCN1.01', 'TT1.01', 'TP1.01', 'BT1.01', 'PBT1.01', 'CNTT1.01', 'TVHS1.01'].includes(item.code) &&
+        pccm.classes
+      ) {
+        customName = `${item.name} [Lớp dạy: ${pccm.classes} (${pccm.periods} tiết/tuần)]`;
+      } else if (item.code === 'GVCN1.02' && pccm.homeroomClass) {
+        customName = `${item.name} [Chủ nhiệm lớp ${pccm.homeroomClass}]`;
+      } else if (
+        ['GV3.01', 'GVCN3.01', 'TT3.01', 'TP3.01'].includes(item.code) &&
+        pccm.concurrent &&
+        (pccm.concurrent.includes('HSG') ||
+          pccm.concurrent.includes('IELTS') ||
+          pccm.concurrent.includes('STEM') ||
+          pccm.concurrent.includes('KHKT') ||
+          pccm.concurrent.includes('Khởi nghiệp') ||
+          pccm.concurrent.includes('Giáo vụ'))
+      ) {
+        customName = `${item.name} — Phân công: ${pccm.concurrent}`;
+      }
+    }
+
     return {
-      id: `${staff.id}_q${q}_${item.code}`,
+      id: `${staff.id}_Q${quarter}_${item.code}_${idx}`,
       axis: item.axis,
       code: item.code,
-      name: finalName,
+      name: customName,
       assigned: item.assigned,
-      suggestedEvidence: item.mc,
+      evidenceHint: item.evidence || 'Hồ sơ, sổ sách, dữ liệu điện tử liên quan',
       evidenceFiles: [
         {
-          id: `mc_${staff.id}_q${q}_${item.code}`,
-          name: `${item.code}_${item.mc}_Q${q}.pdf`,
-          size: (350 + (idx % 5) * 45) * 1024,
-          type: 'application/pdf',
-          uploadedAt: '15/12/2026',
+          name: `${item.code}_MinhChung_GoiY_Q${quarter}.pdf`,
+          size: 'Gợi ý mẫu',
+          updatedAt: '01/09/2026',
           isSample: true,
         },
       ],
-      hasEvidence: true,
       selfSL: 0,
       selfCL: 0,
       selfTD: 0,
@@ -686,824 +799,423 @@ function mapCatalogToQuarterTasks(staff, q, tier, catalog, customizer = null) {
       note: '',
     };
   });
-}
-
-function buildTasksForStaff(staff, q, tier, isHomeroom = false, homeroomClass = '', teachingInfo = null) {
-  // 1. Nhóm Tổ Văn phòng & Hỗ trợ (08 vị trí: Kế toán, Thiết bị TN, Y tế, Văn thư-Thủ quỹ, Bảo vệ x2, Phục vụ, Thư viện)
-  const officeCatalog = getOfficeCatalogForStaff(staff);
-  if (officeCatalog) {
-    return mapCatalogToQuarterTasks(staff, q, tier, officeCatalog);
-  }
-
-  // 2. Nhóm Giáo viên kiêm nhiệm đặc thù (04 vị trí: Bí thư Đoàn, Phó BT Đoàn, CNTT, Tư vấn học sinh)
-  const concurrentCatalog = getConcurrentCatalogForStaff(staff);
-  if (concurrentCatalog) {
-    const classSuffix = teachingInfo?.classesText
-      ? ` [${teachingInfo.classesText}${teachingInfo.weeklyPeriods ? ` — ${teachingInfo.weeklyPeriods} tiết/tuần` : ''}${isHomeroom && homeroomClass ? `; GVCN lớp ${homeroomClass}` : ''}]`
-      : '';
-    return mapCatalogToQuarterTasks(staff, q, tier, concurrentCatalog, (item, idx) =>
-      idx === 0 && classSuffix ? `${item.name}${classSuffix}` : item.name
-    );
-  }
-
-  // 3. Nhóm Viên chức Quản lý (Hiệu trưởng, Phó Hiệu trưởng, Tổ trưởng CM, Phó Tổ trưởng CM)
-  if (staff.group === 0 || staff.group === 1) {
-    const classSuffix = teachingInfo?.classesText ? ` [${teachingInfo.classesText}]` : '';
-    const hrSuffix = isHomeroom && homeroomClass ? ` + GVCN lớp ${homeroomClass}` : '';
-    const extraSuffix = teachingInfo?.extraTask ? ` (Phân công: ${teachingInfo.extraTask})` : '';
-    if (staff.role.includes('Tổ trưởng')) {
-      return mapCatalogToQuarterTasks(staff, q, tier, CORE_ROLE_CATALOG.TO_TRUONG_CM, (item) => {
-        if (item.code === 'TT1.03' && (classSuffix || hrSuffix)) return `${item.name}${classSuffix}${hrSuffix}`;
-        if (item.code === 'TT3.01' && extraSuffix) return `${item.name}${extraSuffix}`;
-        return item.name;
-      });
-    }
-    if (staff.role.includes('Phó Tổ trưởng')) {
-      return mapCatalogToQuarterTasks(staff, q, tier, CORE_ROLE_CATALOG.PHO_TO_TRUONG_CM, (item) =>
-        item.code === 'TP1.01' && (classSuffix || hrSuffix) ? `${item.name}${classSuffix}${hrSuffix}` : item.name
-      );
-    }
-    return mapCatalogToQuarterTasks(staff, q, tier, CORE_ROLE_CATALOG.PHO_HIEU_TRUONG, (item) =>
-      item.code === 'QL1.03' && classSuffix ? `${item.name}${classSuffix}` : item.name
-    );
-  }
-
-  // 4. Nhóm Giáo viên THPT (Nhóm 2): Phân tách chuẩn bộ danh mục cho GV có làm GVCN vs GV không làm GVCN
-  const classDetail = teachingInfo?.classesText
-    ? ` [${teachingInfo.classesText}${teachingInfo.weeklyPeriods ? ` — ${teachingInfo.weeklyPeriods} tiết/tuần` : ''}]`
-    : '';
-  const extraDetail = teachingInfo?.extraTask ? ` (Kiêm nhiệm: ${teachingInfo.extraTask})` : '';
-
-  if (isHomeroom) {
-    return mapCatalogToQuarterTasks(staff, q, tier, CORE_ROLE_CATALOG.GV_CO_GVCN, (item) => {
-      if (item.code === 'GVCN1.01' && classDetail) return `${item.name}${classDetail}`;
-      if (item.code === 'GVCN1.02' && homeroomClass) return `${item.name} [Lớp ${homeroomClass}]`;
-      if (item.code === 'GVCN3.01' && extraDetail) return `${item.name}${extraDetail}`;
-      return item.name;
-    });
-  }
-
-  return mapCatalogToQuarterTasks(staff, q, tier, CORE_ROLE_CATALOG.GV_KHONG_GVCN, (item) => {
-    if (item.code === 'GV1.01' && classDetail) return `${item.name}${classDetail}`;
-    if (item.code === 'GV3.01' && extraDetail) return `${item.name}${extraDetail}`;
-    return item.name;
-  });
-}
-
-// ============================================================================
-// ĐỊNH NGHĨA TIÊU CHÍ CHUNG (PHỤ LỤC 2) & TIÊU CHÍ TỔ (PHỤ LỤC 1)
-// ============================================================================
-
-const CRITERIA_A_DEF = [
-  {
-    group: 'Nhóm 1. Phẩm chất chính trị, phẩm chất đạo đức và ý thức kỷ luật, kỷ cương (10đ)',
-    maxGroup: 10,
-    items: [
-      { key: '1a', label: 'Chấp hành đường lối, chủ trương của Đảng, chính sách, pháp luật của Nhà nước và quy định của đơn vị', max: 1 },
-      { key: '1b', label: 'Có lập trường chính trị vững vàng; giữ gìn phẩm chất đạo đức, lối sống lành mạnh; không suy thoái', max: 1 },
-      { key: '1c', label: 'Thực hiện đúng chuẩn mực đạo đức nhà giáo, đạo đức nghề nghiệp; trung thực, khách quan, công bằng', max: 1 },
-      { key: '1d', label: 'Không tham nhũng, tiêu cực, lãng phí; không lợi dụng vị trí công tác để vụ lợi (dạy thêm, thu chi trái QĐ)', max: 1 },
-      { key: '1đ', label: 'Có tinh thần đoàn kết, hợp tác trong công tác', max: 1 },
-      { key: '1e', label: 'Có tinh thần tự phê bình và phê bình; chủ động nhận diện hạn chế và khắc phục', max: 1 },
-      { key: '1g', label: 'Chấp hành sự phân công của tổ chức; thực hiện đầy đủ chức trách, nhiệm vụ', max: 1 },
-      { key: '1h', label: 'Thực hiện các quy định, quy chế, nội quy của Trường (giờ giấc, hồ sơ, quy tắc ứng xử)', max: 1 },
-      { key: '1i', label: 'Thực hiện kê khai và công khai tài sản, thu nhập theo quy định (không thuộc diện kê khai tính điểm tối đa)', max: 1 },
-      { key: '1k', label: 'Báo cáo đầy đủ, trung thực, chính xác với cấp trên khi được yêu cầu', max: 1 },
-    ],
-  },
-  {
-    group: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)',
-    maxGroup: 10,
-    items: [
-      { key: '2a', label: 'Năng lực chuyên môn, nghiệp vụ theo yêu cầu của vị trí việc làm, chuẩn nghề nghiệp', max: 3 },
-      { key: '2b', label: 'Khả năng đáp ứng nhiệm vụ thường xuyên và đột xuất', max: 2 },
-      { key: '2c', label: 'Tinh thần trách nhiệm trong thực hiện nhiệm vụ', max: 3 },
-      { key: '2d', label: 'Thái độ phục vụ học sinh, cha mẹ học sinh, người học và khả năng phối hợp với đồng nghiệp', max: 2 },
-    ],
-  },
-  {
-    group: 'Nhóm 3. Năng lực đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm (10đ)',
-    maxGroup: 10,
-    items: [
-      { key: '3a', label: 'Có sản phẩm, giải pháp đột phá, sáng tạo mang lại giá trị, hiệu quả thiết thực (chấm theo Bảng 2.3)', max: 4, isInnovation: true },
-      { key: '3b', label: 'Chịu trách nhiệm trước kết quả công việc; chủ động nhận trách nhiệm khi có sai sót', max: 3 },
-      { key: '3c', label: 'Chủ động đề xuất, quyết định trong phạm vi nhiệm vụ được giao; tiên phong thực hiện nhiệm vụ mới, khó', max: 3 },
-    ],
-  },
-];
-
-const LEVEL_MULTIPLIER = {
-  'Tốt': 1.0,
-  'Khá': 0.75,
-  'Đạt': 0.5,
-  'Chưa đạt': 0,
 };
 
-const INNOVATION_OPTIONS = [
-  { value: 4, label: '4,00đ – Sáng kiến cấp Tỉnh/Sở GD&ĐT công nhận hoặc giải pháp HT công nhận toàn Trường' },
-  { value: 3, label: '3,00đ – Giải pháp áp dụng hiệu quả trong tổ, được Tổ trưởng xác nhận bằng văn bản' },
-  { value: 2, label: '2,00đ – Có cải tiến cách làm, sản phẩm mới được tổ ghi nhận tại biên bản sinh hoạt' },
-  { value: 1, label: '1,00đ – Có đề xuất cải tiến bằng văn bản nhưng chưa được áp dụng' },
-  { value: 0, label: '0,00đ – Không có đề xuất/cải tiến' },
-];
-
-const DEPT_A_DEF = [
-  { key: 'A1.1', group: 'A1', label: 'Chấp hành chủ trương, pháp luật, quy định chuyên ngành; nội quy, quy chế của Trường', max: 2 },
-  { key: 'A1.2', group: 'A1', label: 'Thực hiện chỉ đạo, điều hành của Hiệu trưởng, cấp trên', max: 2 },
-  { key: 'A1.3', group: 'A1', label: 'Tham gia xây dựng kế hoạch phát triển; lập kế hoạch của tổ đúng hạn', max: 2 },
-  { key: 'A1.4', group: 'A1', label: 'Tổ chức thực hiện, kiểm tra, điều chỉnh kế hoạch của tổ', max: 2 },
-  { key: 'A1.5', group: 'A1', label: 'Nhận diện yêu cầu mới, chủ động thích ứng (chương trình, thi, tuyển sinh, chuyển đổi số)', max: 2 },
-  { key: 'A2.1', group: 'A2', label: 'Tham mưu phân công nhiệm vụ hợp lý; tham gia đánh giá viên chức đúng quy trình', max: 2 },
-  { key: 'A2.2', group: 'A2', label: 'Xây dựng môi trường làm việc chuyên nghiệp, minh bạch, công khai trong tổ', max: 2 },
-  { key: 'A2.3', group: 'A2', label: 'Bồi dưỡng, hỗ trợ chuyên môn cho thành viên', max: 2 },
-  { key: 'A2.4', group: 'A2', label: 'Phối hợp với các tổ, bộ phận; đoàn kết nội bộ', max: 2 },
-  { key: 'A2.5', group: 'A2', label: 'Kỷ luật, kỷ cương; chế độ sinh hoạt tổ (CM ≥ 1 lần/2 tuần; VP ≥ 1 lần/tháng)', max: 2 },
-  { key: 'A3.1', group: 'A3', label: 'Giải quyết công việc, phục vụ học sinh, cha mẹ học sinh đúng quy trình, thời hạn', max: 2 },
-  { key: 'A3.2', group: 'A3', label: 'Ứng dụng công nghệ thông tin, quản lý dữ liệu (sổ điểm, học bạ, hồ sơ điện tử)', max: 2 },
-  { key: 'A3.3', group: 'A3', label: 'Rà soát, kiến nghị cải tiến quy chế, quy trình nội bộ', max: 2 },
-  { key: 'A3.4', group: 'A3', label: 'Xác định biện pháp khắc phục hạn chế đã được chỉ ra', max: 2 },
-  { key: 'A3.5', group: 'A3', label: 'Thực hiện, kiểm tra kết quả khắc phục', max: 2 },
-];
-
-const CM_DEPT_TASKS = [
-  { code: 'CM01', name: 'Xây dựng kế hoạch giáo dục của tổ; tham gia kế hoạch Trường; đề xuất phân công CM', product: 'Kế hoạch giáo dục tổ theo khối lớp; phương án phân công', c25: 2, c30: 2 },
-  { code: 'CM02', name: 'Dạy học môn học, chuyên đề học tập và hoạt động giáo dục theo phân công', product: 'Số tiết, nội dung thực hiện; kết quả học tập', c25: 6, c30: 8 },
-  { code: 'CM03', name: 'Kiểm tra, đánh giá; cập nhật, phân tích kết quả môn học', product: 'Ma trận, đặc tả, đề, đáp án; sổ điểm điện tử', c25: 3, c30: 4 },
-  { code: 'CM04', name: 'Hỗ trợ học sinh chưa đáp ứng yêu cầu cần đạt', product: 'Danh sách, buổi hỗ trợ; kết quả trước và sau hỗ trợ', c25: 2, c30: 3 },
-  { code: 'CM05', name: 'Ôn tập lớp 12 theo kế hoạch được giao', product: 'Nội dung, học liệu, buổi ôn; kết quả khảo sát điều chỉnh', c25: 2, c30: 3 },
-  { code: 'CM06', name: 'Bồi dưỡng học sinh giỏi; hướng dẫn nghiên cứu KHKT (nếu được giao)', product: 'Chương trình bồi dưỡng; kết quả khảo sát, kết quả thi', c25: 2, c30: 2 },
-  { code: 'CM07', name: 'Sinh hoạt chuyên môn, nghiên cứu bài học (ít nhất 01 lần/02 tuần)', product: 'Nội dung trao đổi; bài học nghiên cứu; kết luận và kết quả áp dụng', c25: 2, c30: 2 },
-  { code: 'CM08', name: 'Bồi dưỡng, hỗ trợ đồng nghiệp; vận dụng kết quả bồi dưỡng', product: 'Kết quả bồi dưỡng; học liệu, cách tổ chức dạy học áp dụng', c25: 1, c30: 1 },
-  { code: 'CM09', name: 'Đề xuất, khai thác học liệu, thiết bị dạy học, học liệu số', product: 'Danh mục đề xuất; kế hoạch, sổ sử dụng thiết bị', c25: 1, c30: 1 },
-  { code: 'CM10', name: 'Phối hợp giáo dục học sinh, hoạt động trải nghiệm, hướng nghiệp theo phân công', product: 'Nội dung, kết quả phần việc; thông tin chuyển GVCN', c25: 1, c30: 1 },
-  { code: 'CM11', name: 'Tham gia đánh giá GV theo chuẩn nghề nghiệp; theo dõi, đánh giá viên chức của tổ', product: 'Ý kiến, dữ liệu kiểm chứng; điểm quý đã chấm', c25: 1, c30: 1 },
-  { code: 'CM12', name: 'Thư viện, thiết bị, thí nghiệm, tư vấn học sinh theo phân công', product: 'Thiết bị bàn giao; tài liệu phục vụ; ca tư vấn thực hiện', c25: 2, c30: 2 },
-];
-
-const VP_DEPT_TASKS = [
-  { code: 'VP01', name: 'Lập kế hoạch hoạt động và tổ chức sinh hoạt tổ (ít nhất 01 lần/tháng)', product: 'Kế hoạch tuần, tháng, học kỳ, năm; kết luận sinh hoạt', c25: 2, c30: 2 },
-  { code: 'VP02', name: 'Tiếp nhận, đăng ký, chuyển giao, phát hành văn bản; quản lý con dấu, ký số', product: 'Văn bản đến chuyển đúng nơi; văn bản đi tra cứu được', c25: 4, c30: 5 },
-  { code: 'VP03', name: 'Lập, thu nhận, giao nộp, bảo quản hồ sơ và lưu trữ', product: 'Danh mục hồ sơ; hồ sơ giao nộp, sắp xếp, tra cứu', c25: 3, c30: 4 },
-  { code: 'VP04', name: 'Giáo vụ; phối hợp tổ chức kiểm tra, thi, tuyển sinh lớp 10', product: 'Hồ sơ tuyển sinh, chuyển trường, học bạ; tài liệu thi', c25: 3, c30: 4 },
-  { code: 'VP05', name: 'Nghiệp vụ kế toán; tham mưu hồ sơ tài chính theo phân công', product: 'Chứng từ, sổ sách, báo cáo tài chính đối chiếu khớp', c25: 2, c30: 2 },
-  { code: 'VP06', name: 'Nghiệp vụ thủ quỹ', product: 'Chứng từ thu, chi; sổ quỹ; biên bản kiểm kê quỹ', c25: 1, c30: 1 },
-  { code: 'VP07', name: 'Tổng hợp thống kê, rà soát dữ liệu; cập nhật cơ sở dữ liệu ngành', product: 'Báo cáo, biểu số liệu chuẩn xác trên CSDL ngành', c25: 2, c30: 3 },
-  { code: 'VP08', name: 'Y tế trường học; tư vấn học sinh, hỗ trợ giáo dục hòa nhập theo phân công', product: 'Hồ sơ chăm sóc sức khỏe, sơ cứu, vệ sinh học đường', c25: 2, c30: 2 },
-  { code: 'VP09', name: 'Hỗ trợ công nghệ thông tin, chuyển đổi số, xử lý sự cố', product: 'Tài khoản, thiết bị, phần mềm được hỗ trợ, xử lý', c25: 1, c30: 1 },
-  { code: 'VP10', name: 'Thư viện; thiết bị, thí nghiệm; phòng học bộ môn; theo dõi tài sản được giao', product: 'Tài liệu tra cứu; thiết bị thí nghiệm bàn giao; sổ tài sản', c25: 2, c30: 3 },
-  { code: 'VP11', name: 'Bảo vệ, phục vụ, quản lý học sinh; bảo đảm nền nếp, an toàn', product: 'Ca trực 24/24, lượt phục vụ, đánh trống, bàn giao ca', c25: 2, c30: 2 },
-  { code: 'VP12', name: 'Bồi dưỡng nghiệp vụ; tham gia đánh giá nhân sự hỗ trợ giáo dục', product: 'Nội dung bồi dưỡng vận dụng; ý kiến tham gia đánh giá', c25: 1, c30: 1 },
-];
-
-// ============================================================================
-// HÀM TÍNH TOÁN KPI, ĐIỂM QUÝ, ĐIỂM NĂM & KHỞI TẠO DỮ LIỆU GỐC
-// ============================================================================
-
-function calcTaskKPI(task, mode = 'eval') {
-  const hasEv = (Array.isArray(task.evidenceFiles) && task.evidenceFiles.length > 0) || Boolean(task.hasEvidence);
-  if (!hasEv) {
-    return { kpi: 0, achieved: 0, isOver: false };
-  }
-  const sl = Number(mode === 'self' ? task.selfSL : task.evalSL) || 0;
-  const cl = Number(mode === 'self' ? task.selfCL : task.evalCL) || 0;
-  const td = Number(mode === 'self' ? task.selfTD : task.evalTD) || 0;
-  const kpi = +(sl * 0.2 + cl * 0.65 + td * 0.15).toFixed(2);
-  const assigned = Number(task.assigned) || 0;
-  const achieved = +((assigned * kpi) / 100).toFixed(2);
-  const isOver = cl >= 100 || td >= 100;
-  return { kpi, achieved, isOver };
-}
-
-function calcQuarterSummary(tasks = [], mode = 'eval') {
-  let assignedTotal = 0;
-  let achievedTotal = 0;
-  let overCount = 0;
-  let t1Incomplete = false;
-  let hasZeroKPI = false;
-
-  tasks.forEach((t) => {
-    const a = Number(t.assigned) || 0;
-    assignedTotal += a;
-    const res = calcTaskKPI(t, mode);
-    achievedTotal += res.achieved;
-    if (res.isOver) overCount += 1;
-    if (res.kpi === 0) {
-      hasZeroKPI = true;
-      if (t.axis === 'T1') t1Incomplete = true;
-    }
-  });
-
-  assignedTotal = +assignedTotal.toFixed(2);
-  achievedTotal = +achievedTotal.toFixed(2);
-
-  let qRank = 'Không hoàn thành nhiệm vụ';
-  if (achievedTotal >= 63) qRank = 'Hoàn thành xuất sắc nhiệm vụ';
-  else if (achievedTotal >= 49) qRank = 'Hoàn thành tốt nhiệm vụ';
-  else if (achievedTotal >= 35) qRank = 'Hoàn thành nhiệm vụ';
-
-  return {
-    assignedTotal,
-    achievedTotal,
-    overCount,
-    totalCount: tasks.length,
-    t1Incomplete,
-    hasZeroKPI,
-    qRank,
-  };
-}
-
-function calcCriteriaAScore(criteriaA = {}, mode = 'eval') {
-  let g1 = 0;
-  let g2 = 0;
-  let g3 = 0;
-  let hasDatOrChuaDat = false;
-
-  CRITERIA_A_DEF.forEach((grp, gIdx) => {
-    grp.items.forEach((item) => {
-      const entry = criteriaA[item.key] || {};
-      let pts = 0;
-      if (item.isInnovation) {
-        const val = entry.innovationLevel !== undefined ? Number(entry.innovationLevel) : 3;
-        pts = val;
-        if (val < 2) hasDatOrChuaDat = true;
-      } else {
-        const lvl = (mode === 'self' ? entry.selfLevel : entry.evalLevel) || 'Tốt';
-        const mult = LEVEL_MULTIPLIER[lvl] ?? 1;
-        pts = +(item.max * mult).toFixed(2);
-        if (lvl === 'Đạt' || lvl === 'Chưa đạt') hasDatOrChuaDat = true;
-      }
-      if (gIdx === 0) g1 += pts;
-      else if (gIdx === 1) g2 += pts;
-      else g3 += pts;
-    });
-  });
-
-  g1 = +g1.toFixed(2);
-  g2 = +g2.toFixed(2);
-  g3 = +g3.toFixed(2);
-  const totalA = +(g1 + g2 + g3).toFixed(2);
-  return { totalA, g1, g2, g3, hasDatOrChuaDat };
-}
-
-function buildInitialState() {
-  const excellentIds = new Set([1, 2, 3, 4, 19, 39, 45, 53, 56, 57, 60, 66, 77, 81, 18, 63, 71, 21, 12, 35, 48, 34, 41]);
+const buildInitialState = () => {
   const staffRecords = {};
-
-  STAFF_DATA.forEach((s) => {
-    const pccm = APPENDIX_VII_PCCM[s.id] || {
-      classesText: s.subject,
-      weeklyPeriods: s.group === 2 ? 17 : 0,
-      isHomeroom: false,
-      homeroomClass: '',
-      extraTask: '',
-    };
-    const tier = excellentIds.has(s.id) ? 'excellent' : 'good';
-
+  STAFF_DATA.forEach((st) => {
     const criteriaA = {};
-    CRITERIA_A_DEF.forEach((grp) => {
-      grp.items.forEach((it) => {
-        if (it.isInnovation) {
-          criteriaA[it.key] = {
-            innovationLevel: tier === 'excellent' ? 4 : 3,
-            note: tier === 'excellent' ? 'Có sáng kiến/giải pháp được công nhận áp dụng hiệu quả' : 'Giải pháp áp dụng hiệu quả trong tổ',
-          };
-        } else {
-          criteriaA[it.key] = {
-            selfLevel: 'Tốt',
-            evalLevel: 'Tốt',
-            note: '',
-          };
-        }
-      });
+    CRITERIA_A_ITEMS.forEach((c) => {
+      criteriaA[c.key] = c.isInnovation
+        ? { selfPts: 0, evalPts: 0, note: '' }
+        : { selfLevel: 'Tốt', evalLevel: 'Tốt', note: '' };
     });
 
-    staffRecords[s.id] = {
-      isHomeroom: Boolean(pccm.isHomeroom),
-      homeroomClass: pccm.homeroomClass || '',
-      classesText: pccm.classesText || '',
-      weeklyPeriods: pccm.weeklyPeriods || 0,
-      extraTask: pccm.extraTask || '',
+    staffRecords[st.id] = {
       quarters: {
-        1: buildTasksForStaff(s, 1, tier, Boolean(pccm.isHomeroom), pccm.homeroomClass || '', pccm),
-        2: buildTasksForStaff(s, 2, tier, Boolean(pccm.isHomeroom), pccm.homeroomClass || '', pccm),
-        3: buildTasksForStaff(s, 3, tier, Boolean(pccm.isHomeroom), pccm.homeroomClass || '', pccm),
+        1: buildTasksForStaff(st, 1),
+        2: buildTasksForStaff(st, 2),
+        3: buildTasksForStaff(st, 3),
       },
       overrideQ: { 1: null, 2: null, 3: null },
+      approvals: {
+        1: { selfSubmitted: null, deptEvaluated: null, phtVerified: null, htApproved: null },
+        2: { selfSubmitted: null, deptEvaluated: null, phtVerified: null, htApproved: null },
+        3: { selfSubmitted: null, deptEvaluated: null, phtVerified: null, htApproved: null },
+      },
+      annualApproval: { selfSubmitted: null, deptEvaluated: null, phtVerified: null, htApproved: null },
       criteriaA,
       bm01: {
-        strengths: 'Chấp hành nghiêm chủ trương, chính sách của Đảng, pháp luật Nhà nước và quy chế của Trường; hoàn thành đầy đủ, đúng tiến độ các nhiệm vụ được giao theo vị trí việc làm; tích cực ứng dụng CNTT và chuyển đổi số trong công tác.',
-        weaknesses: 'Cần tiếp tục nghiên cứu sâu hơn các giải pháp đổi mới sáng tạo nhằm nâng cao hơn nữa hiệu quả chuyên môn, nghiệp vụ.',
         selfRank: '',
-        leadershipComment: 'Thống nhất với kết quả tự đánh giá của viên chức; hoàn thành tốt chức trách, nhiệm vụ năm học 2026 - 2027.',
         finalRank: '',
+        strengths: 'Chấp hành tốt chủ trương, đường lối, nội quy nhà trường; hoàn thành đúng tiến độ các nhiệm vụ được giao.',
+        weaknesses: 'Cần tiếp tục tăng cường ứng dụng công nghệ số và đổi mới phương pháp kiểm tra đánh giá.',
+        leadershipComment: 'Thống nhất với kết quả theo dõi, đánh giá 3 quý và đánh giá cuối năm của tổ.',
       },
     };
   });
 
   const departments = {};
-  DEPARTMENTS.forEach((d, idx) => {
-    const criteriaA = {};
-    DEPT_A_DEF.forEach((it) => {
-      criteriaA[it.key] = { selfLevel: 4, evalLevel: 4, mcCode: `${d.id.slice(0, 2)}-${it.key}-01` };
-    });
+  DEPARTMENTS.forEach((d) => {
     const baseTasks = d.id === 'VAN_PHONG' ? VP_DEPT_TASKS : CM_DEPT_TASKS;
-    const b11Scores = {};
+    const taskScores = {};
     baseTasks.forEach((t) => {
-      b11Scores[t.code] = {
-        level: 4,
-        overTarget: idx === 0 && ['CM02', 'CM04', 'CM06', 'CM11'].includes(t.code),
-        onTime: true,
-        targetDesc: `100% kế hoạch ${t.code}`,
-        actualDesc: 'Hoàn thành 100% chỉ tiêu đúng hạn',
-        mcCode: `${d.id.slice(0, 2)}-${t.code}-01`,
-      };
+      taskScores[t.code] = { selfLevel: 4, evalLevel: 4, exceeded: false, onTime: true, mcCode: `${d.id.slice(0, 2)}-${t.code}-01` };
+    });
+    const aScores = {};
+    DEPT_CRITERIA_A.forEach((a) => {
+      aScores[a.code] = { selfLevel: 4, evalLevel: 4, mcCode: `${d.id.slice(0, 2)}-${a.code}-01` };
     });
 
     departments[d.id] = {
       useCol25: false,
-      b12Score: 0,
-      b22Satisfaction: idx === 0 ? 97 : 93,
-      criteriaA,
-      b11Scores,
-      b21Level: 4,
-      b23Level: idx === 0 ? 4 : 3,
-      b31Level: 4,
-      b32Level: idx === 0 ? 4 : 3,
-      b41Level: 4,
-      b42Level: 4,
-      b43Level: idx === 0 ? 4 : 3,
-      issuesResolved: true,
+      b12SelfLevel: 4,
+      b12EvalLevel: 4,
+      b21SelfLevel: 4,
+      b21EvalLevel: 4,
+      b22SurveyPct: 96,
+      b23SelfLevel: 4,
+      b23EvalLevel: 4,
+      b31SelfLevel: 4,
+      b31EvalLevel: 4,
+      b32SelfLevel: 4,
+      b32EvalLevel: 4,
+      b41SelfLevel: 4,
+      b41EvalLevel: 4,
+      b42SelfLevel: 4,
+      b42EvalLevel: 4,
+      b43SelfLevel: 3,
+      b43EvalLevel: 3,
+      hasUnresolvedIssues: false,
+      hasDiscipline: false,
+      taskScores,
+      aScores,
+      meetingDate: '04/06/2027',
+      totalMembers: STAFF_DATA.filter((s) => s.dept === d.id && s.group !== 0).length,
+      attendedMembers: STAFF_DATA.filter((s) => s.dept === d.id && s.group !== 0).length,
+      agreedMembers: STAFF_DATA.filter((s) => s.dept === d.id && s.group !== 0).length,
+      strengths: 'Tập thể đoàn kết, kỷ cương; triển khai nghiêm túc kế hoạch năm học và các chỉ đạo của Ban Giám hiệu.',
+      weaknesses: 'Một số nội dung đổi mới sáng tạo cần được nhân rộng đồng đều hơn giữa các thành viên.',
       proposedRank: '',
       phtComment: 'Thống nhất với hồ sơ tự đánh giá và minh chứng của tổ.',
       finalRank: '',
+      deptApproval: { deptSubmitted: null, phtVerified: null, htApproved: null },
     };
   });
 
-  const meetings = {};
-  DEPARTMENTS.forEach((d) => {
-    const members = STAFF_DATA.filter((s) => s.dept === d.id && s.group !== 0);
-    const head = members.find((m) => m.role.includes('Tổ trưởng')) || members[0];
-    const memberVotes = {};
-    members.forEach((m) => {
-      memberVotes[m.id] = {
-        comment: 'Hoàn thành tốt nhiệm vụ được giao, chấp hành nghiêm nội quy cơ quan, đoàn kết nội bộ.',
-        proposedRank: 'Tự động theo điểm',
-        votesFor: members.length,
-      };
-    });
-    meetings[d.id] = {
-      date: '15/06/2027',
-      location: `Phòng họp ${d.name} - Trường THPT Nam Trực`,
-      chair: head ? `${head.name} (${head.role})` : 'Tổ trưởng',
-      secretary: members[members.length - 1]?.name || 'Thư ký tổ',
-      totalMembers: members.length,
-      presentMembers: members.length,
-      absentReason: 'Không',
-      notes: '100% thành viên dự họp nhất trí thông qua biên bản và kết quả đánh giá năm học 2026 - 2027.',
-      memberVotes,
-    };
+  const userPins = { 0: '123456' };
+  STAFF_DATA.forEach((s) => {
+    userPins[s.id] = '123456';
   });
 
   return {
     schoolExcellent: false,
-    activeQuarter: 1,
     staffRecords,
     departments,
-    meetings,
+    userPins,
+    auditLogs: [],
   };
-}
+};
 
 // ============================================================================
-// MÃ GOOGLE APPS SCRIPT ĐỒNG BỘ GOOGLE SHEETS & GOOGLE DRIVE MINH CHỨNG
+// 8. HÀM TÍNH TOÁN KPI QUÝ, ĐIỂM NĂM, ĐIỀU KIỆN 227-QĐ/TW & TRẦN 20% - 25%
 // ============================================================================
+const round2 = (num) => Math.round((Number(num) + Number.EPSILON) * 100) / 100;
 
-const APPS_SCRIPT_TEMPLATE = `// ============================================================================
-// GOOGLE APPS SCRIPT - CSDL ĐÁNH GIÁ VIÊN CHỨC TRƯỜNG THPT NAM TRỰC (2026-2027)
-// Hỗ trợ lưu trữ đồng bộ JSON trên Google Sheets & lưu tệp minh chứng lên Drive
-// ============================================================================
-
-const SHEET_NAME = 'KPI_DATA_2026_2027';
-const DRIVE_FOLDER_NAME = 'MinhChung_KPI_THPT_NamTruc_2026_2027';
-
-function doGet(e) {
-  return handleRequest(e);
-}
-
-function doPost(e) {
-  return handleRequest(e);
-}
-
-function handleRequest(e) {
-  const lock = LockService.getScriptLock();
-  lock.tryLock(15000);
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    let sheet = ss.getSheetByName(SHEET_NAME);
-    if (!sheet) {
-      sheet = ss.insertSheet(SHEET_NAME);
-      sheet.getRange('A1:C1').setValues([['KEY', 'UPDATED_AT', 'JSON_PAYLOAD']]);
-    }
-
-    let payload = {};
-    if (e && e.postData && e.postData.contents) {
-      payload = JSON.parse(e.postData.contents);
-    } else if (e && e.parameter) {
-      payload = e.parameter;
-    }
-
-    const action = payload.action || 'get';
-
-    if (action === 'ping') {
-      return jsonOut({ ok: true, message: 'Kết nối thành công tới CSDL Trường THPT Nam Trực', time: new Date().toISOString() });
-    }
-
-    if (action === 'uploadEvidence') {
-      const folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
-      const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(DRIVE_FOLDER_NAME);
-      const bytes = Utilities.base64Decode(payload.base64Data);
-      const blob = Utilities.newBlob(bytes, payload.mimeType || 'application/octet-stream', payload.fileName);
-      const file = folder.createFile(blob);
-      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-      return jsonOut({
-        ok: true,
-        fileId: file.getId(),
-        url: file.getUrl(),
-        downloadUrl: 'https://drive.google.com/uc?export=download&id=' + file.getId()
-      });
-    }
-
-    if (action === 'saveAll' && payload.stateJson) {
-      const raw = String(payload.stateJson);
-      const CHUNK_SIZE = 45000;
-      const chunks = [];
-      for (let i = 0; i < raw.length; i += CHUNK_SIZE) {
-        chunks.push(raw.slice(i, i + CHUNK_SIZE));
-      }
-      sheet.clearContents();
-      sheet.getRange('A1:C1').setValues([['KEY', 'UPDATED_AT', 'JSON_PAYLOAD']]);
-      const nowStr = new Date().toISOString();
-      const rows = chunks.map((c, idx) => ['CHUNK_' + idx, nowStr, c]);
-      if (rows.length > 0) {
-        sheet.getRange(2, 1, rows.length, 3).setValues(rows);
-      }
-      return jsonOut({ ok: true, chunks: rows.length, updatedAt: nowStr });
-    }
-
-    // Mặc định: đọc toàn bộ dữ liệu (action === 'get')
-    const lastRow = sheet.getLastRow();
-    if (lastRow < 2) {
-      return jsonOut({ ok: true, empty: true, stateJson: null });
-    }
-    const values = sheet.getRange(2, 1, lastRow - 1, 3).getValues();
-    const combined = values.map(r => r[2]).join('');
-    return jsonOut({ ok: true, empty: false, updatedAt: values[0][1], stateJson: combined });
-  } catch (err) {
-    return jsonOut({ ok: false, error: String(err) });
-  } finally {
-    lock.releaseLock();
+const calcTaskKPI = (task, mode = 'eval') => {
+  const sl = mode === 'self' ? Number(task.selfSL || 0) : Number(task.evalSL || 0);
+  const cl = mode === 'self' ? Number(task.selfCL || 0) : Number(task.evalCL || 0);
+  const td = mode === 'self' ? Number(task.selfTD || 0) : Number(task.evalTD || 0);
+  const hasEvidence = (task.evidenceFiles || []).length > 0;
+  if (!hasEvidence || (sl === 0 && cl === 0 && td === 0)) {
+    return { kpi: 0, achieved: 0, isExceeded: false };
   }
-}
+  const kpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
+  const achieved = round2((Number(task.assigned || 0) * kpi) / 100);
+  const isExceeded = cl >= 100 || td >= 100;
+  return { kpi, achieved, isExceeded };
+};
 
-function jsonOut(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}`;
+const getQuarterRankLabel = (pts) => {
+  if (pts >= 63.0) return 'Hoàn thành xuất sắc nhiệm vụ';
+  if (pts >= 49.0) return 'Hoàn thành tốt nhiệm vụ';
+  if (pts >= 35.0) return 'Hoàn thành nhiệm vụ';
+  return 'Không hoàn thành nhiệm vụ';
+};
+
+const calcQuarterSummary = (tasks = [], mode = 'eval') => {
+  let assignedTotal = 0;
+  let achievedTotal = 0;
+  let t1AllDone = true;
+  let hasZeroKpi = false;
+  let exceededCount = 0;
+
+  tasks.forEach((t) => {
+    assignedTotal += Number(t.assigned || 0);
+    const res = calcTaskKPI(t, mode);
+    achievedTotal += res.achieved;
+    if (t.axis === 'T1' && res.kpi === 0) t1AllDone = false;
+    if (res.kpi === 0) hasZeroKpi = true;
+    if (res.isExceeded) exceededCount += 1;
+  });
+
+  assignedTotal = round2(assignedTotal);
+  achievedTotal = round2(achievedTotal);
+  const pct = assignedTotal > 0 ? round2((achievedTotal / assignedTotal) * 100) : 0;
+
+  return {
+    assignedTotal,
+    achievedTotal,
+    pct,
+    qRank: getQuarterRankLabel(achievedTotal),
+    t1AllDone,
+    hasZeroKpi,
+    exceededCount,
+    totalTasks: tasks.length,
+  };
+};
+
+const getLevelMultiplier = (lvl) => {
+  if (lvl === 'Tốt') return 1;
+  if (lvl === 'Khá') return 0.75;
+  if (lvl === 'Đạt') return 0.5;
+  return 0;
+};
+
+const calcCriteriaASummary = (criteriaA = {}) => {
+  let selfTotal = 0;
+  let evalTotal = 0;
+  let hasLowEval = false;
+
+  CRITERIA_A_ITEMS.forEach((item) => {
+    const entry = criteriaA[item.key] || {};
+    if (item.isInnovation) {
+      selfTotal += Number(entry.selfPts || 0);
+      evalTotal += Number(entry.evalPts || 0);
+    } else {
+      const sLvl = entry.selfLevel || 'Tốt';
+      const eLvl = entry.evalLevel || 'Tốt';
+      selfTotal += item.max * getLevelMultiplier(sLvl);
+      evalTotal += item.max * getLevelMultiplier(eLvl);
+      if (eLvl === 'Đạt' || eLvl === 'Chưa đạt') hasLowEval = true;
+    }
+  });
+
+  selfTotal = round2(selfTotal);
+  evalTotal = round2(evalTotal);
+  const isGoodStandard = evalTotal >= 27.0 && !hasLowEval;
+  return { selfTotal, evalTotal, hasLowEval, isGoodStandard };
+};
+
+const calcDeptSummary = (deptMeta, deptRec) => {
+  if (!deptRec) return { aSelf: 0, aEval: 0, bSelf: 0, bEval: 0, totalSelf: 0, totalEval: 0, onTimePct: 100, exceededPct: 0, autoRank: 'Hoàn thành tốt nhiệm vụ' };
+
+  let aSelf = 0;
+  let aEval = 0;
+  DEPT_CRITERIA_A.forEach((c) => {
+    const sc = deptRec.aScores?.[c.code] || { selfLevel: 4, evalLevel: 4 };
+    aSelf += (c.max * (sc.selfLevel || 0)) / 4;
+    aEval += (c.max * (sc.evalLevel || 0)) / 4;
+  });
+
+  const baseTasks = deptMeta.id === 'VAN_PHONG' ? VP_DEPT_TASKS : CM_DEPT_TASKS;
+  let b11Self = 0;
+  let b11Eval = 0;
+  let totalTasks = baseTasks.length;
+  let onTimeCount = 0;
+  let exceededCount = 0;
+
+  baseTasks.forEach((t) => {
+    let maxPts = deptRec.useCol25 ? t.max25 : t.max30;
+    if (deptMeta.id !== 'VAN_PHONG' && !deptMeta.hasCM12) {
+      if (t.code === 'CM12') maxPts = 0;
+      if (t.code === 'CM04' || t.code === 'CM05') maxPts += 1;
+    }
+    const sc = deptRec.taskScores?.[t.code] || { selfLevel: 4, evalLevel: 4, exceeded: false, onTime: true };
+    if (maxPts > 0) {
+      b11Self += (maxPts * (sc.selfLevel || 0)) / 4;
+      b11Eval += (maxPts * (sc.evalLevel || 0)) / 4;
+      if (sc.onTime !== false) onTimeCount += 1;
+      if (sc.exceeded) exceededCount += 1;
+    } else {
+      totalTasks -= 1;
+    }
+  });
+
+  const b12Max = deptRec.useCol25 ? 5 : 0;
+  const b12Self = (b12Max * (deptRec.b12SelfLevel || 0)) / 4;
+  const b12Eval = (b12Max * (deptRec.b12EvalLevel || 0)) / 4;
+
+  const surveyPts =
+    deptRec.b22SurveyPct >= 95 ? 4 :
+    deptRec.b22SurveyPct >= 90 ? 3 :
+    deptRec.b22SurveyPct >= 80 ? 2 :
+    deptRec.b22SurveyPct >= 70 ? 1 : 0;
+
+  const b2Self = (12 * (deptRec.b21SelfLevel || 0)) / 4 + surveyPts + (4 * (deptRec.b23SelfLevel || 0)) / 4;
+  const b2Eval = (12 * (deptRec.b21EvalLevel || 0)) / 4 + surveyPts + (4 * (deptRec.b23EvalLevel || 0)) / 4;
+
+  const b3Self = (5 * (deptRec.b31SelfLevel || 0)) / 4 + (5 * (deptRec.b32SelfLevel || 0)) / 4;
+  const b3Eval = (5 * (deptRec.b31EvalLevel || 0)) / 4 + (5 * (deptRec.b32EvalLevel || 0)) / 4;
+
+  const b4Self = (3 * (deptRec.b41SelfLevel || 0)) / 4 + (3 * (deptRec.b42SelfLevel || 0)) / 4 + (4 * (deptRec.b43SelfLevel || 0)) / 4;
+  const b4Eval = (3 * (deptRec.b41EvalLevel || 0)) / 4 + (3 * (deptRec.b42EvalLevel || 0)) / 4 + (4 * (deptRec.b43EvalLevel || 0)) / 4;
+
+  const bSelf = round2(b11Self + b12Self + b2Self + b3Self + b4Self);
+  const bEval = round2(b11Eval + b12Eval + b2Eval + b3Eval + b4Eval);
+  const totalSelf = round2(aSelf + bSelf);
+  const totalEval = round2(aEval + bEval);
+
+  const onTimePct = totalTasks > 0 ? round2((onTimeCount / totalTasks) * 100) : 100;
+  const exceededPct = totalTasks > 0 ? round2((exceededCount / totalTasks) * 100) : 0;
+
+  let autoRank = 'Hoàn thành tốt nhiệm vụ';
+  if (deptRec.hasDiscipline || totalEval < 50) {
+    autoRank = 'Không hoàn thành nhiệm vụ';
+  } else if (totalEval < 70) {
+    autoRank = 'Hoàn thành nhiệm vụ';
+  } else if (totalEval >= 90 && onTimePct >= 100 && exceededPct >= 30 && !deptRec.hasUnresolvedIssues) {
+    autoRank = 'Hoàn thành xuất sắc nhiệm vụ';
+  }
+
+  return {
+    aSelf: round2(aSelf),
+    aEval: round2(aEval),
+    bSelf,
+    bEval,
+    totalSelf,
+    totalEval,
+    onTimePct,
+    exceededPct,
+    autoRank,
+    eligibleHTXS: totalEval >= 90 && onTimePct >= 100 && exceededPct >= 30 && !deptRec.hasUnresolvedIssues && !deptRec.hasDiscipline,
+  };
+};
 
 // ============================================================================
-// TRÌNH XUẤT TỆP MICROSOFT WORD (.DOC) CHUẨN KHỔ A4 NGHỊ ĐỊNH 30/2020/NĐ-CP
+// 9. TIỆN ÍCH XUẤT TỆP WORD (.DOC) CHUẨN THỂ THỨC HÀNH CHÍNH
 // ============================================================================
+const buildOfficialHeaderHtml = () => `
+  <table style="width:100%; border:none; border-collapse:collapse; margin-bottom:10px;">
+    <tr>
+      <td style="width:45%; text-align:center; vertical-align:top; border:none; font-size:11pt;">
+        SỞ GIÁO DỤC VÀ ĐÀO TẠO NINH BÌNH<br/>
+        <b><u>TRƯỜNG THPT NAM TRỰC</u></b>
+      </td>
+      <td style="width:55%; text-align:center; vertical-align:top; border:none; font-size:11pt;">
+        <b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br/>
+        <b><u>Độc lập - Tự do - Hạnh phúc</u></b>
+      </td>
+    </tr>
+  </table>
+`;
 
-function downloadWordDoc(filename, htmlBody, landscape = false) {
-  const pageSize = landscape ? '29.7cm 21cm' : '21cm 29.7cm';
+const downloadWordDoc = (filename, bodyHtml, landscape = false) => {
   const fullHtml = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office"
-          xmlns:w="urn:schemas-microsoft-com:office:word"
-          xmlns="http://www.w3.org/TR/REC-html40">
+    <html xmlns:o='urn:schemas-microsoft-com:office:office'
+          xmlns:w='urn:schemas-microsoft-com:office:word'
+          xmlns='http://www.w3.org/TR/REC-html40'>
     <head>
-      <meta charset="utf-8" />
+      <meta charset='utf-8'/>
+      <title>${filename}</title>
       <style>
-        @page WordSection1 {
-          size: ${pageSize};
-          margin: 2cm 1.5cm 2cm 2.5cm;
+        @page {
+          size: ${landscape ? 'A4 landscape' : 'A4 portrait'};
+          margin: 1.5cm 1.5cm 1.5cm 1.8cm;
         }
-        div.WordSection1 { page: WordSection1; }
-        body {
-          font-family: "Times New Roman", serif;
-          font-size: 13pt;
-          line-height: 1.35;
-          color: #000000;
-        }
-        table {
-          border-collapse: collapse;
-          width: 100%;
-          font-size: 11.5pt;
-        }
-        th, td {
-          border: 1px solid #000000;
-          padding: 4px 6px;
-          vertical-align: top;
-        }
-        th {
-          background-color: #f1f5f9;
-          font-weight: bold;
-          text-align: center;
-        }
-        table.no-border td, table.no-border th {
-          border: none !important;
-          background: transparent !important;
-        }
+        body { font-family: "Times New Roman", serif; font-size: 11.5pt; line-height: 1.35; color: #000; }
+        h2 { text-align: center; font-size: 13pt; margin: 6px 0; text-transform: uppercase; }
+        p { margin: 4px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10.5pt; }
+        th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
+        th { background-color: #f1f5f9; font-weight: bold; text-align: center; }
+        .no-border td { border: none !important; }
         .center { text-align: center; }
         .right { text-align: right; }
         .bold { font-weight: bold; }
         .italic { font-style: italic; }
-        h2 { font-size: 14pt; text-align: center; margin: 8px 0 4px; text-transform: uppercase; }
-        h3 { font-size: 13pt; margin: 12px 0 6px; }
       </style>
     </head>
-    <body>
-      <div class="WordSection1">
-        ${htmlBody}
-      </div>
-    </body>
+    <body>${bodyHtml}</body>
     </html>
   `;
   const blob = new Blob(['\ufeff', fullHtml], { type: 'application/msword;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename.endsWith('.doc') ? filename : `${filename}.doc`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-}
-
-function buildOfficialHeaderHtml() {
-  return `
-    <table class="no-border" style="margin-bottom: 10px;">
-      <tr>
-        <td style="width: 45%; text-align: center;">
-          <div>SỞ GIÁO DỤC VÀ ĐÀO TẠO NINH BÌNH</div>
-          <div class="bold" style="text-decoration: underline;">TRƯỜNG THPT NAM TRỰC</div>
-        </td>
-        <td style="width: 55%; text-align: center;">
-          <div class="bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-          <div class="bold" style="text-decoration: underline;">Độc lập - Tự do - Hạnh phúc</div>
-        </td>
-      </tr>
-    </table>
-  `;
-}
-
-function buildCatalogWordHtml() {
-  const renderCatalogTable = (title, items) => `
-    <h3>${title}</h3>
-    <table>
-      <thead>
-        <tr>
-          <th style="width: 35px;">TT</th>
-          <th style="width: 75px;">Mã SP</th>
-          <th style="width: 45px;">Trục</th>
-          <th>Tên sản phẩm, công việc giao</th>
-          <th style="width: 65px;">Điểm</th>
-          <th style="width: 150px;">Minh chứng chủ yếu</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${items
-          .map(
-            (it, i) => `
-          <tr>
-            <td class="center">${i + 1}</td>
-            <td class="center bold">${it.code}</td>
-            <td class="center">${it.axis}</td>
-            <td>${it.name}</td>
-            <td class="center bold">${String(it.assigned).replace('.', ',')}</td>
-            <td>${it.mc}</td>
-          </tr>`
-          )
-          .join('')}
-        <tr>
-          <td colspan="4" class="center bold">TỔNG ĐIỂM GIAO MỖI QUÝ (06 TRỤC)</td>
-          <td class="center bold">70,00</td>
-          <td class="center">T1:25 | T2:10 | T3:10 | T4:10 | T5:8 | T6:7</td>
-        </tr>
-      </tbody>
-    </table>
-  `;
-
-  return `
-    ${buildOfficialHeaderHtml()}
-    <h2>DANH MỤC SẢN PHẨM, CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM<br/>VÀ KHUNG ĐIỂM ĐỊNH ĐÁNH GIÁ VIÊN CHỨC NĂM HỌC 2026 - 2027</h2>
-    <p class="center italic">(Ban hành kèm theo Quy chế đánh giá, xếp loại chất lượng của Trường THPT Nam Trực)</p>
-
-    <h3>I. KHUNG THANG ĐIỂM 100 VÀ PHÂN NHÓM XÉT TỶ LỆ HOÀN THÀNH XUẤT SẮC NHIỆM VỤ</h3>
-    <ul>
-      <li><b>Tổng điểm năm (100 điểm):</b> Điểm Tiêu chí chung A (tối đa 30 điểm, chấm cuối năm) + Điểm Kết quả thực hiện nhiệm vụ B năm (tối đa 70 điểm = trung bình cộng điểm B Quý I, Quý II, Quý III).</li>
-      <li><b>Công thức KPI từng đầu việc:</b> KPI (%) = SL × 20% + CL × 65% + TĐ × 15% (Vượt yêu cầu: 100%; Đạt yêu cầu: 90%; Chưa đạt: 90% × tỷ lệ đáp ứng; Không minh chứng: KPI = 0).</li>
-      <li><b>Phân nhóm xét trần 20% (hoặc 25% khi Trường đạt HTXSNV):</b> Nhóm 1 (14 CBQL: Phó HT, Tổ trưởng, Tổ phó); Nhóm 2 (62 Giáo viên giảng dạy); Nhóm 3 (04 Viên chức hỗ trợ: Thiết bị TN, Y tế, Văn thư, Thư viện); HĐLĐ (03 người tổng hợp riêng).</li>
-    </ul>
-
-    ${renderCatalogTable('II.1. PHÓ HIỆU TRƯỞNG – VCQL 02/GD-THPT (QL1.01 – QL6.03)', CORE_ROLE_CATALOG.PHO_HIEU_TRUONG)}
-    ${renderCatalogTable('II.2. TỔ TRƯỞNG CHUYÊN MÔN – VCQL 03/GD-THPT (TT1.01 – TT6.03)', CORE_ROLE_CATALOG.TO_TRUONG_CM)}
-    ${renderCatalogTable('II.3. PHÓ TỔ TRƯỞNG CHUYÊN MÔN – VCQL 04/GD-THPT (TP1.01 – TP6.03)', CORE_ROLE_CATALOG.PHO_TO_TRUONG_CM)}
-    ${renderCatalogTable('II.4. GIÁO VIÊN THPT (KHÔNG LÀM GVCN – DẠY ĐỦ ĐỊNH MỨC 17 TIẾT/TUẦN) (GV1.01 – GV6.03)', CORE_ROLE_CATALOG.GV_KHONG_GVCN)}
-    ${renderCatalogTable('II.5. GIÁO VIÊN THPT LÀM CÔNG TÁC CHỦ NHIỆM LỚP (GVCN – GIẢM 4 TIẾT CN) (GVCN1.01 – GVCN6.03)', CORE_ROLE_CATALOG.GV_CO_GVCN)}
-
-    ${renderCatalogTable('III.1. GIÁO VIÊN KIÊM BÍ THƯ ĐOÀN TRƯỜNG (BT1.01 – BT6.04)', CONCURRENT_TEACHER_CATALOG.BI_THU_DOAN)}
-    ${renderCatalogTable('III.2. GIÁO VIÊN KIÊM PHÓ BÍ THƯ ĐOÀN TRƯỜNG (PBT1.01 – PBT6.04)', CONCURRENT_TEACHER_CATALOG.PHO_BI_THU_DOAN)}
-    ${renderCatalogTable('III.3. GIÁO VIÊN KIÊM NHIỆM CÔNG NGHỆ THÔNG TIN (CNTT1.01 – CNTT6.04)', CONCURRENT_TEACHER_CATALOG.CNTT)}
-    ${renderCatalogTable('III.4. GIÁO VIÊN KIÊM NHIỆM TƯ VẤN HỌC SINH (TVHS1.01 – TVHS6.04)', CONCURRENT_TEACHER_CATALOG.TU_VAN_HS)}
-
-    ${renderCatalogTable('IV.1. KẾ TOÁN – VCHT12/GD-THPT (KT1.01 – KT6.04)', OFFICE_STAFF_CATALOG.KE_TOAN)}
-    ${renderCatalogTable('IV.2. THIẾT BỊ, THÍ NGHIỆM – VCHT04/GD-THPT (TB1.01 – TB6.04)', OFFICE_STAFF_CATALOG.THIET_BI)}
-    ${renderCatalogTable('IV.3. Y TẾ TRƯỜNG HỌC – VCHT06/GD-THPT (YT1.01 – YT6.04)', OFFICE_STAFF_CATALOG.Y_TE)}
-    ${renderCatalogTable('IV.4. VĂN THƯ KIÊM THỦ QUỸ, GIÁO VỤ – VCHT14/GD-THPT (VT1.01 – VT6.04)', OFFICE_STAFF_CATALOG.VAN_THU)}
-    ${renderCatalogTable('IV.5. BẢO VỆ (02 VỊ TRÍ HĐLĐ) (BV1.01 – BV6.03)', OFFICE_STAFF_CATALOG.BAO_VE)}
-    ${renderCatalogTable('IV.6. PHỤC VỤ / TẠP VỤ (HĐLĐ) (PV1.01 – PV6.03)', OFFICE_STAFF_CATALOG.PHUC_VU)}
-    ${renderCatalogTable('IV.7. THƯ VIỆN VIÊN – VCHT07/GD-THPT (TV1.01 – TV6.04)', OFFICE_STAFF_CATALOG.THU_VIEN)}
-
-    <table class="no-border" style="margin-top: 18px;">
-      <tr>
-        <td style="width: 50%; text-align: center;"></td>
-        <td style="width: 50%; text-align: center;">
-          <div class="italic">Nam Trực, ngày ..... tháng ..... năm 2026</div>
-          <div class="bold">HIỆU TRƯỞNG</div>
-          <br/><br/><br/>
-          <div class="bold">Đào Văn Duẩn</div>
-        </td>
-      </tr>
-    </table>
-  `;
-}
+};
 
 // ============================================================================
-// MÀN HÌNH ĐĂNG NHẬP HỆ THỐNG (CHỌN TÀI KHOẢN & MÃ PIN BẢO MẬT)
+// 10. COMPONENT CHÍNH CỦA ỨNG DỤNG
 // ============================================================================
-
-function LoginScreen({ onLogin }) {
-  const [selectedDept, setSelectedDept] = useState('VAT_LY_CN');
-  const [selectedEmail, setSelectedEmail] = useState('daovanduan.namtruc@gmail.com');
-  const [pin, setPin] = useState(DEFAULT_USER_PIN);
-  const [error, setError] = useState('');
-
-  const deptStaff = useMemo(() => {
-    if (selectedDept === 'SYSTEM_ADMIN') return [SYSTEM_ADMIN_ACCOUNT];
-    return STAFF_DATA.filter((s) => s.dept === selectedDept);
-  }, [selectedDept]);
-
-  const handleDeptChange = (deptId) => {
-    setSelectedDept(deptId);
-    if (deptId === 'SYSTEM_ADMIN') {
-      setSelectedEmail(SYSTEM_ADMIN_ACCOUNT.email);
-    } else {
-      const first = STAFF_DATA.find((s) => s.dept === deptId);
-      if (first) setSelectedEmail(first.email);
-    }
-    setError('');
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const cleanEmail = selectedEmail.trim().toLowerCase();
-    const user =
-      cleanEmail === SYSTEM_ADMIN_ACCOUNT.email.toLowerCase()
-        ? SYSTEM_ADMIN_ACCOUNT
-        : STAFF_DATA.find((s) => s.email.toLowerCase() === cleanEmail);
-    if (!user) {
-      setError('Không tìm thấy tài khoản email trong danh sách hệ thống Trường THPT Nam Trực.');
-      return;
-    }
-    const savedPin = localStorage.getItem(`pin_${user.email.toLowerCase()}`) || DEFAULT_USER_PIN;
-    if (pin !== savedPin) {
-      setError('Mã PIN không chính xác (mã PIN mặc định ban đầu là 123456).');
-      return;
-    }
-    onLogin(user);
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="bg-blue-900 text-white p-6 text-center space-y-1.5">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white/15 mb-1">
-            <ShieldCheck className="w-7 h-7 text-amber-300" />
-          </div>
-          <p className="text-xs uppercase tracking-widest text-blue-200 font-semibold">Sở GD&ĐT Ninh Bình</p>
-          <h1 className="text-lg font-extrabold tracking-tight">TRƯỜNG THPT NAM TRỰC</h1>
-          <p className="text-xs text-blue-100">Hệ thống Đánh giá & Xếp loại Viên chức (NĐ 233/2026 & QĐ 227-QĐ/TW)</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">1. Chọn Tổ công tác / Vai trò hệ thống</label>
-            <select
-              value={selectedDept}
-              onChange={(e) => handleDeptChange(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none"
-            >
-              {DEPARTMENTS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-              <option value="SYSTEM_ADMIN">⚙️ Quản trị hệ thống (Admin kỹ thuật)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">2. Chọn Tài khoản truy cập</label>
-            <select
-              value={selectedEmail}
-              onChange={(e) => {
-                setSelectedEmail(e.target.value);
-                setError('');
-              }}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none"
-            >
-              {deptStaff.map((s) => (
-                <option key={s.id} value={s.email}>
-                  {s.name} — {s.role} ({s.subject})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">3. Mã PIN truy cập (Mặc định: 123456)</label>
-            <div className="relative">
-              <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              <input
-                type="password"
-                value={pin}
-                onChange={(e) => {
-                  setPin(e.target.value);
-                  setError('');
-                }}
-                placeholder="Nhập mã PIN..."
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-blue-600 outline-none"
-              />
-            </div>
-          </div>
-
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white rounded-xl font-bold text-sm shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2 transition"
-          >
-            <LogIn className="w-4 h-4" />
-            Đăng nhập Hệ thống
-          </button>
-
-          <div className="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
-            <strong className="text-slate-700">Phân tách rõ vai trò:</strong> <strong>Admin</strong> quản trị kỹ thuật & CSDL; <strong>Ban Giám hiệu</strong> thẩm định & phê duyệt kết quả toàn Trường; <strong>Tổ trưởng</strong> quản lý trong Tổ; <strong>Giáo viên/Nhân viên</strong> nộp minh chứng & tự chấm cá nhân.
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// ỨNG DỤNG CHÍNH (APP CONTENT)
-// ============================================================================
-
-function AppContent({ currentUser, onLogout }) {
+export default function App() {
+  // Khởi tạo dữ liệu hệ thống từ bộ nhớ cục bộ
   const [data, setData] = useState(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_V2);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.staffRecords && parsed.departments) return parsed;
+      const raw = localStorage.getItem(STORAGE_KEY_V2);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.staffRecords && parsed.departments) {
+          return parsed;
+        }
       }
-    } catch {}
+    } catch (e) {
+      console.error('Lỗi đọc localStorage:', e);
+    }
     return buildInitialState();
   });
 
-  const [cloudUrl, setCloudUrl] = useState(() => {
+  useEffect(() => {
     try {
-      return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_API_URL;
-    } catch {
-      return DEFAULT_CLOUD_API_URL;
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(data));
+    } catch (e) {
+      console.error('Lỗi lưu localStorage:', e);
     }
-  });
-  const [cloudStatus, setCloudStatus] = useState({ state: 'idle', message: 'Sẵn sàng đồng bộ Google Sheets' });
-  const [toastMsg, setToastMsg] = useState(null);
+  }, [data]);
 
-  const showToast = (text, type = 'success') => {
-    setToastMsg({ text, type });
+  // Kết nối Cloud Google Sheets (cố định DEFAULT_CLOUD_API_URL)
+  const [cloudUrl, setCloudUrl] = useState(() => {
+    return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_API_URL;
+  });
+  const [cloudStatus, setCloudStatus] = useState('Sẵn sàng kết nối');
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  useEffect(() => {
+    if (cloudUrl) {
+      localStorage.setItem(CLOUD_URL_KEY, cloudUrl);
+    }
+  }, [cloudUrl]);
+
+  // Thông báo Toast (thay thế hoàn toàn alert())
+  const [toastMsg, setToastMsg] = useState(null);
+  const showToast = (msg, type = 'success') => {
+    setToastMsg({ msg, type });
     setTimeout(() => {
-      setToastMsg((prev) => (prev && prev.text === text ? null : prev));
-    }, 4500);
+      setToastMsg((prev) => (prev && prev.msg === msg ? null : prev));
+    }, 3800);
   };
 
-  // Tách bạch 04 vai trò: Admin kỹ thuật, Ban Giám hiệu, Tổ trưởng, Viên chức
+  // Trạng thái đăng nhập & xác thực mã PIN
+  const [currentUserId, setCurrentUserId] = useState(() => {
+    try {
+      const saved = localStorage.getItem(AUTH_SESSION_KEY);
+      if (saved !== null) return Number(saved);
+    } catch (e) {}
+    return null;
+  });
+
+  const [loginDeptFilter, setLoginDeptFilter] = useState('ALL');
+  const [loginSelectedId, setLoginSelectedId] = useState(1);
+  const [loginPinInput, setLoginPinInput] = useState('');
+  const [loginError, setLoginError] = useState('');
+
+  // Modal đổi PIN & Modal xác nhận thao tác quản trị (không dùng window.confirm)
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [oldPin, setOldPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [evidencePreviewModal, setEvidencePreviewModal] = useState(null);
+  const [importModalMode, setImportModalMode] = useState(null); // 'PCCM' | 'GVCN' | null
+  const [importText, setImportText] = useState('');
+  const [importSemester, setImportSemester] = useState(1);
+  const fileInputRef = useRef(null);
+  const [uploadingTaskTarget, setUploadingTaskTarget] = useState(null);
+
+  const currentUser = useMemo(() => {
+    if (currentUserId === null) return null;
+    return LOGIN_ACCOUNTS.find((u) => u.id === currentUserId) || null;
+  }, [currentUserId]);
+
+  // Tách bạch rõ vai trò: Admin kỹ thuật, Hiệu trưởng, Phó Hiệu trưởng (theo tổ phụ trách), Tổ trưởng, Viên chức
   const isAdmin = useMemo(() => {
+    if (!currentUser) return false;
     return Boolean(
       currentUser.isAdmin ||
       currentUser.id === 0 ||
@@ -1511,332 +1223,282 @@ function AppContent({ currentUser, onLogout }) {
     );
   }, [currentUser]);
 
-  const isPrincipal = useMemo(() => {
-    if (isAdmin) return false;
-    return (
-      currentUser.group === 0 ||
-      currentUser.role === 'Hiệu trưởng' ||
-      currentUser.role === 'Phó Hiệu trưởng' ||
-      [1, 2, 3].includes(currentUser.id)
-    );
+  const isHeadmaster = useMemo(() => {
+    if (!currentUser || isAdmin) return false;
+    return currentUser.group === 0 || currentUser.role === 'Hiệu trưởng' || currentUser.id === 1;
   }, [currentUser, isAdmin]);
 
+  const isVicePrincipal = useMemo(() => {
+    if (!currentUser || isAdmin || isHeadmaster) return false;
+    return currentUser.role === 'Phó Hiệu trưởng' || [2, 3].includes(currentUser.id);
+  }, [currentUser, isAdmin, isHeadmaster]);
+
+  const isPrincipal = isHeadmaster || isVicePrincipal;
   const isLeaderOrAdmin = isAdmin || isPrincipal;
 
   const isDeptHead = useMemo(() => {
-    if (isLeaderOrAdmin) return false;
-    return currentUser.role.includes('Tổ trưởng') && !currentUser.role.includes('Phó Tổ trưởng');
+    if (!currentUser || isLeaderOrAdmin) return false;
+    return isDeptHeadStaff(currentUser);
   }, [currentUser, isLeaderOrAdmin]);
 
+  // Danh sách các tổ mà PHT/HT đang đăng nhập được phân công phụ trách
+  const assignedDeptsForBGH = useMemo(() => {
+    if (!currentUser) return [];
+    if (isAdmin) return DEPARTMENTS.map((d) => d.id);
+    return BGH_DEPT_CHARGE[currentUser.id] || [];
+  }, [currentUser, isAdmin]);
+
   const canViewStaff = (staff) => {
-    if (!staff) return false;
+    if (!staff || !currentUser) return false;
     if (isLeaderOrAdmin) return true;
     if (isDeptHead) return staff.dept === currentUser.dept;
     return staff.id === currentUser.id;
   };
 
-  // Quyền lập/sửa Phiếu giao nhiệm vụ (BM 02): Admin (hỗ trợ cấu hình), Ban Giám hiệu, hoặc Tổ trưởng (không tự giao cho chính mình & không giao cho Hiệu trưởng)
+  // Quyền lập/sửa Phiếu giao nhiệm vụ (BM 02):
+  // - Admin & Hiệu trưởng: toàn Trường (trừ HT tự giao)
+  // - PHT phụ trách tổ: giao việc cho Tổ trưởng, Tổ phó, GV/NV thuộc 03 tổ mình phụ trách (không giao cho PHT khác)
+  // - Tổ trưởng: giao việc cho thành viên trong tổ (không giao cho PHT sinh hoạt tại tổ & không tự giao cho mình)
   const canEditTaskAssignment = (staff) => {
-    if (!staff) return false;
-    if (isLeaderOrAdmin) return true;
-    if (isDeptHead) return staff.dept === currentUser.dept && staff.id !== currentUser.id && staff.group !== 0;
+    if (!staff || !currentUser) return false;
+    if (isAdmin) return true;
+    if (isHeadmaster) return staff.group !== 0;
+    if (isVicePrincipal) {
+      return (
+        assignedDeptsForBGH.includes(staff.dept) &&
+        staff.group !== 0 &&
+        !isVicePrincipalStaff(staff)
+      );
+    }
+    if (isDeptHead) {
+      return (
+        staff.dept === currentUser.dept &&
+        staff.id !== currentUser.id &&
+        staff.group !== 0 &&
+        !isVicePrincipalStaff(staff)
+      );
+    }
     return false;
   };
 
   // Quyền tự chấm & tải tệp minh chứng cá nhân
-  const canSelfScore = (staff) => {
-    if (!staff) return false;
+  const canSelfScore = (staff, quarter = null) => {
+    if (!staff || !currentUser) return false;
+    const rec = data.staffRecords[staff.id];
+    if (quarter && rec?.approvals?.[quarter]?.htApproved && !isAdmin && !isHeadmaster) return false;
     if (isAdmin) return true;
     return staff.id === currentUser.id;
   };
 
-  // Quyền chấm cột "Người đánh giá" (Khoản 2 Điều 6: Tổ trưởng không tự chấm chính mình và không chấm Hiệu trưởng; Hiệu trưởng tự tổng hợp hồ sơ trình Sở GD&ĐT)
-  const canEvaluateStaff = (staff) => {
-    if (!staff) return false;
+  // Quyền chấm cột "Người đánh giá":
+  // - Hiệu trưởng: đánh giá 02 PHT, Tổ trưởng Tổ Vật lý - CN (tổ HT phụ trách) và có quyền rà soát toàn Trường
+  // - PHT phụ trách tổ: trực tiếp đánh giá Tổ trưởng, Tổ phó, GV/NV của 03 tổ được phân công phụ trách (không đánh giá PHT khác)
+  // - Tổ trưởng: đánh giá Tổ phó, GV/NV trong tổ (không đánh giá PHT sinh hoạt tại tổ và không tự đánh giá mình)
+  const canEvaluateStaff = (staff, quarter = null) => {
+    if (!staff || !currentUser) return false;
+    const rec = data.staffRecords[staff.id];
+    if (quarter && rec?.approvals?.[quarter]?.htApproved && !isAdmin && !isHeadmaster) return false;
     if (isAdmin) return true;
-    if (isPrincipal) return staff.group !== 0;
-    if (isDeptHead) return staff.dept === currentUser.dept && staff.id !== currentUser.id && staff.group !== 0;
+    if (isHeadmaster) return staff.group !== 0;
+    if (isVicePrincipal) {
+      return (
+        assignedDeptsForBGH.includes(staff.dept) &&
+        staff.group !== 0 &&
+        !isVicePrincipalStaff(staff)
+      );
+    }
+    if (isDeptHead) {
+      return (
+        staff.dept === currentUser.dept &&
+        staff.id !== currentUser.id &&
+        staff.group !== 0 &&
+        !isVicePrincipalStaff(staff)
+      );
+    }
+    return false;
+  };
+
+  const canVerifyAsBGHInCharge = (deptId) => {
+    if (isAdmin || isHeadmaster) return true;
+    if (isVicePrincipal) return assignedDeptsForBGH.includes(deptId);
     return false;
   };
 
   const canEditDept = (deptId) => {
-    if (isLeaderOrAdmin) return true;
+    if (!currentUser) return false;
+    if (isAdmin || isHeadmaster) return true;
+    if (isVicePrincipal) return assignedDeptsForBGH.includes(deptId);
     if (isDeptHead) return currentUser.dept === deptId;
     return false;
   };
 
+  // Điều hướng các phân hệ
   const [activeTab, setActiveTab] = useState('quarter');
-  const [selectedDeptId, setSelectedDeptId] = useState(() => (isLeaderOrAdmin ? 'VAT_LY_CN' : currentUser.dept));
-  const [selectedStaffId, setSelectedStaffId] = useState(() => (isAdmin ? 1 : currentUser.id));
+  const [selectedDeptId, setSelectedDeptId] = useState('VAT_LY_CN');
+  const [selectedStaffId, setSelectedStaffId] = useState(1);
   const [selectedQuarter, setSelectedQuarter] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [partyFilter, setPartyFilter] = useState('ALL');
-  const [activeDeptEvalId, setActiveDeptEvalId] = useState(() => (isLeaderOrAdmin ? 'VAT_LY_CN' : currentUser.dept));
+  const [activeDeptEvalId, setActiveDeptEvalId] = useState('VAT_LY_CN');
 
-  // Modals
-  const [printModal, setPrintModal] = useState(null);
-  const [exportModal, setExportModal] = useState(false);
-  const [pccmModal, setPccmModal] = useState(false);
-  const [pccmRawText, setPccmRawText] = useState('');
-  const [pccmTargetSemester, setPccmTargetSemester] = useState('HK1');
-  const [gvcnModal, setGvcnModal] = useState(false);
-  const [gvcnRawText, setGvcnRawText] = useState('');
-  const [evidencePreviewModal, setEvidencePreviewModal] = useState(null);
-  const [confirmModal, setConfirmModal] = useState(null);
-  const [newPinInput, setNewPinInput] = useState('');
-  const [resetTargetEmail, setResetTargetEmail] = useState(STAFF_DATA[0]?.email || '');
+  // Bộ lọc riêng cho Nhật ký người dùng (chỉ Admin)
+  const [logUserFilter, setLogUserFilter] = useState('ALL');
+  const [logDateFrom, setLogDateFrom] = useState('');
+  const [logDateTo, setLogDateTo] = useState('');
+  const [logSearchText, setLogSearchText] = useState('');
 
-  // Lưu tự động vào localStorage
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(data));
-    } catch {}
-  }, [data]);
-
-  // Bảo đảm người dùng không xem trái phép hồ sơ ngoài phạm vi quyền
-  useEffect(() => {
-    if (!isLeaderOrAdmin) {
-      if (selectedDeptId !== currentUser.dept) setSelectedDeptId(currentUser.dept);
-      if (activeDeptEvalId !== currentUser.dept) setActiveDeptEvalId(currentUser.dept);
-      if (!isDeptHead && selectedStaffId !== currentUser.id) {
-        setSelectedStaffId(currentUser.id);
-      }
+    if (!currentUser) return;
+    if (isAdmin) {
+      setSelectedDeptId('VAT_LY_CN');
+      setSelectedStaffId(1);
+      setActiveDeptEvalId('VAT_LY_CN');
+    } else if (isHeadmaster) {
+      setSelectedDeptId('VAT_LY_CN');
+      setSelectedStaffId(1);
+      setActiveDeptEvalId('VAT_LY_CN');
+    } else if (isVicePrincipal) {
+      const firstDept = BGH_DEPT_CHARGE[currentUser.id]?.[0] || currentUser.dept;
+      setSelectedDeptId(firstDept);
+      setSelectedStaffId(currentUser.id);
+      setActiveDeptEvalId(firstDept);
+    } else {
+      setSelectedDeptId(currentUser.dept);
+      setSelectedStaffId(currentUser.id);
+      setActiveDeptEvalId(currentUser.dept);
     }
-  }, [isLeaderOrAdmin, isDeptHead, currentUser, selectedDeptId, activeDeptEvalId, selectedStaffId]);
-
-  const visibleStaffList = useMemo(() => {
-    return STAFF_DATA.filter((s) => {
-      if (!canViewStaff(s)) return false;
-      if (isLeaderOrAdmin && selectedDeptId !== 'ALL' && s.dept !== selectedDeptId) return false;
-      if (!isLeaderOrAdmin && s.dept !== currentUser.dept) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
-        return s.name.toLowerCase().includes(q) || s.subject.toLowerCase().includes(q) || s.role.toLowerCase().includes(q);
-      }
-      return true;
-    });
-  }, [isLeaderOrAdmin, isDeptHead, currentUser, selectedDeptId, searchQuery]);
-
-  const activeStaff = useMemo(() => {
-    const found = STAFF_DATA.find((s) => s.id === selectedStaffId);
-    if (found && canViewStaff(found)) return found;
-    return visibleStaffList[0] || STAFF_DATA[0];
-  }, [selectedStaffId, visibleStaffList]);
-
-  const activeRecord = data.staffRecords[activeStaff.id] || buildInitialState().staffRecords[activeStaff.id];
+  }, [currentUser, isAdmin, isHeadmaster, isVicePrincipal]);
 
   // ============================================================================
-  // TÍNH TOÁN TỔNG HỢP 07 TỔ & 84 VIÊN CHỨC THEO QUY CHẾ (ĐIỀU 11, 23, 24, 25, 26)
+  // HÀM GHI NHẬT KÝ NGƯỜI DÙNG CHI TIẾT ĐẾN TỪNG GIÂY (AUDIT LOG)
   // ============================================================================
+  const formatPreciseTimestamp = () => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mo = String(now.getMonth() + 1).padStart(2, '0');
+    const yyyy = now.getFullYear();
+    return {
+      display: `${hh}:${mm}:${ss} ${dd}/${mo}/${yyyy}`,
+      isoDate: `${yyyy}-${mo}-${dd}`,
+      epoch: now.getTime(),
+    };
+  };
 
-  const computedDepts = useMemo(() => {
-    const rawList = DEPARTMENTS.map((d) => {
-      const rec = data.departments[d.id];
-      let scoreA = 0;
-      DEPT_A_DEF.forEach((it) => {
-        const lvl = rec?.criteriaA?.[it.key]?.evalLevel ?? 4;
-        scoreA += (it.max * lvl) / 4;
-      });
-      scoreA = +scoreA.toFixed(2);
+  const createAuditEntry = (actor, moduleName, action, targetName, detail) => {
+    const ts = formatPreciseTimestamp();
+    return {
+      id: `LOG_${ts.epoch}_${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: ts.display,
+      isoDate: ts.isoDate,
+      epoch: ts.epoch,
+      actorId: actor?.id ?? -1,
+      actorName: actor?.name || 'Hệ thống',
+      actorRole: actor?.role || '',
+      module: moduleName,
+      action,
+      targetName,
+      detail,
+    };
+  };
 
-      const baseTasks = d.id === 'VAN_PHONG' ? VP_DEPT_TASKS : CM_DEPT_TASKS;
-      let b11Total = 0;
-      let totalTasks = 0;
-      let onTimeTasks = 0;
-      let overTasks = 0;
-
-      baseTasks.forEach((t) => {
-        if (d.id !== 'VAN_PHONG' && t.code === 'CM12' && !d.hasCM12) return;
-        totalTasks += 1;
-        let maxPts = rec?.useCol25 ? t.c25 : t.c30;
-        if (d.id !== 'VAN_PHONG' && !d.hasCM12 && (t.code === 'CM04' || t.code === 'CM05')) {
-          maxPts += 1;
-        }
-        const entry = rec?.b11Scores?.[t.code] || { level: 4, overTarget: false, onTime: true };
-        b11Total += (maxPts * (entry.level ?? 4)) / 4;
-        if (entry.onTime !== false) onTimeTasks += 1;
-        if (entry.overTarget) overTasks += 1;
-      });
-
-      const b12 = rec?.useCol25 ? Math.min(5, Number(rec?.b12Score) || 0) : 0;
-      const b1 = +(b11Total + b12).toFixed(2);
-
-      const sat = Number(rec?.b22Satisfaction ?? 95);
-      const b22 = sat >= 95 ? 4 : sat >= 90 ? 3 : sat >= 80 ? 2 : sat >= 70 ? 1 : 0;
-      const b21 = +((12 * (rec?.b21Level ?? 4)) / 4).toFixed(2);
-      const b23 = +((4 * (rec?.b23Level ?? 4)) / 4).toFixed(2);
-      const b31 = +((5 * (rec?.b31Level ?? 4)) / 4).toFixed(2);
-      const b32 = +((5 * (rec?.b32Level ?? 4)) / 4).toFixed(2);
-      const b41 = +((3 * (rec?.b41Level ?? 4)) / 4).toFixed(2);
-      const b42 = +((3 * (rec?.b42Level ?? 4)) / 4).toFixed(2);
-      const b43 = +((4 * (rec?.b43Level ?? 4)) / 4).toFixed(2);
-
-      const scoreB = +(b1 + b21 + b22 + b23 + b31 + b32 + b41 + b42 + b43).toFixed(2);
-      const totalScore = +(scoreA + scoreB).toFixed(2);
-      const onTimeRate = totalTasks > 0 ? +((onTimeTasks / totalTasks) * 100).toFixed(2) : 100;
-      const overRate = totalTasks > 0 ? +((overTasks / totalTasks) * 100).toFixed(2) : 0;
-
-      const eligibleHTXS =
-        totalScore >= 90 && onTimeRate === 100 && overRate >= 30 && rec?.issuesResolved !== false;
-
-      let autoRank = 'Hoàn thành nhiệm vụ';
-      if (totalScore < 50 || onTimeRate < 70) autoRank = 'Không hoàn thành nhiệm vụ';
-      else if (totalScore < 70) autoRank = 'Hoàn thành nhiệm vụ';
-      else autoRank = 'Hoàn thành tốt nhiệm vụ';
-
-      return {
-        ...d,
-        scoreA,
-        scoreB,
-        totalScore,
-        onTimeRate,
-        overRate,
-        eligibleHTXS,
-        autoRank,
-        proposedRank: rec?.proposedRank || '',
-        finalRankOverride: rec?.finalRank || '',
-        b22,
-      };
-    });
-
-    // Trần tối đa 01 tổ HTXSNV toàn Trường (Điều 11)
-    const eligibleSorted = [...rawList]
-      .filter((x) => x.eligibleHTXS)
-      .sort((a, b) => b.totalScore - a.totalScore || b.overRate - a.overRate);
-    const topDeptId = eligibleSorted[0]?.id || null;
-
-    const map = {};
-    rawList.forEach((item) => {
-      const computedRank =
-        item.id === topDeptId && item.eligibleHTXS
-          ? 'Hoàn thành xuất sắc nhiệm vụ'
-          : item.autoRank;
-      map[item.id] = {
-        ...item,
-        computedRank,
-        finalRank: item.finalRankOverride || computedRank,
-      };
-    });
-    return map;
-  }, [data.departments]);
-
-  const computedAnnual = useMemo(() => {
-    const rawStaff = STAFF_DATA.map((s) => {
-      const rec = data.staffRecords[s.id];
-      const q1Eval = calcQuarterSummary(rec?.quarters?.[1] || [], 'eval');
-      const q2Eval = calcQuarterSummary(rec?.quarters?.[2] || [], 'eval');
-      const q3Eval = calcQuarterSummary(rec?.quarters?.[3] || [], 'eval');
-
-      const q1Pts = rec?.overrideQ?.[1] !== null && rec?.overrideQ?.[1] !== undefined ? Number(rec.overrideQ[1]) : q1Eval.achievedTotal;
-      const q2Pts = rec?.overrideQ?.[2] !== null && rec?.overrideQ?.[2] !== undefined ? Number(rec.overrideQ[2]) : q2Eval.achievedTotal;
-      const q3Pts = rec?.overrideQ?.[3] !== null && rec?.overrideQ?.[3] !== undefined ? Number(rec.overrideQ[3]) : q3Eval.achievedTotal;
-
-      const b6Months = +((q1Pts + q2Pts) / 2).toFixed(2);
-      const bYear = +((q1Pts + q2Pts + q3Pts) / 3).toFixed(2);
-
-      const aSelf = calcCriteriaAScore(rec?.criteriaA || {}, 'self');
-      const aEval = calcCriteriaAScore(rec?.criteriaA || {}, 'eval');
-      const totalYear = +(aEval.totalA + bYear).toFixed(2);
-
-      const totalOver = q1Eval.overCount + q2Eval.overCount + q3Eval.overCount;
-      const totalTasksYear = q1Eval.totalCount + q2Eval.totalCount + q3Eval.totalCount;
-      const overPercent = totalTasksYear > 0 ? +((totalOver / totalTasksYear) * 100).toFixed(2) : 0;
-
-      const anyQuarterKHT = q1Pts < 35 || q2Pts < 35 || q3Pts < 35;
-      const anyT1Incomplete = q1Eval.t1Incomplete || q2Eval.t1Incomplete || q3Eval.t1Incomplete;
-      const anyZeroKPI = q1Eval.hasZeroKPI || q2Eval.hasZeroKPI || q3Eval.hasZeroKPI;
-
-      // Điều kiện HTXSNV theo Điều 25 Quy chế & Quy định 227-QĐ/TW
-      let eligibleHTXS =
-        totalYear >= 90 &&
-        aEval.totalA >= 27 &&
-        !aEval.hasDatOrChuaDat &&
-        !anyT1Incomplete &&
-        !anyZeroKPI &&
-        overPercent >= 30 &&
-        !anyQuarterKHT;
-
-      // Điều 25.5: Mức xếp loại Tổ trưởng không cao hơn mức xếp loại của Tổ
-      if (s.role.includes('Tổ trưởng') && !s.role.includes('Phó Tổ trưởng')) {
-        const deptRank = computedDepts[s.dept]?.finalRank;
-        if (deptRank && deptRank !== 'Hoàn thành xuất sắc nhiệm vụ') {
-          eligibleHTXS = false;
-        }
-      }
-
-      let baseRank = 'Hoàn thành nhiệm vụ';
-      if (totalYear < 50) baseRank = 'Không hoàn thành nhiệm vụ';
-      else if (totalYear < 70) baseRank = 'Hoàn thành nhiệm vụ';
-      else baseRank = 'Hoàn thành tốt nhiệm vụ';
-
-      return {
-        ...s,
-        q1Pts,
-        q2Pts,
-        q3Pts,
-        q1Rank: q1Eval.qRank,
-        q2Rank: q2Eval.qRank,
-        q3Rank: q3Eval.qRank,
-        b6Months,
-        bYear,
-        aSelf: aSelf.totalA,
-        aEval: aEval.totalA,
-        g1Eval: aEval.g1,
-        g2Eval: aEval.g2,
-        g3Eval: aEval.g3,
-        totalYear,
-        overPercent,
-        eligibleHTXS,
-        baseRank,
-        finalRankOverride: rec?.bm01?.finalRank || '',
-      };
-    });
-
-    // Tính trần tỷ lệ 20% ([N ÷ 6]) hoặc 25% ([N ÷ 5]) cho Nhóm 1, Nhóm 2, Nhóm 3 (Điều 26)
-    const divisor = data.schoolExcellent ? 5 : 6;
-    const quotaByGroup = {};
-    const htxsWinners = new Set();
-
-    [1, 2, 3].forEach((grp) => {
-      const groupMembers = rawStaff.filter((m) => m.group === grp && m.totalYear >= 70 && m.baseRank !== 'Không hoàn thành nhiệm vụ');
-      const N = groupMembers.length;
-      const maxSlots = Math.floor(N / divisor);
-      const candidates = groupMembers
-        .filter((m) => m.eligibleHTXS)
-        .sort((a, b) => b.totalYear - a.totalYear || b.bYear - a.bYear || b.overPercent - a.overPercent);
-      const selected = candidates.slice(0, maxSlots);
-      selected.forEach((w) => htxsWinners.add(w.id));
-      quotaByGroup[grp] = { N, maxSlots, eligibleCount: candidates.length, selectedCount: selected.length };
-    });
-
-    // Nhóm 0 (Hiệu trưởng): nếu đủ điều kiện thì ghi nhận đề xuất Sở GD&ĐT
-    rawStaff.filter((m) => m.group === 0 && m.eligibleHTXS).forEach((ht) => htxsWinners.add(ht.id));
-
-    const staffMap = {};
-    rawStaff.forEach((m) => {
-      const autoRank = htxsWinners.has(m.id) ? 'Hoàn thành xuất sắc nhiệm vụ' : m.baseRank;
-      staffMap[m.id] = {
-        ...m,
-        autoRank,
-        finalRank: m.finalRankOverride || autoRank,
-      };
-    });
-
-    return { staffMap, rawStaff, quotaByGroup };
-  }, [data.staffRecords, data.schoolExcellent, computedDepts]);
-
-  const activeStaffAnnual = computedAnnual.staffMap[activeStaff.id];
+  const appendAuditLog = (moduleName, action, targetName, detail, customActor = null) => {
+    const actor = customActor || currentUser;
+    const entry = createAuditEntry(actor, moduleName, action, targetName, detail);
+    setData((prev) => ({
+      ...prev,
+      auditLogs: [entry, ...(prev.auditLogs || [])].slice(0, 5000),
+    }));
+  };
 
   // ============================================================================
-  // CÁC HÀM CẬP NHẬT DỮ LIỆU & XỬ LÝ TỆP MINH CHỨNG TRỰC TIẾP (≤ 2 MB)
+  // CÁC HÀM CẬP NHẬT DỮ LIỆU & PHÊ DUYỆT 4 GIAI ĐOẠN
   // ============================================================================
+  const handleLogin = (e) => {
+    e.preventDefault();
+    const acc = LOGIN_ACCOUNTS.find((u) => u.id === Number(loginSelectedId));
+    if (!acc) {
+      setLoginError('Vui lòng chọn tài khoản đăng nhập.');
+      return;
+    }
+    const expectedPin = data.userPins?.[acc.id] || '123456';
+    if (loginPinInput.trim() !== expectedPin) {
+      setLoginError('Mã PIN không chính xác (PIN mặc định ban đầu là 123456).');
+      return;
+    }
+    setCurrentUserId(acc.id);
+    localStorage.setItem(AUTH_SESSION_KEY, String(acc.id));
+    setLoginPinInput('');
+    setLoginError('');
+    appendAuditLog('Xác thực', 'Đăng nhập hệ thống', acc.name, `Đăng nhập thành công với vai trò ${acc.role}`, acc);
+    showToast(`Đăng nhập thành công: ${acc.name} (${acc.role})`);
+  };
+
+  const handleLogout = () => {
+    if (currentUser) {
+      appendAuditLog('Xác thực', 'Đăng xuất hệ thống', currentUser.name, 'Kết thúc phiên làm việc');
+    }
+    setCurrentUserId(null);
+    localStorage.removeItem(AUTH_SESSION_KEY);
+  };
+
+  const handleChangePin = (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    const curPin = data.userPins?.[currentUser.id] || '123456';
+    if (oldPin !== curPin) {
+      showToast('Mã PIN hiện tại không đúng!', 'error');
+      return;
+    }
+    if (newPin.length < 4 || newPin !== confirmPin) {
+      showToast('Mã PIN mới phải từ 4 ký tự trở lên và khớp xác nhận!', 'error');
+      return;
+    }
+    const entry = createAuditEntry(currentUser, 'Bảo mật', 'Đổi mã PIN cá nhân', currentUser.name, 'Cập nhật mã PIN đăng nhập mới');
+    setData((prev) => ({
+      ...prev,
+      userPins: { ...(prev.userPins || {}), [currentUser.id]: newPin },
+      auditLogs: [entry, ...(prev.auditLogs || [])].slice(0, 5000),
+    }));
+    setOldPin('');
+    setNewPin('');
+    setConfirmPin('');
+    setShowPinModal(false);
+    showToast('Đã cập nhật mã PIN bảo mật thành công!');
+  };
 
   const updateTaskField = (staffId, quarter, taskId, field, value) => {
+    const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
+    const fieldLabels = {
+      name: 'Tên nhiệm vụ',
+      assigned: 'Điểm giao',
+      selfSL: 'Tự chấm SL%',
+      selfCL: 'Tự chấm CL%',
+      selfTD: 'Tự chấm TĐ%',
+      evalSL: 'Người ĐG chấm SL%',
+      evalCL: 'Người ĐG chấm CL%',
+      evalTD: 'Người ĐG chấm TĐ%',
+      note: 'Ghi chú',
+    };
+
     setData((prev) => {
       const rec = prev.staffRecords[staffId];
       if (!rec) return prev;
-      const nextTasks = (rec.quarters[quarter] || []).map((t) =>
+      const oldTask = (rec.quarters[quarter] || []).find((t) => t.id === taskId);
+      const oldVal = oldTask ? oldTask[field] : '';
+      if (String(oldVal) === String(value)) return prev;
+
+      const updatedTasks = (rec.quarters[quarter] || []).map((t) =>
         t.id === taskId ? { ...t, [field]: value } : t
+      );
+      const logEntry = createAuditEntry(
+        currentUser,
+        `KPI Quý ${quarter}`,
+        `Sửa ${fieldLabels[field] || field} [${oldTask?.code || ''}]`,
+        targetStaff?.name || `ID ${staffId}`,
+        `Quý ${quarter} • Mã ${oldTask?.code || ''}: "${oldVal}" → "${value}"`
       );
       return {
         ...prev,
@@ -1844,32 +1506,43 @@ function AppContent({ currentUser, onLogout }) {
           ...prev.staffRecords,
           [staffId]: {
             ...rec,
-            quarters: { ...rec.quarters, [quarter]: nextTasks },
+            quarters: { ...rec.quarters, [quarter]: updatedTasks },
           },
         },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
   };
 
   const handleAddTask = (staffId, quarter) => {
-    const newTask = {
-      id: `${staffId}_q${quarter}_custom_${Date.now()}`,
-      axis: 'T3',
-      code: 'BS1',
-      name: 'Nhiệm vụ bổ sung theo phân công của Tổ/Trường',
-      assigned: 0,
-      evidenceFiles: [],
-      hasEvidence: false,
-      selfSL: 0,
-      selfCL: 0,
-      selfTD: 0,
-      evalSL: 0,
-      evalCL: 0,
-      evalTD: 0,
-      note: '',
-    };
+    const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
       const rec = prev.staffRecords[staffId];
+      if (!rec) return prev;
+      const newCode = `PS.${(rec.quarters[quarter]?.length || 0) + 1}`;
+      const newTask = {
+        id: `${staffId}_Q${quarter}_PS_${Date.now()}`,
+        axis: 'T6',
+        code: newCode,
+        name: 'Nhiệm vụ phát sinh được giao bổ sung trong quý',
+        assigned: 0,
+        evidenceHint: 'Văn bản giao việc, sản phẩm hoàn thành',
+        evidenceFiles: [],
+        selfSL: 0,
+        selfCL: 0,
+        selfTD: 0,
+        evalSL: 0,
+        evalCL: 0,
+        evalTD: 0,
+        note: '',
+      };
+      const logEntry = createAuditEntry(
+        currentUser,
+        `KPI Quý ${quarter}`,
+        `Thêm nhiệm vụ phát sinh [${newCode}]`,
+        targetStaff?.name || `ID ${staffId}`,
+        `Thêm đầu việc mới ${newCode} vào Phiếu giao nhiệm vụ Quý ${quarter}`
+      );
       return {
         ...prev,
         staffRecords: {
@@ -1882,14 +1555,25 @@ function AppContent({ currentUser, onLogout }) {
             },
           },
         },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
-    showToast('Đã thêm dòng đầu việc mới (vui lòng cân đối tổng điểm giao = 70đ).');
+    showToast('Đã thêm đầu việc phát sinh mới (mặc định 0%).');
   };
 
   const handleDeleteTask = (staffId, quarter, taskId) => {
+    const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
       const rec = prev.staffRecords[staffId];
+      if (!rec) return prev;
+      const oldTask = (rec.quarters[quarter] || []).find((t) => t.id === taskId);
+      const logEntry = createAuditEntry(
+        currentUser,
+        `KPI Quý ${quarter}`,
+        `Xóa đầu việc [${oldTask?.code || ''}]`,
+        targetStaff?.name || `ID ${staffId}`,
+        `Xóa nhiệm vụ "${oldTask?.name || ''}" khỏi Quý ${quarter}`
+      );
       return {
         ...prev,
         staffRecords: {
@@ -1902,313 +1586,135 @@ function AppContent({ currentUser, onLogout }) {
             },
           },
         },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
     showToast('Đã xóa đầu việc khỏi phiếu giao nhiệm vụ.');
   };
 
-  // Tải tệp minh chứng trực tiếp (kiểm tra định dạng & giới hạn dung lượng <= 2 MB)
-  const handleUploadEvidenceFile = async (staffId, quarter, taskId, file) => {
-    if (!file) return;
-    const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
-    if (file.size > MAX_BYTES) {
-      showToast(`Tệp "${file.name}" vượt quá giới hạn 2 MB (${(file.size / 1024 / 1024).toFixed(2)} MB). Vui lòng nén nhỏ trước khi tải lên!`, 'error');
-      return;
+  // Tải tệp minh chứng thực tế (<= 2 MB)
+  const triggerEvidenceUpload = (staffId, quarter, taskId) => {
+    setUploadingTaskTarget({ staffId, quarter, taskId });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+      fileInputRef.current.click();
     }
-    const allowedExt = /\.(pdf|doc|docx|xls|xlsx|jpg|jpeg|png)$/i;
-    if (!allowedExt.test(file.name)) {
-      showToast('Chỉ chấp nhận định dạng: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), Ảnh (.jpg/.png).', 'error');
-      return;
-    }
+  };
 
+  const handleEvidenceFileChosen = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !uploadingTaskTarget) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Tệp minh chứng vượt quá 2 MB. Vui lòng nén nhỏ trước khi tải lên!', 'error');
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result;
-      const base64Data = String(dataUrl).split(',')[1] || '';
-      let driveUrl = '';
-
-      if (cloudUrl) {
-        try {
-          const resp = await fetch(cloudUrl, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'uploadEvidence',
-              fileName: `ID${staffId}_Q${quarter}_${file.name}`,
-              mimeType: file.type,
-              base64Data,
-            }),
-          });
-          const json = await resp.json();
-          if (json && json.ok && json.url) driveUrl = json.url;
-        } catch {}
-      }
-
-      const newFileObj = {
-        id: `ev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        dataUrl: file.size <= 450 * 1024 ? dataUrl : '',
-        driveUrl,
-        uploadedAt: new Date().toLocaleDateString('vi-VN'),
-        isSample: false,
-      };
+    reader.onload = () => {
+      const { staffId, quarter, taskId } = uploadingTaskTarget;
+      const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
+      const now = new Date();
+      const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+      const sizeKb = `${Math.max(1, Math.round(file.size / 1024))} KB`;
 
       setData((prev) => {
         const rec = prev.staffRecords[staffId];
-        const nextTasks = (rec.quarters[quarter] || []).map((t) => {
+        if (!rec) return prev;
+        let taskCode = '';
+        const updatedTasks = (rec.quarters[quarter] || []).map((t) => {
           if (t.id !== taskId) return t;
-          const existing = Array.isArray(t.evidenceFiles) ? t.evidenceFiles : [];
-          if (existing.length >= 3) {
-            showToast('Mỗi đầu việc chỉ đính kèm tối đa 03 tệp minh chứng.', 'error');
-            return t;
-          }
+          taskCode = t.code;
+          const realFiles = (t.evidenceFiles || []).filter((f) => !f.isSample);
           return {
             ...t,
-            evidenceFiles: [...existing, newFileObj],
-            hasEvidence: true,
+            evidenceFiles: [
+              ...realFiles,
+              {
+                name: file.name,
+                size: sizeKb,
+                updatedAt: dateStr,
+                isSample: false,
+                dataUrl: reader.result,
+                mimeType: file.type,
+              },
+            ],
           };
         });
+        const logEntry = createAuditEntry(
+          currentUser,
+          `Minh chứng Q${quarter}`,
+          `Tải lên tệp minh chứng [${taskCode}]`,
+          targetStaff?.name || `ID ${staffId}`,
+          `Tải tệp "${file.name}" (${sizeKb}) cho mã ${taskCode} Quý ${quarter}`
+        );
         return {
           ...prev,
           staffRecords: {
             ...prev.staffRecords,
             [staffId]: {
               ...rec,
-              quarters: { ...rec.quarters, [quarter]: nextTasks },
+              quarters: { ...rec.quarters, [quarter]: updatedTasks },
             },
           },
+          auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
         };
       });
-
-      showToast(
-        driveUrl
-          ? `Đã tải lên minh chứng "${file.name}" và lưu vào Google Drive của Trường!`
-          : `Đã đính kèm minh chứng "${file.name}" (${Math.round(file.size / 1024)} KB).`
-      );
+      showToast(`Đã tải lên minh chứng thật: ${file.name}`);
     };
     reader.readAsDataURL(file);
   };
 
-  const handleRemoveEvidenceFile = (staffId, quarter, taskId, fileId) => {
+  const handleRemoveEvidenceFile = (staffId, quarter, taskId, fileIdx) => {
+    const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
       const rec = prev.staffRecords[staffId];
-      const nextTasks = (rec.quarters[quarter] || []).map((t) => {
+      if (!rec) return prev;
+      let removedName = '';
+      let taskCode = '';
+      const updatedTasks = (rec.quarters[quarter] || []).map((t) => {
         if (t.id !== taskId) return t;
-        const filtered = (t.evidenceFiles || []).filter((f) => f.id !== fileId);
+        taskCode = t.code;
+        removedName = t.evidenceFiles?.[fileIdx]?.name || '';
         return {
           ...t,
-          evidenceFiles: filtered,
-          hasEvidence: filtered.length > 0,
+          evidenceFiles: (t.evidenceFiles || []).filter((_, i) => i !== fileIdx),
         };
       });
+      const logEntry = createAuditEntry(
+        currentUser,
+        `Minh chứng Q${quarter}`,
+        `Gỡ tệp minh chứng [${taskCode}]`,
+        targetStaff?.name || `ID ${staffId}`,
+        `Gỡ tệp "${removedName}" khỏi mã ${taskCode} Quý ${quarter}`
+      );
       return {
         ...prev,
         staffRecords: {
           ...prev.staffRecords,
           [staffId]: {
             ...rec,
-            quarters: { ...rec.quarters, [quarter]: nextTasks },
+            quarters: { ...rec.quarters, [quarter]: updatedTasks },
           },
         },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
-    showToast('Đã gỡ tệp minh chứng khỏi đầu việc.');
+    showToast('Đã gỡ tệp minh chứng.');
   };
 
-  // Chuyển đổi công bằng giữa GVCN (GVCN1.01..GVCN6.03) và GV không làm GVCN (GV1.01..GV6.03)
-  const handleToggleHomeroom = (staffId, makeHomeroom, classNameInput = '') => {
-    const staff = STAFF_DATA.find((s) => s.id === staffId);
-    if (!staff) return;
+  const updateCriteriaA = (staffId, key, field, value) => {
+    const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
       const rec = prev.staffRecords[staffId];
-      const updatedQuarters = {};
-      [1, 2, 3].forEach((q) => {
-        const classDetail = rec.classesText ? ` [${rec.classesText}]` : '';
-        const extraDetail = rec.extraTask ? ` (Kiêm nhiệm: ${rec.extraTask})` : '';
-        const catalog = makeHomeroom ? CORE_ROLE_CATALOG.GV_CO_GVCN : CORE_ROLE_CATALOG.GV_KHONG_GVCN;
-        updatedQuarters[q] = mapCatalogToQuarterTasks(staff, q, 'good', catalog, (item) => {
-          if (item.code === 'GVCN1.01' && classDetail) return `${item.name}${classDetail}`;
-          if (item.code === 'GVCN1.02' && classNameInput) return `${item.name} [Lớp ${classNameInput}]`;
-          if (item.code === 'GV1.01' && classDetail) return `${item.name}${classDetail}`;
-          if ((item.code === 'GVCN3.01' || item.code === 'GV3.01') && extraDetail) return `${item.name}${extraDetail}`;
-          return item.name;
-        });
-      });
-
-      return {
-        ...prev,
-        staffRecords: {
-          ...prev.staffRecords,
-          [staffId]: {
-            ...rec,
-            isHomeroom: makeHomeroom,
-            homeroomClass: makeHomeroom ? classNameInput : '',
-            quarters: updatedQuarters,
-          },
-        },
-      };
-    });
-    showToast(
-      makeHomeroom
-        ? `Đã chuyển ${staff.name} sang bộ tiêu chí GVCN ${classNameInput || ''} (18đ dạy + 7đ chủ nhiệm).`
-        : `Đã chuyển ${staff.name} sang bộ tiêu chí GV không chủ nhiệm (25đ giảng dạy đủ định mức).`
-    );
-  };
-
-  // Nhập tách biệt 1: Bảng Phân công giảng dạy từ vnEdu
-  const handleImportPccmVnEdu = () => {
-    const lines = pccmRawText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length === 0) {
-      showToast('Vui lòng dán dữ liệu từ bảng Phân công giảng dạy vnEdu.', 'error');
-      return;
-    }
-
-    let matchedCount = 0;
-    const targetQuarters = pccmTargetSemester === 'HK1' ? [1, 2] : [3];
-
-    setData((prev) => {
-      const nextRecords = { ...prev.staffRecords };
-      lines.forEach((line) => {
-        const cols = line.split('\t').map((c) => c.trim());
-        let candidateName = '';
-        let assignText = '';
-        if (cols.length >= 4) {
-          candidateName = cols[1] || cols[0];
-          assignText = pccmTargetSemester === 'HK1' ? cols[3] : cols[4] || cols[3];
-        } else if (cols.length >= 2) {
-          candidateName = cols[0];
-          assignText = cols[1];
-        }
-        if (!candidateName || !assignText) return;
-
-        const matches = STAFF_DATA.filter(
-          (s) => s.name.toLowerCase() === candidateName.toLowerCase()
-        );
-        if (matches.length === 0) return;
-
-        let chosen = matches[0];
-        if (matches.length > 1) {
-          const lowerAssign = assignText.toLowerCase();
-          const bySubj = matches.find((m) => {
-            const sub = m.subject.toLowerCase();
-            if (sub.includes('lý') && (lowerAssign.includes('vật lí') || lowerAssign.includes('vật lý'))) return true;
-            if (sub.includes('tin') && lowerAssign.includes('tin học')) return true;
-            if (sub.includes('toán') && lowerAssign.includes('toán')) return true;
-            if (sub.includes('văn') && lowerAssign.includes('ngữ văn')) return true;
-            if (sub.includes('hóa') && lowerAssign.includes('hóa học')) return true;
-            if (sub.includes('địa') && lowerAssign.includes('địa lí')) return true;
-            if (sub.includes('gdqp') && lowerAssign.includes('quốc phòng')) return true;
-            return lowerAssign.includes(sub);
-          });
-          if (bySubj) chosen = bySubj;
-        }
-
-        const rec = nextRecords[chosen.id];
-        if (!rec) return;
-        matchedCount += 1;
-
-        const updatedQuarters = { ...rec.quarters };
-        targetQuarters.forEach((q) => {
-          updatedQuarters[q] = (updatedQuarters[q] || []).map((t) => {
-            if (['GV1.01', 'GVCN1.01', 'TT1.03', 'TP1.01', 'QL1.03', 'BT1.01', 'PBT1.01', 'CNTT1.01', 'TVHS1.01'].includes(t.code)) {
-              const baseLabel = t.name.split(' [')[0];
-              return {
-                ...t,
-                name: `${baseLabel} [${assignText} — ${pccmTargetSemester}]`,
-              };
-            }
-            return t;
-          });
-        });
-
-        nextRecords[chosen.id] = {
-          ...rec,
-          classesText: assignText,
-          quarters: updatedQuarters,
-        };
-      });
-      return { ...prev, staffRecords: nextRecords };
-    });
-
-    setPccmModal(false);
-    setPccmRawText('');
-    showToast(`Đã cập nhật phân công giảng dạy ${pccmTargetSemester} cho ${matchedCount} giáo viên!`);
-  };
-
-  // Nhập tách biệt 2: Danh sách GVCN theo lớp
-  const handleImportGvcnList = () => {
-    const lines = gvcnRawText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length === 0) {
-      showToast('Vui lòng dán danh sách Lớp – Giáo viên chủ nhiệm.', 'error');
-      return;
-    }
-
-    const homeroomMap = {};
-    lines.forEach((line) => {
-      const cols = line.split('\t').map((c) => c.trim()).filter(Boolean);
-      if (cols.length < 2) return;
-      const classCol = cols.find((c) => /^(10|11|12)[A-Za-z0-9]+$/i.test(c));
-      const nameCol = cols.find((c) => c !== classCol && !/^\d+$/.test(c));
-      if (!classCol || !nameCol) return;
-      const found = STAFF_DATA.find((s) => s.name.toLowerCase() === nameCol.toLowerCase());
-      if (found) {
-        homeroomMap[found.id] = classCol.toUpperCase();
-      }
-    });
-
-    const count = Object.keys(homeroomMap).length;
-    if (count === 0) {
-      showToast('Không khớp được giáo viên nào. Vui lòng kiểm tra cột Lớp (10A1...) và Họ tên.', 'error');
-      return;
-    }
-
-    setData((prev) => {
-      const nextRecords = { ...prev.staffRecords };
-      STAFF_DATA.forEach((s) => {
-        if (s.group !== 2 || getConcurrentCatalogForStaff(s)) return;
-        const hrClass = homeroomMap[s.id] || '';
-        const makeHr = Boolean(hrClass);
-        const rec = nextRecords[s.id];
-        if (!rec) return;
-        const updatedQuarters = {};
-        [1, 2, 3].forEach((q) => {
-          const classDetail = rec.classesText ? ` [${rec.classesText}]` : '';
-          const extraDetail = rec.extraTask ? ` (Kiêm nhiệm: ${rec.extraTask})` : '';
-          const catalog = makeHr ? CORE_ROLE_CATALOG.GV_CO_GVCN : CORE_ROLE_CATALOG.GV_KHONG_GVCN;
-          updatedQuarters[q] = mapCatalogToQuarterTasks(s, q, 'good', catalog, (item) => {
-            if (item.code === 'GVCN1.01' && classDetail) return `${item.name}${classDetail}`;
-            if (item.code === 'GVCN1.02' && hrClass) return `${item.name} [Lớp ${hrClass}]`;
-            if (item.code === 'GV1.01' && classDetail) return `${item.name}${classDetail}`;
-            if ((item.code === 'GVCN3.01' || item.code === 'GV3.01') && extraDetail) return `${item.name}${extraDetail}`;
-            return item.name;
-          });
-        });
-        nextRecords[s.id] = {
-          ...rec,
-          isHomeroom: makeHr,
-          homeroomClass: hrClass,
-          quarters: updatedQuarters,
-        };
-      });
-      return { ...prev, staffRecords: nextRecords };
-    });
-
-    setGvcnModal(false);
-    setGvcnRawText('');
-    showToast(`Đã cập nhật chuẩn xác ${count} Giáo viên chủ nhiệm và quy đổi bộ tiêu chí GVCN / GV!`);
-  };
-
-  const updateCriteriaA = (staffId, key, field, val) => {
-    setData((prev) => {
-      const rec = prev.staffRecords[staffId];
-      const prevItem = rec.criteriaA[key] || {};
+      if (!rec) return prev;
+      const oldVal = rec.criteriaA?.[key]?.[field] ?? '';
+      if (String(oldVal) === String(value)) return prev;
+      const logEntry = createAuditEntry(
+        currentUser,
+        'Tiêu chí chung (BM07)',
+        `Cập nhật mục ${key} (${field})`,
+        targetStaff?.name || `ID ${staffId}`,
+        `Mục ${key}: "${oldVal}" → "${value}"`
+      );
       return {
         ...prev,
         staffRecords: {
@@ -2217,281 +1723,462 @@ function AppContent({ currentUser, onLogout }) {
             ...rec,
             criteriaA: {
               ...rec.criteriaA,
-              [key]: { ...prevItem, [field]: val },
+              [key]: { ...(rec.criteriaA?.[key] || {}), [field]: value },
             },
           },
         },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
   };
 
-  const updateBm01 = (staffId, field, val) => {
+  const updateBm01 = (staffId, field, value) => {
+    const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
       const rec = prev.staffRecords[staffId];
+      if (!rec) return prev;
+      const oldVal = rec.bm01?.[field] ?? '';
+      if (String(oldVal) === String(value)) return prev;
+      const logEntry = createAuditEntry(
+        currentUser,
+        'Xếp loại năm (BM01)',
+        `Cập nhật ${field}`,
+        targetStaff?.name || `ID ${staffId}`,
+        `Thay đổi trường ${field}: "${String(oldVal).slice(0, 40)}" → "${String(value).slice(0, 40)}"`
+      );
       return {
         ...prev,
         staffRecords: {
           ...prev.staffRecords,
           [staffId]: {
             ...rec,
-            bm01: { ...rec.bm01, [field]: val },
+            bm01: { ...(rec.bm01 || {}), [field]: value },
           },
         },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
   };
 
-  const updateMeeting = (deptId, field, val) => {
-    setData((prev) => ({
-      ...prev,
-      meetings: {
-        ...prev.meetings,
-        [deptId]: { ...prev.meetings[deptId], [field]: val },
-      },
-    }));
+  // ============================================================================
+  // HÀM XÁC NHẬN PHÊ DUYỆT TỪNG GIAI ĐOẠN (LƯU VẾT NGƯỜI DUYỆT & THỜI GIAN)
+  // ============================================================================
+  const formatSignOffStamp = () => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mo = String(now.getMonth() + 1).padStart(2, '0');
+    const yyyy = now.getFullYear();
+    return {
+      by: currentUser.name,
+      role: currentUser.role,
+      at: `${hh}:${mm}:${ss} ${dd}/${mo}/${yyyy}`,
+    };
   };
 
-  const updateMeetingMember = (deptId, staffId, field, val) => {
+  const handleQuarterApprovalStep = (staffId, quarter, stepKey, approve = true) => {
+    const stamp = approve ? formatSignOffStamp() : null;
+    const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
+    const labels = {
+      selfSubmitted: 'Viên chức xác nhận nộp tự chấm & minh chứng',
+      deptEvaluated: 'Cấp trên trực tiếp xác nhận hoàn thành chấm điểm',
+      phtVerified: 'Lãnh đạo phụ trách xác nhận thẩm định',
+      htApproved: 'Hiệu trưởng ký duyệt & khóa sổ Quý',
+    };
     setData((prev) => {
-      const m = prev.meetings[deptId];
+      const rec = prev.staffRecords[staffId];
+      if (!rec) return prev;
+      const prevQApp = rec.approvals?.[quarter] || {
+        selfSubmitted: null,
+        deptEvaluated: null,
+        phtVerified: null,
+        htApproved: null,
+      };
+      const nextQApp = { ...prevQApp, [stepKey]: stamp };
+      if (!approve) {
+        if (stepKey === 'selfSubmitted') {
+          nextQApp.deptEvaluated = null;
+          nextQApp.phtVerified = null;
+          nextQApp.htApproved = null;
+        } else if (stepKey === 'deptEvaluated') {
+          nextQApp.phtVerified = null;
+          nextQApp.htApproved = null;
+        } else if (stepKey === 'phtVerified') {
+          nextQApp.htApproved = null;
+        }
+      }
+      const logEntry = createAuditEntry(
+        currentUser,
+        `Phê duyệt Quý ${quarter}`,
+        approve ? `Xác nhận: ${labels[stepKey]}` : `Hủy xác nhận: ${labels[stepKey]}`,
+        targetStaff?.name || `ID ${staffId}`,
+        `${approve ? 'Ký xác nhận' : 'Mở lại'} bước ${stepKey} của Quý ${quarter}`
+      );
       return {
         ...prev,
-        meetings: {
-          ...prev.meetings,
-          [deptId]: {
-            ...m,
-            memberVotes: {
-              ...m.memberVotes,
-              [staffId]: { ...(m.memberVotes?.[staffId] || {}), [field]: val },
+        staffRecords: {
+          ...prev.staffRecords,
+          [staffId]: {
+            ...rec,
+            approvals: {
+              ...(rec.approvals || {}),
+              [quarter]: nextQApp,
             },
           },
         },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
+    showToast(
+      approve
+        ? `✓ Đã lưu xác nhận: ${labels[stepKey]} (${currentUser.name})!`
+        : `Đã hủy xác nhận bước "${labels[stepKey]}" để điều chỉnh lại.`
+    );
   };
 
-  const handleAutoFillMeetingComments = (deptId) => {
+  const handleAnnualApprovalStep = (staffId, stepKey, approve = true) => {
+    const stamp = approve ? formatSignOffStamp() : null;
+    const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
-      const m = prev.meetings[deptId];
-      const members = STAFF_DATA.filter((s) => s.dept === deptId && s.group !== 0);
-      const nextVotes = { ...(m.memberVotes || {}) };
-      members.forEach((st) => {
-        const ann = computedAnnual.staffMap[st.id];
-        nextVotes[st.id] = {
-          comment: `Đạt ${ann?.totalYear || 90} điểm năm; thực hiện tốt nhiệm vụ chuyên môn, chấp hành nghiêm nội quy cơ quan, đoàn kết nội bộ.`,
-          proposedRank: ann?.finalRank || 'Hoàn thành tốt nhiệm vụ',
-          votesFor: m.presentMembers || members.length,
-        };
-      });
-      return {
-        ...prev,
-        meetings: {
-          ...prev.meetings,
-          [deptId]: { ...m, memberVotes: nextVotes },
-        },
+      const rec = prev.staffRecords[staffId];
+      if (!rec) return prev;
+      const prevApp = rec.annualApproval || {
+        selfSubmitted: null,
+        deptEvaluated: null,
+        phtVerified: null,
+        htApproved: null,
       };
-    });
-    showToast('Đã tự động tổng hợp nhận xét & đề xuất xếp loại từ điểm năm cho toàn tổ!');
-  };
-
-  const updateDeptEv = (deptId, updater) => {
-    setData((prev) => {
-      const current = prev.departments[deptId];
-      const next = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
-      return {
-        ...prev,
-        departments: { ...prev.departments, [deptId]: next },
-      };
-    });
-  };
-
-  // Đồng bộ Cloud (Google Sheets)
-  const handleDiagnoseCloud = async () => {
-    if (!cloudUrl) {
-      showToast('Chưa có đường dẫn Web App Google Apps Script.', 'error');
-      return;
-    }
-    setCloudStatus({ state: 'loading', message: 'Đang kiểm tra kết nối tới Google Sheets...' });
-    try {
-      const res = await fetch(`${cloudUrl}?action=ping`);
-      const json = await res.json();
-      if (json && json.ok) {
-        setCloudStatus({ state: 'ok', message: `Kết nối thành công (${new Date().toLocaleTimeString('vi-VN')})` });
-        showToast('Kết nối thành công tới CSDL Google Sheets của Trường!');
-      } else {
-        setCloudStatus({ state: 'error', message: json?.error || 'Phản hồi không hợp lệ' });
-        showToast('Lỗi phản hồi từ Google Apps Script.', 'error');
-      }
-    } catch (err) {
-      setCloudStatus({ state: 'error', message: `Lỗi mạng / CORS: ${err.message}` });
-      showToast('Không thể kết nối tới Google Sheets. Kiểm tra quyền truy cập "Bất kỳ ai".', 'error');
-    }
-  };
-
-  const pushAllToCloud = async () => {
-    if (!cloudUrl) {
-      showToast('Chưa có đường dẫn Google Apps Script.', 'error');
-      return;
-    }
-    setCloudStatus({ state: 'loading', message: 'Đang đẩy dữ liệu 84 hồ sơ lên Google Sheets...' });
-    try {
-      const slimRecords = {};
-      Object.entries(data.staffRecords).forEach(([k, rec]) => {
-        const slimQuarters = {};
-        [1, 2, 3].forEach((q) => {
-          slimQuarters[q] = (rec.quarters[q] || []).map((t) => ({
-            ...t,
-            evidenceFiles: (t.evidenceFiles || []).map((f) => ({ ...f, dataUrl: '' })),
-          }));
-        });
-        slimRecords[k] = { ...rec, quarters: slimQuarters };
-      });
-      const payloadState = JSON.stringify({ ...data, staffRecords: slimRecords });
-
-      const res = await fetch(cloudUrl, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'saveAll', stateJson: payloadState }),
-      });
-      const json = await res.json();
-      if (json && json.ok) {
-        setCloudStatus({ state: 'ok', message: `Đã lưu Cloud thành công lúc ${new Date().toLocaleTimeString('vi-VN')}` });
-        showToast('Đã đồng bộ toàn bộ 84 hồ sơ & 07 tổ lên Google Sheets!');
-      } else {
-        setCloudStatus({ state: 'error', message: json?.error || 'Lỗi lưu dữ liệu' });
-        showToast('Lỗi khi đẩy dữ liệu lên Google Sheets.', 'error');
-      }
-    } catch (err) {
-      setCloudStatus({ state: 'error', message: `Lỗi kết nối: ${err.message}` });
-      showToast('Lỗi kết nối khi đồng bộ lên Google Sheets.', 'error');
-    }
-  };
-
-  const pullAllFromCloud = async () => {
-    if (!cloudUrl) return;
-    setCloudStatus({ state: 'loading', message: 'Đang tải dữ liệu mới nhất từ Google Sheets...' });
-    try {
-      const res = await fetch(`${cloudUrl}?action=get`);
-      const json = await res.json();
-      if (json && json.ok && json.stateJson) {
-        const parsed = JSON.parse(json.stateJson);
-        if (parsed && parsed.staffRecords && parsed.departments) {
-          setData(parsed);
-          setCloudStatus({ state: 'ok', message: `Đã tải dữ liệu Cloud lúc ${new Date().toLocaleTimeString('vi-VN')}` });
-          showToast('Đã cập nhật dữ liệu mới nhất từ Google Sheets về máy!');
+      const nextApp = { ...prevApp, [stepKey]: stamp };
+      if (!approve) {
+        if (stepKey === 'selfSubmitted') {
+          nextApp.deptEvaluated = null;
+          nextApp.phtVerified = null;
+          nextApp.htApproved = null;
+        } else if (stepKey === 'deptEvaluated') {
+          nextApp.phtVerified = null;
+          nextApp.htApproved = null;
+        } else if (stepKey === 'phtVerified') {
+          nextApp.htApproved = null;
         }
-      } else if (json && json.empty) {
-        setCloudStatus({ state: 'idle', message: 'Google Sheets hiện đang trống, hãy bấm Đẩy dữ liệu lên Cloud.' });
-        showToast('Google Sheets hiện chưa có dữ liệu.', 'info');
       }
-    } catch (err) {
-      setCloudStatus({ state: 'error', message: `Lỗi tải dữ liệu: ${err.message}` });
-      showToast('Không tải được dữ liệu từ Google Sheets.', 'error');
-    }
+      const logEntry = createAuditEntry(
+        currentUser,
+        'Phê duyệt Năm',
+        approve ? `Xác nhận xếp loại năm (${stepKey})` : `Hủy xác nhận xếp loại năm (${stepKey})`,
+        targetStaff?.name || `ID ${staffId}`,
+        `${approve ? 'Xác nhận' : 'Mở lại'} quy trình xếp loại cuối năm`
+      );
+      return {
+        ...prev,
+        staffRecords: {
+          ...prev.staffRecords,
+          [staffId]: {
+            ...rec,
+            annualApproval: nextApp,
+          },
+        },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
+      };
+    });
+    showToast(approve ? `✓ Đã lưu xác nhận hồ sơ xếp loại năm (${currentUser.name})!` : 'Đã mở lại bước xác nhận xếp loại năm.');
   };
 
-  const handleResetAllData = () => {
-    setConfirmModal({
-      title: 'Khôi phục dữ liệu gốc theo đầy đủ 16 Danh mục vị trí việc làm (TT, TP, GV, GVCN, VP, KN)?',
-      message:
-        'Thao tác này sẽ nạp lại bộ dữ liệu chuẩn của 84 CBGVNV (bao gồm đầy đủ danh mục Tổ trưởng, Tổ phó, Giáo viên, GVCN, 08 vị trí Tổ Văn phòng, 04 vị trí GV kiêm nhiệm và PCCM nhóm Tin học AI). Nếu đang dùng Cloud, hãy bấm "Đẩy 84 hồ sơ lên Cloud" sau khi khôi phục.',
-      onConfirm: () => {
-        const fresh = buildInitialState();
-        setData(fresh);
-        try {
-          localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(fresh));
-        } catch {}
-        setConfirmModal(null);
-        showToast('Đã khôi phục toàn bộ dữ liệu chuẩn theo đầy đủ 16 danh mục!');
-      },
+  const handleDeptApprovalStep = (deptId, stepKey, approve = true) => {
+    const stamp = approve ? formatSignOffStamp() : null;
+    const deptMeta = DEPARTMENTS.find((d) => d.id === deptId);
+    setData((prev) => {
+      const dRec = prev.departments[deptId];
+      if (!dRec) return prev;
+      const prevApp = dRec.deptApproval || { deptSubmitted: null, phtVerified: null, htApproved: null };
+      const nextApp = { ...prevApp, [stepKey]: stamp };
+      if (!approve) {
+        if (stepKey === 'deptSubmitted') {
+          nextApp.phtVerified = null;
+          nextApp.htApproved = null;
+        } else if (stepKey === 'phtVerified') {
+          nextApp.htApproved = null;
+        }
+      }
+      const logEntry = createAuditEntry(
+        currentUser,
+        'Đánh giá Tổ',
+        approve ? `Xác nhận đánh giá Tổ (${stepKey})` : `Hủy xác nhận Tổ (${stepKey})`,
+        deptMeta?.name || deptId,
+        `${approve ? 'Xác nhận' : 'Mở lại'} hồ sơ xếp loại ${deptMeta?.name || deptId}`
+      );
+      return {
+        ...prev,
+        departments: {
+          ...prev.departments,
+          [deptId]: { ...dRec, deptApproval: nextApp },
+        },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
+      };
+    });
+    showToast(approve ? `✓ Đã lưu xác nhận đánh giá Tổ (${currentUser.name})!` : 'Đã hủy xác nhận bước đánh giá Tổ.');
+  };
+
+  const updateDeptEv = (deptId, updater, logSummary = 'Cập nhật điểm đánh giá Tổ') => {
+    const deptMeta = DEPARTMENTS.find((d) => d.id === deptId);
+    setData((prev) => {
+      const cur = prev.departments[deptId];
+      if (!cur) return prev;
+      const logEntry = createAuditEntry(
+        currentUser,
+        'Đánh giá Tổ',
+        logSummary,
+        deptMeta?.name || deptId,
+        `Chỉnh sửa dữ liệu đánh giá của ${deptMeta?.name || deptId}`
+      );
+      return {
+        ...prev,
+        departments: {
+          ...prev.departments,
+          [deptId]: typeof updater === 'function' ? updater(cur) : { ...cur, ...updater },
+        },
+        auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
+      };
     });
   };
 
-  // Chức năng Admin: Xóa toàn bộ tệp minh chứng mẫu minh họa để mở kỳ đánh giá chính thức
-  const handleClearSampleEvidence = () => {
-    setConfirmModal({
-      title: 'Xóa toàn bộ minh chứng mẫu minh họa (Chuyển sang kỳ chấm thật)?',
-      message:
-        'Hệ thống sẽ gỡ bỏ các tệp minh chứng mẫu ban đầu của tất cả 84 CBGVNV (giữ nguyên toàn bộ điểm giao và dòng "Gợi ý minh chứng" ở từng đầu việc). Viên chức cần tải tệp minh chứng thực tế lên để được tính điểm KPI.',
-      onConfirm: () => {
-        setData((prev) => {
-          const nextRecords = {};
-          Object.entries(prev.staffRecords).forEach(([idKey, rec]) => {
-            const nextQuarters = {};
-            [1, 2, 3].forEach((q) => {
-              nextQuarters[q] = (rec.quarters[q] || []).map((t) => {
-                const realFiles = (t.evidenceFiles || []).filter((f) => !f.isSample);
-                return {
-                  ...t,
-                  evidenceFiles: realFiles,
-                  hasEvidence: realFiles.length > 0,
-                };
+  // ============================================================================
+  // ĐỒNG BỘ GOOGLE SHEETS CLOUD & QUẢN TRỊ DỮ LIỆU ADMIN
+  // ============================================================================
+  const handlePushToCloud = async () => {
+    if (!cloudUrl) {
+      showToast('Chưa cấu hình URL Google Apps Script!', 'error');
+      return;
+    }
+    setIsSyncing(true);
+    setCloudStatus('Đang đẩy 84 hồ sơ lên Cloud...');
+    try {
+      await fetch(cloudUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'SAVE_FULL_STATE',
+          timestamp: new Date().toISOString(),
+          updatedBy: currentUser?.name || 'Admin',
+          payload: data,
+        }),
+      });
+      const timeStr = new Date().toLocaleTimeString('vi-VN');
+      setCloudStatus(`Đã đồng bộ lên Cloud lúc ${timeStr}`);
+      showToast('Đã đẩy toàn bộ 84 hồ sơ & 07 tổ lên Google Sheets Cloud!');
+    } catch (err) {
+      setCloudStatus('Lỗi kết nối Cloud');
+      showToast('Không thể kết nối tới Google Apps Script!', 'error');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handlePullFromCloud = async () => {
+    if (!cloudUrl) {
+      showToast('Chưa cấu hình URL Google Apps Script!', 'error');
+      return;
+    }
+    setIsSyncing(true);
+    setCloudStatus('Đang tải dữ liệu từ Cloud...');
+    try {
+      const res = await fetch(`${cloudUrl}?action=GET_FULL_STATE&t=${Date.now()}`);
+      const json = await res.json();
+      if (json && json.payload && json.payload.staffRecords) {
+        setData(json.payload);
+        const timeStr = new Date().toLocaleTimeString('vi-VN');
+        setCloudStatus(`Đã tải dữ liệu từ Cloud lúc ${timeStr}`);
+        showToast('Đã đồng bộ dữ liệu mới nhất từ Google Sheets về máy!');
+      } else {
+        setCloudStatus('Cloud chưa có bản lưu nào');
+        showToast('Google Sheets chưa có dữ liệu. Hãy bấm "Đẩy 84 hồ sơ lên Cloud" trước!', 'error');
+      }
+    } catch (err) {
+      setCloudStatus('Lỗi đọc dữ liệu từ Cloud');
+      showToast('Không đọc được dữ liệu từ Google Sheets. Kiểm tra quyền truy cập Web App!', 'error');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Nhập tách biệt PCCM (vnEdu) và DS GVCN
+  const handleApplyBulkImport = () => {
+    const lines = importText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (!lines.length) {
+      showToast('Vui lòng dán dữ liệu từ Excel trước khi áp dụng!', 'error');
+      return;
+    }
+
+    let matchedCount = 0;
+
+    if (importModalMode === 'PCCM') {
+      // Định dạng vnEdu: STT | Họ tên GV | Tên đăng nhập | Phân công HK1 | Phân công HK2
+      setData((prev) => {
+        const nextStaffRecords = { ...prev.staffRecords };
+        lines.forEach((line) => {
+          const cols = line.split('\t').map((c) => c.trim());
+          if (cols.length < 4) return;
+          const rawName = cols[1];
+          const assignStr = importSemester === 2 && cols[4] ? cols[4] : cols[3];
+          if (!rawName || !assignStr || rawName.toLowerCase().includes('họ tên')) return;
+
+          const firstSubject = assignStr.split(':')[0]?.trim().toLowerCase() || '';
+          const candidates = STAFF_DATA.filter((s) => s.name.toLowerCase() === rawName.toLowerCase());
+          let targetStaff = candidates[0];
+          if (candidates.length > 1 && firstSubject) {
+            const bySubj = candidates.find((s) => firstSubject.includes(s.subject.toLowerCase().slice(0, 4)));
+            if (bySubj) targetStaff = bySubj;
+          }
+
+          if (targetStaff && nextStaffRecords[targetStaff.id]) {
+            matchedCount += 1;
+            const targetQuarters = importSemester === 1 ? [1, 2] : [3];
+            const updatedQuarters = { ...nextStaffRecords[targetStaff.id].quarters };
+            targetQuarters.forEach((q) => {
+              updatedQuarters[q] = (updatedQuarters[q] || []).map((t, idx) => {
+                if (idx === 0) {
+                  const cleanBase = t.name.replace(/\s*\[Lớp dạy:.*?\]/, '');
+                  return { ...t, name: `${cleanBase} [Lớp dạy HK${importSemester}: ${assignStr}]` };
+                }
+                return t;
               });
             });
-            nextRecords[idKey] = { ...rec, quarters: nextQuarters };
-          });
-          return { ...prev, staffRecords: nextRecords };
+            nextStaffRecords[targetStaff.id] = {
+              ...nextStaffRecords[targetStaff.id],
+              quarters: updatedQuarters,
+            };
+          }
         });
-        setConfirmModal(null);
-        showToast('Đã dọn sạch toàn bộ minh chứng mẫu minh họa — Sẵn sàng cho kỳ đánh giá chính thức!');
-      },
-    });
-  };
+        return { ...prev, staffRecords: nextStaffRecords };
+      });
+      showToast(`Đã cập nhật Phân công giảng dạy Học kỳ ${importSemester} cho ${matchedCount} giáo viên!`);
+    } else if (importModalMode === 'GVCN') {
+      // Định dạng DS GVCN: Lớp | Họ tên GVCN (hoặc Họ tên | Lớp)
+      const homeroomByStaffId = {};
+      lines.forEach((line) => {
+        const cols = line.split('\t').map((c) => c.trim()).filter(Boolean);
+        if (cols.length < 2) return;
+        let className = '';
+        let teacherName = '';
+        if (/^(10|11|12)[A-Za-z0-9]+$/.test(cols[0])) {
+          className = cols[0].toUpperCase();
+          teacherName = cols[1];
+        } else {
+          teacherName = cols[0];
+          className = cols[1].toUpperCase();
+        }
+        const st = STAFF_DATA.find((s) => s.name.toLowerCase() === teacherName.toLowerCase());
+        if (st && className) {
+          homeroomByStaffId[st.id] = className;
+          matchedCount += 1;
+        }
+      });
 
-  // Chức năng Admin: Đặt lại toàn bộ tỷ lệ SL%, CL%, TĐ% của 84 CBGVNV về 0%
-  const handleResetScoresToZero = () => {
-    setConfirmModal({
-      title: 'Đặt lại toàn bộ điểm tự chấm & đánh giá của 84 CBGVNV về 0%?',
-      message:
-        'Toàn bộ các ô SL%, CL%, TĐ% của Viên chức tự chấm và Người đánh giá trong cả 3 quý sẽ được đưa về 0% để tránh bỏ sót chưa nhập liệu (giữ nguyên danh mục đầu việc, điểm giao 70đ và tệp minh chứng).',
-      onConfirm: () => {
-        setData((prev) => {
-          const nextRecords = {};
-          Object.entries(prev.staffRecords).forEach(([idKey, rec]) => {
-            const nextQuarters = {};
-            [1, 2, 3].forEach((q) => {
-              nextQuarters[q] = (rec.quarters[q] || []).map((t) => ({
-                ...t,
-                selfSL: 0,
-                selfCL: 0,
-                selfTD: 0,
-                evalSL: 0,
-                evalCL: 0,
-                evalTD: 0,
-              }));
-            });
-            nextRecords[idKey] = { ...rec, quarters: nextQuarters };
+      setData((prev) => {
+        const nextStaffRecords = { ...prev.staffRecords };
+        STAFF_DATA.forEach((st) => {
+          if (st.group !== 2) return;
+          if ([46, 74, 15, 27, 58].includes(st.id)) return;
+          const hrClass = homeroomByStaffId[st.id] || '';
+          const catalog = hrClass ? JOB_CATALOGS.GVCN : JOB_CATALOGS.GV;
+          const updatedQuarters = {};
+          [1, 2, 3].forEach((q) => {
+            updatedQuarters[q] = catalog.items.map((item, idx) => ({
+              id: `${st.id}_Q${q}_${item.code}_${idx}`,
+              axis: item.axis,
+              code: item.code,
+              name: item.code === 'GVCN1.02' && hrClass ? `${item.name} [Chủ nhiệm lớp ${hrClass}]` : item.name,
+              assigned: item.assigned,
+              evidenceHint: item.evidence,
+              evidenceFiles: [],
+              selfSL: 0,
+              selfCL: 0,
+              selfTD: 0,
+              evalSL: 0,
+              evalCL: 0,
+              evalTD: 0,
+              note: '',
+            }));
           });
-          return { ...prev, staffRecords: nextRecords };
+          nextStaffRecords[st.id] = { ...nextStaffRecords[st.id], quarters: updatedQuarters };
         });
-        setConfirmModal(null);
-        showToast('Đã đặt lại toàn bộ điểm tự chấm & đánh giá về 0%!');
-      },
-    });
+        return { ...prev, staffRecords: nextStaffRecords };
+      });
+      showToast(`Đã cập nhật danh sách ${matchedCount} Giáo viên Chủ nhiệm lớp!`);
+    }
+
+    setImportModalMode(null);
+    setImportText('');
   };
 
   // ============================================================================
-  // HÀM XUẤT WORD (.DOC) & EXCEL (.CSV) CHO TOÀN BỘ 13 BIỂU MẪU
+  // XUẤT CÁC BIỂU MẪU WORD (.DOC) CHÍNH THỨC
   // ============================================================================
+  const handleExportForm = (formCode) => {
+    const staff = STAFF_DATA.find((s) => s.id === selectedStaffId) || STAFF_DATA[0];
+    const rec = data.staffRecords[staff.id];
+    const ann = annualStaffAnalysis.byId[staff.id];
 
-  const handleExportFormWord = (formCode) => {
-    const deptObj = DEPARTMENTS.find((d) => d.id === selectedDeptId) || DEPARTMENTS[0];
-    const staff = activeStaff;
-    const rec = activeRecord;
-    const ann = activeStaffAnnual;
+    if (formCode === 'JOB_CATALOG') {
+      const sectionsHtml = Object.entries(JOB_CATALOGS)
+        .map(
+          ([key, cat]) => `
+          <h3 style="margin-top:14px; font-size:12pt; text-transform:uppercase;">${cat.title} (Tổng: 70,00 điểm/quý)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:32px;">TT</th>
+                <th style="width:45px;">Trục</th>
+                <th style="width:72px;">Mã SP</th>
+                <th>Nhiệm vụ, sản phẩm đầu ra</th>
+                <th style="width:65px;">Điểm</th>
+                <th style="width:170px;">Minh chứng chủ yếu</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${cat.items
+                .map(
+                  (it, i) => `
+                <tr>
+                  <td class="center">${i + 1}</td>
+                  <td class="center">${it.axis}</td>
+                  <td class="center bold">${it.code}</td>
+                  <td>${it.name}</td>
+                  <td class="center bold">${Number(it.assigned).toFixed(2).replace('.', ',')}</td>
+                  <td>${it.evidence}</td>
+                </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>`
+        )
+        .join('');
 
-    if (formCode === 'CATALOG') {
-      downloadWordDoc('Danh_muc_Cong_viec_Day_Du_16_Vi_Tri_THPT_Nam_Truc_2026_2027.doc', buildCatalogWordHtml(), false);
-      showToast('Đã tải về tệp Word Danh mục Công việc đầy đủ 16 vị trí (.doc)!');
+      const html = `
+        ${buildOfficialHeaderHtml()}
+        <h2>DANH MỤC SẢN PHẨM, CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM (16 VỊ TRÍ)</h2>
+        <p class="center italic">(Ban hành kèm theo Quyết định của Hiệu trưởng Trường THPT Nam Trực – Năm học 2026 - 2027)</p>
+        ${sectionsHtml}
+      `;
+      downloadWordDoc('Danh_Muc_Cong_Viec_16_Vi_Tri_THPT_Nam_Truc.doc', html, true);
+      showToast('Đã xuất toàn bộ Bảng Danh mục 16 vị trí việc làm ra tệp Word (.doc)!');
       return;
     }
 
     if (formCode === 'BM02') {
       const tasks = rec.quarters[selectedQuarter] || [];
+      const qApp = rec.approvals?.[selectedQuarter] || {};
+      const deptObjStaff = DEPARTMENTS.find((d) => d.id === staff.dept);
       const html = `
         ${buildOfficialHeaderHtml()}
         <h2>PHIẾU GIAO NHIỆM VỤ QUÝ ${selectedQuarter} CHO VIÊN CHỨC (BIỂU MẪU 02)</h2>
         <p class="center italic">Năm học 2026 - 2027</p>
-        <p><b>Họ và tên:</b> ${staff.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Chức vụ / VTVL:</b> ${staff.role} (${staff.vtvlCode}) &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ:</b> ${DEPARTMENTS.find((d) => d.id === staff.dept)?.name}</p>
+        <p><b>Họ và tên:</b> ${staff.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Chức vụ / VTVL:</b> ${staff.role} (${staff.vtvlCode}) &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ:</b> ${deptObjStaff?.name}</p>
         <table>
           <thead>
             <tr>
@@ -2499,7 +2186,7 @@ function AppContent({ currentUser, onLogout }) {
               <th style="width:45px;">Trục</th>
               <th style="width:70px;">Mã</th>
               <th>Tên sản phẩm, công việc giao</th>
-              <th style="width:140px;">Minh chứng</th>
+              <th style="width:150px;">Minh chứng yêu cầu</th>
               <th style="width:65px;">Điểm giao</th>
             </tr>
           </thead>
@@ -2512,7 +2199,7 @@ function AppContent({ currentUser, onLogout }) {
                 <td class="center">${t.axis}</td>
                 <td class="center bold">${t.code}</td>
                 <td>${t.name}</td>
-                <td>${(t.evidenceFiles || []).map((f) => f.name).join(', ') || 'Theo quy định'}</td>
+                <td>${t.evidenceHint || 'Theo quy định'}</td>
                 <td class="center bold">${Number(t.assigned).toFixed(2).replace('.', ',')}</td>
               </tr>`
               )
@@ -2525,9 +2212,10 @@ function AppContent({ currentUser, onLogout }) {
         </table>
         <table class="no-border" style="margin-top:16px;">
           <tr>
-            <td class="center" style="width:33%;"><b>VIÊN CHỨC NHẬN NHIỆM VỤ</b><br/><br/><br/>${staff.name}</td>
-            <td class="center" style="width:33%;"><b>NGƯỜI GIAO NHIỆM VỤ</b><br/><br/><br/>Tổ trưởng</td>
-            <td class="center" style="width:34%;"><b>HIỆU TRƯỞNG PHÊ DUYỆT</b><br/><br/><br/>Đào Văn Duẩn</td>
+            <td class="center" style="width:25%;"><b>VIÊN CHỨC NHẬN NHIỆM VỤ</b><br/><i style="font-size:10pt;">${qApp.selfSubmitted ? `Đã xác nhận: ${qApp.selfSubmitted.at}` : ''}</i><br/><br/>${staff.name}</td>
+            <td class="center" style="width:25%;"><b>NGƯỜI GIAO NHIỆM VỤ</b><br/><i style="font-size:10pt;">${qApp.deptEvaluated ? `Đã xác nhận: ${qApp.deptEvaluated.by}` : ''}</i><br/><br/>${isVicePrincipalStaff(staff) || isDeptHeadStaff(staff) ? 'Hiệu trưởng' : 'Tổ trưởng'}</td>
+            <td class="center" style="width:25%;"><b>LÃNH ĐẠO THẨM ĐỊNH</b><br/><i style="font-size:10pt;">${qApp.phtVerified ? `Đã thẩm định: ${qApp.phtVerified.by}` : ''}</i><br/><br/>${deptObjStaff?.phtInCharge || ''}</td>
+            <td class="center" style="width:25%;"><b>HIỆU TRƯỞNG PHÊ DUYỆT</b><br/><i style="font-size:10pt;">${qApp.htApproved ? `Đã duyệt: ${qApp.htApproved.at}` : ''}</i><br/><br/>Đào Văn Duẩn</td>
           </tr>
         </table>
       `;
@@ -2539,10 +2227,12 @@ function AppContent({ currentUser, onLogout }) {
     if (formCode === 'BM03') {
       const tasks = rec.quarters[selectedQuarter] || [];
       const sumEval = calcQuarterSummary(tasks, 'eval');
+      const qApp = rec.approvals?.[selectedQuarter] || {};
+      const deptObjStaff = DEPARTMENTS.find((d) => d.id === staff.dept);
       const html = `
         ${buildOfficialHeaderHtml()}
         <h2>BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ ${selectedQuarter} CỦA VIÊN CHỨC (BIỂU MẪU 03)</h2>
-        <p><b>Họ và tên:</b> ${staff.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>VTVL:</b> ${staff.vtvlCode} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ:</b> ${DEPARTMENTS.find((d) => d.id === staff.dept)?.name}</p>
+        <p><b>Họ và tên:</b> ${staff.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>VTVL:</b> ${staff.vtvlCode} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ:</b> ${deptObjStaff?.name}</p>
         <table>
           <thead>
             <tr>
@@ -2585,6 +2275,14 @@ function AppContent({ currentUser, onLogout }) {
             </tr>
           </tbody>
         </table>
+        <table class="no-border" style="margin-top:14px;">
+          <tr>
+            <td class="center" style="width:25%;"><b>VIÊN CHỨC TỰ CHẤM</b><br/><i style="font-size:10pt;">${qApp.selfSubmitted ? `✓ ${qApp.selfSubmitted.at}` : 'Chưa xác nhận'}</i><br/><br/>${staff.name}</td>
+            <td class="center" style="width:25%;"><b>NGƯỜI ĐÁNH GIÁ</b><br/><i style="font-size:10pt;">${qApp.deptEvaluated ? `✓ ${qApp.deptEvaluated.by} (${qApp.deptEvaluated.at})` : 'Chưa xác nhận'}</i></td>
+            <td class="center" style="width:25%;"><b>LÃNH ĐẠO THẨM ĐỊNH</b><br/><i style="font-size:10pt;">${qApp.phtVerified ? `✓ ${qApp.phtVerified.by} (${qApp.phtVerified.at})` : 'Chưa thẩm định'}</i></td>
+            <td class="center" style="width:25%;"><b>HIỆU TRƯỞNG DUYỆT</b><br/><i style="font-size:10pt;">${qApp.htApproved ? `✓ ${qApp.htApproved.by} (${qApp.htApproved.at})` : 'Chưa phê duyệt'}</i></td>
+          </tr>
+        </table>
       `;
       downloadWordDoc(`BM03_BangTinhDiem_Q${selectedQuarter}_${staff.name}.doc`, html, true);
       showToast(`Đã xuất tệp Word Biểu mẫu 03 Quý ${selectedQuarter} của ${staff.name}!`);
@@ -2592,6 +2290,7 @@ function AppContent({ currentUser, onLogout }) {
     }
 
     if (formCode === 'BM01') {
+      const annApp = rec.annualApproval || {};
       const html = `
         ${buildOfficialHeaderHtml()}
         <h2>PHIẾU XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC NĂM HỌC 2026 - 2027 (BIỂU MẪU 01)</h2>
@@ -2622,8 +2321,9 @@ function AppContent({ currentUser, onLogout }) {
         <p><b>7. Ý kiến nhận xét của cấp có thẩm quyền:</b> ${rec.bm01?.leadershipComment || ''}</p>
         <table class="no-border" style="margin-top:16px;">
           <tr>
-            <td class="center" style="width:50%;"><b>VIÊN CHỨC TỰ XẾP LOẠI</b><br/><br/><br/>${staff.name}</td>
-            <td class="center" style="width:50%;"><b>HIỆU TRƯỞNG XẾP LOẠI</b><br/><br/><br/>Đào Văn Duẩn</td>
+            <td class="center" style="width:33%;"><b>VIÊN CHỨC TỰ XẾP LOẠI</b><br/><i style="font-size:10pt;">${annApp.selfSubmitted ? `✓ ${annApp.selfSubmitted.at}` : ''}</i><br/><br/>${staff.name}</td>
+            <td class="center" style="width:33%;"><b>NGƯỜI ĐÁNH GIÁ / THẨM ĐỊNH</b><br/><i style="font-size:10pt;">${annApp.deptEvaluated ? `✓ ${annApp.deptEvaluated.by}` : ''} ${annApp.phtVerified ? `| Thẩm định: ${annApp.phtVerified.by}` : ''}</i><br/><br/></td>
+            <td class="center" style="width:34%;"><b>HIỆU TRƯỞNG XẾP LOẠI</b><br/><i style="font-size:10pt;">${annApp.htApproved ? `✓ Đã ký duyệt: ${annApp.htApproved.at}` : ''}</i><br/><br/>Đào Văn Duẩn</td>
           </tr>
         </table>
       `;
@@ -2632,232 +2332,588 @@ function AppContent({ currentUser, onLogout }) {
       return;
     }
 
-    if (formCode === 'BM05') {
-      const m = data.meetings[selectedDeptId];
-      const members = STAFF_DATA.filter((s) => s.dept === selectedDeptId && s.group !== 0);
+    if (formCode === 'BM04') {
+      const deptMeta = DEPARTMENTS.find((d) => d.id === selectedDeptId) || DEPARTMENTS[0];
+      const members = STAFF_DATA.filter((s) => s.dept === deptMeta.id && s.group !== 0);
       const html = `
         ${buildOfficialHeaderHtml()}
-        <h2>BIÊN BẢN HỌP NHẬN XÉT, ĐÁNH GIÁ VIÊN CHỨC NĂM HỌC 2026 - 2027 (BIỂU MẪU 05)</h2>
-        <p><b>Đơn vị họp:</b> ${deptObj.name} – Trường THPT Nam Trực<br/>
-        <b>Thời gian:</b> ${m?.date || '15/06/2027'} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Địa điểm:</b> ${m?.location || 'Phòng họp Tổ'}<br/>
-        <b>Chủ trì:</b> ${m?.chair || ''} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Thư ký:</b> ${m?.secretary || ''}<br/>
-        <b>Thành phần:</b> Tổng số ${m?.totalMembers || members.length} người; có mặt ${m?.presentMembers || members.length} người.</p>
+        <h2>BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM (BIỂU MẪU 04)</h2>
+        <p class="center bold">${deptMeta.name} — Năm học 2026 - 2027</p>
         <table>
           <thead>
             <tr>
               <th>TT</th>
               <th>Họ và tên</th>
+              <th>Vị trí việc làm (mã)</th>
+              <th>Nhóm</th>
+              <th>B Quý I</th>
+              <th>B Quý II</th>
+              <th>B 06 tháng</th>
+              <th>B Quý III</th>
+              <th>B năm</th>
+              <th>A / 30</th>
               <th>Điểm năm</th>
-              <th>Ý kiến nhận xét chủ yếu</th>
-              <th>Mức đề xuất</th>
-              <th>Biểu quyết</th>
+              <th>Xếp loại năm</th>
             </tr>
           </thead>
           <tbody>
             ${members
-              .map((st, i) => {
-                const stAnn = computedAnnual.staffMap[st.id];
-                const v = m?.memberVotes?.[st.id] || {};
+              .map((m, i) => {
+                const a = annualStaffAnalysis.byId[m.id];
                 return `
                   <tr>
                     <td class="center">${i + 1}</td>
-                    <td class="bold">${st.name}</td>
-                    <td class="center bold">${stAnn.totalYear.toFixed(2)}</td>
-                    <td>${v.comment || ''}</td>
-                    <td class="center">${v.proposedRank && v.proposedRank !== 'Tự động theo điểm' ? v.proposedRank : stAnn.finalRank}</td>
-                    <td class="center">${v.votesFor || members.length}/${m?.presentMembers || members.length}</td>
+                    <td>${m.name}</td>
+                    <td>${m.role} (${m.vtvlCode})</td>
+                    <td class="center">${m.group === 4 ? 'HĐ' : m.group}</td>
+                    <td class="center">${a.q1Pts.toFixed(2)}</td>
+                    <td class="center">${a.q2Pts.toFixed(2)}</td>
+                    <td class="center">${a.b06Months.toFixed(2)}</td>
+                    <td class="center">${a.q3Pts.toFixed(2)}</td>
+                    <td class="center bold">${a.bYear.toFixed(2)}</td>
+                    <td class="center">${a.aEval.toFixed(2)}</td>
+                    <td class="center bold">${a.totalYear.toFixed(2)}</td>
+                    <td>${a.finalRank}</td>
                   </tr>`;
               })
               .join('')}
           </tbody>
         </table>
-        <table class="no-border" style="margin-top:16px;">
-          <tr>
-            <td class="center" style="width:50%;"><b>THƯ KÝ CUỘC HỌP</b><br/><br/><br/>${m?.secretary || ''}</td>
-            <td class="center" style="width:50%;"><b>CHỦ TRÌ CUỘC HỌP</b><br/><br/><br/>${m?.chair || ''}</td>
-          </tr>
-        </table>
       `;
-      downloadWordDoc(`BM05_BienBanHopTo_${deptObj.shortName}.doc`, html, false);
-      showToast(`Đã xuất tệp Word Biên bản họp tổ (BM 05) của ${deptObj.name}!`);
+      downloadWordDoc(`BM04_TongHopDiemNam_${deptMeta.shortName}.doc`, html, true);
+      showToast(`Đã xuất tệp Word Biểu mẫu 04 của ${deptMeta.name}!`);
       return;
     }
 
-    const genericHtml = `
-      ${buildOfficialHeaderHtml()}
-      <h2>BIỂU MẪU ${formCode} – HỆ THỐNG ĐÁNH GIÁ CHẤT LƯỢNG NĂM HỌC 2026 - 2027</h2>
-      <p class="center"><b>Đơn vị:</b> ${deptObj.name} &nbsp;|&nbsp; <b>Họ tên:</b> ${staff.name}</p>
-      <table>
-        <thead>
-          <tr>
-            <th>TT</th>
-            <th>Họ và tên / Đơn vị</th>
-            <th>Chức vụ / VTVL</th>
-            <th>Điểm A (/30)</th>
-            <th>Điểm B (/70)</th>
-            <th>Tổng điểm (/100)</th>
-            <th>Xếp loại</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${
-            formCode.startsWith('TC')
-              ? Object.values(computedDepts)
-                  .map(
-                    (d, i) => `
+    if (formCode === 'BM06') {
+      const renderGroupRows = (g, title) => {
+        const list = STAFF_DATA.filter((s) => s.group === g);
+        return `
+          <tr><td colspan="9" class="bold" style="background:#e2e8f0;">${title} (${list.length} người)</td></tr>
+          ${list
+            .map((m, i) => {
+              const a = annualStaffAnalysis.byId[m.id];
+              return `
+                <tr>
+                  <td class="center">${i + 1}</td>
+                  <td>${m.name}</td>
+                  <td>${m.role} (${m.vtvlCode})</td>
+                  <td>${DEPARTMENTS.find((d) => d.id === m.dept)?.shortName}</td>
+                  <td class="center bold">${a.totalYear.toFixed(2)}</td>
+                  <td class="center">${a.exceededPctYear.toFixed(1)}%</td>
+                  <td class="center">${a.meets227 ? 'Đạt' : 'Chưa đủ'}</td>
+                  <td>${a.autoRank}</td>
+                  <td class="bold">${a.finalRank}</td>
+                </tr>`;
+            })
+            .join('')}`;
+      };
+
+      const html = `
+        ${buildOfficialHeaderHtml()}
+        <h2>BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC (BIỂU MẪU 06)</h2>
+        <p class="center italic">Năm học 2026 - 2027 (Không gồm Hiệu trưởng)</p>
+        <table>
+          <thead>
+            <tr>
+              <th>TT</th>
+              <th>Họ và tên</th>
+              <th>Chức vụ / VTVL</th>
+              <th>Tổ</th>
+              <th>Điểm năm</th>
+              <th>% Vượt mức</th>
+              <th>ĐK 227-QĐ/TW</th>
+              <th>Hệ thống đề xuất</th>
+              <th>Hiệu trưởng quyết định</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${renderGroupRows(1, 'Nhóm 1: Phó Hiệu trưởng, Tổ trưởng, Tổ phó')}
+            ${renderGroupRows(2, 'Nhóm 2: Giáo viên không giữ chức vụ quản lý')}
+            ${renderGroupRows(3, 'Nhóm 3: Viên chức hỗ trợ, phục vụ (Tổ Văn phòng)')}
+            ${renderGroupRows(4, 'Người lao động hợp đồng (Tổng hợp riêng, không tính trần viên chức)')}
+          </tbody>
+        </table>
+      `;
+      downloadWordDoc('BM06_TongHopXepLoaiToanTruong_2026_2027.doc', html, true);
+      showToast('Đã xuất tệp Word Biểu mẫu 06 toàn Trường!');
+      return;
+    }
+
+    if (formCode === 'TC05') {
+      const html = `
+        ${buildOfficialHeaderHtml()}
+        <h2>BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ, CÔNG NHẬN XẾP LOẠI CÁC TỔ (MẪU TC-05)</h2>
+        <p class="center italic">Năm học 2026 - 2027</p>
+        <table>
+          <thead>
+            <tr>
+              <th>TT</th>
+              <th>Tên Tổ</th>
+              <th>Tiêu chí A / 30</th>
+              <th>Tiêu chí B / 70</th>
+              <th>Tổng / 100</th>
+              <th>Đúng hạn (%)</th>
+              <th>Vượt mức (%)</th>
+              <th>Đủ ĐK HTXSNV</th>
+              <th>Hiệu trưởng công nhận</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${DEPARTMENTS.map((d, i) => {
+              const s = deptSummaries[d.id];
+              return `
                 <tr>
                   <td class="center">${i + 1}</td>
                   <td class="bold">${d.name}</td>
-                  <td>${d.phtInCharge}</td>
-                  <td class="center">${d.scoreA.toFixed(2)}</td>
-                  <td class="center">${d.scoreB.toFixed(2)}</td>
-                  <td class="center bold">${d.totalScore.toFixed(2)}</td>
-                  <td class="center bold">${d.finalRank}</td>
-                </tr>`
-                  )
-                  .join('')
-              : (formCode === 'BM04'
-                  ? STAFF_DATA.filter((s) => s.dept === selectedDeptId && s.group !== 0)
-                  : STAFF_DATA.filter((s) => s.group !== 0)
-                )
-                  .map((s, i) => {
-                    const a = computedAnnual.staffMap[s.id];
-                    return `
-                  <tr>
-                    <td class="center">${i + 1}</td>
-                    <td class="bold">${s.name}</td>
-                    <td>${s.role} (${s.vtvlCode})</td>
-                    <td class="center">${a.aEval.toFixed(2)}</td>
-                    <td class="center">${a.bYear.toFixed(2)}</td>
-                    <td class="center bold">${a.totalYear.toFixed(2)}</td>
-                    <td class="center bold">${a.finalRank}</td>
-                  </tr>`;
-                  })
-                  .join('')
+                  <td class="center">${s.aEval.toFixed(2)}</td>
+                  <td class="center">${s.bEval.toFixed(2)}</td>
+                  <td class="center bold">${s.totalEval.toFixed(2)}</td>
+                  <td class="center">${s.onTimePct.toFixed(1)}%</td>
+                  <td class="center">${s.exceededPct.toFixed(1)}%</td>
+                  <td class="center">${s.eligibleHTXS ? 'Có' : 'Không'}</td>
+                  <td class="bold">${s.effectiveRank}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+      downloadWordDoc('TC05_TongHopXepLoai_07_To_2026_2027.doc', html, true);
+      showToast('Đã xuất tệp Word Mẫu TC-05 tổng hợp 07 Tổ!');
+      return;
+    }
+
+    if (formCode === 'BM07') {
+      const html = `
+        ${buildOfficialHeaderHtml()}
+        <h2>BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG CỦA VIÊN CHỨC (BIỂU MẪU 07)</h2>
+        <p><b>Họ và tên:</b> ${staff.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>VTVL:</b> ${staff.role} (${staff.vtvlCode})</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Nội dung tiêu chí chung (Phụ lục I NĐ 233/2026/NĐ-CP)</th>
+              <th>Điểm tối đa</th>
+              <th>Tự chấm</th>
+              <th>Người đánh giá</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${CRITERIA_A_ITEMS.map((c) => {
+              const e = rec.criteriaA?.[c.key] || {};
+              const sTxt = c.isInnovation ? `${e.selfPts || 0} đ` : e.selfLevel || 'Tốt';
+              const eTxt = c.isInnovation ? `${e.evalPts || 0} đ` : e.evalLevel || 'Tốt';
+              return `
+                <tr>
+                  <td class="center bold">${c.key}</td>
+                  <td>${c.label}</td>
+                  <td class="center">${c.max.toFixed(2)}</td>
+                  <td class="center">${sTxt}</td>
+                  <td class="center bold">${eTxt}</td>
+                </tr>`;
+            }).join('')}
+            <tr>
+              <td colspan="2" class="center bold">TỔNG ĐIỂM TIÊU CHÍ CHUNG (A)</td>
+              <td class="center bold">30,00</td>
+              <td class="center bold">${ann.aSelf.toFixed(2)}</td>
+              <td class="center bold">${ann.aEval.toFixed(2)}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+      downloadWordDoc(`BM07_TieuChiChung_${staff.name}.doc`, html, false);
+      showToast(`Đã xuất tệp Word Biểu mẫu 07 của ${staff.name}!`);
+    }
+  };
+
+  // ============================================================================
+  // GIAO DIỆN MÀN HÌNH ĐĂNG NHẬP KHI CHƯA XÁC THỰC
+  // ============================================================================
+  if (!currentUser) {
+    const filteredAccounts = LOGIN_ACCOUNTS.filter((acc) => {
+      if (loginDeptFilter === 'ALL') return true;
+      if (loginDeptFilter === 'ADMIN') return acc.isAdmin;
+      return !acc.isAdmin && acc.dept === loginDeptFilter;
+    });
+
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
+        {toastMsg && (
+          <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white ${toastMsg.type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`}>
+            {toastMsg.msg}
+          </div>
+        )}
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-blue-950 text-white p-6 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center mx-auto mb-3">
+              <ShieldCheck className="w-7 h-7 text-amber-300" />
+            </div>
+            <p className="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Sở Giáo dục và Đào tạo Ninh Bình</p>
+            <h1 className="text-lg font-extrabold tracking-tight mt-0.5">TRƯỜNG THPT NAM TRỰC</h1>
+            <p className="text-xs text-blue-200 mt-1">Hệ thống Đánh giá, Xếp loại Chất lượng Tổ & Viên chức (2026–2027)</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="p-6 space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">1. Lọc theo Tổ / Vai trò</label>
+              <select
+                value={loginDeptFilter}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setLoginDeptFilter(val);
+                  const nextList = LOGIN_ACCOUNTS.filter((acc) => {
+                    if (val === 'ALL') return true;
+                    if (val === 'ADMIN') return acc.isAdmin;
+                    return !acc.isAdmin && acc.dept === val;
+                  });
+                  if (nextList[0]) setLoginSelectedId(nextList[0].id);
+                }}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-slate-50"
+              >
+                <option value="ALL">Tất cả tài khoản (84 CBGVNV + Admin)</option>
+                <option value="ADMIN">Quản trị kỹ thuật hệ thống (Admin)</option>
+                {DEPARTMENTS.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">2. Chọn Cán bộ, Giáo viên, Nhân viên</label>
+              <select
+                value={loginSelectedId}
+                onChange={(e) => setLoginSelectedId(Number(e.target.value))}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+              >
+                {filteredAccounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} — {acc.role}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">3. Mã PIN bảo mật (Mặc định: 123456)</label>
+              <input
+                type="password"
+                value={loginPinInput}
+                onChange={(e) => setLoginPinInput(e.target.value)}
+                placeholder="Nhập mã PIN cá nhân..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+              {loginError && <p className="text-xs text-rose-600 font-semibold mt-1.5">{loginError}</p>}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2"
+            >
+              <KeyRound className="w-4 h-4" />
+              Đăng nhập Hệ thống
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // DỮ LIỆU CHO GIAO DIỆN ĐÃ ĐĂNG NHẬP
+  // ============================================================================
+  const visibleStaffList = STAFF_DATA.filter((st) => {
+    if (!canViewStaff(st)) return false;
+    if (selectedDeptId !== 'ALL' && st.dept !== selectedDeptId) return false;
+    if (partyFilter === 'PARTY' && !st.isPartyMember) return false;
+    if (partyFilter === 'NON_PARTY' && st.isPartyMember) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        st.name.toLowerCase().includes(q) ||
+        st.role.toLowerCase().includes(q) ||
+        st.subject.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const activeStaff = STAFF_DATA.find((s) => s.id === selectedStaffId) || visibleStaffList[0] || STAFF_DATA[0];
+  const activeRecord = data.staffRecords[activeStaff.id];
+  const activeTasks = activeRecord?.quarters?.[selectedQuarter] || [];
+  const activeQuarterSelf = calcQuarterSummary(activeTasks, 'self');
+  const activeQuarterEval = calcQuarterSummary(activeTasks, 'eval');
+
+  // Tính toán tổng hợp kết quả đánh giá 07 Tổ (Mẫu TC-05)
+  const deptSummaries = useMemo(() => {
+    const out = {};
+    const eligibleList = [];
+    DEPARTMENTS.forEach((d) => {
+      const sum = calcDeptSummary(d, data.departments[d.id]);
+      out[d.id] = { ...sum, effectiveRank: sum.autoRank };
+      if (sum.eligibleHTXS) {
+        eligibleList.push({ id: d.id, ...sum });
+      }
+    });
+    eligibleList.sort((a, b) => {
+      if (b.totalEval !== a.totalEval) return b.totalEval - a.totalEval;
+      if (b.exceededPct !== a.exceededPct) return b.exceededPct - a.exceededPct;
+      return b.bEval - a.bEval;
+    });
+    eligibleList.forEach((item, idx) => {
+      if (idx > 0 && out[item.id].effectiveRank === 'Hoàn thành xuất sắc nhiệm vụ') {
+        out[item.id].effectiveRank = 'Hoàn thành tốt nhiệm vụ';
+      }
+    });
+    DEPARTMENTS.forEach((d) => {
+      const manual = data.departments[d.id]?.finalRank;
+      if (manual) out[d.id].effectiveRank = manual;
+    });
+    return out;
+  }, [data.departments]);
+
+  // Tính toán tổng hợp điểm năm, điều kiện 227-QĐ/TW và trần 20%-25% (Biểu mẫu 04 & 06)
+  const annualStaffAnalysis = useMemo(() => {
+    const byId = {};
+    STAFF_DATA.forEach((st) => {
+      const rec = data.staffRecords[st.id];
+      const q1 = calcQuarterSummary(rec?.quarters?.[1] || [], 'eval');
+      const q2 = calcQuarterSummary(rec?.quarters?.[2] || [], 'eval');
+      const q3 = calcQuarterSummary(rec?.quarters?.[3] || [], 'eval');
+      const aSum = calcCriteriaASummary(rec?.criteriaA || {});
+
+      const q1Pts = rec?.overrideQ?.[1] ?? q1.achievedTotal;
+      const q2Pts = rec?.overrideQ?.[2] ?? q2.achievedTotal;
+      const q3Pts = rec?.overrideQ?.[3] ?? q3.achievedTotal;
+      const b06Months = round2((q1Pts + q2Pts) / 2);
+      const bYear = round2((q1Pts + q2Pts + q3Pts) / 3);
+      const totalYear = round2(aSum.evalTotal + bYear);
+
+      const totalTasksYear = q1.totalTasks + q2.totalTasks + q3.totalTasks;
+      const totalExceededYear = q1.exceededCount + q2.exceededCount + q3.exceededCount;
+      const exceededPctYear = totalTasksYear > 0 ? round2((totalExceededYear / totalTasksYear) * 100) : 0;
+
+      const hasFailedQuarter = q1Pts < 35 || q2Pts < 35 || q3Pts < 35;
+      const t1Completed = q1.t1AllDone && q2.t1AllDone && q3.t1AllDone;
+      const noZeroKpi = !q1.hasZeroKpi && !q2.hasZeroKpi && !q3.hasZeroKpi;
+      const meets227 =
+        totalYear >= 90 &&
+        aSum.isGoodStandard &&
+        t1Completed &&
+        noZeroKpi &&
+        exceededPctYear >= 30 &&
+        !hasFailedQuarter;
+
+      let autoRank = 'Hoàn thành tốt nhiệm vụ';
+      if (totalYear < 50) {
+        autoRank = 'Không hoàn thành nhiệm vụ';
+      } else if (totalYear < 70) {
+        autoRank = 'Hoàn thành nhiệm vụ';
+      }
+
+      byId[st.id] = {
+        q1Pts,
+        q2Pts,
+        q3Pts,
+        b06Months,
+        bYear,
+        aSelf: aSum.selfTotal,
+        aEval: aSum.evalTotal,
+        totalYear,
+        exceededPctYear,
+        meets227,
+        autoRank,
+        finalRank: rec?.bm01?.finalRank || autoRank,
+      };
+    });
+
+    const groupStats = { 1: { n: 0, quota: 0 }, 2: { n: 0, quota: 0 }, 3: { n: 0, quota: 0 } };
+    [1, 2, 3].forEach((g) => {
+      const members = STAFF_DATA.filter((s) => s.group === g);
+      const validMembers = members.filter((m) => byId[m.id].totalYear >= 70 && byId[m.id].autoRank !== 'Không hoàn thành nhiệm vụ');
+      const n = validMembers.length;
+      const divisor = data.schoolExcellent ? 5 : 6;
+      const quota = Math.floor(n / divisor);
+      groupStats[g] = { n, quota };
+
+      const candidates = validMembers
+        .filter((m) => {
+          if (!byId[m.id].meets227) return false;
+          if (isDeptHeadStaff(m) && deptSummaries[m.dept]?.effectiveRank !== 'Hoàn thành xuất sắc nhiệm vụ') {
+            return false;
           }
-        </tbody>
-      </table>
-    `;
-    downloadWordDoc(`${formCode}_THPT_Nam_Truc_2026_2027.doc`, genericHtml, true);
-    showToast(`Đã xuất tệp Word ${formCode} (.doc)!`);
-  };
+          return true;
+        })
+        .sort((a, b) => {
+          const sa = byId[a.id];
+          const sb = byId[b.id];
+          if (sb.totalYear !== sa.totalYear) return sb.totalYear - sa.totalYear;
+          if (sb.bYear !== sa.bYear) return sb.bYear - sa.bYear;
+          return sb.exceededPctYear - sa.exceededPctYear;
+        });
 
-  const rankBadge = (rank) => {
-    if (!rank) return null;
-    if (rank.includes('xuất sắc')) {
-      return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">{rank}</span>;
-    }
-    if (rank.includes('tốt')) {
-      return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">{rank}</span>;
-    }
-    if (rank.includes('Không hoàn thành')) {
-      return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">{rank}</span>;
-    }
-    return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">{rank}</span>;
-  };
+      candidates.slice(0, quota).forEach((winner) => {
+        byId[winner.id].autoRank = 'Hoàn thành xuất sắc nhiệm vụ';
+        if (!data.staffRecords[winner.id]?.bm01?.finalRank) {
+          byId[winner.id].finalRank = 'Hoàn thành xuất sắc nhiệm vụ';
+        }
+      });
+    });
 
-  const activeTasks = activeRecord.quarters[selectedQuarter] || [];
-  const activeSelfSummary = useMemo(() => calcQuarterSummary(activeTasks, 'self'), [activeTasks]);
-  const activeEvalSummary = useMemo(() => calcQuarterSummary(activeTasks, 'eval'), [activeTasks]);
-  const activeCriteriaASummary = useMemo(() => calcCriteriaAScore(activeRecord.criteriaA, 'eval'), [activeRecord.criteriaA]);
+    return { byId, groupStats };
+  }, [data.staffRecords, data.schoolExcellent, deptSummaries]);
 
-  // ============================================================================
-  // GIAO DIỆN CHÍNH
-  // ============================================================================
+  const activeStaffAnnual = annualStaffAnalysis.byId[activeStaff.id];
+  const activeDeptMeta = DEPARTMENTS.find((d) => d.id === activeStaff.dept) || DEPARTMENTS[0];
+
+  // Lọc danh sách Nhật ký người dùng chi tiết đến từng giây (Admin)
+  const auditLogs = data.auditLogs || [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayLogsCount = auditLogs.filter((l) => l.isoDate === todayIso).length;
+  const uniqueActorsCount = new Set(auditLogs.map((l) => l.actorId)).size;
+
+  const filteredAuditLogs = useMemo(() => {
+    return auditLogs.filter((log) => {
+      if (logUserFilter !== 'ALL' && String(log.actorId) !== String(logUserFilter)) return false;
+      if (logDateFrom && log.isoDate < logDateFrom) return false;
+      if (logDateTo && log.isoDate > logDateTo) return false;
+      if (logSearchText.trim()) {
+        const kw = logSearchText.toLowerCase();
+        const hay = `${log.actorName} ${log.targetName} ${log.action} ${log.detail} ${log.module}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+  }, [auditLogs, logUserFilter, logDateFrom, logDateTo, logSearchText]);
+
+  // Đếm tổng số lớp chủ nhiệm thực tế
+  const homeroomClassCount = Object.values(APPENDIX_VII_PCCM).filter((p) => p.homeroomClass).length;
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col">
-      {/* Thông báo nhanh (Toast) */}
+    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
+      {/* Input ẩn dùng để tải tệp minh chứng */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+        onChange={handleEvidenceFileChosen}
+        className="hidden"
+      />
+
+      {/* Toast thông báo */}
       {toastMsg && (
         <div
-          className={`fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-xl shadow-xl border flex items-center gap-2.5 text-xs font-semibold transition-all ${
-            toastMsg.type === 'error'
-              ? 'bg-rose-900 text-white border-rose-700'
-              : toastMsg.type === 'info'
-              ? 'bg-slate-800 text-white border-slate-700'
-              : 'bg-emerald-900 text-white border-emerald-700'
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold text-white flex items-center gap-2 ${
+            toastMsg.type === 'error' ? 'bg-rose-600' : 'bg-emerald-700'
           }`}
         >
-          {toastMsg.type === 'error' ? <AlertTriangle className="w-4 h-4 shrink-0 text-amber-300" /> : <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" />}
-          <span>{toastMsg.text}</span>
+          <CheckCircle className="w-4 h-4 shrink-0" />
+          <span>{toastMsg.msg}</span>
         </div>
       )}
 
-      {/* Thanh tiêu đề trên cùng */}
+      {/* HEADER TRƯỜNG THPT NAM TRỰC */}
       <header className="bg-blue-950 text-white shadow-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center shrink-0">
-              <Award className="w-5 h-5 text-amber-300" />
+            <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0">
+              <Award className="w-6 h-6 text-amber-300" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-extrabold tracking-tight">TRƯỜNG THPT NAM TRỰC — ĐÁNH GIÁ VIÊN CHỨC</h1>
-                <span className="hidden md:inline-block text-[10px] px-2 py-0.5 rounded bg-blue-800 text-blue-200 font-semibold">
-                  NĐ 233/2026 & QĐ 227-QĐ/TW
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-800 text-blue-100">
+                  Sở GD&ĐT Ninh Bình
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-800 text-emerald-100">
+                  Năm học 2026 - 2027
                 </span>
               </div>
+              <h1 className="text-sm sm:text-base font-extrabold tracking-tight mt-0.5">
+                HỆ THỐNG TIÊU CHÍ & ĐÁNH GIÁ VIÊN CHỨC — TRƯỜNG THPT NAM TRỰC
+              </h1>
               <p className="text-[11px] text-blue-200">
-                Đang đăng nhập: <strong className="text-white">{currentUser.name}</strong> ({currentUser.role}{isAdmin ? ' — Toàn hệ thống' : ` — ${DEPARTMENTS.find((d) => d.id === currentUser.dept)?.shortName}`})
+                Đang đăng nhập: <strong className="text-white">{currentUser.name}</strong> ({currentUser.role}
+                {isAdmin
+                  ? ' — Quản trị kỹ thuật toàn hệ thống'
+                  : isHeadmaster
+                  ? ' — Phụ trách Tổ Vật lý - CN & Phê duyệt toàn Trường'
+                  : isVicePrincipal
+                  ? ` — Phụ trách: ${(BGH_DEPT_CHARGE[currentUser.id] || [])
+                      .map((id) => DEPARTMENTS.find((d) => d.id === id)?.shortName)
+                      .join(', ')}`
+                  : ` — ${DEPARTMENTS.find((d) => d.id === currentUser.dept)?.shortName}`}
+                )
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => handleExportFormWord('CATALOG')}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
-              title="Tải trực tiếp tệp Microsoft Word Danh mục công việc đầy đủ 16 vị trí"
+              type="button"
+              onClick={handlePullFromCloud}
+              disabled={isSyncing}
+              className="px-3 py-1.5 rounded-xl bg-blue-800 hover:bg-blue-700 text-xs font-bold flex items-center gap-1.5 transition"
+              title="Tải dữ liệu mới nhất từ Google Sheets về máy"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Tải Bảng Danh mục Công việc (Word .doc)</span>
-              <span className="sm:hidden">Danh mục (.doc)</span>
+              <CloudDownload className="w-3.5 h-3.5 text-sky-300" />
+              <span className="hidden sm:inline">Tải từ Cloud</span>
             </button>
-
             <button
-              onClick={() => setExportModal(true)}
-              className="px-3 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 border border-blue-700 transition"
+              type="button"
+              onClick={handlePushToCloud}
+              disabled={isSyncing}
+              className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-bold flex items-center gap-1.5 transition"
+              title="Lưu toàn bộ dữ liệu hiện tại lên Google Sheets"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-amber-300" />
-              <span>Xuất Word (13 Mẫu)</span>
+              <CloudUpload className="w-3.5 h-3.5 text-emerald-200" />
+              <span className="hidden sm:inline">Đẩy lên Cloud</span>
             </button>
-
             <button
-              onClick={onLogout}
-              className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1 transition"
-              title="Đăng xuất / Đổi tài khoản"
+              type="button"
+              onClick={() => setShowPinModal(true)}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <KeyRound className="w-3.5 h-3.5 text-amber-300" />
+              <span className="hidden md:inline">Đổi PIN</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold flex items-center gap-1.5 transition"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Thoát</span>
+              <span>Thoát</span>
             </button>
           </div>
         </div>
-
-        {/* Thanh điều hướng 6 phân hệ */}
-        <div className="bg-blue-900/90 border-t border-blue-800/80">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 flex overflow-x-auto no-scrollbar">
+      {/* THANH ĐIỀU HƯỚNG 06 PHÂN HỆ NGHIỆP VỤ (+ NHẬT KÝ RIÊNG CHO ADMIN) */}
+        <div className="bg-blue-900/90 border-t border-blue-800">
+          <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-1.5">
             {[
-              { id: 'overview', label: '1. Tổng quan & Quy chế', icon: Info },
-              { id: 'quarter', label: '2. KPI Quý (BM 02 & 03)', icon: Calendar },
-              { id: 'criteriaA', label: '3. Tiêu chí chung (BM 07)', icon: CheckSquare },
-              { id: 'annual', label: '4. Tổng hợp & Xếp loại (BM 01,04,05,06)', icon: Award },
-              { id: 'departments', label: '5. Đánh giá 07 Tổ (TC-01→06)', icon: Building2 },
-              { id: 'cloud', label: '6. Hồ sơ & Đồng bộ Cloud', icon: Cloud },
+              { id: 'overview', label: '1. Tổng quan & Quy chế', icon: ShieldCheck },
+              { id: 'quarter', label: '2. KPI Quý (BM 02 & BM 03)', icon: ClipboardCheck },
+              { id: 'annual', label: '3. Xếp loại Năm (BM 01 & 07)', icon: Award },
+              { id: 'dept', label: '4. Đánh giá 07 Tổ (TC-01..06)', icon: Building2 },
+              { id: 'forms', label: '5. Xuất Biểu mẫu Word (.doc)', icon: Printer },
+              { id: 'cloud', label: '6. Hồ sơ & Quản trị Cloud', icon: Cloud },
+              ...(isAdmin ? [{ id: 'audit', label: '7. Nhật ký người dùng (Admin)', icon: History }] : []),
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-3.5 py-2.5 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 border-b-2 transition ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition ${
                     active
-                      ? 'border-amber-400 text-amber-300 bg-blue-950/60'
-                      : 'border-transparent text-blue-100 hover:text-white hover:bg-blue-800/50'
+                      ? 'bg-white text-blue-950 shadow'
+                      : 'text-blue-100 hover:bg-blue-800/70'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
-                  {tab.label}
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
@@ -2865,186 +2921,120 @@ function AppContent({ currentUser, onLogout }) {
         </div>
       </header>
 
-      {/* Nội dung chính */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
-        {/* ====================================================================
-            PHÂN HỆ 1: TỔNG QUAN & QUY CHẾ
-           ==================================================================== */}
+      {/* NỘI DUNG CHÍNH */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 1: TỔNG QUAN HỆ THỐNG & QUY CHẾ                            */}
+        {/* ================================================================== */}
         {activeTab === 'overview' && (
-          <div className="space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <p className="text-xs font-bold text-slate-500 uppercase">Tổng nhân sự hệ thống</p>
-                <p className="text-2xl font-extrabold text-blue-950 mt-1">84 CBGVNV</p>
-                <p className="text-xs text-slate-500 mt-1">06 Tổ CM + 01 Tổ Văn phòng (08 vị trí)</p>
+                <p className="text-xs font-bold text-slate-500">Tổng nhân sự Trường</p>
+                <p className="text-2xl font-extrabold text-blue-950 mt-1">{STAFF_DATA.length} CBGVNV</p>
+                <p className="text-[11px] text-slate-500 mt-1">03 BGH • 73 GV • 08 Tổ Văn phòng</p>
               </div>
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <p className="text-xs font-bold text-slate-500 uppercase">Thang điểm chuẩn</p>
-                <p className="text-2xl font-extrabold text-emerald-700 mt-1">100,00 điểm</p>
-                <p className="text-xs text-slate-500 mt-1">Tiêu chí chung A (30đ) + KPI B năm (70đ)</p>
+                <p className="text-xs font-bold text-slate-500">Quy mô lớp & GVCN</p>
+                <p className="text-2xl font-extrabold text-emerald-700 mt-1">{homeroomClassCount} Lớp</p>
+                <p className="text-[11px] text-slate-500 mt-1">Khối 10, 11, 12 (mỗi khối 11 lớp)</p>
               </div>
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <p className="text-xs font-bold text-slate-500 uppercase">Giáo viên Chủ nhiệm</p>
-                <p className="text-2xl font-extrabold text-amber-600 mt-1">33 Lớp (18đ+7đ)</p>
-                <p className="text-xs text-slate-500 mt-1">Đủ 33 lớp (10A1–12A11), cân bằng với GV bộ môn</p>
+                <p className="text-xs font-bold text-slate-500">Danh mục Vị trí việc làm</p>
+                <p className="text-2xl font-extrabold text-indigo-700 mt-1">{Object.keys(JOB_CATALOGS).length} Bộ VTVL</p>
+                <p className="text-[11px] text-slate-500 mt-1">Chuẩn 70,00đ/quý trên 06 trục (T1–T6)</p>
               </div>
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <p className="text-xs font-bold text-slate-500 uppercase">Đủ 16 Danh mục VTVL</p>
-                <p className="text-2xl font-extrabold text-indigo-700 mt-1">256 Mã SP</p>
-                <p className="text-xs text-slate-500 mt-1">PHT, TT, TP, GV, GVCN, 04 GVKN & 08 Tổ VP</p>
+                <p className="text-xs font-bold text-slate-500">Trần HTXSNV toàn Trường</p>
+                <p className="text-2xl font-extrabold text-amber-700 mt-1">{data.schoolExcellent ? '25% ([N÷5])' : '20% ([N÷6])'}</p>
+                <p className="text-[11px] text-slate-500 mt-1">Nhóm 1: {annualStaffAnalysis.groupStats[1].quota} • Nhóm 2: {annualStaffAnalysis.groupStats[2].quota} • Tổ: 01</p>
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                <div>
-                  <h2 className="text-base font-extrabold text-blue-950">Cơ cấu phân nhóm xét tỷ lệ Hoàn thành xuất sắc nhiệm vụ (Điều 26 Quy chế)</h2>
-                  <p className="text-xs text-slate-500">Tự động tính trần 20% ([N ÷ 6]) hoặc 25% ([N ÷ 5]) khi Trường được Sở GD&ĐT công nhận Hoàn thành xuất sắc nhiệm vụ.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleExportFormWord('CATALOG')}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
-                  >
-                    <Download className="w-4 h-4" />
-                    Tải Bảng Danh mục Công việc đầy đủ 16 Vị trí (Word .doc)
-                  </button>
-                </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-extrabold text-blue-950 uppercase">
+                  Phân công phụ trách 07 Tổ & Thẩm quyền phê duyệt (Quy chế 26/11/2026)
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => handleExportForm('JOB_CATALOG')}
+                  className="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Tải Bảng Danh mục 16 VTVL (Word .doc)</span>
+                </button>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-700">
-                      <th className="p-2.5 border border-slate-200 text-left">Nhóm nhiệm vụ tương đồng</th>
-                      <th className="p-2.5 border border-slate-200 text-center">Tổng số (N)</th>
-                      <th className="p-2.5 border border-slate-200 text-center">Trần 20% ([N÷6])</th>
-                      <th className="p-2.5 border border-slate-200 text-center">Trần 25% ([N÷5])</th>
-                      <th className="p-2.5 border border-slate-200 text-center">Đủ ĐK ≥90đ</th>
-                      <th className="p-2.5 border border-slate-200 text-center">Được xếp HTXSNV</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      { grp: 1, label: 'Nhóm 1: Phó Hiệu trưởng, Tổ trưởng, Tổ phó (14 người)' },
-                      { grp: 2, label: 'Nhóm 2: Giáo viên giảng dạy không giữ chức vụ quản lý (62 người)' },
-                      { grp: 3, label: 'Nhóm 3: Viên chức hỗ trợ Tổ Văn phòng (Thiết bị, Y tế, Văn thư, Thư viện - 04 người)' },
-                    ].map((row) => {
-                      const q = computedAnnual.quotaByGroup[row.grp] || { N: 0, maxSlots: 0, eligibleCount: 0, selectedCount: 0 };
-                      return (
-                        <tr key={row.grp} className="hover:bg-slate-50">
-                          <td className="p-2.5 border border-slate-200 font-semibold">{row.label}</td>
-                          <td className="p-2.5 border border-slate-200 text-center font-bold">{q.N}</td>
-                          <td className="p-2.5 border border-slate-200 text-center">{Math.floor(q.N / 6)} suất</td>
-                          <td className="p-2.5 border border-slate-200 text-center">{Math.floor(q.N / 5)} suất</td>
-                          <td className="p-2.5 border border-slate-200 text-center text-blue-700 font-bold">{q.eligibleCount}</td>
-                          <td className="p-2.5 border border-slate-200 text-center text-emerald-700 font-extrabold">{q.selectedCount}</td>
-                        </tr>
-                      );
-                    })}
-                    <tr className="bg-slate-50">
-                      <td className="p-2.5 border border-slate-200 font-semibold text-slate-600">Nhóm 0 (Hiệu trưởng: 01) & Người lao động hợp đồng (Bảo vệ, Phục vụ: 03 — tổng hợp riêng)</td>
-                      <td className="p-2.5 border border-slate-200 text-center">4</td>
-                      <td colSpan={4} className="p-2.5 border border-slate-200 text-center text-slate-500 italic">
-                        Hiệu trưởng do Sở GD&ĐT xếp loại; HĐLĐ theo dõi theo thang 100 điểm và tổng hợp riêng (Điều 2.3).
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+                  <p className="font-extrabold text-blue-950">Hiệu trưởng: Đào Văn Duẩn</p>
+                  <p className="text-slate-700 mt-1">• Trực tiếp phụ trách: <strong>Tổ Vật lý - CN</strong>.</p>
+                  <p className="text-slate-700">• Trực tiếp đánh giá: <strong>02 Phó Hiệu trưởng</strong> và <strong>07 Tổ trưởng</strong>.</p>
+                  <p className="text-slate-700">• Phê duyệt cuối cùng toàn Trường (BM 01, 02, 03, 06, TC-05).</p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <p className="font-extrabold text-emerald-950">Phó Hiệu trưởng: Nguyễn Văn Nam</p>
+                  <p className="text-slate-700 mt-1">• Phụ trách & thẩm định 03 tổ: <strong>Tổ Toán - Tin</strong>, <strong>Tổ Hóa - Sinh</strong>, <strong>Tổ Sử - Địa - GDKT&PL - TD - QPAN</strong>.</p>
+                  <p className="text-slate-700">• Sinh hoạt tại Tổ Hóa - Sinh (Tổ trưởng Hóa - Sinh không chấm điểm PHT).</p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                  <p className="font-extrabold text-amber-950">Phó Hiệu trưởng: Nguyễn Thị Nhàn</p>
+                  <p className="text-slate-700 mt-1">• Phụ trách & thẩm định 03 tổ: <strong>Tổ Ngữ văn</strong>, <strong>Tổ Tiếng Anh</strong>, <strong>Tổ Văn phòng</strong>.</p>
+                  <p className="text-slate-700">• Sinh hoạt tại Tổ Ngữ văn (Tổ trưởng Ngữ văn không chấm điểm PHT).</p>
+                </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* ====================================================================
-            PHÂN HỆ 2: THEO DÕI & CHẤM ĐIỂM KPI QUÝ (BIỂU MẪU 02 & 03)
-           ==================================================================== */}
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 2: THEO DÕI & CHẤM ĐIỂM KPI QUÝ (BIỂU MẪU 02 & BIỂU MẪU 03)  */}
+        {/* ================================================================== */}
         {activeTab === 'quarter' && (
           <div className="space-y-4">
-            {/* Thanh chọn Tổ, Cá nhân, Quý & Nút nhập dữ liệu */}
+            {/* Thanh chọn Tổ, Viên chức, Quý & Công cụ quản trị */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">1. Tổ chuyên môn / Văn phòng</label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select
-                    value={isLeaderOrAdmin ? selectedDeptId : currentUser.dept}
-                    disabled={!isLeaderOrAdmin}
+                    value={selectedDeptId}
                     onChange={(e) => {
-                      const dId = e.target.value;
-                      setSelectedDeptId(dId);
-                      const first = STAFF_DATA.find((s) => (dId === 'ALL' ? true : s.dept === dId));
+                      const deptVal = e.target.value;
+                      setSelectedDeptId(deptVal);
+                      const first = STAFF_DATA.find((s) => canViewStaff(s) && (deptVal === 'ALL' || s.dept === deptVal));
                       if (first) setSelectedStaffId(first.id);
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 disabled:opacity-75"
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50"
                   >
-                    {isLeaderOrAdmin && <option value="ALL">— Tất cả 07 Tổ (84 người) —</option>}
-                    {DEPARTMENTS.map((d) => (
+                    {isLeaderOrAdmin && <option value="ALL">Tất cả 07 Tổ (84 CBGVNV)</option>}
+                    {DEPARTMENTS.filter((d) => isLeaderOrAdmin || d.id === currentUser.dept).map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name}
+                        {d.name} ({STAFF_DATA.filter((s) => s.dept === d.id).length})
                       </option>
                     ))}
                   </select>
-                </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">2. Viên chức / Người lao động</label>
                   <select
                     value={activeStaff.id}
                     onChange={(e) => setSelectedStaffId(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+                    className="px-3 py-2 rounded-xl border border-blue-300 text-xs font-extrabold bg-blue-50 text-blue-950 min-w-[240px]"
                   >
-                    {visibleStaffList.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.role})
+                    {visibleStaffList.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name} — {st.role} ({st.subject})
                       </option>
                     ))}
                   </select>
-                </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">3. Diện phân công (Trục T1)</label>
-                  {activeStaff.group === 2 && !getConcurrentCatalogForStaff(activeStaff) ? (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={!canEditTaskAssignment(activeStaff)}
-                        onClick={() => handleToggleHomeroom(activeStaff.id, !activeRecord.isHomeroom, activeRecord.homeroomClass || '10A1')}
-                        className={`flex-1 px-2.5 py-2 rounded-xl text-xs font-bold border transition ${
-                          activeRecord.isHomeroom
-                            ? 'bg-amber-50 text-amber-900 border-amber-300'
-                            : 'bg-blue-50 text-blue-900 border-blue-200'
-                        } disabled:opacity-60`}
-                      >
-                        {activeRecord.isHomeroom ? `Có GVCN ${activeRecord.homeroomClass} (18+7đ)` : 'Không GVCN (25đ dạy)'}
-                      </button>
-                      {activeRecord.isHomeroom && canEditTaskAssignment(activeStaff) && (
-                        <input
-                          type="text"
-                          value={activeRecord.homeroomClass || ''}
-                          onChange={(e) => handleToggleHomeroom(activeStaff.id, true, e.target.value.toUpperCase())}
-                          placeholder="Lớp"
-                          className="w-16 px-2 py-2 rounded-xl border border-amber-300 text-xs font-bold text-center"
-                        />
-                      )}
-                    </div>
-                  ) : (
-                    <div className="px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 truncate">
-                      {activeStaff.vtvlCode}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">4. Kỳ đánh giá (Quý)</label>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
                     {[1, 2, 3].map((q) => (
                       <button
                         key={q}
+                        type="button"
                         onClick={() => setSelectedQuarter(q)}
-                        className={`py-2 rounded-xl text-xs font-extrabold border transition ${
-                          selectedQuarter === q
-                            ? 'bg-blue-900 text-white border-blue-900 shadow-sm'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        className={`px-3 py-1 rounded-lg text-xs font-extrabold transition ${
+                          selectedQuarter === q ? 'bg-blue-900 text-white shadow' : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         Quý {q === 1 ? 'I' : q === 2 ? 'II' : 'III'}
@@ -3052,65 +3042,74 @@ function AppContent({ currentUser, onLogout }) {
                     ))}
                   </div>
                 </div>
-              </div>
-
-              {/* Thanh công cụ hành động & Phân quyền */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-700">
-                    Tổng điểm giao: <strong className={activeEvalSummary.assignedTotal === 70 ? 'text-emerald-700' : 'text-rose-600'}>{activeEvalSummary.assignedTotal.toFixed(2)} / 70,00đ</strong>
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-blue-50 font-semibold text-blue-900">
-                    Tự chấm: <strong>{activeSelfSummary.achievedTotal.toFixed(2)}đ</strong>
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 font-semibold text-emerald-900">
-                    Người ĐG chốt: <strong>{activeEvalSummary.achievedTotal.toFixed(2)}đ</strong>
-                  </span>
-                  {rankBadge(activeEvalSummary.qRank)}
-                </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {isAdmin && (
+                  {(isAdmin || isHeadmaster) && (
                     <>
                       <button
-                        onClick={() => setPccmModal(true)}
-                        className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold flex items-center gap-1"
-                        title="Chức năng quản trị hệ thống Admin"
+                        type="button"
+                        onClick={() => {
+                          setImportModalMode('PCCM');
+                          setImportText('');
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold flex items-center gap-1"
                       >
-                        <Upload className="w-3.5 h-3.5" />
-                        1. Nhập PCCM (vnEdu)
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        <span>1. Nhập PCCM (vnEdu)</span>
                       </button>
                       <button
-                        onClick={() => setGvcnModal(true)}
-                        className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1"
-                        title="Chức năng quản trị hệ thống Admin"
+                        type="button"
+                        onClick={() => {
+                          setImportModalMode('GVCN');
+                          setImportText('');
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-1"
                       >
                         <Users className="w-3.5 h-3.5" />
-                        2. Nhập DS GVCN (Lớp)
+                        <span>2. Nhập DS GVCN</span>
                       </button>
                     </>
                   )}
                   <button
-                    onClick={() => handleExportFormWord('BM02')}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1"
+                    type="button"
+                    onClick={() => handleExportForm('BM02')}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1"
                   >
-                    <Download className="w-3.5 h-3.5 text-blue-700" />
-                    Word BM02 (.doc)
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Xuất BM 02</span>
                   </button>
                   <button
-                    onClick={() => handleExportFormWord('BM03')}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1"
+                    type="button"
+                    onClick={() => handleExportForm('BM03')}
+                    className="px-2.5 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1"
                   >
-                    <Download className="w-3.5 h-3.5 text-emerald-700" />
-                    Word BM03 (.doc)
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Xuất BM 03</span>
                   </button>
-                  <button
-                    onClick={() => setPrintModal({ code: 'BM03', title: `Biểu mẫu 03 - Quý ${selectedQuarter} - ${activeStaff.name}` })}
-                    className="px-2.5 py-1.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    In A4
-                  </button>
+                </div>
+              </div>
+
+              {/* Thông tin vị trí việc làm, bộ danh mục & điểm tổng hợp quý */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
+                <div>
+                  <span className="font-extrabold text-blue-950">{activeStaff.name}</span>
+                  <span className="mx-1.5 text-slate-300">|</span>
+                  <span className="font-semibold text-slate-700">{activeStaff.role}</span>
+                  <span className="mx-1.5 text-slate-300">|</span>
+                  <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold">
+                    {JOB_CATALOGS[getCatalogKeyForStaff(activeStaff)]?.title}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span>
+                    Điểm giao: <strong className="text-blue-950">{activeQuarterEval.assignedTotal.toFixed(2)}</strong>/70,00
+                  </span>
+                  <span>
+                    Tự chấm: <strong className="text-indigo-700">{activeQuarterSelf.achievedTotal.toFixed(2)} đ</strong>
+                  </span>
+                  <span>
+                    Người ĐG chấm: <strong className="text-emerald-700">{activeQuarterEval.achievedTotal.toFixed(2)} đ</strong> ({activeQuarterEval.qRank})
+                  </span>
                 </div>
               </div>
 
@@ -3122,238 +3121,345 @@ function AppContent({ currentUser, onLogout }) {
                 </span>
                 <span className="text-slate-300">|</span>
                 <span className="flex items-center gap-1 font-semibold text-slate-700">
-                  {canSelfScore(activeStaff) ? <Unlock className="w-3.5 h-3.5 text-emerald-600" /> : <Lock className="w-3.5 h-3.5 text-amber-600" />}
-                  Tự chấm & Nộp minh chứng: <strong>{canSelfScore(activeStaff) ? 'Được phép nhập' : 'Chỉ đọc'}</strong>
+                  {canSelfScore(activeStaff, selectedQuarter) ? <Unlock className="w-3.5 h-3.5 text-emerald-600" /> : <Lock className="w-3.5 h-3.5 text-amber-600" />}
+                  Tự chấm & Nộp minh chứng: <strong>{canSelfScore(activeStaff, selectedQuarter) ? 'Được phép nhập' : 'Chỉ đọc / Đã khóa'}</strong>
                 </span>
                 <span className="text-slate-300">|</span>
                 <span className="flex items-center gap-1 font-semibold text-slate-700">
-                  {canEvaluateStaff(activeStaff) ? <Unlock className="w-3.5 h-3.5 text-emerald-600" /> : <Lock className="w-3.5 h-3.5 text-rose-600" />}
-                  Người đánh giá chấm: <strong>{canEvaluateStaff(activeStaff) ? 'Được phép chấm' : 'Khóa (Cấp trên chấm)'}</strong>
+                  {canEvaluateStaff(activeStaff, selectedQuarter) ? <Unlock className="w-3.5 h-3.5 text-emerald-600" /> : <Lock className="w-3.5 h-3.5 text-rose-600" />}
+                  Người đánh giá chấm:{' '}
+                  <strong>
+                    {canEvaluateStaff(activeStaff, selectedQuarter)
+                      ? 'Được phép chấm'
+                      : isVicePrincipalStaff(activeStaff)
+                      ? 'Khóa (Chỉ Hiệu trưởng đánh giá Phó Hiệu trưởng)'
+                      : isDeptHeadStaff(activeStaff)
+                      ? `Khóa (Do ${DEPARTMENTS.find((d) => d.id === activeStaff.dept)?.phtInCharge} trực tiếp đánh giá)`
+                      : isVicePrincipal && !assignedDeptsForBGH.includes(activeStaff.dept)
+                      ? `Khóa (Tổ do ${DEPARTMENTS.find((d) => d.id === activeStaff.dept)?.phtInCharge} phụ trách)`
+                      : 'Khóa (Cấp trên chấm)'}
+                  </strong>
                 </span>
               </div>
+
+              {/* Thanh quy trình Phê duyệt 4 giai đoạn có lưu vết xác nhận điện tử */}
+              {(() => {
+                const qApp = activeRecord.approvals?.[selectedQuarter] || {};
+                const deptMeta = DEPARTMENTS.find((d) => d.id === activeStaff.dept);
+                const isDirectHTDept = activeStaff.dept === 'VAT_LY_CN' || isVicePrincipalStaff(activeStaff);
+                const steps = [
+                  {
+                    key: 'selfSubmitted',
+                    stepNo: 'Bước 1',
+                    title: 'Viên chức tự chấm & nộp MC',
+                    actorHint: activeStaff.name,
+                    stamp: qApp.selfSubmitted,
+                    canSign: canSelfScore(activeStaff, selectedQuarter),
+                    canRevoke: canSelfScore(activeStaff, selectedQuarter) && !qApp.htApproved,
+                  },
+                  {
+                    key: 'deptEvaluated',
+                    stepNo: 'Bước 2',
+                    title: 'Cấp trên trực tiếp chấm điểm',
+                    actorHint: isVicePrincipalStaff(activeStaff)
+                      ? 'Hiệu trưởng Đào Văn Duẩn'
+                      : isDeptHeadStaff(activeStaff)
+                      ? deptMeta?.phtInCharge || 'Phó Hiệu trưởng phụ trách'
+                      : `Tổ trưởng ${deptMeta?.shortName}`,
+                    stamp: qApp.deptEvaluated,
+                    canSign: canEvaluateStaff(activeStaff, selectedQuarter),
+                    canRevoke: (canEvaluateStaff(activeStaff, selectedQuarter) || isHeadmaster || isAdmin) && !qApp.htApproved,
+                  },
+                  {
+                    key: 'phtVerified',
+                    stepNo: 'Bước 3',
+                    title: isDirectHTDept ? 'Lãnh đạo phụ trách thẩm định' : 'PHT phụ trách thẩm định',
+                    actorHint: deptMeta?.phtInCharge || 'PHT phụ trách',
+                    stamp: qApp.phtVerified,
+                    canSign: canVerifyAsBGHInCharge(activeStaff.dept) && !qApp.htApproved,
+                    canRevoke: canVerifyAsBGHInCharge(activeStaff.dept) && !qApp.htApproved,
+                  },
+                  {
+                    key: 'htApproved',
+                    stepNo: 'Bước 4',
+                    title: 'Hiệu trưởng phê duyệt & khóa sổ',
+                    actorHint: 'Hiệu trưởng Đào Văn Duẩn',
+                    stamp: qApp.htApproved,
+                    canSign: isHeadmaster || isAdmin,
+                    canRevoke: isHeadmaster || isAdmin,
+                  },
+                ];
+                return (
+                  <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                    <p className="text-[11px] font-extrabold text-slate-700 uppercase">
+                      Quy trình xác nhận & phê duyệt Quý {selectedQuarter === 1 ? 'I' : selectedQuarter === 2 ? 'II' : 'III'}:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                      {steps.map((st) => (
+                        <div
+                          key={st.key}
+                          className={`p-2.5 rounded-xl border text-xs flex flex-col justify-between gap-2 ${
+                            st.stamp ? 'bg-emerald-50/80 border-emerald-300' : 'bg-slate-50 border-slate-200'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[10px] font-extrabold uppercase text-slate-500">{st.stepNo}</span>
+                              {st.stamp ? (
+                                <span className="text-[10px] font-extrabold text-emerald-700 flex items-center gap-0.5">
+                                  <CheckCircle2 className="w-3 h-3" /> Đã xác nhận
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-semibold text-amber-700">Chờ xác nhận</span>
+                              )}
+                            </div>
+                            <p className="font-bold text-slate-900 text-[11px] mt-0.5">{st.title}</p>
+                            {st.stamp ? (
+                              <div className="mt-1 text-[10px] text-emerald-900 bg-white/80 px-2 py-1 rounded border border-emerald-200">
+                                <div>
+                                  <strong>{st.stamp.by}</strong> ({st.stamp.role})
+                                </div>
+                                <div className="text-slate-500">Lúc: {st.stamp.at}</div>
+                              </div>
+                            ) : (
+                              <p className="text-[10px] text-slate-500 mt-1">Thẩm quyền: {st.actorHint}</p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {!st.stamp && st.canSign && (
+                              <button
+                                type="button"
+                                onClick={() => handleQuarterApprovalStep(activeStaff.id, selectedQuarter, st.key, true)}
+                                className="w-full py-1 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold transition"
+                              >
+                                ✓ Xác nhận duyệt
+                              </button>
+                            )}
+                            {st.stamp && st.canRevoke && (
+                              <button
+                                type="button"
+                                onClick={() => handleQuarterApprovalStep(activeStaff.id, selectedQuarter, st.key, false)}
+                                className="w-full py-1 px-2 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold transition"
+                              >
+                                Hủy xác nhận / Mở lại
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
-            {/* Bảng chi tiết đầu việc Quý (BM 02 & BM 03) */}
-            <style>{`
-              .kpi-num-input::-webkit-outer-spin-button,
-              .kpi-num-input::-webkit-inner-spin-button {
-                -webkit-appearance: none;
-                margin: 0;
-              }
-              .kpi-num-input {
-                -moz-appearance: textfield;
-              }
-            `}</style>
+            {/* BẢNG CHI TIẾT CÁC SẢN PHẨM, CÔNG VIỆC QUÝ (BM 02 & BM 03) */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="bg-blue-950 text-white">
-                      <th className="p-2.5 border border-blue-900 w-10">Trục</th>
-                      <th className="p-2.5 border border-blue-900 w-20">Mã SP</th>
-                      <th className="p-2.5 border border-blue-900 text-left min-w-[230px]">Tên sản phẩm, công việc được giao</th>
-                      <th className="p-2.5 border border-blue-900 w-16">Giao</th>
-                      <th className="p-2.5 border border-blue-900 text-left min-w-[210px]">Tệp minh chứng trực tiếp (≤ 2 MB)</th>
-                      <th className="p-2.5 border border-blue-900 min-w-[196px] bg-blue-900">Viên chức tự chấm<br/>(SL% / CL% / TĐ%)</th>
-                      <th className="p-2.5 border border-blue-900 min-w-[196px] bg-emerald-900">Người đánh giá chấm<br/>(SL% / CL% / TĐ%)</th>
-                      <th className="p-2.5 border border-blue-900 min-w-[108px]">KPI / Điểm đạt</th>
-                      {canEditTaskAssignment(activeStaff) && <th className="p-2.5 border border-blue-900 w-10">Xóa</th>}
+                    <tr className="bg-slate-900 text-white text-[11px]">
+                      <th className="p-2.5 text-center w-12">Trục / Mã</th>
+                      <th className="p-2.5 text-left min-w-[260px]">Sản phẩm, công việc giao & Minh chứng</th>
+                      <th className="p-2.5 text-center w-20">Điểm giao</th>
+                      <th className="p-2.5 text-center bg-blue-900 min-w-[210px]">
+                        Viên chức tự chấm
+                        <br />
+                        <span className="font-normal text-[10px] text-blue-200">(SL 20% / CL 65% / TĐ 15%)</span>
+                      </th>
+                      <th className="p-2.5 text-center bg-emerald-900 min-w-[210px]">
+                        Người đánh giá chấm
+                        <br />
+                        <span className="font-normal text-[10px] text-emerald-200">(SL 20% / CL 65% / TĐ 15%)</span>
+                      </th>
+                      <th className="p-2.5 text-center w-28">KPI / Điểm đạt</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-slate-200">
                     {activeTasks.map((task) => {
                       const canEditDef = canEditTaskAssignment(activeStaff);
-                      const canSelf = canSelfScore(activeStaff);
-                      const canEval = canEvaluateStaff(activeStaff);
+                      const canSelf = canSelfScore(activeStaff, selectedQuarter);
+                      const canEval = canEvaluateStaff(activeStaff, selectedQuarter);
                       const selfRes = calcTaskKPI(task, 'self');
                       const evalRes = calcTaskKPI(task, 'eval');
-                      const files = Array.isArray(task.evidenceFiles) ? task.evidenceFiles : [];
 
                       return (
-                        <tr key={task.id} className="hover:bg-slate-50 border-b border-slate-200">
-                          <td className="p-2 border-r border-slate-200 text-center font-extrabold text-blue-900">{task.axis}</td>
-                          <td className="p-2 border-r border-slate-200 text-center">
-                            {canEditDef ? (
-                              <input
-                                type="text"
-                                value={task.code}
-                                onChange={(e) => updateTaskField(activeStaff.id, selectedQuarter, task.id, 'code', e.target.value)}
-                                className="w-full px-1.5 py-1 rounded border border-slate-300 text-center font-bold"
-                              />
-                            ) : (
-                              <span className="font-bold text-slate-800">{task.code}</span>
+                        <tr key={task.id} className="hover:bg-slate-50/80 align-top">
+                          <td className="p-2.5 text-center">
+                            <span className="inline-block px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-extrabold text-[10px]">
+                              {task.axis}
+                            </span>
+                            <div className="font-bold text-blue-950 mt-1">{task.code}</div>
+                            {canEditDef && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTask(activeStaff.id, selectedQuarter, task.id)}
+                                className="mt-1 text-rose-500 hover:text-rose-700"
+                                title="Xóa đầu việc này"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 mx-auto" />
+                              </button>
                             )}
                           </td>
-                          <td className="p-2 border-r border-slate-200">
+
+                          <td className="p-2.5 space-y-1.5">
                             {canEditDef ? (
                               <textarea
                                 rows={2}
                                 value={task.name}
                                 onChange={(e) => updateTaskField(activeStaff.id, selectedQuarter, task.id, 'name', e.target.value)}
-                                className="w-full px-2 py-1 rounded border border-slate-300 text-xs leading-snug"
+                                className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900"
                               />
                             ) : (
-                              <p className="text-slate-800 leading-snug">{task.name}</p>
+                              <p className="font-semibold text-slate-900 leading-snug">{task.name}</p>
                             )}
+
+                            <p className="text-[11px] text-slate-500">
+                              <strong>Gợi ý minh chứng:</strong> {task.evidenceHint}
+                            </p>
+
+                            {/* Danh sách tệp minh chứng (phân biệt Mẫu vs Đã nộp thật) */}
+                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                              {(task.evidenceFiles || []).map((f, fIdx) => (
+                                <span
+                                  key={fIdx}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-semibold ${
+                                    f.isSample
+                                      ? 'bg-amber-50 text-amber-900 border-amber-300'
+                                      : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                                  }`}
+                                >
+                                  <span className="text-[9px] uppercase font-extrabold">
+                                    {f.isSample ? '[Mẫu]' : '[Thật]'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEvidencePreviewModal({ task, file: f })}
+                                    className="hover:underline max-w-[170px] truncate"
+                                    title={f.name}
+                                  >
+                                    {f.name}
+                                  </button>
+                                  {canSelf && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveEvidenceFile(activeStaff.id, selectedQuarter, task.id, fIdx)}
+                                      className="text-slate-400 hover:text-rose-600 ml-0.5"
+                                      title="Gỡ tệp"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  )}
+                                </span>
+                              ))}
+
+                              {canSelf && (
+                                <button
+                                  type="button"
+                                  onClick={() => triggerEvidenceUpload(activeStaff.id, selectedQuarter, task.id)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold"
+                                >
+                                  <Upload className="w-3 h-3" />
+                                  <span>Nộp minh chứng (≤2MB)</span>
+                                </button>
+                              )}
+                            </div>
                           </td>
-                          <td className="p-2 border-r border-slate-200 text-center">
+
+                          <td className="p-2.5 text-center">
                             {canEditDef ? (
                               <input
                                 type="number"
                                 step="0.5"
+                                min="0"
+                                max="70"
                                 value={task.assigned}
                                 onChange={(e) => updateTaskField(activeStaff.id, selectedQuarter, task.id, 'assigned', Number(e.target.value))}
-                                className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-center font-extrabold text-blue-950 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
                             ) : (
-                              <span className="font-extrabold text-slate-900 tabular-nums">{Number(task.assigned).toFixed(1)}</span>
-                            )}
-                          </td>
-
-                          {/* Cột nộp tệp minh chứng trực tiếp (<= 2MB) */}
-                          <td className="p-2 border-r border-slate-200 space-y-1.5">
-                            {task.suggestedEvidence && (
-                              <div className="text-[10px] text-slate-500 bg-slate-50 px-2 py-1 rounded border border-slate-200/80 leading-snug">
-                                <span className="font-bold text-slate-600">Gợi ý minh chứng:</span> {task.suggestedEvidence}
-                              </div>
-                            )}
-                            {files.length === 0 ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-rose-600 font-semibold">
-                                <AlertTriangle className="w-3 h-3" /> Chưa nộp tệp (KPI = 0)
+                              <span className="font-extrabold text-blue-950 text-sm">
+                                {Number(task.assigned).toFixed(2)}
                               </span>
-                            ) : (
-                              <div className="space-y-1">
-                                {files.map((f) => (
-                                  <div
-                                    key={f.id}
-                                    className={`flex items-center justify-between gap-1 px-2 py-1 rounded-lg border text-[11px] ${
-                                      f.isSample
-                                        ? 'bg-amber-50/70 border-amber-200 text-amber-900'
-                                        : 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                                    }`}
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => setEvidencePreviewModal(f)}
-                                      className="flex items-center gap-1 hover:underline font-medium truncate max-w-[155px]"
-                                      title={f.isSample ? `Minh chứng mẫu gợi ý: ${f.name}` : `Tệp minh chứng đã nộp: ${f.name}`}
-                                    >
-                                      <Paperclip className="w-3 h-3 shrink-0" />
-                                      <span className="truncate">
-                                        {f.isSample ? `[Mẫu] ${f.name}` : f.name}
-                                      </span>
-                                    </button>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => setEvidencePreviewModal(f)}
-                                        className="p-0.5 text-slate-600 hover:text-blue-700"
-                                        title="Xem chi tiết minh chứng"
-                                      >
-                                        <Eye className="w-3 h-3" />
-                                      </button>
-                                      {canSelf && (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleRemoveEvidenceFile(activeStaff.id, selectedQuarter, task.id, f.id)}
-                                          className="p-0.5 text-rose-600 hover:text-rose-800"
-                                          title="Xóa tệp"
-                                        >
-                                          <X className="w-3 h-3" />
-                                        </button>
-                                      )}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                            {canSelf && files.length < 3 && (
-                              <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold cursor-pointer transition">
-                                <Upload className="w-3 h-3" />
-                                <span>Tải tệp (≤2MB)</span>
-                                <input
-                                  type="file"
-                                  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
-                                  className="hidden"
-                                  onChange={(e) => {
-                                    const f = e.target.files?.[0];
-                                    if (f) handleUploadEvidenceFile(activeStaff.id, selectedQuarter, task.id, f);
-                                    e.target.value = '';
-                                  }}
-                                />
-                              </label>
                             )}
                           </td>
 
-                          {/* Cột Viên chức tự chấm */}
-                          <td className="p-2 border-r border-slate-200 bg-blue-50/40 min-w-[196px]">
+                          {/* Cột Viên chức tự chấm (Rộng 210px, ẩn mũi tên spinner để thấy trọn số 100) */}
+                          <td className="p-2.5 bg-blue-50/40">
                             <div className="grid grid-cols-3 gap-1.5">
                               {[
-                                { k: 'selfSL', lbl: 'SL' },
-                                { k: 'selfCL', lbl: 'CL' },
-                                { k: 'selfTD', lbl: 'TĐ' },
-                              ].map((f) => (
-                                <div key={f.k} className="text-center">
-                                  <span className="block text-[10px] text-slate-500 font-bold mb-0.5">{f.lbl}</span>
+                                { label: 'SL', field: 'selfSL' },
+                                { label: 'CL', field: 'selfCL' },
+                                { label: 'TĐ', field: 'selfTD' },
+                              ].map((col) => (
+                                <div key={col.field} className="text-center">
+                                  <span className="block text-[10px] font-bold text-slate-500 mb-0.5">{col.label}</span>
                                   <input
                                     type="number"
-                                    min={0}
-                                    max={100}
+                                    min="0"
+                                    max="100"
                                     disabled={!canSelf}
-                                    value={task[f.k]}
-                                    onChange={(e) => updateTaskField(activeStaff.id, selectedQuarter, task.id, f.k, Number(e.target.value))}
-                                    className="kpi-num-input w-full min-w-[50px] px-1.5 py-1.5 rounded-lg border border-blue-300 bg-white text-center font-extrabold text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 outline-none disabled:bg-slate-100 disabled:text-slate-500"
+                                    value={task[col.field]}
+                                    onChange={(e) =>
+                                      updateTaskField(
+                                        activeStaff.id,
+                                        selectedQuarter,
+                                        task.id,
+                                        col.field,
+                                        Math.min(100, Math.max(0, Number(e.target.value)))
+                                      )
+                                    }
+                                    className="w-full min-w-[54px] px-1 py-1.5 rounded-lg border border-blue-200 bg-white text-center text-xs font-extrabold text-blue-950 disabled:bg-slate-100 disabled:text-slate-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   />
                                 </div>
                               ))}
                             </div>
                           </td>
 
-                          {/* Cột Người đánh giá chấm */}
-                          <td className="p-2 border-r border-slate-200 bg-emerald-50/40 min-w-[196px]">
+                          {/* Cột Người đánh giá chấm (Rộng 210px, ẩn mũi tên spinner để thấy trọn số 100) */}
+                          <td className="p-2.5 bg-emerald-50/40">
                             <div className="grid grid-cols-3 gap-1.5">
                               {[
-                                { k: 'evalSL', lbl: 'SL' },
-                                { k: 'evalCL', lbl: 'CL' },
-                                { k: 'evalTD', lbl: 'TĐ' },
-                              ].map((f) => (
-                                <div key={f.k} className="text-center">
-                                  <span className="block text-[10px] text-slate-500 font-bold mb-0.5">{f.lbl}</span>
+                                { label: 'SL', field: 'evalSL' },
+                                { label: 'CL', field: 'evalCL' },
+                                { label: 'TĐ', field: 'evalTD' },
+                              ].map((col) => (
+                                <div key={col.field} className="text-center">
+                                  <span className="block text-[10px] font-bold text-slate-500 mb-0.5">{col.label}</span>
                                   <input
                                     type="number"
-                                    min={0}
-                                    max={100}
+                                    min="0"
+                                    max="100"
                                     disabled={!canEval}
-                                    value={task[f.k]}
-                                    onChange={(e) => updateTaskField(activeStaff.id, selectedQuarter, task.id, f.k, Number(e.target.value))}
-                                    className="kpi-num-input w-full min-w-[50px] px-1.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-center font-extrabold text-xs text-slate-900 focus:ring-2 focus:ring-emerald-600 outline-none disabled:bg-slate-100 disabled:text-slate-500"
+                                    value={task[col.field]}
+                                    onChange={(e) =>
+                                      updateTaskField(
+                                        activeStaff.id,
+                                        selectedQuarter,
+                                        task.id,
+                                        col.field,
+                                        Math.min(100, Math.max(0, Number(e.target.value)))
+                                      )
+                                    }
+                                    className="w-full min-w-[54px] px-1 py-1.5 rounded-lg border border-emerald-200 bg-white text-center text-xs font-extrabold text-emerald-950 disabled:bg-slate-100 disabled:text-slate-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   />
                                 </div>
                               ))}
                             </div>
                           </td>
 
-                          <td className="p-2 border-r border-slate-200 text-center space-y-1 min-w-[108px]">
-                            <div className="text-[10px] text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 font-semibold">
-                              TC: {selfRes.kpi.toFixed(0)}% ({selfRes.achieved.toFixed(2)}đ)
+                          <td className="p-2.5 text-center">
+                            <div className="text-[10px] text-indigo-700 font-semibold">
+                              TC: {selfRes.kpi.toFixed(1)}% ({selfRes.achieved.toFixed(2)}đ)
                             </div>
-                            <div className={`text-[11px] px-1.5 py-0.5 rounded font-extrabold ${evalRes.achieved > 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500'}`}>
-                              ĐG: {evalRes.kpi.toFixed(0)}% ({evalRes.achieved.toFixed(2)}đ)
+                            <div className="text-xs font-extrabold text-emerald-800 mt-0.5">
+                              ĐG: {evalRes.kpi.toFixed(1)}%
+                            </div>
+                            <div className="inline-block mt-0.5 px-2 py-0.5 rounded bg-emerald-100 text-emerald-950 font-extrabold text-xs">
+                              {evalRes.achieved.toFixed(2)} đ
                             </div>
                           </td>
-
-                          {canEditTaskAssignment(activeStaff) && (
-                            <td className="p-2 text-center">
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteTask(activeStaff.id, selectedQuarter, task.id)}
-                                className="p-1 text-rose-500 hover:text-rose-700"
-                                title="Xóa đầu việc"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </td>
-                          )}
                         </tr>
                       );
                     })}
@@ -3369,10 +3475,10 @@ function AppContent({ currentUser, onLogout }) {
                     className="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Thêm đầu việc mới vào Quý {selectedQuarter === 1 ? 'I' : selectedQuarter === 2 ? 'II' : 'III'}
+                    <span>Thêm nhiệm vụ phát sinh trong quý</span>
                   </button>
-                  <span className="text-[11px] text-slate-500">
-                    Lưu ý: Tổng điểm giao của 06 trục trong mỗi quý phải bằng đúng <strong>70,00 điểm</strong> (Điều 16 Quy chế).
+                  <span className="text-xs font-bold text-slate-600">
+                    Tổng điểm giao hiện tại: <strong className="text-blue-950">{activeQuarterEval.assignedTotal.toFixed(2)}</strong> / 70,00 điểm
                   </span>
                 </div>
               )}
@@ -3380,239 +3486,191 @@ function AppContent({ currentUser, onLogout }) {
           </div>
         )}
 
-        {/* ====================================================================
-            PHÂN HỆ 3: TIÊU CHÍ CHUNG CUỐI NĂM (BIỂU MẪU 07 - TỐI ĐA 30 ĐIỂM)
-           ==================================================================== */}
-        {activeTab === 'criteriaA' && (
-          <div className="space-y-4">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase">Viên chức đang đánh giá</label>
-                  <select
-                    value={activeStaff.id}
-                    onChange={(e) => setSelectedStaffId(Number(e.target.value))}
-                    className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50"
-                  >
-                    {visibleStaffList.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
-                  Tổng điểm Tiêu chí chung (A): <strong className="text-emerald-800 text-sm">{activeCriteriaASummary.totalA.toFixed(2)} / 30,00đ</strong>
-                  {activeCriteriaASummary.totalA >= 27 && !activeCriteriaASummary.hasDatOrChuaDat ? (
-                    <span className="ml-2 text-[11px] font-bold text-emerald-700">✓ Đạt mức Thực hiện tốt (ĐK HTXSNV)</span>
-                  ) : (
-                    <span className="ml-2 text-[11px] font-bold text-amber-700">! Chưa đạt chuẩn Thực hiện tốt (cần ≥27đ & không có mức Đạt)</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleExportFormWord('BM07')}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Tải Word BM07 (.doc)
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-xs border-collapse">
-                <thead>
-                  <tr className="bg-blue-950 text-white">
-                    <th className="p-2.5 border border-blue-900 w-12">Mã</th>
-                    <th className="p-2.5 border border-blue-900 text-left">Nội dung tiêu chí chung (Phụ lục 2)</th>
-                    <th className="p-2.5 border border-blue-900 w-20">Tối đa</th>
-                    <th className="p-2.5 border border-blue-900 w-32 bg-blue-900">Viên chức tự chấm</th>
-                    <th className="p-2.5 border border-blue-900 w-32 bg-emerald-900">Người đánh giá</th>
-                    <th className="p-2.5 border border-blue-900 w-20">Điểm chốt</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {CRITERIA_A_DEF.map((grp) => (
-                    <React.Fragment key={grp.group}>
-                      <tr className="bg-slate-100 font-extrabold text-blue-950">
-                        <td colSpan={6} className="p-2.5 border-b border-slate-200">
-                          {grp.group}
-                        </td>
-                      </tr>
-                      {grp.items.map((item) => {
-                        const entry = activeRecord.criteriaA?.[item.key] || {};
-                        const canSelf = canSelfScore(activeStaff);
-                        const canEval = canEvaluateStaff(activeStaff);
-                        const pts = item.isInnovation
-                          ? Number(entry.innovationLevel ?? 3)
-                          : +(item.max * (LEVEL_MULTIPLIER[entry.evalLevel || 'Tốt'] ?? 1)).toFixed(2);
-
-                        return (
-                          <tr key={item.key} className="border-b border-slate-200 hover:bg-slate-50">
-                            <td className="p-2 text-center font-bold text-slate-600">{item.key}</td>
-                            <td className="p-2">
-                              <p className="font-medium text-slate-800">{item.label}</p>
-                              {item.isInnovation && (
-                                <select
-                                  disabled={!canEval && !canSelf}
-                                  value={entry.innovationLevel ?? 3}
-                                  onChange={(e) => updateCriteriaA(activeStaff.id, item.key, 'innovationLevel', Number(e.target.value))}
-                                  className="mt-1.5 w-full max-w-xl px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/50 text-xs font-semibold text-indigo-950"
-                                >
-                                  {INNOVATION_OPTIONS.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>
-                                      {opt.label}
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
-                            </td>
-                            <td className="p-2 text-center font-bold">{item.max.toFixed(2)}</td>
-                            <td className="p-2 text-center bg-blue-50/30">
-                              {item.isInnovation ? (
-                                <span className="font-bold text-indigo-800">{Number(entry.innovationLevel ?? 3).toFixed(2)}đ</span>
-                              ) : (
-                                <select
-                                  disabled={!canSelf}
-                                  value={entry.selfLevel || 'Tốt'}
-                                  onChange={(e) => updateCriteriaA(activeStaff.id, item.key, 'selfLevel', e.target.value)}
-                                  className="px-2 py-1 rounded border border-blue-200 text-xs font-bold disabled:bg-slate-100"
-                                >
-                                  {Object.keys(LEVEL_MULTIPLIER).map((lvl) => (
-                                    <option key={lvl} value={lvl}>
-                                      {lvl}
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
-                            </td>
-                            <td className="p-2 text-center bg-emerald-50/30">
-                              {item.isInnovation ? (
-                                <span className="font-bold text-emerald-800">{Number(entry.innovationLevel ?? 3).toFixed(2)}đ</span>
-                              ) : (
-                                <select
-                                  disabled={!canEval}
-                                  value={entry.evalLevel || 'Tốt'}
-                                  onChange={(e) => updateCriteriaA(activeStaff.id, item.key, 'evalLevel', e.target.value)}
-                                  className="px-2 py-1 rounded border border-emerald-200 text-xs font-bold disabled:bg-slate-100"
-                                >
-                                  {Object.keys(LEVEL_MULTIPLIER).map((lvl) => (
-                                    <option key={lvl} value={lvl}>
-                                      {lvl}
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
-                            </td>
-                            <td className="p-2 text-center font-extrabold text-emerald-800">{pts.toFixed(2)}</td>
-                          </tr>
-                        );
-                      })}
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            PHÂN HỆ 4: TỔNG HỢP & XẾP LOẠI CUỐI NĂM (BM 01, BM 04, BM 05, BM 06)
-           ==================================================================== */}
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 3: TIÊU CHÍ CHUNG (BM 07) & XẾP LOẠI NĂM (BM 01 & BM 06)   */}
+        {/* ================================================================== */}
         {activeTab === 'annual' && (
-          <div className="space-y-5">
-            {/* Phiếu xếp loại cá nhân (BM 01) */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="space-y-4">
+            {/* Phiếu Xếp loại chất lượng viên chức năm học (Biểu mẫu 01) */}
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-extrabold text-blue-950">Biểu mẫu 01 — Phiếu xếp loại chất lượng viên chức ({activeStaff.name})</h2>
-                  <p className="text-xs text-slate-500">Liên thông tự động điểm B 3 quý (70đ) + Tiêu chí chung A (30đ) = {activeStaffAnnual.totalYear.toFixed(2)} điểm.</p>
+                  <h2 className="text-sm font-extrabold text-blue-950 uppercase">
+                    Phiếu xếp loại chất lượng viên chức năm học 2026 - 2027 (Biểu mẫu 01 & Biểu mẫu 07)
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Đang xem hồ sơ: <strong>{activeStaff.name}</strong> ({activeStaff.role} — {DEPARTMENTS.find((d) => d.id === activeStaff.dept)?.name})
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  {rankBadge(activeStaffAnnual.finalRank)}
+                <div className="flex flex-wrap items-center gap-2">
                   <button
-                    onClick={() => handleExportFormWord('BM01')}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"
+                    type="button"
+                    onClick={() => handleExportForm('BM07')}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    Tải Word BM01 (.doc)
+                    <span>Xuất BM 07</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExportForm('BM01')}
+                    className="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Xuất BM 01</span>
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-center">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="block text-[10px] font-bold text-slate-500">B Quý I</span>
-                  <strong className="text-sm text-slate-900">{activeStaffAnnual.q1Pts.toFixed(2)}</strong>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="block text-[10px] font-bold text-slate-500">B Quý II</span>
-                  <strong className="text-sm text-slate-900">{activeStaffAnnual.q2Pts.toFixed(2)}</strong>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="block text-[10px] font-bold text-slate-500">B Quý III</span>
-                  <strong className="text-sm text-slate-900">{activeStaffAnnual.q3Pts.toFixed(2)}</strong>
-                </div>
-                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
-                  <span className="block text-[10px] font-bold text-blue-700">B Năm (/70)</span>
-                  <strong className="text-sm text-blue-950">{activeStaffAnnual.bYear.toFixed(2)}</strong>
-                </div>
-                <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
-                  <span className="block text-[10px] font-bold text-indigo-700">Điểm A (/30)</span>
-                  <strong className="text-sm text-indigo-950">{activeStaffAnnual.aEval.toFixed(2)}</strong>
-                </div>
-                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                  <span className="block text-[10px] font-bold text-emerald-700">TỔNG NĂM</span>
-                  <strong className="text-base text-emerald-800">{activeStaffAnnual.totalYear.toFixed(2)}</strong>
+              {/* Thanh chọn người để xem ở Phân hệ 3 */}
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                <select
+                  value={selectedDeptId}
+                  onChange={(e) => {
+                    const deptVal = e.target.value;
+                    setSelectedDeptId(deptVal);
+                    const first = STAFF_DATA.find((s) => canViewStaff(s) && (deptVal === 'ALL' || s.dept === deptVal));
+                    if (first) setSelectedStaffId(first.id);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50"
+                >
+                  {isLeaderOrAdmin && <option value="ALL">Tất cả 07 Tổ (84 CBGVNV)</option>}
+                  {DEPARTMENTS.filter((d) => isLeaderOrAdmin || d.id === currentUser.dept).map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={activeStaff.id}
+                  onChange={(e) => setSelectedStaffId(Number(e.target.value))}
+                  className="px-3 py-1.5 rounded-xl border border-blue-300 text-xs font-extrabold bg-blue-50 text-blue-950 min-w-[240px]"
+                >
+                  {visibleStaffList.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name} — {st.role}
+                    </option>
+                  ))}
+                </select>
+                <div className="ml-auto flex flex-wrap items-center gap-3 text-xs">
+                  <span>Điểm A: <strong className="text-indigo-700">{activeStaffAnnual.aEval.toFixed(2)}</strong>/30</span>
+                  <span>B năm: <strong className="text-blue-800">{activeStaffAnnual.bYear.toFixed(2)}</strong>/70</span>
+                  <span>Tổng năm: <strong className="text-emerald-700 text-sm">{activeStaffAnnual.totalYear.toFixed(2)}</strong>/100</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold">
+                    {activeStaffAnnual.finalRank}
+                  </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Quy trình xác nhận xếp loại cuối năm */}
+              {(() => {
+                const annApp = activeRecord.annualApproval || {};
+                const deptMeta = DEPARTMENTS.find((d) => d.id === activeStaff.dept);
+                const annSteps = [
+                  {
+                    key: 'selfSubmitted',
+                    title: '1. Viên chức tự xếp loại',
+                    stamp: annApp.selfSubmitted,
+                    canSign: canSelfScore(activeStaff),
+                    canRevoke: canSelfScore(activeStaff) && !annApp.htApproved,
+                  },
+                  {
+                    key: 'deptEvaluated',
+                    title: '2. Cấp trên đánh giá & họp tổ',
+                    stamp: annApp.deptEvaluated,
+                    canSign: canEvaluateStaff(activeStaff),
+                    canRevoke: (canEvaluateStaff(activeStaff) || isHeadmaster || isAdmin) && !annApp.htApproved,
+                  },
+                  {
+                    key: 'phtVerified',
+                    title: `3. ${deptMeta?.phtInCharge || 'PHT'} thẩm định`,
+                    stamp: annApp.phtVerified,
+                    canSign: canVerifyAsBGHInCharge(activeStaff.dept) && !annApp.htApproved,
+                    canRevoke: canVerifyAsBGHInCharge(activeStaff.dept) && !annApp.htApproved,
+                  },
+                  {
+                    key: 'htApproved',
+                    title: '4. Hiệu trưởng quyết định xếp loại',
+                    stamp: annApp.htApproved,
+                    canSign: isHeadmaster || isAdmin,
+                    canRevoke: isHeadmaster || isAdmin,
+                  },
+                ];
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+                    {annSteps.map((st) => (
+                      <div key={st.key} className={`p-2.5 rounded-xl border text-xs ${st.stamp ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'}`}>
+                        <p className="font-bold text-slate-900">{st.title}</p>
+                        {st.stamp ? (
+                          <p className="text-[10px] text-emerald-800 mt-1">✓ <strong>{st.stamp.by}</strong> ({st.stamp.at})</p>
+                        ) : (
+                          <p className="text-[10px] text-slate-500 mt-1">Chờ xác nhận</p>
+                        )}
+                        <div className="mt-1.5">
+                          {!st.stamp && st.canSign && (
+                            <button
+                              type="button"
+                              onClick={() => handleAnnualApprovalStep(activeStaff.id, st.key, true)}
+                              className="w-full py-1 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold"
+                            >
+                              ✓ Xác nhận
+                            </button>
+                          )}
+                          {st.stamp && st.canRevoke && (
+                            <button
+                              type="button"
+                              onClick={() => handleAnnualApprovalStep(activeStaff.id, st.key, false)}
+                              className="w-full py-1 px-2 rounded-lg bg-white text-rose-700 border border-rose-200 text-[10px] font-bold"
+                            >
+                              Hủy xác nhận
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+
+              {/* Nhận xét & Quyết định xếp loại cuối năm (BM 01) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Ưu điểm nổi bật (Viên chức tự nhận xét)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Ưu điểm nổi bật (Mục 4 – BM 01)</label>
                   <textarea
-                    rows={3}
-                    disabled={!canSelfScore(activeStaff)}
+                    rows={2}
+                    disabled={!canSelfScore(activeStaff) && !canEvaluateStaff(activeStaff)}
                     value={activeRecord.bm01?.strengths || ''}
                     onChange={(e) => updateBm01(activeStaff.id, 'strengths', e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 text-xs disabled:bg-slate-100"
+                    className="w-full p-2 rounded-xl border border-slate-300"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Hạn chế, khuyết điểm (Viên chức tự nhận xét)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Hạn chế, khuyết điểm (Mục 5 – BM 01)</label>
                   <textarea
-                    rows={3}
-                    disabled={!canSelfScore(activeStaff)}
+                    rows={2}
+                    disabled={!canSelfScore(activeStaff) && !canEvaluateStaff(activeStaff)}
                     value={activeRecord.bm01?.weaknesses || ''}
                     onChange={(e) => updateBm01(activeStaff.id, 'weaknesses', e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 text-xs disabled:bg-slate-100"
+                    className="w-full p-2 rounded-xl border border-slate-300"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Ý kiến nhận xét của Cấp có thẩm quyền (Hiệu trưởng / Tổ trưởng)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Ý kiến nhận xét của cấp có thẩm quyền (Mục 7 – BM 01)</label>
                   <input
                     type="text"
                     disabled={!canEvaluateStaff(activeStaff)}
                     value={activeRecord.bm01?.leadershipComment || ''}
                     onChange={(e) => updateBm01(activeStaff.id, 'leadershipComment', e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs disabled:bg-slate-100"
+                    className="w-full p-2 rounded-xl border border-slate-300"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Quyết định xếp loại cuối năm (Hiệu trưởng phê duyệt)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Hiệu trưởng quyết định xếp loại cuối năm (Mục 6 – BM 01)</label>
                   <select
-                    disabled={!isPrincipal}
+                    disabled={!isHeadmaster && !isAdmin}
                     value={activeRecord.bm01?.finalRank || ''}
                     onChange={(e) => updateBm01(activeStaff.id, 'finalRank', e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 disabled:opacity-75"
+                    className="w-full p-2 rounded-xl border border-emerald-300 bg-emerald-50 font-extrabold text-emerald-950"
                   >
-                    <option value="">Tự động theo điểm & trần tỷ lệ ({activeStaffAnnual.autoRank})</option>
+                    <option value="">Tự động theo Quy chế ({activeStaffAnnual.autoRank})</option>
                     <option value="Hoàn thành xuất sắc nhiệm vụ">Hoàn thành xuất sắc nhiệm vụ</option>
                     <option value="Hoàn thành tốt nhiệm vụ">Hoàn thành tốt nhiệm vụ</option>
                     <option value="Hoàn thành nhiệm vụ">Hoàn thành nhiệm vụ</option>
@@ -3622,288 +3680,87 @@ function AppContent({ currentUser, onLogout }) {
               </div>
             </div>
 
-            {/* Biên bản họp tổ (BM 05) */}
-            {(isLeaderOrAdmin || isDeptHead) && (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div>
-                    <h2 className="text-base font-extrabold text-blue-950">
-                      Biểu mẫu 05 — Biên bản họp nhận xét, đánh giá viên chức ({DEPARTMENTS.find((d) => d.id === selectedDeptId)?.name})
-                    </h2>
-                    <p className="text-xs text-slate-500">Cuộc họp tổ bắt buộc có từ 2/3 số thành viên trở lên tham dự (Khoản 2 Điều 29).</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleAutoFillMeetingComments(selectedDeptId)}
-                      className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-xs font-bold"
-                    >
-                      Điền tự động nhận xét từ điểm năm
-                    </button>
-                    <button
-                      onClick={() => handleExportFormWord('BM05')}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Tải Word BM05 (.doc)
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Ngày họp</label>
-                    <input
-                      type="text"
-                      value={data.meetings[selectedDeptId]?.date || ''}
-                      onChange={(e) => updateMeeting(selectedDeptId, 'date', e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Chủ trì cuộc họp</label>
-                    <input
-                      type="text"
-                      value={data.meetings[selectedDeptId]?.chair || ''}
-                      onChange={(e) => updateMeeting(selectedDeptId, 'chair', e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Thư ký ghi biên bản</label>
-                    <input
-                      type="text"
-                      value={data.meetings[selectedDeptId]?.secretary || ''}
-                      onChange={(e) => updateMeeting(selectedDeptId, 'secretary', e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Số có mặt / Tổng số</label>
-                    <input
-                      type="number"
-                      value={data.meetings[selectedDeptId]?.presentMembers || 0}
-                      onChange={(e) => updateMeeting(selectedDeptId, 'presentMembers', Number(e.target.value))}
-                      className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-slate-100 text-slate-700">
-                        <th className="p-2 border border-slate-200 w-10">TT</th>
-                        <th className="p-2 border border-slate-200 text-left">Họ và tên</th>
-                        <th className="p-2 border border-slate-200 w-20">Điểm năm</th>
-                        <th className="p-2 border border-slate-200 text-left">Ý kiến nhận xét chủ yếu của tổ</th>
-                        <th className="p-2 border border-slate-200 w-44">Mức tổ đề xuất</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {STAFF_DATA.filter((s) => s.dept === selectedDeptId && s.group !== 0).map((st, idx) => {
-                        const ann = computedAnnual.staffMap[st.id];
-                        const vote = data.meetings[selectedDeptId]?.memberVotes?.[st.id] || {};
-                        return (
-                          <tr key={st.id} className="border-b border-slate-200">
-                            <td className="p-2 text-center">{idx + 1}</td>
-                            <td className="p-2 font-bold">{st.name}</td>
-                            <td className="p-2 text-center font-extrabold text-blue-900">{ann.totalYear.toFixed(2)}</td>
-                            <td className="p-2">
-                              <input
-                                type="text"
-                                value={vote.comment || ''}
-                                onChange={(e) => updateMeetingMember(selectedDeptId, st.id, 'comment', e.target.value)}
-                                className="w-full px-2 py-1 rounded border border-slate-300 text-xs"
-                              />
-                            </td>
-                            <td className="p-2">
-                              <select
-                                value={vote.proposedRank || 'Tự động theo điểm'}
-                                onChange={(e) => updateMeetingMember(selectedDeptId, st.id, 'proposedRank', e.target.value)}
-                                className="w-full px-2 py-1 rounded border border-slate-300 text-xs font-semibold"
-                              >
-                                <option value="Tự động theo điểm">Theo điểm ({ann.finalRank})</option>
-                                <option value="Hoàn thành xuất sắc nhiệm vụ">Hoàn thành xuất sắc nhiệm vụ</option>
-                                <option value="Hoàn thành tốt nhiệm vụ">Hoàn thành tốt nhiệm vụ</option>
-                                <option value="Hoàn thành nhiệm vụ">Hoàn thành nhiệm vụ</option>
-                              </select>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            {/* Bảng tổng hợp toàn Trường & Đối chiếu tỷ lệ 20% / 25% (Biểu mẫu 06) */}
-            {isLeaderOrAdmin && (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div>
-                    <h2 className="text-base font-extrabold text-blue-950">Biểu mẫu 06 — Bảng tổng hợp kết quả xếp loại toàn Trường (84 nhân sự)</h2>
-                    <p className="text-xs text-slate-500">Tự động sắp xếp thứ tự điểm từ cao xuống thấp trong từng nhóm và khóa trần tỷ lệ 20% / 25%.</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        disabled={!isPrincipal}
-                        checked={data.schoolExcellent}
-                        onChange={(e) => setData((p) => ({ ...p, schoolExcellent: e.target.checked }))}
-                      />
-                      <span>Trường đạt HTXSNV (Mở trần 25% = [N÷5])</span>
-                    </label>
-                    <select
-                      value={partyFilter}
-                      onChange={(e) => setPartyFilter(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold"
-                    >
-                      <option value="ALL">Tất cả CBGVNV</option>
-                      <option value="PARTY">Chỉ lọc Đảng viên (QĐ 227-QĐ/TW)</option>
-                    </select>
-                    <button
-                      onClick={() => handleExportFormWord('BM06')}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Tải Word BM06 (.doc)
-                    </button>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto max-h-[520px]">
-                  <table className="w-full text-xs border-collapse">
-                    <thead className="sticky top-0 bg-blue-950 text-white z-10">
-                      <tr>
-                        <th className="p-2 border border-blue-900 w-10">TT</th>
-                        <th className="p-2 border border-blue-900 text-left">Họ và tên</th>
-                        <th className="p-2 border border-blue-900 text-left">Tổ / Chức vụ</th>
-                        <th className="p-2 border border-blue-900 w-16">Nhóm</th>
-                        <th className="p-2 border border-blue-900 w-16">Điểm A</th>
-                        <th className="p-2 border border-blue-900 w-16">B Năm</th>
-                        <th className="p-2 border border-blue-900 w-20">Tổng năm</th>
-                        <th className="p-2 border border-blue-900 w-20">Vượt mức</th>
-                        <th className="p-2 border border-blue-900">Xếp loại chính thức</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {computedAnnual.rawStaff
-                        .filter((s) => (partyFilter === 'PARTY' ? s.isPartyMember : true))
-                        .sort((a, b) => a.group - b.group || b.totalYear - a.totalYear)
-                        .map((s, i) => {
-                          const ann = computedAnnual.staffMap[s.id];
-                          return (
-                            <tr key={s.id} className="border-b border-slate-200 hover:bg-slate-50">
-                              <td className="p-2 text-center">{i + 1}</td>
-                              <td className="p-2 font-bold">
-                                {s.name}
-                                {s.isPartyMember && <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">ĐV</span>}
-                              </td>
-                              <td className="p-2 text-slate-600">{DEPARTMENTS.find((d) => d.id === s.dept)?.shortName} — {s.role}</td>
-                              <td className="p-2 text-center font-bold">Nhóm {s.group}</td>
-                              <td className="p-2 text-center">{ann.aEval.toFixed(2)}</td>
-                              <td className="p-2 text-center">{ann.bYear.toFixed(2)}</td>
-                              <td className="p-2 text-center font-extrabold text-blue-950">{ann.totalYear.toFixed(2)}</td>
-                              <td className="p-2 text-center">{ann.overPercent.toFixed(0)}%</td>
-                              <td className="p-2 text-center">{rankBadge(ann.finalRank)}</td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ====================================================================
-            PHÂN HỆ 5: ĐÁNH GIÁ, XẾP LOẠI 07 TỔ (MẪU TC-01 → TC-06)
-           ==================================================================== */}
-        {activeTab === 'departments' && (
-          <div className="space-y-4">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase">Chọn Tổ đánh giá</label>
-                  <select
-                    value={activeDeptEvalId}
-                    disabled={!isLeaderOrAdmin}
-                    onChange={(e) => setActiveDeptEvalId(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 disabled:opacity-75"
-                  >
-                    {DEPARTMENTS.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {(() => {
-                  const dInfo = computedDepts[activeDeptEvalId];
-                  return (
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold">Điểm A: {dInfo.scoreA.toFixed(2)}/30</span>
-                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 font-bold text-blue-900">Điểm B: {dInfo.scoreB.toFixed(2)}/70</span>
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 font-extrabold text-emerald-900">Tổng: {dInfo.totalScore.toFixed(2)}/100</span>
-                      <span className="px-2.5 py-1 rounded-lg bg-amber-50 font-semibold text-amber-900">Vượt mức: {dInfo.overRate.toFixed(1)}%</span>
-                      {rankBadge(dInfo.finalRank)}
-                    </div>
-                  );
-                })()}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleExportFormWord('TC-05')}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Tải Word Tổng hợp 07 Tổ (TC-05)
-                </button>
-              </div>
-            </div>
-
-            {/* Bảng tổng hợp 07 Tổ (Mẫu TC-05) */}
+            {/* Bảng chấm chi tiết Tiêu chí chung A / 30 điểm (Biểu mẫu 07) */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                <span className="text-xs font-extrabold text-blue-950 uppercase">Bảng tổng hợp kết quả 07 Tổ (Mẫu TC-05 — Tối đa 01 Tổ HTXSNV)</span>
+              <div className="p-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <h3 className="text-xs font-extrabold uppercase">Bảng chấm chi tiết Tiêu chí chung — Biểu mẫu 07 (30,00 điểm)</h3>
+                <span className="text-xs font-bold text-amber-300">
+                  Tự chấm: {activeStaffAnnual.aSelf.toFixed(2)}đ | Người ĐG: {activeStaffAnnual.aEval.toFixed(2)}đ
+                </span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="bg-blue-950 text-white">
-                      <th className="p-2 border border-blue-900 w-10">TT</th>
-                      <th className="p-2 border border-blue-900 text-left">Tên Tổ</th>
-                      <th className="p-2 border border-blue-900 w-20">A (/30)</th>
-                      <th className="p-2 border border-blue-900 w-20">B (/70)</th>
-                      <th className="p-2 border border-blue-900 w-24">Tổng (/100)</th>
-                      <th className="p-2 border border-blue-900 w-24">Đúng hạn</th>
-                      <th className="p-2 border border-blue-900 w-24">Vượt mức</th>
-                      <th className="p-2 border border-blue-900">Xếp loại công nhận</th>
+                    <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
+                      <th className="p-2 text-center w-14">Mã</th>
+                      <th className="p-2 text-left">Nội dung tiêu chí chung (Phụ lục 2 Quy chế)</th>
+                      <th className="p-2 text-center w-20">Tối đa</th>
+                      <th className="p-2 text-center w-32">Tự chấm</th>
+                      <th className="p-2 text-center w-32">Người ĐG chấm</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {DEPARTMENTS.map((d, i) => {
-                      const info = computedDepts[d.id];
+                  <tbody className="divide-y divide-slate-200">
+                    {CRITERIA_A_ITEMS.map((c) => {
+                      const entry = activeRecord.criteriaA?.[c.key] || {};
+                      const canSelf = canSelfScore(activeStaff);
+                      const canEval = canEvaluateStaff(activeStaff);
                       return (
-                        <tr
-                          key={d.id}
-                          onClick={() => isLeaderOrAdmin && setActiveDeptEvalId(d.id)}
-                          className={`border-b border-slate-200 cursor-pointer ${
-                            activeDeptEvalId === d.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
-                          }`}
-                        >
-                          <td className="p-2 text-center">{i + 1}</td>
-                          <td className="p-2 font-bold text-slate-900">{d.name}</td>
-                          <td className="p-2 text-center">{info.scoreA.toFixed(2)}</td>
-                          <td className="p-2 text-center">{info.scoreB.toFixed(2)}</td>
-                          <td className="p-2 text-center font-extrabold text-blue-950">{info.totalScore.toFixed(2)}</td>
-                          <td className="p-2 text-center">{info.onTimeRate.toFixed(0)}%</td>
-                          <td className="p-2 text-center">{info.overRate.toFixed(1)}%</td>
-                          <td className="p-2 text-center">{rankBadge(info.finalRank)}</td>
+                        <tr key={c.key} className="hover:bg-slate-50">
+                          <td className="p-2 text-center font-extrabold text-blue-950">{c.key}</td>
+                          <td className="p-2 text-slate-800">{c.label}</td>
+                          <td className="p-2 text-center font-bold">{c.max.toFixed(2)}</td>
+                          <td className="p-2 text-center">
+                            {c.isInnovation ? (
+                              <input
+                                type="number"
+                                step="0.5"
+                                min="0"
+                                max="4"
+                                disabled={!canSelf}
+                                value={entry.selfPts ?? 0}
+                                onChange={(e) => updateCriteriaA(activeStaff.id, c.key, 'selfPts', Math.min(4, Math.max(0, Number(e.target.value))))}
+                                className="w-20 px-2 py-1 rounded border border-blue-200 text-center font-bold"
+                              />
+                            ) : (
+                              <select
+                                disabled={!canSelf}
+                                value={entry.selfLevel || 'Tốt'}
+                                onChange={(e) => updateCriteriaA(activeStaff.id, c.key, 'selfLevel', e.target.value)}
+                                className="px-2 py-1 rounded border border-blue-200 font-bold bg-white"
+                              >
+                                <option value="Tốt">Tốt (100%)</option>
+                                <option value="Khá">Khá (75%)</option>
+                                <option value="Đạt">Đạt (50%)</option>
+                                <option value="Chưa đạt">Chưa đạt (0%)</option>
+                              </select>
+                            )}
+                          </td>
+                          <td className="p-2 text-center">
+                            {c.isInnovation ? (
+                              <input
+                                type="number"
+                                step="0.5"
+                                min="0"
+                                max="4"
+                                disabled={!canEval}
+                                value={entry.evalPts ?? 0}
+                                onChange={(e) => updateCriteriaA(activeStaff.id, c.key, 'evalPts', Math.min(4, Math.max(0, Number(e.target.value))))}
+                                className="w-20 px-2 py-1 rounded border border-emerald-200 text-center font-bold"
+                              />
+                            ) : (
+                              <select
+                                disabled={!canEval}
+                                value={entry.evalLevel || 'Tốt'}
+                                onChange={(e) => updateCriteriaA(activeStaff.id, c.key, 'evalLevel', e.target.value)}
+                                className="px-2 py-1 rounded border border-emerald-200 font-bold bg-white"
+                              >
+                                <option value="Tốt">Tốt (100%)</option>
+                                <option value="Khá">Khá (75%)</option>
+                                <option value="Đạt">Đạt (50%)</option>
+                                <option value="Chưa đạt">Chưa đạt (0%)</option>
+                              </select>
+                            )}
+                          </td>
                         </tr>
                       );
                     })}
@@ -3911,129 +3768,683 @@ function AppContent({ currentUser, onLogout }) {
                 </table>
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Bảng chấm chi tiết nhiệm vụ B1.1 của Tổ đang chọn (Mẫu TC-01 & TC-03) */}
-            {(() => {
-              const deptRec = data.departments[activeDeptEvalId];
-              const deptMeta = DEPARTMENTS.find((d) => d.id === activeDeptEvalId);
-              const baseTasks = activeDeptEvalId === 'VAN_PHONG' ? VP_DEPT_TASKS : CM_DEPT_TASKS;
-              const editable = canEditDept(activeDeptEvalId);
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 4: ĐÁNH GIÁ, XẾP LOẠI 07 TỔ (PHỤ LỤC 5 - TC-01..TC-06)     */}
+        {/* ================================================================== */}
+        {activeTab === 'dept' && (
+          <div className="space-y-4">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {DEPARTMENTS.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setActiveDeptEvalId(d.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                        activeDeptEvalId === d.id
+                          ? 'bg-blue-900 text-white shadow'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {d.shortName}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleExportForm('TC05')}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Xuất Mẫu TC-05 (07 Tổ)</span>
+                </button>
+              </div>
 
-              return (
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-blue-950">
-                      Chi tiết nhiệm vụ B1.1 của {deptMeta?.name} (Mẫu TC-01 & TC-03)
-                    </span>
-                    <div className="flex items-center gap-3 text-xs">
-                      <label className="inline-flex items-center gap-1.5 font-semibold">
-                        <input
-                          type="checkbox"
-                          disabled={!editable}
-                          checked={Boolean(deptRec?.useCol25)}
-                          onChange={(e) => updateDeptEv(activeDeptEvalId, { useCol25: e.target.checked })}
-                        />
-                        <span>Dùng cột 25đ (có nhiệm vụ đột xuất B1.2 = 5đ)</span>
-                      </label>
-                      <div className="flex items-center gap-1">
-                        <span className="font-semibold">Tỷ lệ hài lòng (B2.2):</span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
-                          disabled={!editable}
-                          value={deptRec?.b22Satisfaction ?? 95}
-                          onChange={(e) => updateDeptEv(activeDeptEvalId, { b22Satisfaction: Number(e.target.value) })}
-                          className="w-14 px-1.5 py-0.5 rounded border border-slate-300 text-center font-bold"
-                        />
-                        <span>%</span>
+              {(() => {
+                const dMeta = DEPARTMENTS.find((d) => d.id === activeDeptEvalId) || DEPARTMENTS[0];
+                const dRec = data.departments[dMeta.id];
+                const dSum = deptSummaries[dMeta.id];
+                const dApp = dRec?.deptApproval || {};
+                const canEditThisDept = canEditDept(dMeta.id);
+
+                return (
+                  <div className="space-y-3 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span className="font-extrabold text-blue-950 text-sm">{dMeta.name}</span>
+                        <span className="ml-2 px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-bold">
+                          Lãnh đạo phụ trách: {dMeta.phtInCharge}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span>Điểm A: <strong>{dSum.aEval.toFixed(2)}</strong>/30</span>
+                        <span>Điểm B: <strong>{dSum.bEval.toFixed(2)}</strong>/70</span>
+                        <span>Tổng: <strong className="text-emerald-700 text-sm">{dSum.totalEval.toFixed(2)}</strong>/100</span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold">
+                          {dSum.effectiveRank}
+                        </span>
                       </div>
                     </div>
+
+                    {/* Phê duyệt 3 bước đối với Tổ */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+                      {[
+                        {
+                          key: 'deptSubmitted',
+                          title: '1. Tổ trưởng nộp tự đánh giá (TC-02, TC-06)',
+                          stamp: dApp.deptSubmitted,
+                          canSign: canEditThisDept,
+                          canRevoke: canEditThisDept && !dApp.htApproved,
+                        },
+                        {
+                          key: 'phtVerified',
+                          title: `2. ${dMeta.phtInCharge} thẩm định`,
+                          stamp: dApp.phtVerified,
+                          canSign: canVerifyAsBGHInCharge(dMeta.id) && !dApp.htApproved,
+                          canRevoke: canVerifyAsBGHInCharge(dMeta.id) && !dApp.htApproved,
+                        },
+                        {
+                          key: 'htApproved',
+                          title: '3. Hiệu trưởng công nhận xếp loại Tổ',
+                          stamp: dApp.htApproved,
+                          canSign: isHeadmaster || isAdmin,
+                          canRevoke: isHeadmaster || isAdmin,
+                        },
+                      ].map((st) => (
+                        <div key={st.key} className={`p-2.5 rounded-xl border ${st.stamp ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'}`}>
+                          <p className="font-bold text-slate-900">{st.title}</p>
+                          {st.stamp ? (
+                            <p className="text-[10px] text-emerald-800 mt-1">✓ <strong>{st.stamp.by}</strong> ({st.stamp.at})</p>
+                          ) : (
+                            <p className="text-[10px] text-slate-500 mt-1">Chờ xác nhận</p>
+                          )}
+                          <div className="mt-1.5">
+                            {!st.stamp && st.canSign && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeptApprovalStep(dMeta.id, st.key, true)}
+                                className="w-full py-1 px-2 rounded-lg bg-emerald-700 text-white text-[11px] font-bold"
+                              >
+                                ✓ Xác nhận
+                              </button>
+                            )}
+                            {st.stamp && st.canRevoke && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeptApprovalStep(dMeta.id, st.key, false)}
+                                className="w-full py-1 px-2 rounded-lg bg-white text-rose-700 border border-rose-200 text-[10px] font-bold"
+                              >
+                                Hủy xác nhận
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Bảng chấm tiêu chí A (30đ) của Tổ */}
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-xs border-collapse">
+                        <thead>
+                          <tr className="bg-slate-900 text-white">
+                            <th className="p-2 w-16">Mã</th>
+                            <th className="p-2 text-left">Tiêu chí chung của Tổ (Phụ lục 1 — Mẫu TC-06)</th>
+                            <th className="p-2 w-20">Tối đa</th>
+                            <th className="p-2 w-28">Tổ tự chấm (0-4)</th>
+                            <th className="p-2 w-28">Thẩm định (0-4)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {DEPT_CRITERIA_A.map((crit) => {
+                            const sc = dRec.aScores?.[crit.code] || { selfLevel: 4, evalLevel: 4 };
+                            return (
+                              <tr key={crit.code} className="hover:bg-slate-50">
+                                <td className="p-2 text-center font-bold text-blue-950">{crit.code}</td>
+                                <td className="p-2">{crit.name}</td>
+                                <td className="p-2 text-center font-bold">{crit.max}</td>
+                                <td className="p-2 text-center">
+                                  <select
+                                    disabled={!canEditThisDept}
+                                    value={sc.selfLevel}
+                                    onChange={(e) =>
+                                      updateDeptEv(
+                                        dMeta.id,
+                                        (cur) => ({
+                                          ...cur,
+                                          aScores: {
+                                            ...cur.aScores,
+                                            [crit.code]: { ...sc, selfLevel: Number(e.target.value) },
+                                          },
+                                        }),
+                                        `Tự chấm Tổ ${crit.code}`
+                                      )
+                                    }
+                                    className="px-2 py-1 rounded border border-slate-300 font-bold"
+                                  >
+                                    {[4, 3, 2, 1, 0].map((v) => (
+                                      <option key={v} value={v}>Mức {v}</option>
+                                    ))}
+                                  </select>
+                                </td>
+                                <td className="p-2 text-center">
+                                  <select
+                                    disabled={!canVerifyAsBGHInCharge(dMeta.id)}
+                                    value={sc.evalLevel}
+                                    onChange={(e) =>
+                                      updateDeptEv(
+                                        dMeta.id,
+                                        (cur) => ({
+                                          ...cur,
+                                          aScores: {
+                                            ...cur.aScores,
+                                            [crit.code]: { ...sc, evalLevel: Number(e.target.value) },
+                                          },
+                                        }),
+                                        `Thẩm định Tổ ${crit.code}`
+                                      )
+                                    }
+                                    className="px-2 py-1 rounded border border-emerald-300 font-bold"
+                                  >
+                                    {[4, 3, 2, 1, 0].map((v) => (
+                                      <option key={v} value={v}>Mức {v}</option>
+                                    ))}
+                                  </select>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 5: XUẤT BIỂU MẪU WORD (.DOC) CHÍNH THỨC                    */}
+        {/* ================================================================== */}
+        {activeTab === 'forms' && (
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <h2 className="text-sm font-extrabold text-blue-950 uppercase">
+              Trung tâm Xuất Biểu mẫu Hành chính chuẩn Word (.doc — Times New Roman A4)
+            </h2>
+            <p className="text-xs text-slate-600">
+              Hệ thống tự động điền thông tin của viên chức đang chọn (<strong>{activeStaff.name}</strong> — Quý {selectedQuarter === 1 ? 'I' : selectedQuarter === 2 ? 'II' : 'III'}) và tổng hợp toàn Trường.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              {[
+                { code: 'BM02', title: 'Biểu mẫu 02 (A4 ngang)', desc: `Phiếu giao nhiệm vụ Quý ${selectedQuarter} của ${activeStaff.name}` },
+                { code: 'BM03', title: 'Biểu mẫu 03 (A4 ngang)', desc: `Bảng theo dõi và tính điểm Quý ${selectedQuarter} của ${activeStaff.name}` },
+                { code: 'BM07', title: 'Biểu mẫu 07 (A4 dọc)', desc: `Bảng chấm chi tiết tiêu chí chung (30đ) của ${activeStaff.name}` },
+                { code: 'BM01', title: 'Biểu mẫu 01 (A4 dọc)', desc: `Phiếu xếp loại chất lượng viên chức năm học của ${activeStaff.name}` },
+                { code: 'BM04', title: 'Biểu mẫu 04 (A4 ngang)', desc: 'Bảng theo dõi điểm các kỳ & tổng hợp điểm năm theo Tổ' },
+                { code: 'BM06', title: 'Biểu mẫu 06 (A4 ngang)', desc: 'Bảng tổng hợp kết quả xếp loại toàn Trường (theo Nhóm 1–4)' },
+                { code: 'TC05', title: 'Mẫu TC-05 (A4 ngang)', desc: 'Bảng tổng hợp kết quả đánh giá, công nhận xếp loại 07 Tổ' },
+                { code: 'JOB_CATALOG', title: 'Danh mục 16 VTVL', desc: 'Toàn bộ Bảng danh mục sản phẩm, công việc 16 vị trí việc làm' },
+              ].map((item) => (
+                <div key={item.code} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-2">
+                  <div>
+                    <p className="font-extrabold text-blue-950">{item.title}</p>
+                    <p className="text-slate-600 mt-1">{item.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleExportForm(item.code)}
+                    className="w-full py-2 px-3 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Tải tệp Word</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 6: DANH BẠ HỒ SƠ & QUẢN TRỊ CLOUD                          */}
+        {/* ================================================================== */}
+        {activeTab === 'cloud' && (
+          <div className="space-y-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <h2 className="text-sm font-extrabold text-blue-950 uppercase flex items-center gap-2">
+                <Cloud className="w-4 h-4 text-blue-700" />
+                Đồng bộ Cơ sở dữ liệu Tập trung (Google Sheets Apps Script)
+              </h2>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  readOnly={!isAdmin}
+                  value={cloudUrl}
+                  onChange={(e) => setCloudUrl(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-slate-50"
+                />
+                <button
+                  type="button"
+                  onClick={handlePullFromCloud}
+                  disabled={isSyncing}
+                  className="px-4 py-2 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5"
+                >
+                  <CloudDownload className="w-4 h-4" />
+                  <span>Tải từ Cloud</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePushToCloud}
+                  disabled={isSyncing}
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5"
+                >
+                  <CloudUpload className="w-4 h-4" />
+                  <span>Đẩy 84 hồ sơ lên Cloud</span>
+                </button>
+              </div>
+              <p className="text-xs text-slate-600">
+                Trạng thái kết nối: <strong className="text-emerald-700">{cloudStatus}</strong>
+              </p>
+
+              {/* Khu vực công cụ đặc quyền của Quản trị hệ thống (Admin) */}
+              {isAdmin && (
+                <div className="pt-3 border-t border-slate-200 space-y-2">
+                  <p className="text-xs font-extrabold text-rose-800 uppercase">Công cụ Quản trị Hệ thống (Chỉ dành cho Admin)</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmDialog({
+                          title: 'Đặt lại toàn bộ điểm về 0%?',
+                          message: 'Thao tác này sẽ đưa toàn bộ điểm tự chấm và điểm người đánh giá của 84 CBGVNV về 0% để mở kỳ chấm mới.',
+                          onConfirm: () => {
+                            setData((prev) => {
+                              const nextRecords = { ...prev.staffRecords };
+                              Object.keys(nextRecords).forEach((id) => {
+                                const rec = nextRecords[id];
+                                const qObj = {};
+                                [1, 2, 3].forEach((q) => {
+                                  qObj[q] = (rec.quarters[q] || []).map((t) => ({
+                                    ...t,
+                                    selfSL: 0,
+                                    selfCL: 0,
+                                    selfTD: 0,
+                                    evalSL: 0,
+                                    evalCL: 0,
+                                    evalTD: 0,
+                                  }));
+                                });
+                                nextRecords[id] = { ...rec, quarters: qObj };
+                              });
+                              const logEntry = createAuditEntry(currentUser, 'Quản trị hệ thống', 'Đặt lại toàn bộ điểm về 0%', 'Toàn Trường (84 CBGVNV)', 'Admin reset toàn bộ điểm KPI quý về 0%');
+                              return { ...prev, staffRecords: nextRecords, auditLogs: [logEntry, ...(prev.auditLogs || [])] };
+                            });
+                            setConfirmDialog(null);
+                            showToast('Đã đặt lại toàn bộ điểm của 84 CBGVNV về 0%!');
+                          },
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold"
+                    >
+                      Đặt lại toàn bộ điểm về 0%
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmDialog({
+                          title: 'Xóa toàn bộ minh chứng gợi ý mẫu?',
+                          message: 'Xóa sạch các tệp minh chứng mẫu ban đầu để viên chức bắt đầu nộp minh chứng thực tế của kỳ đánh giá.',
+                          onConfirm: () => {
+                            setData((prev) => {
+                              const nextRecords = { ...prev.staffRecords };
+                              Object.keys(nextRecords).forEach((id) => {
+                                const rec = nextRecords[id];
+                                const qObj = {};
+                                [1, 2, 3].forEach((q) => {
+                                  qObj[q] = (rec.quarters[q] || []).map((t) => ({
+                                    ...t,
+                                    evidenceFiles: (t.evidenceFiles || []).filter((f) => !f.isSample),
+                                  }));
+                                });
+                                nextRecords[id] = { ...rec, quarters: qObj };
+                              });
+                              const logEntry = createAuditEntry(currentUser, 'Quản trị hệ thống', 'Xóa toàn bộ minh chứng mẫu', 'Toàn Trường (84 CBGVNV)', 'Admin xóa sạch tệp minh chứng mẫu');
+                              return { ...prev, staffRecords: nextRecords, auditLogs: [logEntry, ...(prev.auditLogs || [])] };
+                            });
+                            setConfirmDialog(null);
+                            showToast('Đã xóa sạch các tệp minh chứng mẫu!');
+                          },
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 text-xs font-bold"
+                    >
+                      Xóa toàn bộ minh chứng mẫu
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmDialog({
+                          title: 'Khôi phục dữ liệu gốc 16 danh mục VTVL?',
+                          message: 'Khôi phục toàn bộ 84 CBGVNV về dữ liệu cấu hình gốc (điểm 0%, đầy đủ 16 bộ danh mục vị trí việc làm và phân công chuyên môn).',
+                          onConfirm: () => {
+                            const fresh = buildInitialState();
+                            fresh.auditLogs = [
+                              createAuditEntry(currentUser, 'Quản trị hệ thống', 'Khôi phục dữ liệu gốc', 'Toàn hệ thống', 'Khôi phục lại cấu hình chuẩn 84 CBGVNV & 16 danh mục VTVL'),
+                              ...(data.auditLogs || []),
+                            ];
+                            setData(fresh);
+                            setConfirmDialog(null);
+                            showToast('Đã khôi phục dữ liệu gốc thành công!');
+                          },
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 text-xs font-bold flex items-center gap-1"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Khôi phục dữ liệu gốc 16 danh mục</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Danh bạ tra cứu nhanh 84 CBGVNV */}
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-blue-950 uppercase">Danh sách CBGVNV trong phạm vi quản lý ({visibleStaffList.length})</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm họ tên, môn, chức vụ..."
+                      className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs"
+                    />
+                  </div>
+                  <select
+                    value={partyFilter}
+                    onChange={(e) => setPartyFilter(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold"
+                  >
+                    <option value="ALL">Tất cả CBGVNV</option>
+                    <option value="PARTY">Đảng viên</option>
+                    <option value="NON_PARTY">Quần chúng</option>
+                  </select>
+                </div>
+              </div>
+              <div className="overflow-x-auto max-h-[420px]">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="sticky top-0 bg-slate-900 text-white">
+                    <tr>
+                      <th className="p-2 text-center w-10">TT</th>
+                      <th className="p-2 text-left">Họ và tên</th>
+                      <th className="p-2 text-left">Tổ công tác</th>
+                      <th className="p-2 text-left">Chức vụ / Môn</th>
+                      <th className="p-2 text-center">QI</th>
+                      <th className="p-2 text-center">QII</th>
+                      <th className="p-2 text-center">QIII</th>
+                      <th className="p-2 text-center">Điểm năm</th>
+                      <th className="p-2 text-center">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {visibleStaffList.map((st, idx) => {
+                      const a = annualStaffAnalysis.byId[st.id];
+                      return (
+                        <tr key={st.id} className="hover:bg-slate-50">
+                          <td className="p-2 text-center">{idx + 1}</td>
+                          <td className="p-2 font-bold text-blue-950">{st.name}</td>
+                          <td className="p-2">{DEPARTMENTS.find((d) => d.id === st.dept)?.shortName}</td>
+                          <td className="p-2">{st.role} ({st.subject})</td>
+                          <td className="p-2 text-center">{a.q1Pts.toFixed(2)}</td>
+                          <td className="p-2 text-center">{a.q2Pts.toFixed(2)}</td>
+                          <td className="p-2 text-center">{a.q3Pts.toFixed(2)}</td>
+                          <td className="p-2 text-center font-extrabold text-emerald-700">{a.totalYear.toFixed(2)}</td>
+                          <td className="p-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedStaffId(st.id);
+                                setActiveTab('quarter');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold"
+                            >
+                              Mở hồ sơ
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 7 (RIÊNG CHO ADMIN): NHẬT KÝ NGƯỜI DÙNG CHI TIẾT TỪNG GIÂY */}
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 4: ĐÁNH GIÁ, XẾP LOẠI 07 TỔ (MẪU TC-01..TC-06)             */}
+        {/* ================================================================== */}
+        {activeTab === 'dept' && (() => {
+          const deptMeta = DEPARTMENTS.find((d) => d.id === activeDeptEvalId) || DEPARTMENTS[0];
+          const dRec = data.departments[deptMeta.id];
+          const dSum = deptSummaries[deptMeta.id];
+          const canEditThisDept = canEditDept(deptMeta.id);
+          const baseTasks = deptMeta.id === 'VAN_PHONG' ? VP_DEPT_TASKS : CM_DEPT_TASKS;
+          const dApp = dRec?.deptApproval || {};
+
+          return (
+            <div className="space-y-4">
+              {/* Thanh chọn Tổ đánh giá & Xuất TC-05 */}
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={activeDeptEvalId}
+                      onChange={(e) => setActiveDeptEvalId(e.target.value)}
+                      className="px-3 py-2 rounded-xl border border-blue-300 bg-blue-50 text-blue-950 text-xs font-extrabold"
+                    >
+                      {DEPARTMENTS.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name} — Phụ trách: {d.phtInCharge}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-xs px-2.5 py-1 rounded-xl bg-slate-100 font-bold text-slate-700">
+                      {canEditThisDept ? '🔓 Có quyền nhập/thẩm định' : '🔒 Chỉ xem'}
+                    </span>
                   </div>
 
-                  <div className="overflow-x-auto">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleExportForm('BM04')}
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Xuất BM 04 Tổ</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExportForm('TC05')}
+                      className="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Xuất TC-05 (07 Tổ)</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Tổng hợp điểm & Quy trình phê duyệt đánh giá Tổ (3 bước) */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                    <span className="block text-[10px] text-slate-500 font-bold">Tiêu chí chung (A)</span>
+                    <strong className="text-sm text-slate-900">{dSum.aEval.toFixed(2)} / 30</strong>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                    <span className="block text-[10px] text-slate-500 font-bold">Nhiệm vụ Tổ (B)</span>
+                    <strong className="text-sm text-slate-900">{dSum.bEval.toFixed(2)} / 70</strong>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-center">
+                    <span className="block text-[10px] text-blue-700 font-bold">TỔNG ĐIỂM TỔ</span>
+                    <strong className="text-base text-blue-950">{dSum.totalEval.toFixed(2)} / 100</strong>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+                    <span className="block text-[10px] text-indigo-700 font-bold">Đúng hạn / Vượt mức</span>
+                    <strong className="text-xs text-indigo-950">{dSum.onTimePct}% / {dSum.exceededPct}%</strong>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-center col-span-2 sm:col-span-1">
+                    <span className="block text-[10px] text-emerald-700 font-bold">Xếp loại công nhận</span>
+                    <strong className="text-xs text-emerald-900">{dSum.effectiveRank}</strong>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1">
+                  {[
+                    {
+                      key: 'deptSubmitted',
+                      title: '1. Tổ trưởng tự đánh giá & nộp hồ sơ',
+                      hint: `Tổ trưởng ${deptMeta.shortName}`,
+                      stamp: dApp.deptSubmitted,
+                      canSign: canEditThisDept && !dApp.htApproved,
+                      canRevoke: canEditThisDept && !dApp.htApproved,
+                    },
+                    {
+                      key: 'phtVerified',
+                      title: '2. Lãnh đạo phụ trách thẩm định',
+                      hint: deptMeta.phtInCharge,
+                      stamp: dApp.phtVerified,
+                      canSign: canVerifyAsBGHInCharge(deptMeta.id) && !dApp.htApproved,
+                      canRevoke: canVerifyAsBGHInCharge(deptMeta.id) && !dApp.htApproved,
+                    },
+                    {
+                      key: 'htApproved',
+                      title: '3. Hiệu trưởng quyết định công nhận',
+                      hint: 'Hiệu trưởng Đào Văn Duẩn',
+                      stamp: dApp.htApproved,
+                      canSign: isHeadmaster || isAdmin,
+                      canRevoke: isHeadmaster || isAdmin,
+                    },
+                  ].map((st) => (
+                    <div
+                      key={st.key}
+                      className={`p-2.5 rounded-xl border text-xs flex flex-col justify-between gap-1.5 ${
+                        st.stamp ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <div>
+                        <p className="font-bold text-slate-900 text-[11px]">{st.title}</p>
+                        {st.stamp ? (
+                          <p className="text-[10px] text-emerald-800 mt-0.5">
+                            ✓ <strong>{st.stamp.by}</strong> ({st.stamp.at})
+                          </p>
+                        ) : (
+                          <p className="text-[10px] text-slate-500 mt-0.5">Thẩm quyền: {st.hint}</p>
+                        )}
+                      </div>
+                      {!st.stamp && st.canSign && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeptApprovalStep(deptMeta.id, st.key, true)}
+                          className="py-1 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold"
+                        >
+                          ✓ Xác nhận duyệt
+                        </button>
+                      )}
+                      {st.stamp && st.canRevoke && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeptApprovalStep(deptMeta.id, st.key, false)}
+                          className="py-1 px-2 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold"
+                        >
+                          Hủy xác nhận
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Bảng chấm Tiêu chí chung của Tổ (A - 30 điểm) & Nhiệm vụ B1.1 */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="p-3 bg-slate-900 text-white text-xs font-extrabold uppercase">
+                    Phần A: Tiêu chí chung của Tổ (Mẫu TC-06 — 30,00 điểm)
+                  </div>
+                  <div className="overflow-x-auto max-h-[420px]">
                     <table className="w-full text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-slate-100 text-slate-700">
-                          <th className="p-2 border border-slate-200 w-16">Mã</th>
-                          <th className="p-2 border border-slate-200 text-left">Nhiệm vụ của Tổ</th>
-                          <th className="p-2 border border-slate-200 w-20">Điểm chuẩn</th>
-                          <th className="p-2 border border-slate-200 w-28">Mức chấm (0-4)</th>
-                          <th className="p-2 border border-slate-200 w-20">Đúng hạn</th>
-                          <th className="p-2 border border-slate-200 w-20">Vượt mức</th>
-                          <th className="p-2 border border-slate-200 w-20">Điểm đạt</th>
+                      <thead className="sticky top-0 bg-slate-100">
+                        <tr>
+                          <th className="p-2 text-center w-14">Mã</th>
+                          <th className="p-2 text-left">Tiêu chí</th>
+                          <th className="p-2 text-center w-24">Tự chấm</th>
+                          <th className="p-2 text-center w-24">Thẩm định</th>
                         </tr>
                       </thead>
-                      <tbody>
-                        {baseTasks.map((t) => {
-                          if (activeDeptEvalId !== 'VAN_PHONG' && t.code === 'CM12' && !deptMeta?.hasCM12) return null;
-                          let maxPts = deptRec?.useCol25 ? t.c25 : t.c30;
-                          if (activeDeptEvalId !== 'VAN_PHONG' && !deptMeta?.hasCM12 && (t.code === 'CM04' || t.code === 'CM05')) {
-                            maxPts += 1;
-                          }
-                          const entry = deptRec?.b11Scores?.[t.code] || { level: 4, overTarget: false, onTime: true };
-                          const achieved = +((maxPts * (entry.level ?? 4)) / 4).toFixed(2);
-
+                      <tbody className="divide-y divide-slate-200">
+                        {DEPT_CRITERIA_A.map((c) => {
+                          const sc = dRec.aScores?.[c.code] || { selfLevel: 4, evalLevel: 4 };
                           return (
-                            <tr key={t.code} className="border-b border-slate-200 hover:bg-slate-50">
-                              <td className="p-2 text-center font-bold text-blue-900">{t.code}</td>
-                              <td className="p-2">{t.name}</td>
-                              <td className="p-2 text-center font-bold">{maxPts.toFixed(2)}</td>
+                            <tr key={c.code}>
+                              <td className="p-2 text-center font-bold text-blue-950">{c.code}</td>
+                              <td className="p-2 text-slate-800">{c.name}</td>
                               <td className="p-2 text-center">
                                 <select
-                                  disabled={!editable}
-                                  value={entry.level ?? 4}
+                                  disabled={!canEditThisDept}
+                                  value={sc.selfLevel}
                                   onChange={(e) =>
-                                    updateDeptEv(activeDeptEvalId, (prev) => ({
-                                      ...prev,
-                                      b11Scores: {
-                                        ...prev.b11Scores,
-                                        [t.code]: { ...entry, level: Number(e.target.value) },
-                                      },
-                                    }))
+                                    updateDeptEv(
+                                      deptMeta.id,
+                                      (cur) => ({
+                                        ...cur,
+                                        aScores: {
+                                          ...cur.aScores,
+                                          [c.code]: { ...sc, selfLevel: Number(e.target.value) },
+                                        },
+                                      }),
+                                      `Tự chấm ${c.code}: mức ${e.target.value}/4`
+                                    )
                                   }
-                                  className="px-2 py-1 rounded border border-slate-300 font-bold"
+                                  className="px-1.5 py-1 rounded border border-slate-300 font-bold"
                                 >
-                                  <option value={4}>Mức 4 (100%)</option>
-                                  <option value={3}>Mức 3 (75%)</option>
-                                  <option value={2}>Mức 2 (50%)</option>
-                                  <option value={1}>Mức 1 (25%)</option>
-                                  <option value={0}>Mức 0 (0%)</option>
+                                  {[4, 3, 2, 1, 0].map((v) => (
+                                    <option key={v} value={v}>Mức {v}</option>
+                                  ))}
                                 </select>
                               </td>
                               <td className="p-2 text-center">
-                                <input
-                                  type="checkbox"
-                                  disabled={!editable}
-                                  checked={entry.onTime !== false}
+                                <select
+                                  disabled={!canVerifyAsBGHInCharge(deptMeta.id)}
+                                  value={sc.evalLevel}
                                   onChange={(e) =>
-                                    updateDeptEv(activeDeptEvalId, (prev) => ({
-                                      ...prev,
-                                      b11Scores: {
-                                        ...prev.b11Scores,
-                                        [t.code]: { ...entry, onTime: e.target.checked },
-                                      },
-                                    }))
+                                    updateDeptEv(
+                                      deptMeta.id,
+                                      (cur) => ({
+                                        ...cur,
+                                        aScores: {
+                                          ...cur.aScores,
+                                          [c.code]: { ...sc, evalLevel: Number(e.target.value) },
+                                        },
+                                      }),
+                                      `Thẩm định ${c.code}: mức ${e.target.value}/4`
+                                    )
                                   }
-                                />
+                                  className="px-1.5 py-1 rounded border border-emerald-300 font-bold text-emerald-900"
+                                >
+                                  {[4, 3, 2, 1, 0].map((v) => (
+                                    <option key={v} value={v}>Mức {v}</option>
+                                  ))}
+                                </select>
                               </td>
-                              <td className="p-2 text-center">
-                                <input
-                                  type="checkbox"
-                                  disabled={!editable}
-                                  checked={Boolean(entry.overTarget)}
-                                  onChange={(e) =>
-                                    updateDeptEv(activeDeptEvalId, (prev) => ({
-                                      ...prev,
-                                      b11Scores: {
-                                        ...prev.b11Scores,
-                                        [t.code]: { ...entry, overTarget: e.target.checked },
-                                      },
-                                    }))
-                                  }
-                                />
-                              </td>
-                              <td className="p-2 text-center font-extrabold text-emerald-700">{achieved.toFixed(2)}</td>
                             </tr>
                           );
                         })}
@@ -4041,466 +4452,766 @@ function AppContent({ currentUser, onLogout }) {
                     </table>
                   </div>
                 </div>
-              );
-            })()}
+
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="p-3 bg-blue-950 text-white text-xs font-extrabold uppercase flex items-center justify-between">
+                    <span>Phần B1.1: Nhiệm vụ theo kế hoạch của Tổ (30đ)</span>
+                    <span className="text-amber-300">B: {dSum.bEval.toFixed(2)}/70đ</span>
+                  </div>
+                  <div className="overflow-x-auto max-h-[420px]">
+                    <table className="w-full text-xs border-collapse">
+                      <thead className="sticky top-0 bg-slate-100">
+                        <tr>
+                          <th className="p-2 text-center w-14">Mã</th>
+                          <th className="p-2 text-left">Nhiệm vụ tổ</th>
+                          <th className="p-2 text-center w-20">Thẩm định</th>
+                          <th className="p-2 text-center w-16">Vượt</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {baseTasks.map((t) => {
+                          const sc = dRec.taskScores?.[t.code] || { selfLevel: 4, evalLevel: 4, exceeded: false, onTime: true };
+                          return (
+                            <tr key={t.code}>
+                              <td className="p-2 text-center font-bold text-blue-950">{t.code}</td>
+                              <td className="p-2 text-slate-800">{t.name}</td>
+                              <td className="p-2 text-center">
+                                <select
+                                  disabled={!canVerifyAsBGHInCharge(deptMeta.id)}
+                                  value={sc.evalLevel}
+                                  onChange={(e) =>
+                                    updateDeptEv(
+                                      deptMeta.id,
+                                      (cur) => ({
+                                        ...cur,
+                                        taskScores: {
+                                          ...cur.taskScores,
+                                          [t.code]: { ...sc, evalLevel: Number(e.target.value) },
+                                        },
+                                      }),
+                                      `Thẩm định ${t.code}: mức ${e.target.value}/4`
+                                    )
+                                  }
+                                  className="px-1.5 py-1 rounded border border-emerald-300 font-bold text-emerald-900"
+                                >
+                                  {[4, 3, 2, 1, 0].map((v) => (
+                                    <option key={v} value={v}>Mức {v}</option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="p-2 text-center">
+                                <input
+                                  type="checkbox"
+                                  disabled={!canVerifyAsBGHInCharge(deptMeta.id)}
+                                  checked={Boolean(sc.exceeded)}
+                                  onChange={(e) =>
+                                    updateDeptEv(
+                                      deptMeta.id,
+                                      (cur) => ({
+                                        ...cur,
+                                        taskScores: {
+                                          ...cur.taskScores,
+                                          [t.code]: { ...sc, exceeded: e.target.checked },
+                                        },
+                                      }),
+                                      `Đánh dấu vượt mức ${t.code}: ${e.target.checked ? 'Có' : 'Không'}`
+                                    )
+                                  }
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bảng tổng hợp 07 Tổ (Mẫu TC-05) */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 bg-slate-900 text-white text-xs font-extrabold uppercase">
+                  Bảng tổng hợp kết quả đánh giá, công nhận xếp loại 07 Tổ (Mẫu TC-05 — Tối đa 01 Tổ HTXSNV)
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs border-collapse">
+                    <thead className="bg-slate-100">
+                      <tr>
+                        <th className="p-2 text-center">TT</th>
+                        <th className="p-2 text-left">Tên Tổ</th>
+                        <th className="p-2 text-left">Lãnh đạo phụ trách</th>
+                        <th className="p-2 text-center">Điểm A / 30</th>
+                        <th className="p-2 text-center">Điểm B / 70</th>
+                        <th className="p-2 text-center">Tổng / 100</th>
+                        <th className="p-2 text-center">Đủ ĐK HTXS</th>
+                        <th className="p-2 text-left">Xếp loại công nhận</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {DEPARTMENTS.map((d, i) => {
+                        const s = deptSummaries[d.id];
+                        return (
+                          <tr
+                            key={d.id}
+                            onClick={() => setActiveDeptEvalId(d.id)}
+                            className={`cursor-pointer hover:bg-blue-50 ${d.id === deptMeta.id ? 'bg-blue-50/70' : ''}`}
+                          >
+                            <td className="p-2 text-center">{i + 1}</td>
+                            <td className="p-2 font-bold text-slate-900">{d.name}</td>
+                            <td className="p-2 text-slate-600">{d.phtInCharge}</td>
+                            <td className="p-2 text-center">{s.aEval.toFixed(2)}</td>
+                            <td className="p-2 text-center">{s.bEval.toFixed(2)}</td>
+                            <td className="p-2 text-center font-extrabold text-blue-950">{s.totalEval.toFixed(2)}</td>
+                            <td className="p-2 text-center">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${s.eligibleHTXS ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+                                {s.eligibleHTXS ? 'Đủ ĐK' : 'Chưa đủ'}
+                              </span>
+                            </td>
+                            <td className="p-2 font-bold text-emerald-800">{s.effectiveRank}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 5: XUẤT TRỌN BỘ BIỂU MẪU MICROSOFT WORD (.DOC)             */}
+        {/* ================================================================== */}
+        {activeTab === 'forms' && (
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div>
+              <h2 className="text-sm font-extrabold text-blue-950 uppercase">
+                Xuất Hệ thống Biểu mẫu & Danh mục Công việc chuẩn Microsoft Word (.doc)
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Hồ sơ cá nhân đang chọn để xuất biểu mẫu: <strong className="text-blue-950">{activeStaff.name}</strong> ({activeStaff.role} — Quý {selectedQuarter === 1 ? 'I' : selectedQuarter === 2 ? 'II' : 'III'})
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              {[
+                { code: 'BM02', title: 'Biểu mẫu 02 (A4 ngang)', desc: `Phiếu giao nhiệm vụ Quý ${selectedQuarter} của ${activeStaff.name}` },
+                { code: 'BM03', title: 'Biểu mẫu 03 (A4 ngang)', desc: `Bảng theo dõi và tính điểm Quý ${selectedQuarter} (kèm dấu duyệt)` },
+                { code: 'BM07', title: 'Biểu mẫu 07 (A4 dọc)', desc: `Bảng chấm chi tiết Tiêu chí chung A (30đ) của ${activeStaff.name}` },
+                { code: 'BM01', title: 'Biểu mẫu 01 (A4 dọc)', desc: `Phiếu xếp loại chất lượng năm học của ${activeStaff.name}` },
+                { code: 'BM04', title: 'Biểu mẫu 04 (A4 ngang)', desc: `Bảng tổng hợp điểm 3 quý & điểm năm của ${activeDeptMeta?.name}` },
+                { code: 'BM06', title: 'Biểu mẫu 06 (A4 ngang)', desc: 'Bảng tổng hợp xếp loại toàn Trường (84 nhân sự & trần 20%–25%)' },
+                { code: 'TC05', title: 'Mẫu TC-05 (A4 ngang)', desc: 'Bảng tổng hợp kết quả đánh giá, xếp loại 07 Tổ' },
+                { code: 'JOB_CATALOG', title: 'Danh mục 16 VTVL', desc: 'Trọn bộ 16 bảng danh mục công việc chuẩn 70đ/quý của Trường' },
+              ].map((item) => (
+                <div key={item.code} className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-3">
+                  <div>
+                    <span className="px-2 py-0.5 rounded bg-blue-900 text-white text-[10px] font-extrabold">{item.code}</span>
+                    <h3 className="font-extrabold text-slate-900 mt-2">{item.title}</h3>
+                    <p className="text-slate-600 text-[11px] mt-1">{item.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleExportForm(item.code)}
+                    className="w-full py-2 px-3 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Tải tệp Word (.doc)</span>
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* ====================================================================
-            PHÂN HỆ 6: HỒ SƠ, ĐỒNG BỘ GOOGLE SHEETS & ĐỔI MÃ PIN
-           ==================================================================== */}
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 6: QUẢN TRỊ HỒ SƠ & ĐỒNG BỘ GOOGLE SHEETS CLOUD             */}
+        {/* ================================================================== */}
         {activeTab === 'cloud' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <Cloud className="w-5 h-5 text-blue-700" />
+          <div className="space-y-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-extrabold text-blue-950">Kết nối Cơ sở dữ liệu Google Sheets & Google Drive</h2>
-                  <p className="text-xs text-slate-500">Đường dẫn Web App Apps Script cố định của Trường THPT Nam Trực.</p>
+                  <h2 className="text-sm font-extrabold text-blue-950 uppercase flex items-center gap-1.5">
+                    <Cloud className="w-4 h-4 text-blue-700" />
+                    Kết nối Cơ sở dữ liệu Tập trung (Google Sheets Apps Script)
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Trạng thái đồng bộ: <strong className="text-emerald-700">{cloudStatus}</strong>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePullFromCloud}
+                    disabled={isSyncing}
+                    className="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <CloudDownload className="w-4 h-4" />
+                    <span>Tải dữ liệu từ Cloud về máy</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePushToCloud}
+                    disabled={isSyncing}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <CloudUpload className="w-4 h-4" />
+                    <span>Đẩy 84 hồ sơ lên Cloud</span>
+                  </button>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  URL Web App Google Apps Script {!isAdmin && <span className="text-[11px] font-normal text-slate-400">(Chỉ Admin được chỉnh sửa)</span>}
+                  Đường dẫn Web App Google Apps Script của Trường THPT Nam Trực (Đã cố định):
                 </label>
                 <input
                   type="text"
-                  disabled={!isAdmin}
+                  readOnly={!isAdmin}
                   value={cloudUrl}
-                  onChange={(e) => {
-                    setCloudUrl(e.target.value);
-                    try {
-                      localStorage.setItem(CLOUD_URL_KEY, e.target.value);
-                    } catch {}
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-slate-50 disabled:opacity-75"
+                  onChange={(e) => setCloudUrl(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono text-slate-800"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
-                <span>Trạng thái: <strong>{cloudStatus.message}</strong></span>
-                <button
-                  onClick={handleDiagnoseCloud}
-                  className="px-3 py-1 rounded-lg bg-slate-800 text-white font-bold hover:bg-slate-700"
-                >
-                  Kiểm tra kết nối
-                </button>
-              </div>
-
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  onClick={pullAllFromCloud}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  Tải dữ liệu từ Cloud về
-                </button>
-                {isLeaderOrAdmin && (
-                  <button
-                    onClick={pushAllToCloud}
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-                  >
-                    <UploadCloud className="w-4 h-4" />
-                    Đẩy 84 hồ sơ lên Cloud
-                  </button>
-                )}
-              </div>
-
-              {isAdmin && (
-                <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-amber-950">Khu vực Quản trị kỹ thuật (Chỉ dành cho Admin):</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={handleResetScoresToZero}
-                      className="px-3 py-1.5 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold"
-                    >
-                      Đặt lại toàn bộ điểm về 0%
-                    </button>
-                    <button
-                      onClick={handleClearSampleEvidence}
-                      className="px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold"
-                    >
-                      Xóa minh chứng mẫu (Mở kỳ chấm thật)
-                    </button>
-                    <button
-                      onClick={handleResetAllData}
-                      className="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold"
-                    >
-                      Khôi phục dữ liệu gốc 16 danh mục
-                    </button>
-                  </div>
-                  <div className="pt-2 border-t border-amber-200/80 space-y-1.5">
-                    <span className="block text-[11px] font-bold text-slate-700">Đặt lại mã PIN về mặc định (123456) cho CBGV quên PIN:</span>
-                    <div className="flex gap-2">
-                      <select
-                        value={resetTargetEmail}
-                        onChange={(e) => setResetTargetEmail(e.target.value)}
-                        className="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white"
-                      >
-                        {STAFF_DATA.map((s) => (
-                          <option key={s.id} value={s.email}>
-                            {s.name} ({s.email})
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        onClick={() => {
-                          localStorage.removeItem(`pin_${resetTargetEmail.toLowerCase()}`);
-                          showToast(`Đã đặt lại mã PIN của ${resetTargetEmail} về mặc định 123456!`);
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold"
-                      >
-                        Reset PIN
-                      </button>
-                    </div>
-                  </div>
+              {(isHeadmaster || isAdmin) && (
+                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(data.schoolExcellent)}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setData((prev) => ({ ...prev, schoolExcellent: checked }));
+                        appendAuditLog(
+                          'Quản trị hệ thống',
+                          'Thay đổi tỷ lệ trần HTXSNV toàn Trường',
+                          'Toàn Trường',
+                          checked ? 'Bật trần 25% ([N ÷ 5])' : 'Đặt trần 20% ([N ÷ 6])'
+                        );
+                      }}
+                    />
+                    <span>Trường được công nhận Hoàn thành xuất sắc nhiệm vụ (Áp dụng trần 25% = [N ÷ 5])</span>
+                  </label>
                 </div>
               )}
 
-              {/* Đổi mã PIN cá nhân */}
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <h3 className="text-xs font-extrabold text-slate-800 uppercase">Đổi mã PIN đăng nhập cá nhân ({currentUser.name})</h3>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={newPinInput}
-                    onChange={(e) => setNewPinInput(e.target.value)}
-                    placeholder="Nhập mã PIN mới (tối thiểu 4 ký tự)"
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                  <button
-                    onClick={() => {
-                      if (newPinInput.trim().length < 4) {
-                        showToast('Mã PIN mới phải có ít nhất 4 ký tự.', 'error');
-                        return;
+              {isAdmin && (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 space-y-3">
+                  <p className="text-xs font-extrabold text-amber-950 uppercase">
+                    Công cụ Quản trị kỹ thuật hệ thống (Chỉ hiển thị với tài khoản Admin)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmDialog({
+                          title: 'Đặt lại toàn bộ điểm chấm về 0%?',
+                          message: 'Thao tác này sẽ đưa toàn bộ chỉ số SL%, CL%, TĐ% của 84 CBGVNV về 0% để bắt đầu chấm điểm thật.',
+                          onConfirm: () => {
+                            setData((prev) => {
+                              const nextRecords = { ...prev.staffRecords };
+                              Object.keys(nextRecords).forEach((id) => {
+                                const rec = nextRecords[id];
+                                const qObj = {};
+                                [1, 2, 3].forEach((q) => {
+                                  qObj[q] = (rec.quarters[q] || []).map((t) => ({
+                                    ...t,
+                                    selfSL: 0,
+                                    selfCL: 0,
+                                    selfTD: 0,
+                                    evalSL: 0,
+                                    evalCL: 0,
+                                    evalTD: 0,
+                                  }));
+                                });
+                                nextRecords[id] = { ...rec, quarters: qObj };
+                              });
+                              const logEntry = createAuditEntry(
+                                currentUser,
+                                'Quản trị hệ thống',
+                                'Đặt lại toàn bộ điểm về 0%',
+                                '84 CBGVNV',
+                                'Reset toàn bộ chỉ số SL%, CL%, TĐ% về 0%'
+                              );
+                              return { ...prev, staffRecords: nextRecords, auditLogs: [logEntry, ...(prev.auditLogs || [])] };
+                            });
+                            showToast('Đã đặt lại toàn bộ điểm chấm của 84 CBGVNV về 0%!');
+                            setConfirmDialog(null);
+                          },
+                        })
                       }
-                      localStorage.setItem(`pin_${currentUser.email.toLowerCase()}`, newPinInput.trim());
-                      setNewPinInput('');
-                      showToast('Đã cập nhật mã PIN đăng nhập cá nhân thành công!');
-                    }}
-                    className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
-                  >
-                    Lưu PIN mới
-                  </button>
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold"
+                    >
+                      Đặt lại toàn bộ điểm về 0%
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmDialog({
+                          title: 'Xóa toàn bộ tệp minh chứng mẫu?',
+                          message: 'Hệ thống sẽ gỡ bỏ các tệp gắn nhãn [Mẫu] trên 84 hồ sơ để mở kỳ nộp minh chứng thật.',
+                          onConfirm: () => {
+                            setData((prev) => {
+                              const nextRecords = { ...prev.staffRecords };
+                              Object.keys(nextRecords).forEach((id) => {
+                                const rec = nextRecords[id];
+                                const qObj = {};
+                                [1, 2, 3].forEach((q) => {
+                                  qObj[q] = (rec.quarters[q] || []).map((t) => ({
+                                    ...t,
+                                    evidenceFiles: (t.evidenceFiles || []).filter((f) => !f.isSample),
+                                  }));
+                                });
+                                nextRecords[id] = { ...rec, quarters: qObj };
+                              });
+                              const logEntry = createAuditEntry(
+                                currentUser,
+                                'Quản trị hệ thống',
+                                'Xóa toàn bộ minh chứng mẫu',
+                                '84 CBGVNV',
+                                'Gỡ bỏ toàn bộ tệp minh chứng gợi ý mẫu để mở kỳ chấm thật'
+                              );
+                              return { ...prev, staffRecords: nextRecords, auditLogs: [logEntry, ...(prev.auditLogs || [])] };
+                            });
+                            showToast('Đã xóa toàn bộ minh chứng mẫu!');
+                            setConfirmDialog(null);
+                          },
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-400 text-xs font-bold"
+                    >
+                      Xóa minh chứng mẫu (Mở kỳ chấm thật)
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmDialog({
+                          title: 'Khôi phục dữ liệu gốc 16 danh mục VTVL & 0%?',
+                          message: 'Toàn bộ dữ liệu sẽ được nạp lại chuẩn theo Phụ lục VII, 33 GVCN, 08 vị trí Tổ Văn phòng và điểm mặc định 0%.',
+                          onConfirm: () => {
+                            const fresh = buildInitialState();
+                            fresh.auditLogs = [
+                              createAuditEntry(
+                                currentUser,
+                                'Quản trị hệ thống',
+                                'Khôi phục dữ liệu gốc hệ thống',
+                                'Toàn Trường',
+                                'Khôi phục mặc định 84 CBGVNV, 16 bộ danh mục VTVL và điểm 0%'
+                              ),
+                              ...(data.auditLogs || []),
+                            ];
+                            setData(fresh);
+                            showToast('Đã khôi phục dữ liệu gốc chuẩn xác!');
+                            setConfirmDialog(null);
+                          },
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold flex items-center gap-1"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Khôi phục dữ liệu gốc 16 danh mục</span>
+                    </button>
+                  </div>
                 </div>
+              )}
+            </div>
+
+            {/* Danh bạ tra cứu nhanh 84 CBGVNV */}
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-blue-950 uppercase">Danh sách CBGVNV trong phạm vi quản lý ({visibleStaffList.length})</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm họ tên, môn, chức vụ..."
+                      className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs"
+                    />
+                  </div>
+                  <select
+                    value={partyFilter}
+                    onChange={(e) => setPartyFilter(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold"
+                  >
+                    <option value="ALL">Tất cả CBGVNV</option>
+                    <option value="PARTY">Đảng viên</option>
+                    <option value="NON_PARTY">Quần chúng</option>
+                  </select>
+                </div>
+              </div>
+              <div className="overflow-x-auto max-h-[420px]">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="sticky top-0 bg-slate-900 text-white">
+                    <tr>
+                      <th className="p-2 text-center w-10">TT</th>
+                      <th className="p-2 text-left">Họ và tên</th>
+                      <th className="p-2 text-left">Tổ công tác</th>
+                      <th className="p-2 text-left">Chức vụ / Môn</th>
+                      <th className="p-2 text-center">QI</th>
+                      <th className="p-2 text-center">QII</th>
+                      <th className="p-2 text-center">QIII</th>
+                      <th className="p-2 text-center">Điểm năm</th>
+                      <th className="p-2 text-center">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {visibleStaffList.map((st, idx) => {
+                      const a = annualStaffAnalysis.byId[st.id];
+                      return (
+                        <tr key={st.id} className="hover:bg-slate-50">
+                          <td className="p-2 text-center">{idx + 1}</td>
+                          <td className="p-2 font-bold text-blue-950">{st.name}</td>
+                          <td className="p-2">{DEPARTMENTS.find((d) => d.id === st.dept)?.shortName}</td>
+                          <td className="p-2">{st.role} ({st.subject})</td>
+                          <td className="p-2 text-center">{a.q1Pts.toFixed(2)}</td>
+                          <td className="p-2 text-center">{a.q2Pts.toFixed(2)}</td>
+                          <td className="p-2 text-center">{a.q3Pts.toFixed(2)}</td>
+                          <td className="p-2 text-center font-extrabold text-emerald-700">{a.totalYear.toFixed(2)}</td>
+                          <td className="p-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedStaffId(st.id);
+                                setActiveTab('quarter');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold"
+                            >
+                              Mở hồ sơ
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================== */}
+        {/* PHÂN HỆ 7: NHẬT KÝ NGƯỜI DÙNG CHI TIẾT ĐẾN TỪNG GIÂY (CHỈ ADMIN)    */}
+        {/* ================================================================== */}
+        {activeTab === 'audit' && isAdmin && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p className="text-xs font-bold text-slate-500">Tổng số thao tác đã ghi nhận</p>
+                <p className="text-2xl font-extrabold text-blue-950 mt-1">{auditLogs.length} bản ghi</p>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p className="text-xs font-bold text-slate-500">Thao tác trong ngày hôm nay</p>
+                <p className="text-2xl font-extrabold text-emerald-700 mt-1">{todayLogsCount} thao tác</p>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p className="text-xs font-bold text-slate-500">Số tài khoản đã tương tác</p>
+                <p className="text-2xl font-extrabold text-indigo-700 mt-1">{uniqueActorsCount} tài khoản</p>
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-extrabold text-blue-950">Mã Google Apps Script (Hỗ trợ lưu tệp minh chứng Drive)</h2>
-                <button
-                  onClick={() => {
-                    navigator.clipboard?.writeText(APPS_SCRIPT_TEMPLATE);
-                    showToast('Đã sao chép mã Google Apps Script vào bộ nhớ tạm!');
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-xs font-bold"
-                >
-                  Copy mã Script
-                </button>
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-extrabold text-blue-950 uppercase flex items-center gap-1.5">
+                  <History className="w-4 h-4 text-blue-700" />
+                  Nhật ký người dùng chi tiết đến từng giây (Tra cứu theo người & ngày tháng)
+                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const html = `
+                        ${buildOfficialHeaderHtml()}
+                        <h2>NHẬT KÝ HOẠT ĐỘNG VÀ THAY ĐỔI DỮ LIỆU HỆ THỐNG (AUDIT LOG)</h2>
+                        <p class="center italic">Xuất lúc: ${formatPreciseTimestamp().display} — Tổng số: ${filteredAuditLogs.length} bản ghi</p>
+                        <table>
+                          <thead>
+                            <tr>
+                              <th style="width:32px;">TT</th>
+                              <th style="width:130px;">Thời gian (Giây)</th>
+                              <th style="width:155px;">Người thực hiện</th>
+                              <th style="width:140px;">Hồ sơ tác động</th>
+                              <th style="width:165px;">Hành động</th>
+                              <th>Chi tiết thay đổi</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${filteredAuditLogs
+                              .map(
+                                (l, idx) => `
+                              <tr>
+                                <td class="center">${idx + 1}</td>
+                                <td class="center bold">${l.timestamp}</td>
+                                <td><b>${l.actorName}</b><br/><i>${l.actorRole}</i></td>
+                                <td>${l.targetName}</td>
+                                <td class="bold">${l.action}</td>
+                                <td>${l.detail}</td>
+                              </tr>`
+                              )
+                              .join('')}
+                          </tbody>
+                        </table>
+                      `;
+                      downloadWordDoc('Nhat_Ky_Nguoi_Dung_THPT_Nam_Truc.doc', html, true);
+                      showToast('Đã xuất Nhật ký người dùng ra tệp Word (.doc)!');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Xuất Nhật ký (.doc)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLogUserFilter('ALL');
+                      setLogDateFrom('');
+                      setLogDateTo('');
+                      setLogSearchText('');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                  >
+                    Đặt lại bộ lọc
+                  </button>
+                </div>
               </div>
-              <pre className="bg-slate-900 text-emerald-300 p-3.5 rounded-xl text-[11px] font-mono overflow-auto max-h-80 leading-relaxed">
-                {APPS_SCRIPT_TEMPLATE}
-              </pre>
+
+              {/* Bộ lọc tra cứu theo người & ngày tháng */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1">Người thực hiện:</label>
+                  <select
+                    value={logUserFilter}
+                    onChange={(e) => setLogUserFilter(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-semibold"
+                  >
+                    <option value="ALL">Tất cả tài khoản (85)</option>
+                    {LOGIN_ACCOUNTS.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} ({u.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1">Từ ngày:</label>
+                  <input
+                    type="date"
+                    value={logDateFrom}
+                    onChange={(e) => setLogDateFrom(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1">Đến ngày:</label>
+                  <input
+                    type="date"
+                    value={logDateTo}
+                    onChange={(e) => setLogDateTo(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 mb-1">Từ khóa chi tiết:</label>
+                  <input
+                    type="text"
+                    value={logSearchText}
+                    onChange={(e) => setLogSearchText(e.target.value)}
+                    placeholder="Tên, mã SP, hành động..."
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="overflow-x-auto max-h-[480px] border border-slate-200 rounded-xl">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="sticky top-0 bg-slate-900 text-white z-10">
+                    <tr>
+                      <th className="p-2.5 text-center w-40">Thời gian (Đến giây)</th>
+                      <th className="p-2.5 text-left w-48">Người thực hiện</th>
+                      <th className="p-2.5 text-left w-44">Hồ sơ tác động</th>
+                      <th className="p-2.5 text-left w-52">Hành động</th>
+                      <th className="p-2.5 text-left">Chi tiết thay đổi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {filteredAuditLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-6 text-center text-slate-500 font-semibold">
+                          Chưa có bản ghi nhật ký nào khớp điều kiện lọc.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredAuditLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-slate-50">
+                          <td className="p-2.5 text-center font-mono font-extrabold text-blue-950">
+                            {log.timestamp}
+                          </td>
+                          <td className="p-2.5">
+                            <strong className="text-slate-900">{log.actorName}</strong>
+                            <span className="block text-[10px] text-slate-500">{log.actorRole}</span>
+                          </td>
+                          <td className="p-2.5 font-semibold text-indigo-900">{log.targetName}</td>
+                          <td className="p-2.5 font-bold text-slate-800">{log.action}</td>
+                          <td className="p-2.5 text-slate-600">{log.detail}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
       </main>
 
-      {/* ======================================================================
-          CÁC CỬA SỔ PHỤ (MODALS): XUẤT 13 MẪU, NHẬP PCCM, NHẬP GVCN, XEM MINH CHỨNG
-         ====================================================================== */}
-
-      {/* Modal Xuất Word 13 Biểu mẫu */}
-      {exportModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white max-w-2xl w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-blue-950 text-white px-5 py-3.5 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold">XUẤT TỆP MICROSOFT WORD (.DOC) — BỘ 13 BIỂU MẪU QUY CHẾ</h3>
-              <button onClick={() => setExportModal(false)} className="p-1 hover:bg-white/10 rounded-lg">
+      {/* ==================================================================== */}
+      {/* CÁC CỬA SỔ MODAL (ĐỔI PIN, XEM MINH CHỨNG, NHẬP EXCEL, XÁC NHẬN)     */}
+      {/* ==================================================================== */}
+      {showPinModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <form onSubmit={handleChangePin} className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-blue-950">Đổi mã PIN cá nhân</h3>
+              <button type="button" onClick={() => setShowPinModal(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-              <div>
-                <h4 className="text-xs font-extrabold text-slate-700 uppercase mb-2">I. Danh mục & Biểu mẫu Viên chức (Biểu mẫu 01 → 07)</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {[
-                    { code: 'CATALOG', label: 'Bảng Danh mục Công việc đầy đủ 16 vị trí (Word)' },
-                    { code: 'BM01', label: `Biểu mẫu 01 — Phiếu xếp loại (${activeStaff.name})` },
-                    { code: 'BM02', label: `Biểu mẫu 02 — Phiếu giao nhiệm vụ Quý ${selectedQuarter}` },
-                    { code: 'BM03', label: `Biểu mẫu 03 — Bảng tính điểm KPI Quý ${selectedQuarter}` },
-                    { code: 'BM04', label: 'Biểu mẫu 04 — Tổng hợp điểm năm theo Tổ' },
-                    { code: 'BM05', label: 'Biểu mẫu 05 — Biên bản họp nhận xét đánh giá Tổ' },
-                    { code: 'BM06', label: 'Biểu mẫu 06 — Tổng hợp xếp loại toàn Trường (84 người)' },
-                    { code: 'BM07', label: `Biểu mẫu 07 — Bảng chấm Tiêu chí chung (${activeStaff.name})` },
-                  ].map((item) => (
-                    <button
-                      key={item.code}
-                      onClick={() => handleExportFormWord(item.code)}
-                      className="p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-left text-xs font-bold text-slate-800 flex items-center justify-between transition"
-                    >
-                      <span>{item.label}</span>
-                      <Download className="w-4 h-4 text-blue-700 shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-extrabold text-slate-700 uppercase mb-2">II. Biểu mẫu Đánh giá 07 Tổ (Mẫu TC-01 → TC-06)</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {[
-                    { code: 'TC-01', label: 'Mẫu TC-01 — Danh mục nhiệm vụ giao cho Tổ' },
-                    { code: 'TC-02', label: 'Mẫu TC-02 — Bản tự đánh giá xếp loại của Tổ' },
-                    { code: 'TC-03', label: 'Mẫu TC-03 — Sổ theo dõi kết quả nhiệm vụ Tổ' },
-                    { code: 'TC-04', label: 'Mẫu TC-04 — Danh mục minh chứng của Tổ' },
-                    { code: 'TC-05', label: 'Mẫu TC-05 — Bảng tổng hợp xếp loại 07 Tổ' },
-                    { code: 'TC-06', label: 'Mẫu TC-06 — Bảng chấm chi tiết tiêu chí Tổ' },
-                  ].map((item) => (
-                    <button
-                      key={item.code}
-                      onClick={() => handleExportFormWord(item.code)}
-                      className="p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 text-left text-xs font-bold text-slate-800 flex items-center justify-between transition"
-                    >
-                      <span>{item.label}</span>
-                      <Download className="w-4 h-4 text-emerald-700 shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+            <input
+              type="password"
+              placeholder="Mã PIN hiện tại"
+              value={oldPin}
+              onChange={(e) => setOldPin(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+            />
+            <input
+              type="password"
+              placeholder="Mã PIN mới (từ 4 ký tự)"
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+            />
+            <input
+              type="password"
+              placeholder="Xác nhận mã PIN mới"
+              value={confirmPin}
+              onChange={(e) => setConfirmPin(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+            />
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-900 text-white text-xs font-extrabold">
+              Lưu mã PIN mới
+            </button>
+          </form>
         </div>
       )}
 
-      {/* Modal 1: Nhập tách biệt PCCM (vnEdu) */}
-      {pccmModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white max-w-2xl w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-indigo-950 text-white px-5 py-3.5 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold">1. NHẬP BẢNG PHÂN CÔNG GIẢNG DẠY TỪ VNEDU (TÁCH BIỆT GVCN)</h3>
-              <button onClick={() => setPccmModal(false)} className="p-1 hover:bg-white/10 rounded-lg">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              <p className="text-xs text-slate-600">
-                Sao chép các dòng từ bảng Excel phân công giảng dạy vnEdu (<code>STT | Họ tên giáo viên | Tên đăng nhập | Phân công HK1 | Phân công HK2</code>) dán vào khung dưới đây. Hệ thống tự động phân biệt giáo viên trùng tên theo môn học và không làm mất danh sách GVCN.
-              </p>
-              <div className="flex items-center gap-3 text-xs">
-                <span className="font-bold">Áp dụng cho kỳ:</span>
-                <label className="inline-flex items-center gap-1">
-                  <input type="radio" checked={pccmTargetSemester === 'HK1'} onChange={() => setPccmTargetSemester('HK1')} />
-                  <span>Học kỳ I (Quý I & Quý II)</span>
-                </label>
-                <label className="inline-flex items-center gap-1">
-                  <input type="radio" checked={pccmTargetSemester === 'HK2'} onChange={() => setPccmTargetSemester('HK2')} />
-                  <span>Học kỳ II (Quý III)</span>
-                </label>
-              </div>
-              <textarea
-                rows={7}
-                value={pccmRawText}
-                onChange={(e) => setPccmRawText(e.target.value)}
-                placeholder="Dán dữ liệu copy từ Excel vnEdu tại đây..."
-                className="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono"
-              />
-              <div className="flex justify-end gap-2">
-                <button onClick={() => setPccmModal(false)} className="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">
-                  Hủy
-                </button>
-                <button onClick={handleImportPccmVnEdu} className="px-4 py-2 rounded-xl bg-indigo-900 text-white text-xs font-bold">
-                  Cập nhật PCCM
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal 2: Nhập tách biệt Danh sách GVCN theo lớp */}
-      {gvcnModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white max-w-xl w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-amber-900 text-white px-5 py-3.5 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold">2. NHẬP DANH SÁCH GIÁO VIÊN CHỦ NHIỆM THEO LỚP</h3>
-              <button onClick={() => setGvcnModal(false)} className="p-1 hover:bg-white/10 rounded-lg">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              <p className="text-xs text-slate-600">
-                Sao chép 2 cột <strong>Lớp</strong> (ví dụ: <code>10A1</code>) và <strong>Họ và tên GVCN</strong> từ Excel dán vào đây. Hệ thống sẽ tự động gán bộ tiêu chí <code>GVCN1.01–GVCN6.03</code> (18đ giảng dạy + 7đ chủ nhiệm lớp) cho các GVCN và bộ <code>GV1.01–GV6.03</code> (25đ giảng dạy đủ định mức) cho các giáo viên không chủ nhiệm.
-              </p>
-              <textarea
-                rows={7}
-                value={gvcnRawText}
-                onChange={(e) => setGvcnRawText(e.target.value)}
-                placeholder={"10A1\tBùi Thị Thủy\n12A2\tTô Thị Huệ..."}
-                className="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono"
-              />
-              <div className="flex justify-end gap-2">
-                <button onClick={() => setGvcnModal(false)} className="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">
-                  Hủy
-                </button>
-                <button onClick={handleImportGvcnList} className="px-4 py-2 rounded-xl bg-amber-800 text-white text-xs font-bold">
-                  Khớp & Cập nhật GVCN
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal xem trước tệp minh chứng */}
       {evidencePreviewModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white max-w-2xl w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2 truncate">
-                <FileText className="w-4 h-4 text-amber-300 shrink-0" />
-                <span className="text-xs font-bold truncate">{evidencePreviewModal.name}</span>
-              </div>
-              <button onClick={() => setEvidencePreviewModal(null)} className="p-1 hover:bg-white/10 rounded-lg">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <h3 className="text-sm font-extrabold text-blue-950 truncate pr-2">
+                {evidencePreviewModal.file?.name}
+              </h3>
+              <button type="button" onClick={() => setEvidencePreviewModal(null)} className="text-slate-400 hover:text-slate-700">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-5 space-y-4">
-              <div className="text-xs text-slate-600 flex flex-wrap gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <span>Dung lượng: <strong>{Math.round((evidencePreviewModal.size || 0) / 1024)} KB</strong></span>
-                <span>Ngày cập nhật: <strong>{evidencePreviewModal.uploadedAt || '15/12/2026'}</strong></span>
-                {evidencePreviewModal.driveUrl && (
-                  <a
-                    href={evidencePreviewModal.driveUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-blue-700 font-bold underline"
-                  >
-                    Mở tệp gốc trên Google Drive
-                  </a>
-                )}
-              </div>
-
-              {evidencePreviewModal.dataUrl && evidencePreviewModal.type?.startsWith('image/') ? (
-                <img
-                  src={evidencePreviewModal.dataUrl}
-                  alt={evidencePreviewModal.name}
-                  className="max-h-96 mx-auto rounded-xl border border-slate-200"
-                />
-              ) : evidencePreviewModal.dataUrl && evidencePreviewModal.type === 'application/pdf' ? (
-                <iframe
-                  src={evidencePreviewModal.dataUrl}
-                  title={evidencePreviewModal.name}
-                  className="w-full h-96 rounded-xl border border-slate-200"
-                />
-              ) : (
-                <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300 space-y-2">
-                  <FolderCheck className="w-10 h-10 text-emerald-600 mx-auto" />
-                  <p className="text-xs font-bold text-slate-800">
-                    {evidencePreviewModal.isSample
-                      ? 'Đây là MINH CHỨNG GỢI Ý MẪU (lấy từ cột Minh chứng chủ yếu trong Bảng Danh mục sản phẩm 2026 - 2027), chưa phải tệp PDF thực tế.'
-                      : 'Tệp minh chứng thực tế đã được lưu trữ hợp lệ trên hệ thống.'}
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    {evidencePreviewModal.isSample
-                      ? 'Viên chức hãy bấm nút "Tải tệp (≤2MB)" ở dòng đầu việc này để nộp tệp PDF/Ảnh/Word/Excel thực tế và xóa tệp [Mẫu] này đi.'
-                      : 'Tệp đã sẵn sàng phục vụ Tổ trưởng và Ban Giám hiệu thẩm định.'}
-                  </p>
-                </div>
+            <div className="text-xs text-slate-600 space-y-1">
+              <p><strong>Đầu việc:</strong> [{evidencePreviewModal.task?.code}] {evidencePreviewModal.task?.name}</p>
+              <p><strong>Loại minh chứng:</strong> {evidencePreviewModal.file?.isSample ? 'Gợi ý minh chứng mẫu theo Danh mục VTVL' : 'Tệp minh chứng thực tế do viên chức tải lên'}</p>
+              <p><strong>Dung lượng / Ngày cập nhật:</strong> {evidencePreviewModal.file?.size} — {evidencePreviewModal.file?.updatedAt}</p>
+            </div>
+            {evidencePreviewModal.file?.dataUrl && evidencePreviewModal.file?.mimeType?.startsWith('image/') && (
+              <img src={evidencePreviewModal.file.dataUrl} alt="Minh chứng" className="max-h-72 mx-auto rounded-xl border" />
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              {evidencePreviewModal.file?.dataUrl && (
+                <a
+                  href={evidencePreviewModal.file.dataUrl}
+                  download={evidencePreviewModal.file.name}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold"
+                >
+                  Tải tệp xuống
+                </a>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal In A4 */}
-      {printModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white max-w-4xl w-full rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="bg-blue-950 text-white px-5 py-3 flex items-center justify-between">
-              <span className="text-xs font-extrabold">{printModal.title}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleExportFormWord(printModal.code)}
-                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold"
-                >
-                  Tải Word (.doc)
-                </button>
-                <button
-                  onClick={() => window.print()}
-                  className="px-3 py-1 rounded-lg bg-blue-700 hover:bg-blue-600 text-xs font-bold"
-                >
-                  In trang này
-                </button>
-                <button onClick={() => setPrintModal(null)} className="p-1 hover:bg-white/10 rounded-lg">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="p-6 overflow-y-auto text-xs space-y-3">
-              <div className="text-center font-bold uppercase text-sm">
-                TRƯỜNG THPT NAM TRỰC — {printModal.title}
-              </div>
-              <table className="w-full border-collapse border border-slate-400">
-                <thead>
-                  <tr className="bg-slate-100">
-                    <th className="border border-slate-400 p-1.5">TT</th>
-                    <th className="border border-slate-400 p-1.5">Trục</th>
-                    <th className="border border-slate-400 p-1.5">Mã</th>
-                    <th className="border border-slate-400 p-1.5 text-left">Sản phẩm, công việc</th>
-                    <th className="border border-slate-400 p-1.5">Giao</th>
-                    <th className="border border-slate-400 p-1.5">KPI</th>
-                    <th className="border border-slate-400 p-1.5">Đạt</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeTasks.map((t, idx) => {
-                    const r = calcTaskKPI(t, 'eval');
-                    return (
-                      <tr key={t.id}>
-                        <td className="border border-slate-400 p-1.5 text-center">{idx + 1}</td>
-                        <td className="border border-slate-400 p-1.5 text-center">{t.axis}</td>
-                        <td className="border border-slate-400 p-1.5 text-center font-bold">{t.code}</td>
-                        <td className="border border-slate-400 p-1.5">{t.name}</td>
-                        <td className="border border-slate-400 p-1.5 text-center">{Number(t.assigned).toFixed(2)}</td>
-                        <td className="border border-slate-400 p-1.5 text-center">{r.kpi.toFixed(1)}%</td>
-                        <td className="border border-slate-400 p-1.5 text-center font-bold">{r.achieved.toFixed(2)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal xác nhận thao tác (thay thế window.confirm) */}
-      {confirmModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white max-w-md w-full rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900">{confirmModal.title}</h3>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{confirmModal.message}</p>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2">
               <button
-                onClick={() => setConfirmModal(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700"
+                type="button"
+                onClick={() => setEvidencePreviewModal(null)}
+                className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold"
               >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {importModalMode && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-blue-950">
+                {importModalMode === 'PCCM' ? 'Nhập Bảng Phân công Giảng dạy (vnEdu)' : 'Nhập Danh sách Giáo viên Chủ nhiệm theo lớp'}
+              </h3>
+              <button type="button" onClick={() => setImportModalMode(null)} className="text-slate-400 hover:text-slate-700">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {importModalMode === 'PCCM' && (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-bold">Áp dụng cho:</span>
+                <select
+                  value={importSemester}
+                  onChange={(e) => setImportSemester(Number(e.target.value))}
+                  className="px-2.5 py-1 rounded-lg border border-slate-300 font-bold"
+                >
+                  <option value={1}>Học kỳ I (Quý I & Quý II)</option>
+                  <option value={2}>Học kỳ II (Quý III)</option>
+                </select>
+              </div>
+            )}
+            <textarea
+              rows={7}
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder={
+                importModalMode === 'PCCM'
+                  ? 'Dán trực tiếp 5 cột từ Excel vnEdu: STT | Họ tên giáo viên | Tên đăng nhập | Phân công HK1 | Phân công HK2'
+                  : 'Dán trực tiếp 2 cột từ Excel: Lớp | Họ tên GVCN'
+              }
+              className="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono"
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setImportModalMode(null)} className="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">
+                Hủy
+              </button>
+              <button type="button" onClick={handleApplyBulkImport} className="px-4 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-bold">
+                Áp dụng dữ liệu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDialog && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+            <h3 className="text-sm font-extrabold text-rose-700">{confirmDialog.title}</h3>
+            <p className="text-xs text-slate-700">{confirmDialog.message}</p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setConfirmDialog(null)} className="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">
                 Hủy bỏ
               </button>
-              <button
-                onClick={confirmModal.onConfirm}
-                className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold"
-              >
+              <button type="button" onClick={confirmDialog.onConfirm} className="px-4 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-bold">
                 Xác nhận thực hiện
               </button>
             </div>
@@ -4508,44 +5219,5 @@ function AppContent({ currentUser, onLogout }) {
         </div>
       )}
     </div>
-  );
-}
-
-export default function App() {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem(AUTH_SESSION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.id === 0 || parsed?.isAdmin) return SYSTEM_ADMIN_ACCOUNT;
-        const valid = STAFF_DATA.find((s) => s.id === parsed?.id);
-        if (valid) return valid;
-      }
-    } catch {}
-    return null;
-  });
-
-  const handleLogin = (user) => {
-    setCurrentUser(user);
-    try {
-      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
-    } catch {}
-  };
-
-  const handleLogout = () => {
-    setCurrentUser(null);
-    try {
-      localStorage.removeItem(AUTH_SESSION_KEY);
-    } catch {}
-  };
-
-  return (
-    <ErrorBoundary>
-      {currentUser ? (
-        <AppContent currentUser={currentUser} onLogout={handleLogout} />
-      ) : (
-        <LoginScreen onLogin={handleLogin} />
-      )}
-    </ErrorBoundary>
   );
 }
