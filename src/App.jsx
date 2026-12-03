@@ -779,7 +779,7 @@ function MainApp() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {(isLeaderOrAdmin) && (
+                  {isLeaderOrAdmin && (
                     <select
                       value={selectedDeptId}
                       onChange={(e) => setSelectedDeptId(e.target.value)}
@@ -795,6 +795,15 @@ function MainApp() {
                         );
                       })}
                     </select>
+                  )}
+                  {isLeaderOrAdmin && selectedDeptId !== 'ALL' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDeptId('ALL')}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                    >
+                      Hiện cả 84 CBGVNV
+                    </button>
                   )}
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
