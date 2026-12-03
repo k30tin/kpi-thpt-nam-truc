@@ -16,7 +16,7 @@ const normalizeViMatchText = (str) =>
 const parsePercentCell = (raw) => {
   if (raw === null || raw === undefined) return null;
   const cleaned = String(raw).replace(/%/g, '').replace(/,/g, '.').trim();
-  if (!cleaned || cleaned === '-' || cleaned === '—') return null;
+  if (!cleaned || cleaned === '-' || cleaned === '—' || cleaned === '_') return null;
   const match = cleaned.match(/-?\d+(\.\d+)?/);
   if (!match) return null;
   const num = Number(match[0]);
@@ -70,7 +70,7 @@ const extractRowsFromDocxBuffer = async (arrayBuffer) => {
         const stream = new Blob([compData]).stream().pipeThrough(ds);
         xmlText = await new Response(stream).text();
       } else {
-        throw new Error('Trình duyệt không hỗ trợ giải nén tệp .docx này. Hãy lưu sang .doc hoặc copy bảng dán trực tiếp.');
+        throw new Error('Trình duyệt không hỗ trợ giải nén tệp .docx này. Hãy copy bảng trong Word và dán trực tiếp vào ô bên phải.');
       }
 
       const xmlDoc = new DOMParser().parseFromString(xmlText, 'application/xml');
@@ -78,6 +78,18 @@ const extractRowsFromDocxBuffer = async (arrayBuffer) => {
       return trList.map((tr) => {
         const tcList = Array.from(tr.getElementsByTagNameNS('*', 'tc'));
         return tcList.map((tc) => {
+          const pList = Array.from(tc.getElementsByTagNameNS('*', 'p'));
+          if (pList.length > 0) {
+            return pList
+              .map((p) =>
+                Array.from(p.getElementsByTagNameNS('*', 't'))
+                  .map((t) => t.textContent || '')
+                  .join('')
+              )
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
           const texts = Array.from(tc.getElementsByTagNameNS('*', 't')).map((t) => t.textContent || '');
           return texts.join('').replace(/\s+/g, ' ').trim();
         });
@@ -88,7 +100,7 @@ const extractRowsFromDocxBuffer = async (arrayBuffer) => {
   throw new Error('Không tìm thấy nội dung bảng trong tệp .docx');
 };
 
-// Trích xuất các hàng bảng từ tệp .doc (HTML Word) hoặc văn bản dán từ Word/Excel
+// Trích xuất các hàng bảng từ tệp .doc (HTML Word) hoặc dữ liệu HTML/Tab dán từ Word/Excel
 const extractRowsFromHtmlOrText = (rawText) => {
   const trimmed = String(rawText || '').trim();
   if (!trimmed) return [];
@@ -122,39 +134,40 @@ const extractRowsFromHtmlOrText = (rawText) => {
 const parseBM03TablesToScoreUpdates = (rows, currentTasks) => {
   if (!Array.isArray(rows) || rows.length === 0 || !Array.isArray(currentTasks)) return [];
 
-  // Tìm vị trí các cột SL%, CL%, TĐ% trên dòng tiêu đề nếu có
-  const slIndices = [];
-  const clIndices = [];
-  const tdIndices = [];
+  // Chỉ dùng vị trí cột từ dòng tiêu đề nếu dòng tiêu đề không bị lệch do rowspan (tức là có >= 12 ô và SL% nằm từ cột 3 trở đi)
+  let explicitSelfCols = null;
+  let explicitEvalCols = null;
 
-  rows.slice(0, 12).forEach((r) => {
+  rows.slice(0, 10).forEach((r) => {
+    if (r.length < 12) return;
+    const slIdx = [];
+    const clIdx = [];
+    const tdIdx = [];
     r.forEach((cell, idx) => {
+      if (idx < 3) return;
       const norm = normalizeViMatchText(cell);
-      if ((norm === 'sl' || norm === 'sl ' || norm.startsWith('sl ') || norm === 'so luong') && !slIndices.includes(idx)) {
-        slIndices.push(idx);
+      if ((norm === 'sl' || norm.startsWith('sl ') || norm === 'so luong') && !slIdx.includes(idx)) {
+        slIdx.push(idx);
       }
-      if ((norm === 'cl' || norm.startsWith('cl ') || norm === 'chat luong') && !clIndices.includes(idx)) {
-        clIndices.push(idx);
+      if ((norm === 'cl' || norm.startsWith('cl ') || norm === 'chat luong') && !clIdx.includes(idx)) {
+        clIdx.push(idx);
       }
-      if ((norm === 'td' || norm.startsWith('td ') || norm === 'tien do') && !tdIndices.includes(idx)) {
-        tdIndices.push(idx);
+      if ((norm === 'td' || norm.startsWith('td ') || norm === 'tien do') && !tdIdx.includes(idx)) {
+        tdIdx.push(idx);
       }
     });
+    if (slIdx.length >= 1 && clIdx.length >= 1 && tdIdx.length >= 1) {
+      explicitSelfCols = [slIdx[0], clIdx[0], tdIdx[0]];
+    }
+    if (slIdx.length >= 2 && clIdx.length >= 2 && tdIdx.length >= 2) {
+      explicitEvalCols = [slIdx[1], clIdx[1], tdIdx[1]];
+    }
   });
-
-  // Mặc định chuẩn cột của BM 03 xuất từ hệ thống:
-  // [0: TT, 1: Trục/Mã, 2: Tên công việc, 3: Điểm giao, 4: Tự SL, 5: Tự CL, 6: Tự TĐ, 7: KPI TC, 8: Điểm TC, 9: ĐG SL, 10: ĐG CL, 11: ĐG TĐ...]
-  const selfCols = slIndices.length >= 1 && clIndices.length >= 1 && tdIndices.length >= 1
-    ? [slIndices[0], clIndices[0], tdIndices[0]]
-    : [4, 5, 6];
-  const evalCols = slIndices.length >= 2 && clIndices.length >= 2 && tdIndices.length >= 2
-    ? [slIndices[1], clIndices[1], tdIndices[1]]
-    : [9, 10, 11];
 
   const matchedByTaskId = new Map();
 
   rows.forEach((r) => {
-    if (!r || r.length < 5) return;
+    if (!r || r.length < 6) return;
     const col0 = String(r[0] || '').trim();
     const col1 = String(r[1] || '').trim();
     const col2 = String(r[2] || '').trim();
@@ -169,6 +182,13 @@ const parseBM03TablesToScoreUpdates = (rows, currentTasks) => {
       return;
     }
 
+    // Xác định cột chứa tên công việc (thường là cột 2: [TT, Trục/Mã, Tên công việc, Điểm giao...]; nếu bảng rút gọn 3 cột đầu thì là cột 1)
+    let nameColIdx = 2;
+    if (col2.length < 5 && col1.length >= 8 && parsePercentCell(r[2]) !== null) {
+      nameColIdx = 1;
+    }
+    const taskNameCandidate = String(r[nameColIdx] || '').trim();
+
     // 1. Khớp theo Mã công việc (VD: GV-01, CN-01, QL-02...)
     const firstColsUpper = `${col0} ${col1} ${col2}`.toUpperCase();
     let matchedTask = currentTasks.find(
@@ -176,19 +196,19 @@ const parseBM03TablesToScoreUpdates = (rows, currentTasks) => {
     );
 
     // 2. Khớp theo Tên công việc chuẩn hóa
-    if (!matchedTask && col2.length >= 6) {
-      const normCol2 = normalizeViMatchText(col2);
+    if (!matchedTask && taskNameCandidate.length >= 5) {
+      const normCandidate = normalizeViMatchText(taskNameCandidate);
       matchedTask = currentTasks.find((t) => {
         const normTask = normalizeViMatchText(t.name);
         return (
-          normTask === normCol2 ||
-          (normCol2.length >= 12 && normTask.includes(normCol2)) ||
-          (normTask.length >= 12 && normCol2.includes(normTask))
+          normTask === normCandidate ||
+          (normCandidate.length >= 10 && normTask.includes(normCandidate)) ||
+          (normTask.length >= 10 && normCandidate.includes(normTask))
         );
       });
     }
 
-    // 3. Khớp theo số thứ tự TT (1..N) nếu cột đầu là số nguyên hợp lệ và hàng có đủ số liệu điểm
+    // 3. Khớp theo số thứ tự TT (1..N) nếu cột đầu là số nguyên hợp lệ
     if (!matchedTask && /^\d+$/.test(col0)) {
       const idx = Number(col0) - 1;
       if (idx >= 0 && idx < currentTasks.length) {
@@ -197,6 +217,10 @@ const parseBM03TablesToScoreUpdates = (rows, currentTasks) => {
     }
 
     if (!matchedTask) return;
+
+    // Cấu trúc chuẩn BM 03: [..., Tên công việc (nameColIdx), Điểm giao (+1), Tự SL (+2), Tự CL (+3), Tự TĐ (+4), KPI (+5), Điểm (+6), ĐG SL (+7), ĐG CL (+8), ĐG TĐ (+9), ...]
+    const selfCols = explicitSelfCols || [nameColIdx + 2, nameColIdx + 3, nameColIdx + 4];
+    const evalCols = explicitEvalCols || [nameColIdx + 7, nameColIdx + 8, nameColIdx + 9];
 
     const sSL = parsePercentCell(r[selfCols[0]]);
     const sCL = parsePercentCell(r[selfCols[1]]);
@@ -316,17 +340,38 @@ function MainApp() {
 
     try {
       let rows = [];
-      if (file.name.toLowerCase().endsWith('.docx')) {
-        const buf = await file.arrayBuffer();
+      const buf = await file.arrayBuffer();
+      const headerBytes = new Uint8Array(buf.slice(0, 8));
+
+      // Kiểm tra chữ ký ZIP/DOCX (PK\x03\x04)
+      const isZipDocx =
+        headerBytes[0] === 0x50 &&
+        headerBytes[1] === 0x4b &&
+        headerBytes[2] === 0x03 &&
+        headerBytes[3] === 0x04;
+
+      // Kiểm tra chữ ký file .doc nhị phân cũ (OLE2: D0 CF 11 E0)
+      const isBinaryDoc =
+        headerBytes[0] === 0xd0 &&
+        headerBytes[1] === 0xcf &&
+        headerBytes[2] === 0x11 &&
+        headerBytes[3] === 0xe0;
+
+      if (isZipDocx || file.name.toLowerCase().endsWith('.docx')) {
         rows = await extractRowsFromDocxBuffer(buf);
+      } else if (isBinaryDoc) {
+        throw new Error(
+          'Tệp này đang ở định dạng Word nhị phân cũ (.doc). Bạn hãy mở tệp trên Word rồi bôi đen bảng -> bấm Ctrl+C và dán (Ctrl+V) vào ô Cách 2 bên phải, hoặc lưu lại dưới dạng .docx!'
+        );
       } else {
-        const text = await file.text();
+        const text = new TextDecoder('utf-8').decode(buf);
         rows = extractRowsFromHtmlOrText(text);
       }
+
       const preview = parseBM03TablesToScoreUpdates(rows, currentTasks);
       setBm03ImportPreview(preview);
       if (preview.length === 0) {
-        showToast('Không nhận diện được dòng điểm hợp lệ trong tệp BM 03. Bạn có thể mở Word, copy bảng và dán vào ô bên dưới!', 'error');
+        showToast('Không nhận diện được dòng điểm hợp lệ trong tệp BM 03. Bạn có thể mở Word, copy bảng và dán vào ô Cách 2!', 'error');
       } else {
         showToast(`Đã đọc thành công ${preview.length} đầu việc từ tệp "${file.name}".`);
       }
@@ -338,13 +383,18 @@ function MainApp() {
     }
   };
 
-  const handleBM03PasteAnalyze = (rawVal) => {
+  const handleBM03PasteAnalyze = (rawVal, htmlClipboard = '') => {
     setBm03PasteRaw(rawVal);
     const st = STAFF_DATA.find((s) => s.id === selectedStaffId) || STAFF_DATA[0];
     const currentTasks = data.staffRecords[st.id]?.quarters?.[selectedQuarter] || [];
-    const rows = extractRowsFromHtmlOrText(rawVal);
+    // Ưu tiên dữ liệu HTML từ clipboard của Word vì giữ nguyên chính xác các ô trống
+    const sourceToParse = htmlClipboard && /<table|<tr|<td/i.test(htmlClipboard) ? htmlClipboard : rawVal;
+    const rows = extractRowsFromHtmlOrText(sourceToParse);
     const preview = parseBM03TablesToScoreUpdates(rows, currentTasks);
     setBm03ImportPreview(preview);
+    if (htmlClipboard && preview.length > 0) {
+      showToast(`Đã nhận diện tự động ${preview.length} đầu việc từ bảng Word vừa dán!`);
+    }
   };
 
   const handleConfirmBM03Import = () => {
@@ -672,6 +722,7 @@ function MainApp() {
             </div>
           </div>
         )}
+      </div>
 
       {/* ==================================================================== */}
       {/* MODAL NHẬP DỮ LIỆU NGƯỢC TỪ BIỂU MẪU 03 (.DOC / .DOCX / BẢNG WORD)   */}
@@ -756,6 +807,14 @@ function MainApp() {
                   <textarea
                     rows={3}
                     value={bm03PasteRaw}
+                    onPaste={(e) => {
+                      const htmlClip = e.clipboardData?.getData('text/html') || '';
+                      const textClip = e.clipboardData?.getData('text/plain') || '';
+                      if (htmlClip) {
+                        e.preventDefault();
+                        handleBM03PasteAnalyze(textClip || '[Đã dán bảng từ Microsoft Word]', htmlClip);
+                      }
+                    }}
                     onChange={(e) => handleBM03PasteAnalyze(e.target.value)}
                     placeholder="Mở file BM 03 trên Word -> Bôi đen bảng nhiệm vụ -> Bấm Ctrl+C -> Dán (Ctrl+V) vào đây..."
                     className="w-full p-2 rounded-lg border border-slate-300 bg-white text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
