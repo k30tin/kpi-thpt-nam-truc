@@ -33,7 +33,7 @@ import {
 // ============================================================================
 // CẤU HÌNH KẾT NỐI CƠ SỞ DỮ LIỆU TẬP TRUNG (GOOGLE SHEETS APPS SCRIPT)
 // ============================================================================
-const STORAGE_KEY_V2 = 'thpt_namtruc_kpi_v7_stem_qd238';
+const STORAGE_KEY_V2 = 'thpt_namtruc_kpi_v9_zero_default';
 const CLOUD_URL_KEY = 'thpt_namtruc_kpi_cloud_url';
 const AUTH_SESSION_KEY = 'thpt_namtruc_kpi_auth_session';
 const DEFAULT_USER_PIN = '123456';
@@ -573,9 +573,6 @@ const PCCM_ENTRIES = [
   { id: 55, classesText: 'Tin học: 10A2, 10A6, 11A4, 12A7, 12A11; Chuyên đề AI: 10A1–10A8 (8 lớp); Tr.N: 12A1', weeklyPeriods: 19, isHomeroom: false, homeroomClass: '', extraTask: '' },
   { id: 56, classesText: 'Tin học: 10A1, 11A1, 12A1, 12A2; Chuyên đề AI: 12A7, 12A8, 12A9, 12A10, 12A11 (5 lớp)', weeklyPeriods: 15, isHomeroom: false, homeroomClass: '', extraTask: 'Phó Tổ trưởng CM (1t), CNTT (3t), Bồi dưỡng HSG (2t)' },
   { id: 57, classesText: 'Tin học: 10A10, 11A2, 12A4, 12A6; Chuyên đề AI: 11A1–11A11 (11 lớp)', weeklyPeriods: 19, isHomeroom: true, homeroomClass: '10A10', extraTask: 'Hướng dẫn Dự án STEM cấp Tỉnh (QĐ 238/QĐ-THPTNT: Xây dựng ứng dụng web Quản lí nề nếp - thi đua các lớp với sự hỗ trợ của AI — HS Vũ Thanh Hà 12A1, Nguyễn Trường Sơn 12A2)' },
-  { id: 58, classesText: 'Toán: 10A8, 10A9, 11A4, 11A7', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
-  { id: 64, classesText: 'Toán: 10A1, 10A4, 11A2', weeklyPeriods: 12, isHomeroom: true, homeroomClass: '10A1', extraTask: 'Phó Tổ trưởng CM Toán - Tin (1t)' },
-  { id: 65, classesText: 'Toán: 10A3, 10A5, 10A7, 12A9', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
   { id: 66, classesText: 'Ngữ văn: 11A7, 12A2, 12A6; KHKT, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A6', extraTask: 'Tổ trưởng CM Ngữ văn (3t), Hướng dẫn Dự án KHKT cấp Tỉnh (QĐ 238/QĐ-THPTNT: Đề tài "Lạm dụng chatbot AI trong học tập và chia sẻ cảm xúc..." — HS Nguyễn Gia Bảo 12A2, Ngô Phương Thảo 11A1), GDĐP (0.2t)' },
   { id: 67, classesText: 'Ngữ văn: 11A5, 11A8, 11A9; HĐTN-HN (10A4, 10A5)', weeklyPeriods: 9, isHomeroom: false, homeroomClass: '', extraTask: 'Dạy HĐTN-HN 10A4, 10A5 (6t)' },
   { id: 68, classesText: 'Ngữ văn: 10A4, 10A7, 12A5; GDĐP 08 lớp', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '10A7', extraTask: 'GDĐP 08 lớp (2t)' },
@@ -604,7 +601,7 @@ const PCCM_ENTRIES = [
   { id: 26, classesText: 'Vật lí: 10A7, 10A10, 11A10, 11A11; HĐTN 02 lớp, GDĐP 03 lớp', weeklyPeriods: 10, isHomeroom: false, homeroomClass: '', extraTask: 'HĐTN 02 lớp (6t), GDĐP 03 lớp (0.5t)' },
   { id: 27, classesText: 'Vật lí: 11A1, 12A3, 12A6; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A1', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
   { id: 24, classesText: 'Vật lí: 10A2, 11A7, 11A9; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '11A9', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
-  { id: 29, classesText: 'Vật lí: 10A1, 12A2, 12A4; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A2', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
+  { id: 29, classesText: 'Vật lí: 10A1, 12A2, 12A4; HĐTN 01 lớp, GDĐP', weeklyPeriods: 9, isHomeroom: true, homeroomClass: '12A4', extraTask: 'HĐTN 01 lớp (3t), GDĐP (0.2t)' },
   { id: 4, classesText: 'Công nghệ: 12A9, 12A10', weeklyPeriods: 4, isHomeroom: false, homeroomClass: '', extraTask: 'Bí thư Đoàn trường (14.5t)' },
   { id: 5, classesText: 'Công nghệ: 10A7, 10A8, 10A9, 10A10, 11A9, 11A10, 11A11, 12A8', weeklyPeriods: 16, isHomeroom: false, homeroomClass: '', extraTask: '' },
   { id: 6, classesText: 'Hóa học: 10A2, 10A8, 11A3, 11A9', weeklyPeriods: 12, isHomeroom: false, homeroomClass: '', extraTask: 'Tổ trưởng CM Hóa - Sinh (3t), Tư vấn tâm lý (2t)' },
@@ -660,15 +657,7 @@ const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxfBqD0ki
 // ============================================================================
 
 function mapCatalogToQuarterTasks(staff, q, tier, catalog, customizer = null) {
-  const slBase = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 90;
-  const clBase = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 80;
-  const tdBase = tier === 'excellent' ? 100 : tier === 'good' ? 90 : 85;
-
   return catalog.map((item, idx) => {
-    const isOverEligible = tier === 'excellent' || (tier === 'good' && idx % 3 === 0);
-    const itemSL = isOverEligible ? 100 : slBase;
-    const itemCL = tier === 'excellent' ? 100 : clBase;
-    const itemTD = isOverEligible ? 100 : tdBase;
     const finalName = customizer ? customizer(item, idx) : item.name;
     return {
       id: `${staff.id}_q${q}_${item.code}`,
@@ -688,12 +677,12 @@ function mapCatalogToQuarterTasks(staff, q, tier, catalog, customizer = null) {
         },
       ],
       hasEvidence: true,
-      selfSL: itemSL,
-      selfCL: itemCL,
-      selfTD: itemTD,
-      evalSL: itemSL,
-      evalCL: itemCL,
-      evalTD: itemTD,
+      selfSL: 0,
+      selfCL: 0,
+      selfTD: 0,
+      evalSL: 0,
+      evalCL: 0,
+      evalTD: 0,
       note: '',
     };
   });
@@ -1871,12 +1860,12 @@ function AppContent({ currentUser, onLogout }) {
       assigned: 0,
       evidenceFiles: [],
       hasEvidence: false,
-      selfSL: 90,
-      selfCL: 90,
-      selfTD: 90,
-      evalSL: 90,
-      evalCL: 90,
-      evalTD: 90,
+      selfSL: 0,
+      selfCL: 0,
+      selfTD: 0,
+      evalSL: 0,
+      evalCL: 0,
+      evalTD: 0,
       note: '',
     };
     setData((prev) => {
@@ -2448,6 +2437,38 @@ function AppContent({ currentUser, onLogout }) {
     });
   };
 
+  // Chức năng Admin: Đặt lại toàn bộ tỷ lệ SL%, CL%, TĐ% của 84 CBGVNV về 0%
+  const handleResetScoresToZero = () => {
+    setConfirmModal({
+      title: 'Đặt lại toàn bộ điểm tự chấm & đánh giá của 84 CBGVNV về 0%?',
+      message:
+        'Toàn bộ các ô SL%, CL%, TĐ% của Viên chức tự chấm và Người đánh giá trong cả 3 quý sẽ được đưa về 0% để tránh bỏ sót chưa nhập liệu (giữ nguyên danh mục đầu việc, điểm giao 70đ và tệp minh chứng).',
+      onConfirm: () => {
+        setData((prev) => {
+          const nextRecords = {};
+          Object.entries(prev.staffRecords).forEach(([idKey, rec]) => {
+            const nextQuarters = {};
+            [1, 2, 3].forEach((q) => {
+              nextQuarters[q] = (rec.quarters[q] || []).map((t) => ({
+                ...t,
+                selfSL: 0,
+                selfCL: 0,
+                selfTD: 0,
+                evalSL: 0,
+                evalCL: 0,
+                evalTD: 0,
+              }));
+            });
+            nextRecords[idKey] = { ...rec, quarters: nextQuarters };
+          });
+          return { ...prev, staffRecords: nextRecords };
+        });
+        setConfirmModal(null);
+        showToast('Đã đặt lại toàn bộ điểm tự chấm & đánh giá về 0%!');
+      },
+    });
+  };
+
   // ============================================================================
   // HÀM XUẤT WORD (.DOC) & EXCEL (.CSV) CHO TOÀN BỘ 13 BIỂU MẪU
   // ============================================================================
@@ -2864,8 +2885,8 @@ function AppContent({ currentUser, onLogout }) {
               </div>
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold text-slate-500 uppercase">Giáo viên Chủ nhiệm</p>
-                <p className="text-2xl font-extrabold text-amber-600 mt-1">34 Lớp (18đ+7đ)</p>
-                <p className="text-xs text-slate-500 mt-1">Cân bằng với GV không CN (25đ dạy đủ 17t)</p>
+                <p className="text-2xl font-extrabold text-amber-600 mt-1">33 Lớp (18đ+7đ)</p>
+                <p className="text-xs text-slate-500 mt-1">Đủ 33 lớp (10A1–12A11), cân bằng với GV bộ môn</p>
               </div>
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold text-slate-500 uppercase">Đủ 16 Danh mục VTVL</p>
@@ -3113,6 +3134,16 @@ function AppContent({ currentUser, onLogout }) {
             </div>
 
             {/* Bảng chi tiết đầu việc Quý (BM 02 & BM 03) */}
+            <style>{`
+              .kpi-num-input::-webkit-outer-spin-button,
+              .kpi-num-input::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+              }
+              .kpi-num-input {
+                -moz-appearance: textfield;
+              }
+            `}</style>
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse">
@@ -3120,12 +3151,12 @@ function AppContent({ currentUser, onLogout }) {
                     <tr className="bg-blue-950 text-white">
                       <th className="p-2.5 border border-blue-900 w-10">Trục</th>
                       <th className="p-2.5 border border-blue-900 w-20">Mã SP</th>
-                      <th className="p-2.5 border border-blue-900 text-left min-w-[240px]">Tên sản phẩm, công việc được giao</th>
+                      <th className="p-2.5 border border-blue-900 text-left min-w-[230px]">Tên sản phẩm, công việc được giao</th>
                       <th className="p-2.5 border border-blue-900 w-16">Giao</th>
                       <th className="p-2.5 border border-blue-900 text-left min-w-[210px]">Tệp minh chứng trực tiếp (≤ 2 MB)</th>
-                      <th className="p-2.5 border border-blue-900 w-36 bg-blue-900">Viên chức tự chấm<br/>(SL% / CL% / TĐ%)</th>
-                      <th className="p-2.5 border border-blue-900 w-36 bg-emerald-900">Người đánh giá chấm<br/>(SL% / CL% / TĐ%)</th>
-                      <th className="p-2.5 border border-blue-900 w-20">KPI / Đạt</th>
+                      <th className="p-2.5 border border-blue-900 min-w-[196px] bg-blue-900">Viên chức tự chấm<br/>(SL% / CL% / TĐ%)</th>
+                      <th className="p-2.5 border border-blue-900 min-w-[196px] bg-emerald-900">Người đánh giá chấm<br/>(SL% / CL% / TĐ%)</th>
+                      <th className="p-2.5 border border-blue-900 min-w-[108px]">KPI / Điểm đạt</th>
                       {canEditTaskAssignment(activeStaff) && <th className="p-2.5 border border-blue-900 w-10">Xóa</th>}
                     </tr>
                   </thead>
@@ -3134,6 +3165,7 @@ function AppContent({ currentUser, onLogout }) {
                       const canEditDef = canEditTaskAssignment(activeStaff);
                       const canSelf = canSelfScore(activeStaff);
                       const canEval = canEvaluateStaff(activeStaff);
+                      const selfRes = calcTaskKPI(task, 'self');
                       const evalRes = calcTaskKPI(task, 'eval');
                       const files = Array.isArray(task.evidenceFiles) ? task.evidenceFiles : [];
 
@@ -3171,10 +3203,10 @@ function AppContent({ currentUser, onLogout }) {
                                 step="0.5"
                                 value={task.assigned}
                                 onChange={(e) => updateTaskField(activeStaff.id, selectedQuarter, task.id, 'assigned', Number(e.target.value))}
-                                className="w-14 px-1 py-1 rounded border border-slate-300 text-center font-bold"
+                                className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
                             ) : (
-                              <span className="font-extrabold text-slate-900">{Number(task.assigned).toFixed(1)}</span>
+                              <span className="font-extrabold text-slate-900 tabular-nums">{Number(task.assigned).toFixed(1)}</span>
                             )}
                           </td>
 
@@ -3254,15 +3286,15 @@ function AppContent({ currentUser, onLogout }) {
                           </td>
 
                           {/* Cột Viên chức tự chấm */}
-                          <td className="p-2 border-r border-slate-200 bg-blue-50/40">
-                            <div className="grid grid-cols-3 gap-1">
+                          <td className="p-2 border-r border-slate-200 bg-blue-50/40 min-w-[196px]">
+                            <div className="grid grid-cols-3 gap-1.5">
                               {[
                                 { k: 'selfSL', lbl: 'SL' },
                                 { k: 'selfCL', lbl: 'CL' },
                                 { k: 'selfTD', lbl: 'TĐ' },
                               ].map((f) => (
                                 <div key={f.k} className="text-center">
-                                  <span className="block text-[9px] text-slate-500 font-bold">{f.lbl}</span>
+                                  <span className="block text-[10px] text-slate-500 font-bold mb-0.5">{f.lbl}</span>
                                   <input
                                     type="number"
                                     min={0}
@@ -3270,7 +3302,7 @@ function AppContent({ currentUser, onLogout }) {
                                     disabled={!canSelf}
                                     value={task[f.k]}
                                     onChange={(e) => updateTaskField(activeStaff.id, selectedQuarter, task.id, f.k, Number(e.target.value))}
-                                    className="w-full px-1 py-1 rounded border border-blue-200 text-center font-bold text-xs disabled:bg-slate-100 disabled:text-slate-500"
+                                    className="kpi-num-input w-full min-w-[50px] px-1.5 py-1.5 rounded-lg border border-blue-300 bg-white text-center font-extrabold text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 outline-none disabled:bg-slate-100 disabled:text-slate-500"
                                   />
                                 </div>
                               ))}
@@ -3278,15 +3310,15 @@ function AppContent({ currentUser, onLogout }) {
                           </td>
 
                           {/* Cột Người đánh giá chấm */}
-                          <td className="p-2 border-r border-slate-200 bg-emerald-50/40">
-                            <div className="grid grid-cols-3 gap-1">
+                          <td className="p-2 border-r border-slate-200 bg-emerald-50/40 min-w-[196px]">
+                            <div className="grid grid-cols-3 gap-1.5">
                               {[
                                 { k: 'evalSL', lbl: 'SL' },
                                 { k: 'evalCL', lbl: 'CL' },
                                 { k: 'evalTD', lbl: 'TĐ' },
                               ].map((f) => (
                                 <div key={f.k} className="text-center">
-                                  <span className="block text-[9px] text-slate-500 font-bold">{f.lbl}</span>
+                                  <span className="block text-[10px] text-slate-500 font-bold mb-0.5">{f.lbl}</span>
                                   <input
                                     type="number"
                                     min={0}
@@ -3294,17 +3326,19 @@ function AppContent({ currentUser, onLogout }) {
                                     disabled={!canEval}
                                     value={task[f.k]}
                                     onChange={(e) => updateTaskField(activeStaff.id, selectedQuarter, task.id, f.k, Number(e.target.value))}
-                                    className="w-full px-1 py-1 rounded border border-emerald-200 text-center font-bold text-xs disabled:bg-slate-100 disabled:text-slate-500"
+                                    className="kpi-num-input w-full min-w-[50px] px-1.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-center font-extrabold text-xs text-slate-900 focus:ring-2 focus:ring-emerald-600 outline-none disabled:bg-slate-100 disabled:text-slate-500"
                                   />
                                 </div>
                               ))}
                             </div>
                           </td>
 
-                          <td className="p-2 border-r border-slate-200 text-center">
-                            <div className="text-[11px] font-semibold text-slate-600">{evalRes.kpi.toFixed(1)}%</div>
-                            <div className={`text-xs font-extrabold ${evalRes.achieved > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                              {evalRes.achieved.toFixed(2)}đ
+                          <td className="p-2 border-r border-slate-200 text-center space-y-1 min-w-[108px]">
+                            <div className="text-[10px] text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 font-semibold">
+                              TC: {selfRes.kpi.toFixed(0)}% ({selfRes.achieved.toFixed(2)}đ)
+                            </div>
+                            <div className={`text-[11px] px-1.5 py-0.5 rounded font-extrabold ${evalRes.achieved > 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500'}`}>
+                              ĐG: {evalRes.kpi.toFixed(0)}% ({evalRes.achieved.toFixed(2)}đ)
                             </div>
                           </td>
 
@@ -4079,6 +4113,12 @@ function AppContent({ currentUser, onLogout }) {
                     <span className="text-xs font-bold text-amber-950">Khu vực Quản trị kỹ thuật (Chỉ dành cho Admin):</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={handleResetScoresToZero}
+                      className="px-3 py-1.5 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-xs font-bold"
+                    >
+                      Đặt lại toàn bộ điểm về 0%
+                    </button>
                     <button
                       onClick={handleClearSampleEvidence}
                       className="px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold"
