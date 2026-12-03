@@ -55,10 +55,6 @@ const DEPARTMENTS = [
   { id: 'VAN_PHONG', name: 'Tổ Văn phòng', shortName: 'Văn phòng', hasCM12: false, phtInCharge: 'Nguyễn Thị Nhàn (PHT)', leaderId: 3 },
 ];
 
-// Phân công phụ trách tổ của Ban Giám hiệu:
-// - Hiệu trưởng Đào Văn Duẩn (id: 1): Phụ trách Tổ Vật lý - CN & phê duyệt toàn Trường
-// - PHT Nguyễn Văn Nam (id: 2): Phụ trách Tổ Toán - Tin, Tổ Hóa - Sinh, Tổ Sử - Địa - GDKT&PL - TD - QPAN (Tổng hợp)
-// - PHT Nguyễn Thị Nhàn (id: 3): Phụ trách Tổ Ngữ văn, Tổ Tiếng Anh, Tổ Văn phòng
 const BGH_DEPT_CHARGE = {
   1: ['VAT_LY_CN'],
   2: ['TOAN_TIN', 'HOA_SINH', 'SU_DIA_GDCD'],
@@ -71,7 +67,6 @@ const isVicePrincipalStaff = (staff) =>
 const isDeptHeadStaff = (staff) =>
   Boolean(staff && staff.role.includes('Tổ trưởng') && !staff.role.includes('Phó Tổ trưởng'));
 
-// Tài khoản Quản trị kỹ thuật hệ thống độc lập (không tính vào 84 CBGVNV & trần 20%-25%)
 const ADMIN_ACCOUNT = {
   id: 0,
   name: 'Quản trị hệ thống (Admin)',
@@ -199,8 +194,6 @@ const PCCM_ENTRIES = [
   { id: 1, name: 'Đào Văn Duẩn', subject: 'Vật lí', classes: 'HĐTN-HN Khối 11 (01 lớp)', periods: 3, homeroomClass: '', concurrent: 'Hiệu trưởng (15t quy đổi), Dạy HĐTN-HN K11 (3t)' },
   { id: 2, name: 'Nguyễn Văn Nam', subject: 'Hóa học', classes: '12A2', periods: 3, homeroomClass: '', concurrent: 'Phó Hiệu trưởng (13t quy đổi)' },
   { id: 3, name: 'Nguyễn Thị Nhàn', subject: 'Ngữ văn', classes: 'HĐTN-HN Khối 11 (01 lớp)', periods: 3, homeroomClass: '', concurrent: 'Phó Hiệu trưởng (13t), Tư vấn tâm lý (2t), HĐTN-HN K11 (3t)' },
-
-  // Tổ Toán - Tin (nhóm Tin học đã cập nhật chuyên đề AI HK1)
   { id: 4, name: 'Đỗ Hải Thu', subject: 'Toán', classes: '10A6, 12A7, 12A10; 11A5 (HKI)', periods: 14, homeroomClass: '', concurrent: 'Tổ trưởng CM Toán - Tin (3t)' },
   { id: 5, name: 'Vũ Đức Đoàn', subject: 'Toán', classes: '10A8, 10A9, 11A4, 11A7', periods: 16, homeroomClass: '', concurrent: '' },
   { id: 6, name: 'Đoàn Thị Hậu', subject: 'Toán', classes: '11A3, 11A9, 12A4, 12A5', periods: 16, homeroomClass: '', concurrent: '' },
@@ -214,8 +207,6 @@ const PCCM_ENTRIES = [
   { id: 14, name: 'Nguyễn Thị Thanh', subject: 'Tin học', classes: 'Tin: 10A2, 10A6, 11A4, 12A7, 12A11; Chuyên đề AI: 10A1–10A8 (8 lớp); Tr.N: 12A1', periods: 19, homeroomClass: '', concurrent: '' },
   { id: 15, name: 'Hoàng Quốc Việt', subject: 'Tin học', classes: 'Tin: 10A1, 11A1, 12A1, 12A2; Chuyên đề AI: 12A7–12A11 (5 lớp)', periods: 15, homeroomClass: '', concurrent: 'Phó TTCM (1t), Phụ trách CNTT (3t), Bồi dưỡng HSG Tin (2t)' },
   { id: 16, name: 'Đàm Thuý Vinh', subject: 'Tin học', classes: 'Tin: 10A10, 11A2, 12A4, 12A6; Chuyên đề AI: 11A1–11A11 (11 lớp)', periods: 19, homeroomClass: '10A10', concurrent: 'GVCN 10A10 (4t); Hướng dẫn Dự án STEM cấp Tỉnh (QĐ 238/QĐ-THPTNT: Web Quản lí nề nếp - thi đua AI)' },
-
-  // Tổ Ngữ văn
   { id: 17, name: 'Trần Thị Thìn', subject: 'Ngữ văn', classes: '11A7, 12A2, 12A6', periods: 9, homeroomClass: '12A6', concurrent: 'TTCM Ngữ văn (3t), GVCN 12A6 (4t), Hướng dẫn Dự án KHKT cấp Tỉnh (QĐ 238/QĐ-THPTNT: Chatbot AI), GDĐP (0.2t)' },
   { id: 18, name: 'Mai Thu Đông', subject: 'Ngữ văn', classes: '11A5, 11A8, 11A9', periods: 9, homeroomClass: '', concurrent: 'Dạy HĐTN-HN 10A4, 10A5 (6t)' },
   { id: 19, name: 'Lê Thị Ánh Tuyết', subject: 'Ngữ văn', classes: '10A4, 10A7, 12A5', periods: 9, homeroomClass: '10A7', concurrent: 'GVCN 10A7 (4t), GDĐP 08 lớp (2t)' },
@@ -227,8 +218,6 @@ const PCCM_ENTRIES = [
   { id: 25, name: 'Nguyễn Thị Hoa', subject: 'Ngữ văn', classes: '11A2, 11A10, 12A4', periods: 9, homeroomClass: '11A10', concurrent: 'GVCN 11A10 (4t), HĐTN 10A2 (3t), Hồ sơ CM (0.5t)' },
   { id: 26, name: 'Lê Kiêm Huyền', subject: 'Ngữ văn', classes: '11A4, 11A6, 11A11', periods: 10, homeroomClass: '11A11', concurrent: 'GVCN 11A11 (4t), HSTS (1t), GDĐP 03 lớp (0.8t)' },
   { id: 27, name: 'Vũ Thị Hiền', subject: 'Ngữ văn', classes: '10A11, 12A3, 12A9', periods: 10, homeroomClass: '10A11', concurrent: 'GVCN 10A11 (4t), Tư vấn tâm lý (2t), GDĐP 02 lớp (0.5t)' },
-
-  // Tổ Tiếng Anh
   { id: 28, name: 'Trần Thị Hạnh', subject: 'Tiếng Anh', classes: '10A3, 10A10, 12A6, 12A11', periods: 12, homeroomClass: '', concurrent: 'TTCM Tiếng Anh (3t), Đội tuyển HSG Tiếng Anh (2t)' },
   { id: 29, name: 'Trần Thanh Mai', subject: 'Tiếng Anh', classes: '10A4, 10A6, 11A4, 11A7, 11A8', periods: 15, homeroomClass: '', concurrent: 'Đội tuyển IELTS (1t)' },
   { id: 30, name: 'Nguyễn Ngọc Hà', subject: 'Tiếng Anh', classes: 'HĐTN-HN: 12A3, 12A7, 12A8, 12A9', periods: 12, homeroomClass: '', concurrent: 'Dạy HĐTN-HN 04 lớp K12 (12t), Đội tuyển IELTS (1t)' },
@@ -237,8 +226,6 @@ const PCCM_ENTRIES = [
   { id: 33, name: 'Nguyễn Thị Thư', subject: 'Tiếng Anh', classes: '10A2, 10A8, 11A2, 11A5, 11A10, 11A11', periods: 18, homeroomClass: '', concurrent: 'Dạy đủ/vượt định mức chuẩn' },
   { id: 34, name: 'Trần Thị Hải Ly', subject: 'Tiếng Anh', classes: '11A3, 11A9, 12A1, 12A3', periods: 12, homeroomClass: '', concurrent: 'Hồ sơ CM & Tuyển sinh (1t)' },
   { id: 35, name: 'Nguyễn Thị Mai Thu', subject: 'Tiếng Anh', classes: '10A1, 10A9, 10A11, 12A4, 12A5, 12A10', periods: 18, homeroomClass: '', concurrent: 'Dạy đủ/vượt định mức chuẩn' },
-
-  // Tổ Vật lý - CN
   { id: 36, name: 'Đoàn Văn Doanh', subject: 'Vật lí', classes: '10A6, 10A8, 11A6', periods: 9, homeroomClass: '10A6', concurrent: 'TTCM Vật lý - CN (3t), CLB Vật lí (1t), GVCN 10A6 (4t)' },
   { id: 37, name: 'Vũ Thị Minh Ngọc', subject: 'Vật lí', classes: '10A5, 11A5, 11A8', periods: 9, homeroomClass: '10A5', concurrent: 'GVCN 10A5 (4t), HĐTN 11 (3t), GDĐP (0.2t)' },
   { id: 38, name: 'Trần Văn Toan', subject: 'Vật lí', classes: '10A3, 12A1, 12A8', periods: 9, homeroomClass: '12A1', concurrent: 'Bồi dưỡng HSG Vật lí (2t), GVCN 12A1 (4t)' },
@@ -251,8 +238,6 @@ const PCCM_ENTRIES = [
   { id: 45, name: 'Trần Thị Xuyến', subject: 'Vật lí', classes: '10A1, 12A2, 12A4', periods: 9, homeroomClass: '12A4', concurrent: 'GVCN 12A4 (4t), HĐTN 01 lớp (3t), GDĐP (0.2t)' },
   { id: 46, name: 'Đoàn Văn Ngư', subject: 'Công nghệ', classes: '12A9, 12A10', periods: 4, homeroomClass: '', concurrent: 'Bí thư Đoàn trường (14.5t)' },
   { id: 47, name: 'Đoàn Thị Phương', subject: 'Công nghệ', classes: '10A7, 10A8, 10A9, 10A10; 11A9, 11A10, 11A11; 12A8', periods: 16, homeroomClass: '', concurrent: '' },
-
-  // Tổ Hóa - Sinh
   { id: 48, name: 'Trần Thị Dừa', subject: 'Hóa học', classes: '10A2, 10A8, 11A3, 11A9', periods: 12, homeroomClass: '', concurrent: 'TTCM Hóa - Sinh (3t), Tư vấn tâm lý (2t)' },
   { id: 49, name: 'Triệu Thị Hảo', subject: 'Hóa học', classes: '10A3, 10A11, 11A8, 11A10', periods: 11, homeroomClass: '11A8', concurrent: 'GVCN 11A8 (4t)' },
   { id: 50, name: 'Trần Thị Dung', subject: 'Hóa học', classes: '10A1, 10A9, 12A3, 12A6', periods: 12, homeroomClass: '12A3', concurrent: 'GVCN 12A3 (4t)' },
@@ -265,8 +250,6 @@ const PCCM_ENTRIES = [
   { id: 57, name: 'Đặng Thị Huệ', subject: 'Sinh học', classes: '10A4, 10A6, 12A3, 12A4, 12A6', periods: 10, homeroomClass: '10A4', concurrent: 'GVCN 10A4 (4t), Hồ sơ CM (0.5t)' },
   { id: 58, name: 'Nguyễn Như Quỳnh', subject: 'Sinh học', classes: '10A2, 10A3, 11A1, 11A3', periods: 8, homeroomClass: '10A2', concurrent: 'GVCN 10A2 (4t), Tư vấn tâm lý (2t), HSTS (1t), KHKT (2t)' },
   { id: 59, name: 'Vũ Thị Nhàn', subject: 'Sinh học', classes: '11A5, 11A7, 11A8', periods: 6, homeroomClass: '', concurrent: 'HĐTN 02 lớp (6t), GDĐP 10 lớp (1.5t), Hồ sơ CM (0.5t)' },
-
-  // Tổ Sử - Địa - GDKT&PL - TD - QPAN
   { id: 60, name: 'Nguyễn Thị Thu Hương', subject: 'Lịch sử', classes: '11A11, 12A4, 12A11', periods: 5.5, homeroomClass: '', concurrent: 'TTCM Sử-Địa-GDCD-TD (3t), HĐTN 12 (3t), HSG Sử (2t), GDĐP (1.3t), CLB (1t)' },
   { id: 61, name: 'Đỗ Thị Yến', subject: 'Lịch sử', classes: '11A1, 11A3, 11A5, 11A6, 11A7, 12A1, 12A6', periods: 10.5, homeroomClass: '11A7', concurrent: 'GVCN 11A7 (4t), GDĐP Sử 03 lớp (0.7t)' },
   { id: 62, name: 'Lê Thị Xuân Thu', subject: 'Lịch sử', classes: '10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9', periods: 10.5, homeroomClass: '10A3', concurrent: 'GVCN 10A3 (4t), GDĐP Sử 03 lớp (0.7t)' },
@@ -284,8 +267,6 @@ const PCCM_ENTRIES = [
   { id: 74, name: 'Trần Thị Thanh Thúy', subject: 'GDTC', classes: '11A10, 12A1, 12A7', periods: 6, homeroomClass: '', concurrent: 'Phó Bí thư Đoàn trường (8.5t), Phụ trách CLB (1.01t)' },
   { id: 75, name: 'Lê Xuân Tiến', subject: 'GDQP&AN', classes: 'Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11', periods: 17, homeroomClass: '', concurrent: '' },
   { id: 76, name: 'Đoàn Thị Hoa', subject: 'GDQP&AN', classes: 'Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8', periods: 16, homeroomClass: '', concurrent: '' },
-
-  // Tổ Văn phòng (8 vị trí)
   { id: 77, name: 'Lê Thị Thịnh', subject: 'Kế toán (Bậc 3)', classes: '', periods: 0, homeroomClass: '', concurrent: 'Tổ trưởng Tổ VP, Kế toán viên (VCHT12/GD-THPT), tham mưu cán bộ, HĐLĐ, tiếp tân' },
   { id: 78, name: 'Bùi Thu Hà', subject: 'Thiết bị, TN (Bậc 3)', classes: '', periods: 0, homeroomClass: '', concurrent: 'Nhân viên Thiết bị, thí nghiệm (VCHT04/GD-THPT), giúp việc PHT chuyên môn, tiếp tân' },
   { id: 79, name: 'Vũ Thị Phượng', subject: 'Y tế trường học (Bậc 2)', classes: '', periods: 0, homeroomClass: '', concurrent: 'Nhân viên Y tế trường học (VCHT06/GD-THPT), giám sát vệ sinh học đường, tiếp tân' },
@@ -541,8 +522,8 @@ const JOB_CATALOGS = {
       { axis: 'T3', code: 'YT3.02', name: 'Xây dựng mối liên hệ giữa nhà trường với gia đình, GVCN, Đoàn trường và cộng đồng chăm sóc sức khỏe người học và chấn chỉnh nề nếp vệ sinh lớp', assigned: 3.5, evidence: 'Sổ phối hợp gia đình/GVCN, bảng tổng hợp vệ sinh lớp gửi Đoàn trường' },
       { axis: 'T3', code: 'YT3.03', name: 'Tham gia đầy đủ các lớp tập huấn, bồi dưỡng chuyên môn nghiệp vụ y tế trường học, phòng chống dịch bệnh và sơ cấp cứu nâng cao năng lực', assigned: 3.0, evidence: 'Giấy chứng nhận bồi dưỡng, tài liệu tập huấn y tế' },
       { axis: 'T4', code: 'YT4.01', name: 'Tham mưu Ban Giám hiệu bảo đảm CSVC, trang thiết bị phòng y tế, tủ thuốc thiết yếu và vật tư tiêu hao; quản lý xuất – nhập thuốc chặt chẽ', assigned: 3.5, evidence: 'Sổ xuất – nhập thuốc, biên bản kiểm kê tủ thuốc, dự trù' },
-      { axis: 'YT4.02', name: 'Giám sát bảo đảm vệ sinh môi trường học tập, nguồn nước uống, công trình vệ sinh, thu gom rác thải; đề xuất khắc phục kịp thời hư hỏng phòng học', assigned: 3.5, evidence: 'Sổ theo dõi phòng học/công trình vệ sinh, phiếu đề xuất sửa chữa' },
-      { axis: 'YT4.03', name: 'Quản lý, lưu trữ bảo mật hồ sơ y tế trường học, hồ sơ phòng chống dịch bệnh và phối hợp quản lý dữ liệu bảo hiểm y tế (BHYT) học sinh', assigned: 3.0, evidence: 'Tủ hồ sơ y tế, danh mục hồ sơ lưu trữ, danh sách BHYT học sinh' },
+      { axis: 'T4', code: 'YT4.02', name: 'Giám sát bảo đảm vệ sinh môi trường học tập, nguồn nước uống, công trình vệ sinh, thu gom rác thải; đề xuất khắc phục kịp thời hư hỏng phòng học', assigned: 3.5, evidence: 'Sổ theo dõi phòng học/công trình vệ sinh, phiếu đề xuất sửa chữa' },
+      { axis: 'T4', code: 'YT4.03', name: 'Quản lý, lưu trữ bảo mật hồ sơ y tế trường học, hồ sơ phòng chống dịch bệnh và phối hợp quản lý dữ liệu bảo hiểm y tế (BHYT) học sinh', assigned: 3.0, evidence: 'Tủ hồ sơ y tế, danh mục hồ sơ lưu trữ, danh sách BHYT học sinh' },
       { axis: 'T5', code: 'YT5.01', name: 'Số hóa danh sách theo dõi sức khỏe học sinh, sổ vệ sinh học đường; cập nhật dữ liệu y tế trên hệ thống quản lý và hướng dẫn DVC BHYT trực tuyến', assigned: 4.0, evidence: 'File dữ liệu số, báo cáo trích xuất từ phần mềm/CSDL' },
       { axis: 'T5', code: 'YT5.02', name: 'Cải tiến phương thức kiểm tra và phản hồi nhanh tình trạng vệ sinh, an toàn phòng học từng buổi học qua bảng kiểm chuẩn hóa và kênh điều hành số', assigned: 4.0, evidence: 'Mẫu bảng kiểm, nhật ký phản hồi trên nhóm Zalo nhà trường' },
       { axis: 'T6', code: 'YT6.01', name: 'Trực tiếp giúp việc Phó Hiệu trưởng phụ trách (bà Nguyễn Thị Nhàn) về công tác y tế, lao động vệ sinh, xây dựng trường học xanh – sạch – đẹp, an toàn', assigned: 2.0, evidence: 'Kế hoạch, báo cáo tổng hợp, hồ sơ minh chứng kiểm định' },
@@ -641,7 +622,6 @@ const JOB_CATALOGS = {
 // 5. TIÊU CHÍ CHUNG VIÊN CHỨC (PHỤ LỤC 2 - BIỂU MẪU 07 - 30 ĐIỂM)
 // ============================================================================
 const CRITERIA_A_ITEMS = [
-  // Nhóm 1 (10đ)
   { key: '1a', group: 1, label: '1.a. Chấp hành đường lối, chủ trương của Đảng, chính sách, pháp luật của Nhà nước và quy định của cơ quan, đơn vị', max: 1 },
   { key: '1b', group: 1, label: '1.b. Có lập trường chính trị vững vàng; giữ gìn phẩm chất đạo đức, lối sống lành mạnh; không có biểu hiện suy thoái', max: 1 },
   { key: '1c', group: 1, label: '1.c. Thực hiện đúng chuẩn mực đạo đức nhà giáo, đạo đức nghề nghiệp; trung thực, khách quan, công bằng trong đánh giá HS và thực hiện nhiệm vụ', max: 1 },
@@ -652,12 +632,10 @@ const CRITERIA_A_ITEMS = [
   { key: '1h', group: 1, label: '1.h. Thực hiện các quy định, quy chế, nội quy của Trường (giờ giấc, hồ sơ, quy tắc ứng xử)', max: 1 },
   { key: '1i', group: 1, label: '1.i. Thực hiện kê khai và công khai tài sản, thu nhập theo quy định (người không có nghĩa vụ kê khai tính điểm tối đa)', max: 1 },
   { key: '1k', group: 1, label: '1.k. Báo cáo đầy đủ, trung thực, chính xác với cấp trên khi được yêu cầu', max: 1 },
-  // Nhóm 2 (10đ)
   { key: '2a', group: 2, label: '2.a. Năng lực chuyên môn, nghiệp vụ theo yêu cầu của vị trí việc làm, chuẩn nghề nghiệp', max: 3 },
   { key: '2b', group: 2, label: '2.b. Khả năng đáp ứng nhiệm vụ thường xuyên và đột xuất', max: 2 },
   { key: '2c', group: 2, label: '2.c. Tinh thần trách nhiệm trong thực hiện nhiệm vụ', max: 3 },
   { key: '2d', group: 2, label: '2.d. Thái độ phục vụ học sinh, cha mẹ học sinh, người học và khả năng phối hợp với đồng nghiệp', max: 2 },
-  // Nhóm 3 (10đ)
   { key: '3a', group: 3, label: '3.a. Có sản phẩm, giải pháp đột phá, sáng tạo mang lại giá trị, hiệu quả thiết thực cho công việc của tổ, của Trường (Bảng 2.3)', max: 4, isInnovation: true },
   { key: '3b', group: 3, label: '3.b. Chịu trách nhiệm trước kết quả công việc; chủ động nhận trách nhiệm khi có sai sót', max: 3 },
   { key: '3c', group: 3, label: '3.c. Chủ động đề xuất, quyết định trong phạm vi nhiệm vụ được giao; tiên phong thực hiện nhiệm vụ mới, khó', max: 3 },
@@ -719,19 +697,19 @@ const VP_DEPT_TASKS = [
 // ============================================================================
 const getCatalogKeyForStaff = (staff) => {
   if (!staff) return 'GV';
-  if (staff.id === 46) return 'BT'; // Đoàn Văn Ngư - Bí thư Đoàn trường
-  if (staff.id === 74) return 'PBT'; // Trần Thị Thanh Thúy - Phó Bí thư Đoàn trường
-  if (staff.id === 15) return 'CNTT'; // Hoàng Quốc Việt - Kiêm nhiệm CNTT & CĐS
-  if (staff.id === 27 || staff.id === 58) return 'TVHS'; // Vũ Thị Hiền, Nguyễn Như Quỳnh - Tư vấn học sinh
+  if (staff.id === 46) return 'BT';
+  if (staff.id === 74) return 'PBT';
+  if (staff.id === 15) return 'CNTT';
+  if (staff.id === 27 || staff.id === 58) return 'TVHS';
 
   if (staff.dept === 'VAN_PHONG') {
-    if (staff.id === 77) return 'KT'; // Lê Thị Thịnh - Kế toán
-    if (staff.id === 78) return 'TB'; // Bùi Thu Hà - Thiết bị, TN
-    if (staff.id === 79) return 'YT'; // Vũ Thị Phượng - Y tế
-    if (staff.id === 80) return 'VT'; // Nguyễn Thị Mai - Văn thư
-    if (staff.id === 81 || staff.id === 82) return 'BV'; // Trần Văn Năm, Lê Anh Vũ - Bảo vệ
-    if (staff.id === 83) return 'PV'; // Đặng Tất Thắng - Phục vụ
-    if (staff.id === 84) return 'TV'; // Vũ Thị Minh Nguyệt - Thư viện viên
+    if (staff.id === 77) return 'KT';
+    if (staff.id === 78) return 'TB';
+    if (staff.id === 79) return 'YT';
+    if (staff.id === 80) return 'VT';
+    if (staff.id === 81 || staff.id === 82) return 'BV';
+    if (staff.id === 83) return 'PV';
+    if (staff.id === 84) return 'TV';
   }
 
   if (staff.group === 0 || staff.role === 'Phó Hiệu trưởng') return 'QL';
@@ -743,8 +721,6 @@ const getCatalogKeyForStaff = (staff) => {
   return 'GV';
 };
 
-// Khởi tạo danh sách nhiệm vụ quý cho từng CBGVNV:
-// Mặc định toàn bộ điểm tự chấm & người đánh giá chấm để 0% (tránh để mặc định 100%)
 const buildTasksForStaff = (staff, quarter = 1) => {
   const catKey = getCatalogKeyForStaff(staff);
   const catalog = JOB_CATALOGS[catKey] || JOB_CATALOGS.GV;
@@ -988,7 +964,20 @@ const calcCriteriaASummary = (criteriaA = {}) => {
 };
 
 const calcDeptSummary = (deptMeta, deptRec) => {
-  if (!deptRec) return { aSelf: 0, aEval: 0, bSelf: 0, bEval: 0, totalSelf: 0, totalEval: 0, onTimePct: 100, exceededPct: 0, autoRank: 'Hoàn thành tốt nhiệm vụ' };
+  if (!deptRec) {
+    return {
+      aSelf: 0,
+      aEval: 0,
+      bSelf: 0,
+      bEval: 0,
+      totalSelf: 0,
+      totalEval: 0,
+      onTimePct: 100,
+      exceededPct: 0,
+      autoRank: 'Hoàn thành tốt nhiệm vụ',
+      eligibleHTXS: false,
+    };
+  }
 
   let aSelf = 0;
   let aEval = 0;
@@ -1131,23 +1120,30 @@ const downloadWordDoc = (filename, bodyHtml, landscape = false) => {
 };
 
 // ============================================================================
-// 10. COMPONENT CHÍNH CỦA ỨNG DỤNG
+// 10. COMPONENT CHÍNH CỦA ỨNG DỤNG (ĐÃ SỬA LỖI HOOKS & AN TOÀN DỮ LIỆU)
 // ============================================================================
 export default function App() {
-  // Khởi tạo dữ liệu hệ thống từ bộ nhớ cục bộ
   const [data, setData] = useState(() => {
+    const fallback = buildInitialState();
     try {
       const raw = localStorage.getItem(STORAGE_KEY_V2);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.staffRecords && parsed.departments) {
-          return parsed;
+          return {
+            ...fallback,
+            ...parsed,
+            staffRecords: { ...fallback.staffRecords, ...parsed.staffRecords },
+            departments: { ...fallback.departments, ...parsed.departments },
+            userPins: { ...fallback.userPins, ...(parsed.userPins || {}) },
+            auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+          };
         }
       }
     } catch (e) {
       console.error('Lỗi đọc localStorage:', e);
     }
-    return buildInitialState();
+    return fallback;
   });
 
   useEffect(() => {
@@ -1158,7 +1154,6 @@ export default function App() {
     }
   }, [data]);
 
-  // Kết nối Cloud Google Sheets (cố định DEFAULT_CLOUD_API_URL)
   const [cloudUrl, setCloudUrl] = useState(() => {
     return localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_API_URL;
   });
@@ -1171,7 +1166,6 @@ export default function App() {
     }
   }, [cloudUrl]);
 
-  // Thông báo Toast (thay thế hoàn toàn alert())
   const [toastMsg, setToastMsg] = useState(null);
   const showToast = (msg, type = 'success') => {
     setToastMsg({ msg, type });
@@ -1180,11 +1174,13 @@ export default function App() {
     }, 3800);
   };
 
-  // Trạng thái đăng nhập & xác thực mã PIN
   const [currentUserId, setCurrentUserId] = useState(() => {
     try {
       const saved = localStorage.getItem(AUTH_SESSION_KEY);
-      if (saved !== null) return Number(saved);
+      if (saved !== null && saved !== '' && !Number.isNaN(Number(saved))) {
+        const numId = Number(saved);
+        if (LOGIN_ACCOUNTS.some((u) => u.id === numId)) return numId;
+      }
     } catch (e) {}
     return null;
   });
@@ -1194,7 +1190,6 @@ export default function App() {
   const [loginPinInput, setLoginPinInput] = useState('');
   const [loginError, setLoginError] = useState('');
 
-  // Modal đổi PIN & Modal xác nhận thao tác quản trị (không dùng window.confirm)
   const [showPinModal, setShowPinModal] = useState(false);
   const [oldPin, setOldPin] = useState('');
   const [newPin, setNewPin] = useState('');
@@ -1202,18 +1197,30 @@ export default function App() {
 
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [evidencePreviewModal, setEvidencePreviewModal] = useState(null);
-  const [importModalMode, setImportModalMode] = useState(null); // 'PCCM' | 'GVCN' | null
+  const [importModalMode, setImportModalMode] = useState(null);
   const [importText, setImportText] = useState('');
   const [importSemester, setImportSemester] = useState(1);
   const fileInputRef = useRef(null);
   const [uploadingTaskTarget, setUploadingTaskTarget] = useState(null);
 
+  const [activeTab, setActiveTab] = useState('quarter');
+  const [selectedDeptId, setSelectedDeptId] = useState('VAT_LY_CN');
+  const [selectedStaffId, setSelectedStaffId] = useState(1);
+  const [selectedQuarter, setSelectedQuarter] = useState(1);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [partyFilter, setPartyFilter] = useState('ALL');
+  const [activeDeptEvalId, setActiveDeptEvalId] = useState('VAT_LY_CN');
+
+  const [logUserFilter, setLogUserFilter] = useState('ALL');
+  const [logDateFrom, setLogDateFrom] = useState('');
+  const [logDateTo, setLogDateTo] = useState('');
+  const [logSearchText, setLogSearchText] = useState('');
+
   const currentUser = useMemo(() => {
-    if (currentUserId === null) return null;
+    if (currentUserId === null || currentUserId === undefined) return null;
     return LOGIN_ACCOUNTS.find((u) => u.id === currentUserId) || null;
   }, [currentUserId]);
 
-  // Tách bạch rõ vai trò: Admin kỹ thuật, Hiệu trưởng, Phó Hiệu trưởng (theo tổ phụ trách), Tổ trưởng, Viên chức
   const isAdmin = useMemo(() => {
     if (!currentUser) return false;
     return Boolean(
@@ -1241,12 +1248,164 @@ export default function App() {
     return isDeptHeadStaff(currentUser);
   }, [currentUser, isLeaderOrAdmin]);
 
-  // Danh sách các tổ mà PHT/HT đang đăng nhập được phân công phụ trách
   const assignedDeptsForBGH = useMemo(() => {
     if (!currentUser) return [];
     if (isAdmin) return DEPARTMENTS.map((d) => d.id);
     return BGH_DEPT_CHARGE[currentUser.id] || [];
   }, [currentUser, isAdmin]);
+
+  const deptSummaries = useMemo(() => {
+    const out = {};
+    const eligibleList = [];
+    DEPARTMENTS.forEach((d) => {
+      const sum = calcDeptSummary(d, data.departments?.[d.id]);
+      out[d.id] = { ...sum, effectiveRank: sum.autoRank };
+      if (sum.eligibleHTXS) {
+        eligibleList.push({ id: d.id, ...sum });
+      }
+    });
+    eligibleList.sort((a, b) => {
+      if (b.totalEval !== a.totalEval) return b.totalEval - a.totalEval;
+      if (b.exceededPct !== a.exceededPct) return b.exceededPct - a.exceededPct;
+      return b.bEval - a.bEval;
+    });
+    eligibleList.forEach((item, idx) => {
+      if (idx > 0 && out[item.id].effectiveRank === 'Hoàn thành xuất sắc nhiệm vụ') {
+        out[item.id].effectiveRank = 'Hoàn thành tốt nhiệm vụ';
+      }
+    });
+    DEPARTMENTS.forEach((d) => {
+      const manual = data.departments?.[d.id]?.finalRank;
+      if (manual) out[d.id].effectiveRank = manual;
+    });
+    return out;
+  }, [data.departments]);
+
+  const annualStaffAnalysis = useMemo(() => {
+    const byId = {};
+    STAFF_DATA.forEach((st) => {
+      const rec = data.staffRecords?.[st.id];
+      const q1 = calcQuarterSummary(rec?.quarters?.[1] || [], 'eval');
+      const q2 = calcQuarterSummary(rec?.quarters?.[2] || [], 'eval');
+      const q3 = calcQuarterSummary(rec?.quarters?.[3] || [], 'eval');
+      const aSum = calcCriteriaASummary(rec?.criteriaA || {});
+
+      const q1Pts = rec?.overrideQ?.[1] ?? q1.achievedTotal;
+      const q2Pts = rec?.overrideQ?.[2] ?? q2.achievedTotal;
+      const q3Pts = rec?.overrideQ?.[3] ?? q3.achievedTotal;
+      const b06Months = round2((q1Pts + q2Pts) / 2);
+      const bYear = round2((q1Pts + q2Pts + q3Pts) / 3);
+      const totalYear = round2(aSum.evalTotal + bYear);
+
+      const totalTasksYear = q1.totalTasks + q2.totalTasks + q3.totalTasks;
+      const totalExceededYear = q1.exceededCount + q2.exceededCount + q3.exceededCount;
+      const exceededPctYear = totalTasksYear > 0 ? round2((totalExceededYear / totalTasksYear) * 100) : 0;
+
+      const hasFailedQuarter = q1Pts < 35 || q2Pts < 35 || q3Pts < 35;
+      const t1Completed = q1.t1AllDone && q2.t1AllDone && q3.t1AllDone;
+      const noZeroKpi = !q1.hasZeroKpi && !q2.hasZeroKpi && !q3.hasZeroKpi;
+      const meets227 =
+        totalYear >= 90 &&
+        aSum.isGoodStandard &&
+        t1Completed &&
+        noZeroKpi &&
+        exceededPctYear >= 30 &&
+        !hasFailedQuarter;
+
+      let autoRank = 'Hoàn thành tốt nhiệm vụ';
+      if (totalYear < 50) {
+        autoRank = 'Không hoàn thành nhiệm vụ';
+      } else if (totalYear < 70) {
+        autoRank = 'Hoàn thành nhiệm vụ';
+      }
+
+      byId[st.id] = {
+        q1Pts,
+        q2Pts,
+        q3Pts,
+        b06Months,
+        bYear,
+        aSelf: aSum.selfTotal,
+        aEval: aSum.evalTotal,
+        totalYear,
+        exceededPctYear,
+        meets227,
+        autoRank,
+        finalRank: rec?.bm01?.finalRank || autoRank,
+      };
+    });
+
+    const groupStats = { 1: { n: 0, quota: 0 }, 2: { n: 0, quota: 0 }, 3: { n: 0, quota: 0 } };
+    [1, 2, 3].forEach((g) => {
+      const members = STAFF_DATA.filter((s) => s.group === g);
+      const validMembers = members.filter((m) => byId[m.id].totalYear >= 70 && byId[m.id].autoRank !== 'Không hoàn thành nhiệm vụ');
+      const n = validMembers.length;
+      const divisor = data.schoolExcellent ? 5 : 6;
+      const quota = Math.floor(n / divisor);
+      groupStats[g] = { n, quota };
+
+      const candidates = validMembers
+        .filter((m) => {
+          if (!byId[m.id].meets227) return false;
+          if (isDeptHeadStaff(m) && deptSummaries[m.dept]?.effectiveRank !== 'Hoàn thành xuất sắc nhiệm vụ') {
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const sa = byId[a.id];
+          const sb = byId[b.id];
+          if (sb.totalYear !== sa.totalYear) return sb.totalYear - sa.totalYear;
+          if (sb.bYear !== sa.bYear) return sb.bYear - sa.bYear;
+          return sb.exceededPctYear - sa.exceededPctYear;
+        });
+
+      candidates.slice(0, quota).forEach((winner) => {
+        byId[winner.id].autoRank = 'Hoàn thành xuất sắc nhiệm vụ';
+        if (!data.staffRecords?.[winner.id]?.bm01?.finalRank) {
+          byId[winner.id].finalRank = 'Hoàn thành xuất sắc nhiệm vụ';
+        }
+      });
+    });
+
+    return { byId, groupStats };
+  }, [data.staffRecords, data.schoolExcellent, deptSummaries]);
+
+  const auditLogs = data.auditLogs || [];
+  const filteredAuditLogs = useMemo(() => {
+    return auditLogs.filter((log) => {
+      if (logUserFilter !== 'ALL' && String(log.actorId) !== String(logUserFilter)) return false;
+      if (logDateFrom && log.isoDate < logDateFrom) return false;
+      if (logDateTo && log.isoDate > logDateTo) return false;
+      if (logSearchText.trim()) {
+        const kw = logSearchText.toLowerCase();
+        const hay = `${log.actorName} ${log.targetName} ${log.action} ${log.detail} ${log.module}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+  }, [auditLogs, logUserFilter, logDateFrom, logDateTo, logSearchText]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    if (isAdmin || isHeadmaster) {
+      setSelectedDeptId('VAT_LY_CN');
+      setSelectedStaffId(1);
+      setActiveDeptEvalId('VAT_LY_CN');
+    } else if (isVicePrincipal) {
+      const firstDept = BGH_DEPT_CHARGE[currentUser.id]?.[0] || currentUser.dept;
+      setSelectedDeptId(firstDept);
+      setSelectedStaffId(currentUser.id);
+      setActiveDeptEvalId(firstDept);
+    } else {
+      setSelectedDeptId(currentUser.dept);
+      setSelectedStaffId(currentUser.id);
+      setActiveDeptEvalId(currentUser.dept);
+    }
+    if (!isAdmin) {
+      setActiveTab((prev) => (prev === 'audit' ? 'quarter' : prev));
+    }
+  }, [currentUser, isAdmin, isHeadmaster, isVicePrincipal]);
 
   const canViewStaff = (staff) => {
     if (!staff || !currentUser) return false;
@@ -1255,10 +1414,6 @@ export default function App() {
     return staff.id === currentUser.id;
   };
 
-  // Quyền lập/sửa Phiếu giao nhiệm vụ (BM 02):
-  // - Admin & Hiệu trưởng: toàn Trường (trừ HT tự giao)
-  // - PHT phụ trách tổ: giao việc cho Tổ trưởng, Tổ phó, GV/NV thuộc 03 tổ mình phụ trách (không giao cho PHT khác)
-  // - Tổ trưởng: giao việc cho thành viên trong tổ (không giao cho PHT sinh hoạt tại tổ & không tự giao cho mình)
   const canEditTaskAssignment = (staff) => {
     if (!staff || !currentUser) return false;
     if (isAdmin) return true;
@@ -1281,22 +1436,17 @@ export default function App() {
     return false;
   };
 
-  // Quyền tự chấm & tải tệp minh chứng cá nhân
   const canSelfScore = (staff, quarter = null) => {
     if (!staff || !currentUser) return false;
-    const rec = data.staffRecords[staff.id];
+    const rec = data.staffRecords?.[staff.id];
     if (quarter && rec?.approvals?.[quarter]?.htApproved && !isAdmin && !isHeadmaster) return false;
     if (isAdmin) return true;
     return staff.id === currentUser.id;
   };
 
-  // Quyền chấm cột "Người đánh giá":
-  // - Hiệu trưởng: đánh giá 02 PHT, Tổ trưởng Tổ Vật lý - CN (tổ HT phụ trách) và có quyền rà soát toàn Trường
-  // - PHT phụ trách tổ: trực tiếp đánh giá Tổ trưởng, Tổ phó, GV/NV của 03 tổ được phân công phụ trách (không đánh giá PHT khác)
-  // - Tổ trưởng: đánh giá Tổ phó, GV/NV trong tổ (không đánh giá PHT sinh hoạt tại tổ và không tự đánh giá mình)
   const canEvaluateStaff = (staff, quarter = null) => {
     if (!staff || !currentUser) return false;
-    const rec = data.staffRecords[staff.id];
+    const rec = data.staffRecords?.[staff.id];
     if (quarter && rec?.approvals?.[quarter]?.htApproved && !isAdmin && !isHeadmaster) return false;
     if (isAdmin) return true;
     if (isHeadmaster) return staff.group !== 0;
@@ -1332,46 +1482,6 @@ export default function App() {
     return false;
   };
 
-  // Điều hướng các phân hệ
-  const [activeTab, setActiveTab] = useState('quarter');
-  const [selectedDeptId, setSelectedDeptId] = useState('VAT_LY_CN');
-  const [selectedStaffId, setSelectedStaffId] = useState(1);
-  const [selectedQuarter, setSelectedQuarter] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [partyFilter, setPartyFilter] = useState('ALL');
-  const [activeDeptEvalId, setActiveDeptEvalId] = useState('VAT_LY_CN');
-
-  // Bộ lọc riêng cho Nhật ký người dùng (chỉ Admin)
-  const [logUserFilter, setLogUserFilter] = useState('ALL');
-  const [logDateFrom, setLogDateFrom] = useState('');
-  const [logDateTo, setLogDateTo] = useState('');
-  const [logSearchText, setLogSearchText] = useState('');
-
-  useEffect(() => {
-    if (!currentUser) return;
-    if (isAdmin) {
-      setSelectedDeptId('VAT_LY_CN');
-      setSelectedStaffId(1);
-      setActiveDeptEvalId('VAT_LY_CN');
-    } else if (isHeadmaster) {
-      setSelectedDeptId('VAT_LY_CN');
-      setSelectedStaffId(1);
-      setActiveDeptEvalId('VAT_LY_CN');
-    } else if (isVicePrincipal) {
-      const firstDept = BGH_DEPT_CHARGE[currentUser.id]?.[0] || currentUser.dept;
-      setSelectedDeptId(firstDept);
-      setSelectedStaffId(currentUser.id);
-      setActiveDeptEvalId(firstDept);
-    } else {
-      setSelectedDeptId(currentUser.dept);
-      setSelectedStaffId(currentUser.id);
-      setActiveDeptEvalId(currentUser.dept);
-    }
-  }, [currentUser, isAdmin, isHeadmaster, isVicePrincipal]);
-
-  // ============================================================================
-  // HÀM GHI NHẬT KÝ NGƯỜI DÙNG CHI TIẾT ĐẾN TỪNG GIÂY (AUDIT LOG)
-  // ============================================================================
   const formatPreciseTimestamp = () => {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
@@ -1413,9 +1523,6 @@ export default function App() {
     }));
   };
 
-  // ============================================================================
-  // CÁC HÀM CẬP NHẬT DỮ LIỆU & PHÊ DUYỆT 4 GIAI ĐOẠN
-  // ============================================================================
   const handleLogin = (e) => {
     e.preventDefault();
     const acc = LOGIN_ACCOUNTS.find((u) => u.id === Number(loginSelectedId));
@@ -1429,7 +1536,9 @@ export default function App() {
       return;
     }
     setCurrentUserId(acc.id);
-    localStorage.setItem(AUTH_SESSION_KEY, String(acc.id));
+    try {
+      localStorage.setItem(AUTH_SESSION_KEY, String(acc.id));
+    } catch (err) {}
     setLoginPinInput('');
     setLoginError('');
     appendAuditLog('Xác thực', 'Đăng nhập hệ thống', acc.name, `Đăng nhập thành công với vai trò ${acc.role}`, acc);
@@ -1440,8 +1549,14 @@ export default function App() {
     if (currentUser) {
       appendAuditLog('Xác thực', 'Đăng xuất hệ thống', currentUser.name, 'Kết thúc phiên làm việc');
     }
+    setShowPinModal(false);
+    setConfirmDialog(null);
+    setEvidencePreviewModal(null);
+    setImportModalMode(null);
     setCurrentUserId(null);
-    localStorage.removeItem(AUTH_SESSION_KEY);
+    try {
+      localStorage.removeItem(AUTH_SESSION_KEY);
+    } catch (err) {}
   };
 
   const handleChangePin = (e) => {
@@ -1484,13 +1599,13 @@ export default function App() {
     };
 
     setData((prev) => {
-      const rec = prev.staffRecords[staffId];
+      const rec = prev.staffRecords?.[staffId];
       if (!rec) return prev;
-      const oldTask = (rec.quarters[quarter] || []).find((t) => t.id === taskId);
+      const oldTask = (rec.quarters?.[quarter] || []).find((t) => t.id === taskId);
       const oldVal = oldTask ? oldTask[field] : '';
       if (String(oldVal) === String(value)) return prev;
 
-      const updatedTasks = (rec.quarters[quarter] || []).map((t) =>
+      const updatedTasks = (rec.quarters?.[quarter] || []).map((t) =>
         t.id === taskId ? { ...t, [field]: value } : t
       );
       const logEntry = createAuditEntry(
@@ -1517,9 +1632,9 @@ export default function App() {
   const handleAddTask = (staffId, quarter) => {
     const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
-      const rec = prev.staffRecords[staffId];
+      const rec = prev.staffRecords?.[staffId];
       if (!rec) return prev;
-      const newCode = `PS.${(rec.quarters[quarter]?.length || 0) + 1}`;
+      const newCode = `PS.${(rec.quarters?.[quarter]?.length || 0) + 1}`;
       const newTask = {
         id: `${staffId}_Q${quarter}_PS_${Date.now()}`,
         axis: 'T6',
@@ -1551,7 +1666,7 @@ export default function App() {
             ...rec,
             quarters: {
               ...rec.quarters,
-              [quarter]: [...(rec.quarters[quarter] || []), newTask],
+              [quarter]: [...(rec.quarters?.[quarter] || []), newTask],
             },
           },
         },
@@ -1564,9 +1679,9 @@ export default function App() {
   const handleDeleteTask = (staffId, quarter, taskId) => {
     const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
-      const rec = prev.staffRecords[staffId];
+      const rec = prev.staffRecords?.[staffId];
       if (!rec) return prev;
-      const oldTask = (rec.quarters[quarter] || []).find((t) => t.id === taskId);
+      const oldTask = (rec.quarters?.[quarter] || []).find((t) => t.id === taskId);
       const logEntry = createAuditEntry(
         currentUser,
         `KPI Quý ${quarter}`,
@@ -1582,7 +1697,7 @@ export default function App() {
             ...rec,
             quarters: {
               ...rec.quarters,
-              [quarter]: (rec.quarters[quarter] || []).filter((t) => t.id !== taskId),
+              [quarter]: (rec.quarters?.[quarter] || []).filter((t) => t.id !== taskId),
             },
           },
         },
@@ -1592,7 +1707,6 @@ export default function App() {
     showToast('Đã xóa đầu việc khỏi phiếu giao nhiệm vụ.');
   };
 
-  // Tải tệp minh chứng thực tế (<= 2 MB)
   const triggerEvidenceUpload = (staffId, quarter, taskId) => {
     setUploadingTaskTarget({ staffId, quarter, taskId });
     if (fileInputRef.current) {
@@ -1617,10 +1731,10 @@ export default function App() {
       const sizeKb = `${Math.max(1, Math.round(file.size / 1024))} KB`;
 
       setData((prev) => {
-        const rec = prev.staffRecords[staffId];
+        const rec = prev.staffRecords?.[staffId];
         if (!rec) return prev;
         let taskCode = '';
-        const updatedTasks = (rec.quarters[quarter] || []).map((t) => {
+        const updatedTasks = (rec.quarters?.[quarter] || []).map((t) => {
           if (t.id !== taskId) return t;
           taskCode = t.code;
           const realFiles = (t.evidenceFiles || []).filter((f) => !f.isSample);
@@ -1666,11 +1780,11 @@ export default function App() {
   const handleRemoveEvidenceFile = (staffId, quarter, taskId, fileIdx) => {
     const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
-      const rec = prev.staffRecords[staffId];
+      const rec = prev.staffRecords?.[staffId];
       if (!rec) return prev;
       let removedName = '';
       let taskCode = '';
-      const updatedTasks = (rec.quarters[quarter] || []).map((t) => {
+      const updatedTasks = (rec.quarters?.[quarter] || []).map((t) => {
         if (t.id !== taskId) return t;
         taskCode = t.code;
         removedName = t.evidenceFiles?.[fileIdx]?.name || '';
@@ -1704,7 +1818,7 @@ export default function App() {
   const updateCriteriaA = (staffId, key, field, value) => {
     const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
-      const rec = prev.staffRecords[staffId];
+      const rec = prev.staffRecords?.[staffId];
       if (!rec) return prev;
       const oldVal = rec.criteriaA?.[key]?.[field] ?? '';
       if (String(oldVal) === String(value)) return prev;
@@ -1735,7 +1849,7 @@ export default function App() {
   const updateBm01 = (staffId, field, value) => {
     const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
-      const rec = prev.staffRecords[staffId];
+      const rec = prev.staffRecords?.[staffId];
       if (!rec) return prev;
       const oldVal = rec.bm01?.[field] ?? '';
       if (String(oldVal) === String(value)) return prev;
@@ -1760,9 +1874,6 @@ export default function App() {
     });
   };
 
-  // ============================================================================
-  // HÀM XÁC NHẬN PHÊ DUYỆT TỪNG GIAI ĐOẠN (LƯU VẾT NGƯỜI DUYỆT & THỜI GIAN)
-  // ============================================================================
   const formatSignOffStamp = () => {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
@@ -1772,8 +1883,8 @@ export default function App() {
     const mo = String(now.getMonth() + 1).padStart(2, '0');
     const yyyy = now.getFullYear();
     return {
-      by: currentUser.name,
-      role: currentUser.role,
+      by: currentUser?.name || 'Hệ thống',
+      role: currentUser?.role || '',
       at: `${hh}:${mm}:${ss} ${dd}/${mo}/${yyyy}`,
     };
   };
@@ -1788,7 +1899,7 @@ export default function App() {
       htApproved: 'Hiệu trưởng ký duyệt & khóa sổ Quý',
     };
     setData((prev) => {
-      const rec = prev.staffRecords[staffId];
+      const rec = prev.staffRecords?.[staffId];
       if (!rec) return prev;
       const prevQApp = rec.approvals?.[quarter] || {
         selfSubmitted: null,
@@ -1833,7 +1944,7 @@ export default function App() {
     });
     showToast(
       approve
-        ? `✓ Đã lưu xác nhận: ${labels[stepKey]} (${currentUser.name})!`
+        ? `✓ Đã lưu xác nhận: ${labels[stepKey]} (${currentUser?.name})!`
         : `Đã hủy xác nhận bước "${labels[stepKey]}" để điều chỉnh lại.`
     );
   };
@@ -1842,7 +1953,7 @@ export default function App() {
     const stamp = approve ? formatSignOffStamp() : null;
     const targetStaff = STAFF_DATA.find((s) => s.id === staffId);
     setData((prev) => {
-      const rec = prev.staffRecords[staffId];
+      const rec = prev.staffRecords?.[staffId];
       if (!rec) return prev;
       const prevApp = rec.annualApproval || {
         selfSubmitted: null,
@@ -1882,14 +1993,14 @@ export default function App() {
         auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
-    showToast(approve ? `✓ Đã lưu xác nhận hồ sơ xếp loại năm (${currentUser.name})!` : 'Đã mở lại bước xác nhận xếp loại năm.');
+    showToast(approve ? `✓ Đã lưu xác nhận hồ sơ xếp loại năm (${currentUser?.name})!` : 'Đã mở lại bước xác nhận xếp loại năm.');
   };
 
   const handleDeptApprovalStep = (deptId, stepKey, approve = true) => {
     const stamp = approve ? formatSignOffStamp() : null;
     const deptMeta = DEPARTMENTS.find((d) => d.id === deptId);
     setData((prev) => {
-      const dRec = prev.departments[deptId];
+      const dRec = prev.departments?.[deptId];
       if (!dRec) return prev;
       const prevApp = dRec.deptApproval || { deptSubmitted: null, phtVerified: null, htApproved: null };
       const nextApp = { ...prevApp, [stepKey]: stamp };
@@ -1917,13 +2028,13 @@ export default function App() {
         auditLogs: [logEntry, ...(prev.auditLogs || [])].slice(0, 5000),
       };
     });
-    showToast(approve ? `✓ Đã lưu xác nhận đánh giá Tổ (${currentUser.name})!` : 'Đã hủy xác nhận bước đánh giá Tổ.');
+    showToast(approve ? `✓ Đã lưu xác nhận đánh giá Tổ (${currentUser?.name})!` : 'Đã hủy xác nhận bước đánh giá Tổ.');
   };
 
   const updateDeptEv = (deptId, updater, logSummary = 'Cập nhật điểm đánh giá Tổ') => {
     const deptMeta = DEPARTMENTS.find((d) => d.id === deptId);
     setData((prev) => {
-      const cur = prev.departments[deptId];
+      const cur = prev.departments?.[deptId];
       if (!cur) return prev;
       const logEntry = createAuditEntry(
         currentUser,
@@ -1943,9 +2054,6 @@ export default function App() {
     });
   };
 
-  // ============================================================================
-  // ĐỒNG BỘ GOOGLE SHEETS CLOUD & QUẢN TRỊ DỮ LIỆU ADMIN
-  // ============================================================================
   const handlePushToCloud = async () => {
     if (!cloudUrl) {
       showToast('Chưa cấu hình URL Google Apps Script!', 'error');
@@ -1987,7 +2095,13 @@ export default function App() {
       const res = await fetch(`${cloudUrl}?action=GET_FULL_STATE&t=${Date.now()}`);
       const json = await res.json();
       if (json && json.payload && json.payload.staffRecords) {
-        setData(json.payload);
+        const fallback = buildInitialState();
+        setData({
+          ...fallback,
+          ...json.payload,
+          staffRecords: { ...fallback.staffRecords, ...json.payload.staffRecords },
+          departments: { ...fallback.departments, ...json.payload.departments },
+        });
         const timeStr = new Date().toLocaleTimeString('vi-VN');
         setCloudStatus(`Đã tải dữ liệu từ Cloud lúc ${timeStr}`);
         showToast('Đã đồng bộ dữ liệu mới nhất từ Google Sheets về máy!');
@@ -2003,7 +2117,6 @@ export default function App() {
     }
   };
 
-  // Nhập tách biệt PCCM (vnEdu) và DS GVCN
   const handleApplyBulkImport = () => {
     const lines = importText
       .split(/\r?\n/)
@@ -2017,7 +2130,6 @@ export default function App() {
     let matchedCount = 0;
 
     if (importModalMode === 'PCCM') {
-      // Định dạng vnEdu: STT | Họ tên GV | Tên đăng nhập | Phân công HK1 | Phân công HK2
       setData((prev) => {
         const nextStaffRecords = { ...prev.staffRecords };
         lines.forEach((line) => {
@@ -2058,7 +2170,6 @@ export default function App() {
       });
       showToast(`Đã cập nhật Phân công giảng dạy Học kỳ ${importSemester} cho ${matchedCount} giáo viên!`);
     } else if (importModalMode === 'GVCN') {
-      // Định dạng DS GVCN: Lớp | Họ tên GVCN (hoặc Họ tên | Lớp)
       const homeroomByStaffId = {};
       lines.forEach((line) => {
         const cols = line.split('\t').map((c) => c.trim()).filter(Boolean);
@@ -2116,12 +2227,9 @@ export default function App() {
     setImportText('');
   };
 
-  // ============================================================================
-  // XUẤT CÁC BIỂU MẪU WORD (.DOC) CHÍNH THỨC
-  // ============================================================================
   const handleExportForm = (formCode) => {
     const staff = STAFF_DATA.find((s) => s.id === selectedStaffId) || STAFF_DATA[0];
-    const rec = data.staffRecords[staff.id];
+    const rec = data.staffRecords?.[staff.id];
     const ann = annualStaffAnalysis.byId[staff.id];
 
     if (formCode === 'JOB_CATALOG') {
@@ -2171,8 +2279,8 @@ export default function App() {
     }
 
     if (formCode === 'BM02') {
-      const tasks = rec.quarters[selectedQuarter] || [];
-      const qApp = rec.approvals?.[selectedQuarter] || {};
+      const tasks = rec?.quarters?.[selectedQuarter] || [];
+      const qApp = rec?.approvals?.[selectedQuarter] || {};
       const deptObjStaff = DEPARTMENTS.find((d) => d.id === staff.dept);
       const html = `
         ${buildOfficialHeaderHtml()}
@@ -2225,9 +2333,9 @@ export default function App() {
     }
 
     if (formCode === 'BM03') {
-      const tasks = rec.quarters[selectedQuarter] || [];
+      const tasks = rec?.quarters?.[selectedQuarter] || [];
       const sumEval = calcQuarterSummary(tasks, 'eval');
-      const qApp = rec.approvals?.[selectedQuarter] || {};
+      const qApp = rec?.approvals?.[selectedQuarter] || {};
       const deptObjStaff = DEPARTMENTS.find((d) => d.id === staff.dept);
       const html = `
         ${buildOfficialHeaderHtml()}
@@ -2290,7 +2398,7 @@ export default function App() {
     }
 
     if (formCode === 'BM01') {
-      const annApp = rec.annualApproval || {};
+      const annApp = rec?.annualApproval || {};
       const html = `
         ${buildOfficialHeaderHtml()}
         <h2>PHIẾU XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC NĂM HỌC 2026 - 2027 (BIỂU MẪU 01)</h2>
@@ -2315,10 +2423,10 @@ export default function App() {
             <tr><td class="center bold">3</td><td class="bold">TỔNG ĐIỂM NĂM (1 + 2)</td><td class="center bold">100,00</td><td class="center">${(ann.aSelf + ann.bYear).toFixed(2)}</td><td class="center bold">${ann.totalYear.toFixed(2)}</td><td class="center bold">${ann.totalYear.toFixed(2)}</td></tr>
           </tbody>
         </table>
-        <p><b>4. Ưu điểm:</b> ${rec.bm01?.strengths || ''}</p>
-        <p><b>5. Hạn chế:</b> ${rec.bm01?.weaknesses || ''}</p>
+        <p><b>4. Ưu điểm:</b> ${rec?.bm01?.strengths || ''}</p>
+        <p><b>5. Hạn chế:</b> ${rec?.bm01?.weaknesses || ''}</p>
         <p><b>6. Kết quả xếp loại của cấp có thẩm quyền:</b> <u>${ann.finalRank}</u></p>
-        <p><b>7. Ý kiến nhận xét của cấp có thẩm quyền:</b> ${rec.bm01?.leadershipComment || ''}</p>
+        <p><b>7. Ý kiến nhận xét của cấp có thẩm quyền:</b> ${rec?.bm01?.leadershipComment || ''}</p>
         <table class="no-border" style="margin-top:16px;">
           <tr>
             <td class="center" style="width:33%;"><b>VIÊN CHỨC TỰ XẾP LOẠI</b><br/><i style="font-size:10pt;">${annApp.selfSubmitted ? `✓ ${annApp.selfSubmitted.at}` : ''}</i><br/><br/>${staff.name}</td>
@@ -2500,7 +2608,7 @@ export default function App() {
           </thead>
           <tbody>
             ${CRITERIA_A_ITEMS.map((c) => {
-              const e = rec.criteriaA?.[c.key] || {};
+              const e = rec?.criteriaA?.[c.key] || {};
               const sTxt = c.isInnovation ? `${e.selfPts || 0} đ` : e.selfLevel || 'Tốt';
               const eTxt = c.isInnovation ? `${e.evalPts || 0} đ` : e.evalLevel || 'Tốt';
               return `
@@ -2526,9 +2634,6 @@ export default function App() {
     }
   };
 
-  // ============================================================================
-  // GIAO DIỆN MÀN HÌNH ĐĂNG NHẬP KHI CHƯA XÁC THỰC
-  // ============================================================================
   if (!currentUser) {
     const filteredAccounts = LOGIN_ACCOUNTS.filter((acc) => {
       if (loginDeptFilter === 'ALL') return true;
@@ -2620,9 +2725,6 @@ export default function App() {
     );
   }
 
-  // ============================================================================
-  // DỮ LIỆU CHO GIAO DIỆN ĐÃ ĐĂNG NHẬP
-  // ============================================================================
   const visibleStaffList = STAFF_DATA.filter((st) => {
     if (!canViewStaff(st)) return false;
     if (selectedDeptId !== 'ALL' && st.dept !== selectedDeptId) return false;
@@ -2640,159 +2742,33 @@ export default function App() {
   });
 
   const activeStaff = STAFF_DATA.find((s) => s.id === selectedStaffId) || visibleStaffList[0] || STAFF_DATA[0];
-  const activeRecord = data.staffRecords[activeStaff.id];
+  const activeRecord = data.staffRecords?.[activeStaff.id] || buildInitialState().staffRecords[activeStaff.id];
   const activeTasks = activeRecord?.quarters?.[selectedQuarter] || [];
   const activeQuarterSelf = calcQuarterSummary(activeTasks, 'self');
   const activeQuarterEval = calcQuarterSummary(activeTasks, 'eval');
-
-  // Tính toán tổng hợp kết quả đánh giá 07 Tổ (Mẫu TC-05)
-  const deptSummaries = useMemo(() => {
-    const out = {};
-    const eligibleList = [];
-    DEPARTMENTS.forEach((d) => {
-      const sum = calcDeptSummary(d, data.departments[d.id]);
-      out[d.id] = { ...sum, effectiveRank: sum.autoRank };
-      if (sum.eligibleHTXS) {
-        eligibleList.push({ id: d.id, ...sum });
-      }
-    });
-    eligibleList.sort((a, b) => {
-      if (b.totalEval !== a.totalEval) return b.totalEval - a.totalEval;
-      if (b.exceededPct !== a.exceededPct) return b.exceededPct - a.exceededPct;
-      return b.bEval - a.bEval;
-    });
-    eligibleList.forEach((item, idx) => {
-      if (idx > 0 && out[item.id].effectiveRank === 'Hoàn thành xuất sắc nhiệm vụ') {
-        out[item.id].effectiveRank = 'Hoàn thành tốt nhiệm vụ';
-      }
-    });
-    DEPARTMENTS.forEach((d) => {
-      const manual = data.departments[d.id]?.finalRank;
-      if (manual) out[d.id].effectiveRank = manual;
-    });
-    return out;
-  }, [data.departments]);
-
-  // Tính toán tổng hợp điểm năm, điều kiện 227-QĐ/TW và trần 20%-25% (Biểu mẫu 04 & 06)
-  const annualStaffAnalysis = useMemo(() => {
-    const byId = {};
-    STAFF_DATA.forEach((st) => {
-      const rec = data.staffRecords[st.id];
-      const q1 = calcQuarterSummary(rec?.quarters?.[1] || [], 'eval');
-      const q2 = calcQuarterSummary(rec?.quarters?.[2] || [], 'eval');
-      const q3 = calcQuarterSummary(rec?.quarters?.[3] || [], 'eval');
-      const aSum = calcCriteriaASummary(rec?.criteriaA || {});
-
-      const q1Pts = rec?.overrideQ?.[1] ?? q1.achievedTotal;
-      const q2Pts = rec?.overrideQ?.[2] ?? q2.achievedTotal;
-      const q3Pts = rec?.overrideQ?.[3] ?? q3.achievedTotal;
-      const b06Months = round2((q1Pts + q2Pts) / 2);
-      const bYear = round2((q1Pts + q2Pts + q3Pts) / 3);
-      const totalYear = round2(aSum.evalTotal + bYear);
-
-      const totalTasksYear = q1.totalTasks + q2.totalTasks + q3.totalTasks;
-      const totalExceededYear = q1.exceededCount + q2.exceededCount + q3.exceededCount;
-      const exceededPctYear = totalTasksYear > 0 ? round2((totalExceededYear / totalTasksYear) * 100) : 0;
-
-      const hasFailedQuarter = q1Pts < 35 || q2Pts < 35 || q3Pts < 35;
-      const t1Completed = q1.t1AllDone && q2.t1AllDone && q3.t1AllDone;
-      const noZeroKpi = !q1.hasZeroKpi && !q2.hasZeroKpi && !q3.hasZeroKpi;
-      const meets227 =
-        totalYear >= 90 &&
-        aSum.isGoodStandard &&
-        t1Completed &&
-        noZeroKpi &&
-        exceededPctYear >= 30 &&
-        !hasFailedQuarter;
-
-      let autoRank = 'Hoàn thành tốt nhiệm vụ';
-      if (totalYear < 50) {
-        autoRank = 'Không hoàn thành nhiệm vụ';
-      } else if (totalYear < 70) {
-        autoRank = 'Hoàn thành nhiệm vụ';
-      }
-
-      byId[st.id] = {
-        q1Pts,
-        q2Pts,
-        q3Pts,
-        b06Months,
-        bYear,
-        aSelf: aSum.selfTotal,
-        aEval: aSum.evalTotal,
-        totalYear,
-        exceededPctYear,
-        meets227,
-        autoRank,
-        finalRank: rec?.bm01?.finalRank || autoRank,
-      };
-    });
-
-    const groupStats = { 1: { n: 0, quota: 0 }, 2: { n: 0, quota: 0 }, 3: { n: 0, quota: 0 } };
-    [1, 2, 3].forEach((g) => {
-      const members = STAFF_DATA.filter((s) => s.group === g);
-      const validMembers = members.filter((m) => byId[m.id].totalYear >= 70 && byId[m.id].autoRank !== 'Không hoàn thành nhiệm vụ');
-      const n = validMembers.length;
-      const divisor = data.schoolExcellent ? 5 : 6;
-      const quota = Math.floor(n / divisor);
-      groupStats[g] = { n, quota };
-
-      const candidates = validMembers
-        .filter((m) => {
-          if (!byId[m.id].meets227) return false;
-          if (isDeptHeadStaff(m) && deptSummaries[m.dept]?.effectiveRank !== 'Hoàn thành xuất sắc nhiệm vụ') {
-            return false;
-          }
-          return true;
-        })
-        .sort((a, b) => {
-          const sa = byId[a.id];
-          const sb = byId[b.id];
-          if (sb.totalYear !== sa.totalYear) return sb.totalYear - sa.totalYear;
-          if (sb.bYear !== sa.bYear) return sb.bYear - sa.bYear;
-          return sb.exceededPctYear - sa.exceededPctYear;
-        });
-
-      candidates.slice(0, quota).forEach((winner) => {
-        byId[winner.id].autoRank = 'Hoàn thành xuất sắc nhiệm vụ';
-        if (!data.staffRecords[winner.id]?.bm01?.finalRank) {
-          byId[winner.id].finalRank = 'Hoàn thành xuất sắc nhiệm vụ';
-        }
-      });
-    });
-
-    return { byId, groupStats };
-  }, [data.staffRecords, data.schoolExcellent, deptSummaries]);
-
-  const activeStaffAnnual = annualStaffAnalysis.byId[activeStaff.id];
+  const activeStaffAnnual = annualStaffAnalysis.byId[activeStaff.id] || {
+    q1Pts: 0,
+    q2Pts: 0,
+    q3Pts: 0,
+    b06Months: 0,
+    bYear: 0,
+    aSelf: 0,
+    aEval: 0,
+    totalYear: 0,
+    exceededPctYear: 0,
+    meets227: false,
+    autoRank: 'Chưa đánh giá',
+    finalRank: 'Chưa đánh giá',
+  };
   const activeDeptMeta = DEPARTMENTS.find((d) => d.id === activeStaff.dept) || DEPARTMENTS[0];
 
-  // Lọc danh sách Nhật ký người dùng chi tiết đến từng giây (Admin)
-  const auditLogs = data.auditLogs || [];
   const todayIso = new Date().toISOString().slice(0, 10);
   const todayLogsCount = auditLogs.filter((l) => l.isoDate === todayIso).length;
   const uniqueActorsCount = new Set(auditLogs.map((l) => l.actorId)).size;
-
-  const filteredAuditLogs = useMemo(() => {
-    return auditLogs.filter((log) => {
-      if (logUserFilter !== 'ALL' && String(log.actorId) !== String(logUserFilter)) return false;
-      if (logDateFrom && log.isoDate < logDateFrom) return false;
-      if (logDateTo && log.isoDate > logDateTo) return false;
-      if (logSearchText.trim()) {
-        const kw = logSearchText.toLowerCase();
-        const hay = `${log.actorName} ${log.targetName} ${log.action} ${log.detail} ${log.module}`.toLowerCase();
-        if (!hay.includes(kw)) return false;
-      }
-      return true;
-    });
-  }, [auditLogs, logUserFilter, logDateFrom, logDateTo, logSearchText]);
-
-  // Đếm tổng số lớp chủ nhiệm thực tế
   const homeroomClassCount = Object.values(APPENDIX_VII_PCCM).filter((p) => p.homeroomClass).length;
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
-      {/* Input ẩn dùng để tải tệp minh chứng */}
       <input
         ref={fileInputRef}
         type="file"
@@ -2801,7 +2777,6 @@ export default function App() {
         className="hidden"
       />
 
-      {/* Toast thông báo */}
       {toastMsg && (
         <div
           className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold text-white flex items-center gap-2 ${
@@ -2887,7 +2862,8 @@ export default function App() {
             </button>
           </div>
         </div>
-      {/* THANH ĐIỀU HƯỚNG 06 PHÂN HỆ NGHIỆP VỤ (+ NHẬT KÝ RIÊNG CHO ADMIN) */}
+
+        {/* THANH ĐIỀU HƯỚNG */}
         <div className="bg-blue-900/90 border-t border-blue-800">
           <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-1.5">
             {[
@@ -2923,9 +2899,7 @@ export default function App() {
 
       {/* NỘI DUNG CHÍNH */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
-        {/* ================================================================== */}
-        {/* PHÂN HỆ 1: TỔNG QUAN HỆ THỐNG & QUY CHẾ                            */}
-        {/* ================================================================== */}
+        {/* PHÂN HỆ 1: TỔNG QUAN HỆ THỐNG & QUY CHẾ */}
         {activeTab === 'overview' && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -2988,12 +2962,9 @@ export default function App() {
           </div>
         )}
 
-        {/* ================================================================== */}
-        {/* PHÂN HỆ 2: THEO DÕI & CHẤM ĐIỂM KPI QUÝ (BIỂU MẪU 02 & BIỂU MẪU 03)  */}
-        {/* ================================================================== */}
+        {/* PHÂN HỆ 2: THEO DÕI & CHẤM ĐIỂM KPI QUÝ (BIỂU MẪU 02 & BIỂU MẪU 03) */}
         {activeTab === 'quarter' && (
           <div className="space-y-4">
-            {/* Thanh chọn Tổ, Viên chức, Quý & Công cụ quản trị */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -3089,7 +3060,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Thông tin vị trí việc làm, bộ danh mục & điểm tổng hợp quý */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
                 <div>
                   <span className="font-extrabold text-blue-950">{activeStaff.name}</span>
@@ -3113,7 +3083,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Thông báo phạm vi quyền trên hồ sơ đang xem */}
               <div className="flex flex-wrap items-center gap-3 text-[11px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
                 <span className="flex items-center gap-1 font-semibold text-slate-700">
                   {canEditTaskAssignment(activeStaff) ? <Unlock className="w-3.5 h-3.5 text-emerald-600" /> : <Lock className="w-3.5 h-3.5 text-amber-600" />}
@@ -3142,9 +3111,8 @@ export default function App() {
                 </span>
               </div>
 
-              {/* Thanh quy trình Phê duyệt 4 giai đoạn có lưu vết xác nhận điện tử */}
               {(() => {
-                const qApp = activeRecord.approvals?.[selectedQuarter] || {};
+                const qApp = activeRecord?.approvals?.[selectedQuarter] || {};
                 const deptMeta = DEPARTMENTS.find((d) => d.id === activeStaff.dept);
                 const isDirectHTDept = activeStaff.dept === 'VAT_LY_CN' || isVicePrincipalStaff(activeStaff);
                 const steps = [
@@ -3254,7 +3222,6 @@ export default function App() {
               })()}
             </div>
 
-            {/* BẢNG CHI TIẾT CÁC SẢN PHẨM, CÔNG VIỆC QUÝ (BM 02 & BM 03) */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse">
@@ -3319,7 +3286,6 @@ export default function App() {
                               <strong>Gợi ý minh chứng:</strong> {task.evidenceHint}
                             </p>
 
-                            {/* Danh sách tệp minh chứng (phân biệt Mẫu vs Đã nộp thật) */}
                             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                               {(task.evidenceFiles || []).map((f, fIdx) => (
                                 <span
@@ -3385,7 +3351,6 @@ export default function App() {
                             )}
                           </td>
 
-                          {/* Cột Viên chức tự chấm (Rộng 210px, ẩn mũi tên spinner để thấy trọn số 100) */}
                           <td className="p-2.5 bg-blue-50/40">
                             <div className="grid grid-cols-3 gap-1.5">
                               {[
@@ -3417,7 +3382,6 @@ export default function App() {
                             </div>
                           </td>
 
-                          {/* Cột Người đánh giá chấm (Rộng 210px, ẩn mũi tên spinner để thấy trọn số 100) */}
                           <td className="p-2.5 bg-emerald-50/40">
                             <div className="grid grid-cols-3 gap-1.5">
                               {[
@@ -3486,12 +3450,9 @@ export default function App() {
           </div>
         )}
 
-        {/* ================================================================== */}
-        {/* PHÂN HỆ 3: TIÊU CHÍ CHUNG (BM 07) & XẾP LOẠI NĂM (BM 01 & BM 06)   */}
-        {/* ================================================================== */}
+        {/* PHÂN HỆ 3: TIÊU CHÍ CHUNG (BM 07) & XẾP LOẠI NĂM (BM 01 & BM 06) */}
         {activeTab === 'annual' && (
           <div className="space-y-4">
-            {/* Phiếu Xếp loại chất lượng viên chức năm học (Biểu mẫu 01) */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -3522,7 +3483,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Thanh chọn người để xem ở Phân hệ 3 */}
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                 <select
                   value={selectedDeptId}
@@ -3560,9 +3520,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Quy trình xác nhận xếp loại cuối năm */}
               {(() => {
-                const annApp = activeRecord.annualApproval || {};
+                const annApp = activeRecord?.annualApproval || {};
                 const deptMeta = DEPARTMENTS.find((d) => d.id === activeStaff.dept);
                 const annSteps = [
                   {
@@ -3630,14 +3589,13 @@ export default function App() {
                 );
               })()}
 
-              {/* Nhận xét & Quyết định xếp loại cuối năm (BM 01) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Ưu điểm nổi bật (Mục 4 – BM 01)</label>
                   <textarea
                     rows={2}
                     disabled={!canSelfScore(activeStaff) && !canEvaluateStaff(activeStaff)}
-                    value={activeRecord.bm01?.strengths || ''}
+                    value={activeRecord?.bm01?.strengths || ''}
                     onChange={(e) => updateBm01(activeStaff.id, 'strengths', e.target.value)}
                     className="w-full p-2 rounded-xl border border-slate-300"
                   />
@@ -3647,7 +3605,7 @@ export default function App() {
                   <textarea
                     rows={2}
                     disabled={!canSelfScore(activeStaff) && !canEvaluateStaff(activeStaff)}
-                    value={activeRecord.bm01?.weaknesses || ''}
+                    value={activeRecord?.bm01?.weaknesses || ''}
                     onChange={(e) => updateBm01(activeStaff.id, 'weaknesses', e.target.value)}
                     className="w-full p-2 rounded-xl border border-slate-300"
                   />
@@ -3657,7 +3615,7 @@ export default function App() {
                   <input
                     type="text"
                     disabled={!canEvaluateStaff(activeStaff)}
-                    value={activeRecord.bm01?.leadershipComment || ''}
+                    value={activeRecord?.bm01?.leadershipComment || ''}
                     onChange={(e) => updateBm01(activeStaff.id, 'leadershipComment', e.target.value)}
                     className="w-full p-2 rounded-xl border border-slate-300"
                   />
@@ -3666,7 +3624,7 @@ export default function App() {
                   <label className="block font-bold text-slate-700 mb-1">Hiệu trưởng quyết định xếp loại cuối năm (Mục 6 – BM 01)</label>
                   <select
                     disabled={!isHeadmaster && !isAdmin}
-                    value={activeRecord.bm01?.finalRank || ''}
+                    value={activeRecord?.bm01?.finalRank || ''}
                     onChange={(e) => updateBm01(activeStaff.id, 'finalRank', e.target.value)}
                     className="w-full p-2 rounded-xl border border-emerald-300 bg-emerald-50 font-extrabold text-emerald-950"
                   >
@@ -3680,7 +3638,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Bảng chấm chi tiết Tiêu chí chung A / 30 điểm (Biểu mẫu 07) */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-3.5 bg-slate-900 text-white flex items-center justify-between">
                 <h3 className="text-xs font-extrabold uppercase">Bảng chấm chi tiết Tiêu chí chung — Biểu mẫu 07 (30,00 điểm)</h3>
@@ -3701,7 +3658,7 @@ export default function App() {
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {CRITERIA_A_ITEMS.map((c) => {
-                      const entry = activeRecord.criteriaA?.[c.key] || {};
+                      const entry = activeRecord?.criteriaA?.[c.key] || {};
                       const canSelf = canSelfScore(activeStaff);
                       const canEval = canEvaluateStaff(activeStaff);
                       return (
@@ -3771,12 +3728,10 @@ export default function App() {
           </div>
         )}
 
-        {/* ================================================================== */}
-        {/* PHÂN HỆ 4: ĐÁNH GIÁ, XẾP LOẠI 07 TỔ (PHỤ LỤC 5 - TC-01..TC-06)     */}
-        {/* ================================================================== */}
+        {/* PHÂN HỆ 4: ĐÁNH GIÁ, XẾP LOẠI 07 TỔ (PHỤ LỤC 5 - TC-01..TC-06) */}
         {activeTab === 'dept' && (() => {
           const deptMeta = DEPARTMENTS.find((d) => d.id === activeDeptEvalId) || DEPARTMENTS[0];
-          const dRec = data.departments[deptMeta.id];
+          const dRec = data.departments?.[deptMeta.id];
           const dSum = deptSummaries[deptMeta.id];
           const canEditThisDept = canEditDept(deptMeta.id);
           const baseTasks = deptMeta.id === 'VAN_PHONG' ? VP_DEPT_TASKS : CM_DEPT_TASKS;
@@ -3784,7 +3739,6 @@ export default function App() {
 
           return (
             <div className="space-y-4">
-              {/* Thanh chọn Tổ đánh giá & Xuất TC-05 */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -3824,7 +3778,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Tổng hợp điểm & Quy trình phê duyệt đánh giá Tổ (3 bước) */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
                     <span className="block text-[10px] text-slate-500 font-bold">Tiêu chí chung (A)</span>
@@ -3914,7 +3867,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Bảng chấm Tiêu chí chung của Tổ (A - 30 điểm) & Nhiệm vụ B1.1 */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                   <div className="p-3 bg-slate-900 text-white text-xs font-extrabold uppercase">
@@ -3932,7 +3884,7 @@ export default function App() {
                       </thead>
                       <tbody className="divide-y divide-slate-200">
                         {DEPT_CRITERIA_A.map((c) => {
-                          const sc = dRec.aScores?.[c.code] || { selfLevel: 4, evalLevel: 4 };
+                          const sc = dRec?.aScores?.[c.code] || { selfLevel: 4, evalLevel: 4 };
                           return (
                             <tr key={c.code}>
                               <td className="p-2 text-center font-bold text-blue-950">{c.code}</td>
@@ -4010,7 +3962,7 @@ export default function App() {
                       </thead>
                       <tbody className="divide-y divide-slate-200">
                         {baseTasks.map((t) => {
-                          const sc = dRec.taskScores?.[t.code] || { selfLevel: 4, evalLevel: 4, exceeded: false, onTime: true };
+                          const sc = dRec?.taskScores?.[t.code] || { selfLevel: 4, evalLevel: 4, exceeded: false, onTime: true };
                           return (
                             <tr key={t.code}>
                               <td className="p-2 text-center font-bold text-blue-950">{t.code}</td>
@@ -4068,7 +4020,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Bảng tổng hợp 07 Tổ (Mẫu TC-05) */}
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-3 bg-slate-900 text-white text-xs font-extrabold uppercase">
                   Bảng tổng hợp kết quả đánh giá, công nhận xếp loại 07 Tổ (Mẫu TC-05 — Tối đa 01 Tổ HTXSNV)
@@ -4119,9 +4070,7 @@ export default function App() {
           );
         })()}
 
-        {/* ================================================================== */}
-        {/* PHÂN HỆ 5: XUẤT TRỌN BỘ BIỂU MẪU MICROSOFT WORD (.DOC)             */}
-        {/* ================================================================== */}
+        {/* PHÂN HỆ 5: XUẤT TRỌN BỘ BIỂU MẪU MICROSOFT WORD (.DOC) */}
         {activeTab === 'forms' && (
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <div>
@@ -4164,9 +4113,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ================================================================== */}
-        {/* PHÂN HỆ 6: QUẢN TRỊ HỒ SƠ & ĐỒNG BỘ GOOGLE SHEETS CLOUD             */}
-        {/* ================================================================== */}
+        {/* PHÂN HỆ 6: QUẢN TRỊ HỒ SƠ & ĐỒNG BỘ GOOGLE SHEETS CLOUD */}
         {activeTab === 'cloud' && (
           <div className="space-y-4">
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
@@ -4361,7 +4308,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Danh bạ tra cứu nhanh 84 CBGVNV */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-extrabold text-blue-950 uppercase">Danh sách CBGVNV trong phạm vi quản lý ({visibleStaffList.length})</h3>
@@ -4437,9 +4383,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ================================================================== */}
-        {/* PHÂN HỆ 7: NHẬT KÝ NGƯỜI DÙNG CHI TIẾT ĐẾN TỪNG GIÂY (CHỈ ADMIN)    */}
-        {/* ================================================================== */}
+        {/* PHÂN HỆ 7: NHẬT KÝ NGƯỜI DÙNG CHI TIẾT ĐẾN TỪNG GIÂY (CHỈ ADMIN) */}
         {activeTab === 'audit' && isAdmin && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -4522,7 +4466,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Bộ lọc tra cứu theo người & ngày tháng */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
                 <div>
                   <label className="block text-[10px] font-bold text-slate-500 mb-1">Người thực hiện:</label>
@@ -4614,9 +4557,7 @@ export default function App() {
         )}
       </main>
 
-      {/* ==================================================================== */}
-      {/* CÁC CỬA SỔ MODAL (ĐỔI PIN, XEM MINH CHỨNG, NHẬP EXCEL, XÁC NHẬN)     */}
-      {/* ==================================================================== */}
+      {/* CÁC CỬA SỔ MODAL */}
       {showPinModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <form onSubmit={handleChangePin} className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
