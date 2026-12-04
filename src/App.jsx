@@ -661,6 +661,37 @@ const ORG_CRITERIA_TC06 = [
   { code: 'B4.3', group: 'B4. Đổi mới hoạt động chuyên môn, nghiệp vụ (10đ)', name: 'Giải pháp, sáng kiến kinh nghiệm, chuyên đề NCBH áp dụng có hiệu quả', max: 4 },
 ];
 
+// Danh mục nhiệm vụ theo kế hoạch của Tổ chuyên môn (CM01–CM12) và Tổ Văn phòng (VP01–VP12) theo Phụ lục 5
+const ORG_TASKS_CM = [
+  { code: 'CM01', name: 'Xây dựng kế hoạch giáo dục của tổ (môn học, chuyên đề học tập, bồi dưỡng học sinh giỏi, phụ đạo); tham gia kế hoạch của Trường; đề xuất phân công chuyên môn', product: 'Kế hoạch giáo dục của tổ theo khối lớp; phương án đề xuất phân công dạy, chủ nhiệm, bồi dưỡng', p25: 2, p30: 2 },
+  { code: 'CM02', name: 'Dạy học môn học, chuyên đề học tập và hoạt động giáo dục theo phân công', product: 'Số tiết, nội dung đã thực hiện theo lớp; kết quả học tập; dạy bù, điều chỉnh được chấp thuận', p25: 6, p30: 8 },
+  { code: 'CM03', name: 'Kiểm tra, đánh giá; cập nhật, phân tích kết quả môn học', product: 'Ma trận, đặc tả, đề, hướng dẫn chấm; bài đã chấm; sổ điểm điện tử', p25: 3, p30: 4 },
+  { code: 'CM04', name: 'Hỗ trợ học sinh chưa đáp ứng yêu cầu cần đạt', product: 'Danh sách, nội dung củng cố; buổi hỗ trợ; kết quả cùng nhóm học sinh trước và sau hỗ trợ', p25: 2, p30: 3 },
+  { code: 'CM05', name: 'Ôn tập lớp 12 theo kế hoạch được giao', product: 'Nội dung, học liệu; buổi ôn; kết quả khảo sát để điều chỉnh', p25: 2, p30: 3 },
+  { code: 'CM06', name: 'Bồi dưỡng học sinh giỏi; hướng dẫn nghiên cứu khoa học, kỹ thuật (nếu được giao)', product: 'Chương trình, học liệu bồi dưỡng; buổi bồi dưỡng; kết quả khảo sát, kết quả thi', p25: 2, p30: 2 },
+  { code: 'CM07', name: 'Sinh hoạt chuyên môn, nghiên cứu bài học (ít nhất 01 lần/02 tuần)', product: 'Nội dung trao đổi; bài học được nghiên cứu; kết luận và kết quả áp dụng', p25: 2, p30: 2 },
+  { code: 'CM08', name: 'Bồi dưỡng, hỗ trợ đồng nghiệp; vận dụng kết quả bồi dưỡng', product: 'Kết quả bồi dưỡng; học liệu, cách tổ chức dạy học được áp dụng', p25: 1, p30: 1 },
+  { code: 'CM09', name: 'Đề xuất, khai thác học liệu, thiết bị dạy học, học liệu số', product: 'Danh mục đề xuất; kế hoạch, sổ sử dụng thiết bị', p25: 1, p30: 1 },
+  { code: 'CM10', name: 'Phối hợp giáo dục học sinh, hoạt động trải nghiệm, hướng nghiệp theo phân công', product: 'Nội dung, kết quả phần việc; thông tin chuyển giáo viên chủ nhiệm', p25: 1, p30: 1 },
+  { code: 'CM11', name: 'Tham gia đánh giá giáo viên theo chuẩn nghề nghiệp; theo dõi, đánh giá viên chức của tổ; cung cấp thông tin chuyên môn', product: 'Ý kiến, dữ liệu kiểm chứng; điểm quý đã chấm; số liệu sơ kết, tổng kết', p25: 1, p30: 1 },
+  { code: 'CM12', name: 'Thư viện, thiết bị, thí nghiệm, tư vấn học sinh theo phân công (chỉ áp dụng với tổ có nhân viên hỗ trợ sinh hoạt tại tổ hoặc được giao)', product: 'Thiết bị, phòng thí nghiệm chuẩn bị, bàn giao; tài liệu phục vụ; trường hợp tư vấn đã thực hiện', p25: 2, p30: 2 },
+];
+
+const ORG_TASKS_VP = [
+  { code: 'VP01', name: 'Lập kế hoạch hoạt động và tổ chức sinh hoạt tổ (ít nhất 01 lần/tháng)', product: 'Kế hoạch tuần, tháng, học kỳ, năm học; lịch và kết luận sinh hoạt', p25: 2, p30: 2 },
+  { code: 'VP02', name: 'Tiếp nhận, đăng ký, chuyển giao, phát hành văn bản; quản lý con dấu, thiết bị ký số theo phân công', product: 'Văn bản đến chuyển đúng nơi; văn bản đi phát hành, tra cứu được', p25: 4, p30: 5 },
+  { code: 'VP03', name: 'Lập, thu nhận, giao nộp, bảo quản hồ sơ và lưu trữ', product: 'Danh mục hồ sơ; hồ sơ giao nộp, sắp xếp, tra cứu', p25: 3, p30: 4 },
+  { code: 'VP04', name: 'Giáo vụ; phối hợp tổ chức kiểm tra, thi, tuyển sinh lớp 10', product: 'Hồ sơ tuyển sinh, chuyển trường, xác nhận học tập đã rà soát; danh sách, tài liệu phục vụ kiểm tra, thi', p25: 3, p30: 4 },
+  { code: 'VP05', name: 'Nghiệp vụ kế toán; tham mưu hồ sơ tài chính theo phân công', product: 'Chứng từ, sổ sách, hồ sơ thanh toán, báo cáo; số liệu được đối chiếu', p25: 2, p30: 2 },
+  { code: 'VP06', name: 'Nghiệp vụ thủ quỹ', product: 'Chứng từ thu, chi; sổ quỹ; biên bản kiểm kê, đối chiếu', p25: 1, p30: 1 },
+  { code: 'VP07', name: 'Tổng hợp thống kê, rà soát dữ liệu; cập nhật cơ sở dữ liệu ngành', product: 'Báo cáo, biểu số liệu; sai lệch được xử lý trước khi trình', p25: 2, p30: 3 },
+  { code: 'VP08', name: 'Y tế trường học; tư vấn học sinh, hỗ trợ giáo dục học sinh khuyết tật theo phân công', product: 'Hồ sơ chăm sóc sức khỏe, sơ cứu; trường hợp tư vấn, hỗ trợ đã thực hiện', p25: 2, p30: 2 },
+  { code: 'VP09', name: 'Hỗ trợ công nghệ thông tin, chuyển đổi số, xử lý sự cố', product: 'Tài khoản, thiết bị, phần mềm được hỗ trợ; yêu cầu đã xử lý', p25: 1, p30: 1 },
+  { code: 'VP10', name: 'Thư viện; thiết bị, thí nghiệm; phòng học bộ môn; theo dõi tài sản được giao', product: 'Tài liệu phục vụ tra cứu; thiết bị đã chuẩn bị, bàn giao; sổ hiện trạng', p25: 2, p30: 3 },
+  { code: 'VP11', name: 'Bảo vệ, phục vụ, quản lý học sinh; bảo đảm nền nếp, an toàn', product: 'Ca trực, lượt phục vụ; ghi nhận sự việc, bàn giao', p25: 2, p30: 2 },
+  { code: 'VP12', name: 'Bồi dưỡng nghiệp vụ; tham gia đánh giá nhân sự hỗ trợ giáo dục', product: 'Nội dung bồi dưỡng, sản phẩm vận dụng; ý kiến tham gia đánh giá', p25: 1, p30: 1 },
+];
+
 // ============================================================================
 // 5. HÀM KHỞI TẠO & CHUẨN HÓA DỮ LIỆU AN TOÀN (KHÔNG LỖI TRẮNG TRANG)
 // ============================================================================
@@ -837,17 +868,17 @@ const createInitialData = () => {
     schoolExcellent25: false,
     gasUrl: DEFAULT_GAS_URL,
     staff: staffMap,
-    orgEvaluations,
-    auditLogs: [
-      {
-        id: 'log_init_1',
-        time: new Date().toLocaleString('vi-VN'),
-        userId: 'ADMIN',
-        userName: 'Quản trị hệ thống (Admin)',
-        dept: 'TOAN_TRUONG',
-        action: 'Khởi tạo dữ liệu gốc 84 CBGVNV & 11 Danh mục sản phẩm công việc chuẩn hóa năm học 2026 - 2027',
-      },
-    ],
+      auditLogs: [
+        {
+          id: 'log_init_1',
+          time: new Date().toLocaleString('vi-VN'),
+          isoDate: new Date().toISOString().slice(0, 10),
+          userId: 'ADMIN',
+          userName: 'Quản trị hệ thống (Admin)',
+          dept: 'TOAN_TRUONG',
+          action: 'Khởi tạo dữ liệu gốc 84 CBGVNV & Danh mục sản phẩm công việc chuẩn hóa năm học 2026 - 2027',
+        },
+      ],
   };
 };
 
@@ -1035,21 +1066,41 @@ const downloadWordHtml = (filename, title, htmlBody, landscape = false) => {
 };
 
 const getHeaderWordHtml = (formCode) => `
-  <table class="no-border">
+  <div class="right italic" style="font-size:11pt; margin-bottom:2px;"><b>${formCode}</b></div>
+  <table class="no-border" style="margin-top:0; margin-bottom:6px;">
     <tr>
-      <td style="width:45%; text-align:center;">
-        <div>SỞ GIÁO DỤC VÀ ĐÀO TẠO NINH BÌNH</div>
-        <div class="bold">TRƯỜNG THPT NAM TRỰC</div>
+      <td style="width:45%; text-align:center; vertical-align:top;">
+        <div style="font-size:11.5pt;">SỞ GIÁO DỤC VÀ ĐÀO TẠO TỈNH NINH BÌNH</div>
+        <div class="bold" style="font-size:12pt;">TRƯỜNG THPT NAM TRỰC</div>
         <div>—————————</div>
       </td>
-      <td style="width:55%; text-align:center;">
-        <div class="bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-        <div class="bold">Độc lập - Tự do - Hạnh phúc</div>
+      <td style="width:55%; text-align:center; vertical-align:top;">
+        <div class="bold" style="font-size:11.5pt;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+        <div class="bold" style="font-size:12pt;">Độc lập - Tự do - Hạnh phúc</div>
         <div>———————————————</div>
-        <div class="italic right" style="font-size:10.5pt;">${formCode}</div>
       </td>
     </tr>
   </table>`;
+
+const fmtVN = (n) => (Number(n) || 0).toFixed(2).replace('.', ',');
+
+const getQuarterRankShort = (score) => {
+  const s = Number(score) || 0;
+  if (s >= 63) return 'HTXS';
+  if (s >= 49) return 'HTT';
+  if (s >= 35) return 'HT';
+  return 'KHT';
+};
+
+const getGeneralLevelLabel = (score, max) => {
+  const s = Number(score) || 0;
+  const m = Number(max) || 1;
+  const ratio = s / m;
+  if (ratio >= 0.99) return 'Tốt';
+  if (ratio >= 0.74) return 'Khá';
+  if (ratio >= 0.49) return 'Đạt';
+  return 'Chưa đạt';
+};
 
 const exportUserManualWord = () => {
   const body = `
@@ -1204,19 +1255,27 @@ function MainApp() {
   const [bm03ImportModal, setBm03ImportModal] = useState(false);
   const [bm03PasteText, setBm03PasteText] = useState('');
   const [bm03ParsedPreview, setBm03ParsedPreview] = useState(null);
+  const [bm07ImportModal, setBm07ImportModal] = useState(false);
+  const [bm07PasteText, setBm07PasteText] = useState('');
+  const [bm07ParsedPreview, setBm07ParsedPreview] = useState(null);
   const [passwordModal, setPasswordModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: '', newPw: '', confirmPw: '' });
 
   // Bộ lọc Nhật ký Admin (Phân hệ 7)
   const [logDeptFilter, setLogDeptFilter] = useState('ALL');
   const [logUserFilter, setLogUserFilter] = useState('ALL');
+  const [logFromDate, setLogFromDate] = useState('');
+  const [logToDate, setLogToDate] = useState('');
   const [logSearch, setLogSearch] = useState('');
 
   // Bộ lọc Danh sách CBGVNV (Phân hệ 6)
   const [staffSearch, setStaffSearch] = useState('');
   const [staffFilterDept, setStaffFilterDept] = useState('ALL');
+  const [staffFilterParty, setStaffFilterParty] = useState('ALL');
+  const [staffFilterGroup, setStaffFilterGroup] = useState('ALL');
 
   const fileInputBm03Ref = useRef(null);
+  const fileInputBm07Ref = useRef(null);
 
   useEffect(() => {
     try {
@@ -1251,9 +1310,11 @@ function MainApp() {
   // Ghi nhật ký thao tác hệ thống
   const appendLog = (userObj, actionText) => {
     const actor = userObj || currentUser || { id: 'SYSTEM', name: 'Hệ thống', dept: 'TOAN_TRUONG' };
+    const now = new Date();
     const newEntry = {
       id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      time: new Date().toLocaleString('vi-VN'),
+      time: now.toLocaleString('vi-VN'),
+      isoDate: now.toISOString().slice(0, 10),
       userId: String(actor.id),
       userName: actor.name,
       dept: actor.dept || 'TOAN_TRUONG',
@@ -1327,368 +1388,911 @@ function MainApp() {
   };
 
   // ==========================================================================
-  // ĐỒNG BỘ GOOGLE SHEETS CLOUD
+  // XUẤT BIỂU MẪU WORD CHUẨN PHỤ LỤC 6 (BM 01–07) & PHỤ LỤC 5 (TC-01–TC-06)
   // ==========================================================================
-  const handlePullFromCloud = async () => {
-    if (!appData.gasUrl || appData.gasUrl.includes('placeholder')) {
-      showToast('Chưa cấu hình URL Google Apps Script thực tế trong mục 6. Hồ sơ & Cloud.', 'error');
-      return;
-    }
-    setCloudLoading(true);
-    try {
-      const res = await fetch(`${appData.gasUrl}?action=getData`);
-      const json = await res.json();
-      if (json && json.data) {
-        setAppData(normalizeAppData(json.data));
-        appendLog(currentUser, 'Tải đồng bộ dữ liệu mới nhất từ Google Sheets Cloud');
-        showToast('Đã tải dữ liệu mới nhất từ Google Sheets thành công!');
-      } else {
-        showToast('Dữ liệu trên Cloud đang trống hoặc chưa khởi tạo.', 'error');
-      }
-    } catch (err) {
-      showToast('Không thể kết nối Google Sheets. Vui lòng kiểm tra mạng hoặc URL Script.', 'error');
-    } finally {
-      setCloudLoading(false);
-    }
-  };
+  const calcStaffAnnualStats = (staffObj) => {
+    const b1Self = calcQuarterTotal(staffObj.quarters.Q1.tasks, 'self');
+    const b2Self = calcQuarterTotal(staffObj.quarters.Q2.tasks, 'self');
+    const b3Self = calcQuarterTotal(staffObj.quarters.Q3.tasks, 'self');
+    const b1 = calcQuarterTotal(staffObj.quarters.Q1.tasks, 'eval') || b1Self;
+    const b2 = calcQuarterTotal(staffObj.quarters.Q2.tasks, 'eval') || b2Self;
+    const b3 = calcQuarterTotal(staffObj.quarters.Q3.tasks, 'eval') || b3Self;
+    const b6m = round2((b1 + b2) / 2);
+    const bYearSelf = round2((b1Self + b2Self + b3Self) / 3);
+    const bYear = round2((b1 + b2 + b3) / 3);
 
-  const handlePushToCloud = async () => {
-    if (!appData.gasUrl || appData.gasUrl.includes('placeholder')) {
-      showToast('Đã lưu an toàn trên trình duyệt. Để đồng bộ toàn Trường, hãy dán URL Google Apps Script tại mục 6.', 'success');
-      return;
-    }
-    setCloudLoading(true);
-    try {
-      await fetch(appData.gasUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'saveData', data: appData }),
-      });
-      appendLog(currentUser, 'Đẩy dữ liệu đánh giá 84 CBGVNV lên Google Sheets Cloud');
-      showToast('Đã đẩy dữ liệu 84 CBGVNV lên Google Sheets thành công!');
-    } catch (err) {
-      showToast('Lỗi khi đẩy dữ liệu lên Google Sheets.', 'error');
-    } finally {
-      setCloudLoading(false);
-    }
-  };
-
-  // ==========================================================================
-  // THAO TÁC CHẤM ĐIỂM KPI QUÝ, MINH CHỨNG & PHÊ DUYỆT 4 GIAI ĐOẠN
-  // ==========================================================================
-  const targetStaff = appData.staff[selectedStaffId] || allStaffArray[0];
-  const quarterObj = targetStaff?.quarters?.[selectedQuarter] || {
-    tasks: [],
-    approvals: { step1: null, step2: null, step3: null, step4: null },
-  };
-
-  const isLockedQuarter = Boolean(quarterObj.approvals?.step4);
-  const canEditSelf =
-    currentUser &&
-    !isLockedQuarter &&
-    (currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id);
-  const canEditEval =
-    currentUser && !isLockedQuarter && canDirectEvaluate(currentUser, targetStaff);
-
-  const handleUpdateTaskScore = (taskId, field, value) => {
-    const num = Math.max(0, Math.min(100, Number(value) || 0));
-    setAppData((prev) => {
-      const st = prev.staff[targetStaff.id];
-      const q = st.quarters[selectedQuarter];
-      const updatedTasks = q.tasks.map((t) =>
-        t.id === taskId ? { ...t, [field]: num } : t
+    const sumGroup = (prefix, mode) =>
+      round2(
+        GENERAL_CRITERIA_30.filter((g) => g.id.startsWith(prefix)).reduce(
+          (acc, g) => acc + (Number(staffObj.generalScores?.[g.id]?.[mode]) || 0),
+          0
+        )
       );
-      return {
-        ...prev,
-        staff: {
-          ...prev.staff,
-          [targetStaff.id]: {
-            ...st,
-            quarters: {
-              ...st.quarters,
-              [selectedQuarter]: { ...q, tasks: updatedTasks },
-            },
-          },
-        },
-      };
-    });
+    const a1Self = sumGroup('gc_1', 'self');
+    const a2Self = sumGroup('gc_2', 'self');
+    const a3Self = sumGroup('gc_3', 'self');
+    const aSelf = round2(a1Self + a2Self + a3Self);
+    const a1Eval = sumGroup('gc_1', 'eval') || a1Self;
+    const a2Eval = sumGroup('gc_2', 'eval') || a2Self;
+    const a3Eval = sumGroup('gc_3', 'eval') || a3Self;
+    const aEval = round2(a1Eval + a2Eval + a3Eval);
+
+    const totalSelf = round2(aSelf + bYearSelf);
+    const totalEval = round2(aEval + bYear);
+    const found = annualSummaryList.list.find((x) => x.id === staffObj.id);
+    const finalRank = found?.finalRank || getRankLabel(totalEval, bYear, aEval, staffObj.quarters.Q1.tasks);
+    return { b1Self, b2Self, b3Self, b1, b2, b3, b6m, bYearSelf, bYear, a1Self, a2Self, a3Self, aSelf, a1Eval, a2Eval, a3Eval, aEval, totalSelf, totalEval, finalRank };
   };
 
-  const handleUpdateAssignedPoints = (taskId, value) => {
-    const num = Math.max(0, Math.min(70, Number(value) || 0));
-    setAppData((prev) => {
-      const st = prev.staff[targetStaff.id];
-      const q = st.quarters[selectedQuarter];
-      const updatedTasks = q.tasks.map((t) =>
-        t.id === taskId ? { ...t, assignedPoints: round2(num) } : t
-      );
-      return {
-        ...prev,
-        staff: {
-          ...prev.staff,
-          [targetStaff.id]: {
-            ...st,
-            quarters: {
-              ...st.quarters,
-              [selectedQuarter]: { ...q, tasks: updatedTasks },
-            },
-          },
-        },
-      };
-    });
+  // BIỂU MẪU 01 (A4 dọc): Phiếu xếp loại chất lượng viên chức (Phụ lục II NĐ 233/2026/NĐ-CP)
+  const exportBM01Word = (staffObj) => {
+    const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
+    const st = calcStaffAnnualStats(staffObj);
+    const condA = st.aEval >= 27;
+    const t1Done = (staffObj.quarters.Q1.tasks || []).filter((t) => t.axis === 'T1').every((t) => calcTaskKPI(t, 'eval').kpi >= 90);
+    const noKhtQ = st.b1 >= 35 && st.b2 >= 35 && st.b3 >= 35;
+    const chk = (v) => (v ? '&#9745;' : '&#9744;');
+    const rSelf = staffObj.annualReport?.selfRank || '';
+    const html = `
+      ${getHeaderWordHtml('Biểu mẫu 01')}
+      <h2>PHIẾU XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC</h2>
+      <div class="center italic" style="margin-bottom:8px;">Năm học 2026 - 2027 (năm đánh giá từ 01/9/2026 đến 31/5/2027)<br>(Theo mẫu tại Phụ lục II Nghị định số 233/2026/NĐ-CP)</div>
+      <p style="margin:4px 0;"><b>Họ và tên:</b> ${staffObj.name}</p>
+      <p style="margin:4px 0;"><b>Chức vụ, chức danh (vị trí việc làm, mã):</b> ${staffObj.role} (${staffObj.code})</p>
+      <p style="margin:4px 0;"><b>Đơn vị công tác:</b> ${deptName} - Trường THPT Nam Trực</p>
+      <p class="bold" style="margin-top:8px;">I. TỔNG HỢP KẾT QUẢ THEO DÕI, ĐÁNH GIÁ</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:6%">TT</th>
+            <th style="width:46%">Nội dung</th>
+            <th style="width:12%">Điểm tối đa</th>
+            <th style="width:12%">Viên chức tự chấm</th>
+            <th style="width:12%">Người đánh giá</th>
+            <th style="width:12%">Cấp có thẩm quyền</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="bold"><td class="center">1</td><td>Kết quả theo tiêu chí chung (Biểu mẫu 07)</td><td class="center">30</td><td class="center">${fmtVN(st.aSelf)}</td><td class="center">${fmtVN(st.aEval)}</td><td class="center">${fmtVN(st.aEval)}</td></tr>
+          <tr><td></td><td>Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương</td><td class="center">10</td><td class="center">${fmtVN(st.a1Self)}</td><td class="center">${fmtVN(st.a1Eval)}</td><td class="center">${fmtVN(st.a1Eval)}</td></tr>
+          <tr><td></td><td>Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp</td><td class="center">10</td><td class="center">${fmtVN(st.a2Self)}</td><td class="center">${fmtVN(st.a2Eval)}</td><td class="center">${fmtVN(st.a2Eval)}</td></tr>
+          <tr><td></td><td>Nhóm 3. Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm</td><td class="center">10</td><td class="center">${fmtVN(st.a3Self)}</td><td class="center">${fmtVN(st.a3Eval)}</td><td class="center">${fmtVN(st.a3Eval)}</td></tr>
+          <tr class="bold"><td class="center">2</td><td>Kết quả theo tiêu chí kết quả thực hiện nhiệm vụ (B năm)</td><td class="center">70</td><td class="center">${fmtVN(st.bYearSelf)}</td><td class="center">${fmtVN(st.bYear)}</td><td class="center">${fmtVN(st.bYear)}</td></tr>
+          <tr><td></td><td>Điểm B Quý I</td><td class="center">70</td><td class="center">${fmtVN(st.b1Self)}</td><td class="center">${fmtVN(st.b1)}</td><td class="center">${fmtVN(st.b1)}</td></tr>
+          <tr><td></td><td>Điểm B Quý II</td><td class="center">70</td><td class="center">${fmtVN(st.b2Self)}</td><td class="center">${fmtVN(st.b2)}</td><td class="center">${fmtVN(st.b2)}</td></tr>
+          <tr><td></td><td>Điểm B Quý III</td><td class="center">70</td><td class="center">${fmtVN(st.b3Self)}</td><td class="center">${fmtVN(st.b3)}</td><td class="center">${fmtVN(st.b3)}</td></tr>
+          <tr class="bold"><td class="center">3</td><td>Tổng điểm theo dõi, đánh giá của năm (1 + 2)</td><td class="center">100</td><td class="center">${fmtVN(st.totalSelf)}</td><td class="center">${fmtVN(st.totalEval)}</td><td class="center">${fmtVN(st.totalEval)}</td></tr>
+        </tbody>
+      </table>
+      <p style="margin:6px 0;"><b>4. Ưu điểm:</b> ${staffObj.annualReport?.strengths || '................................................................................................................................................'}</p>
+      <p style="margin:6px 0;"><b>5. Hạn chế:</b> ${staffObj.annualReport?.weaknesses || '................................................................................................................................................'}</p>
+      <p style="margin:6px 0;"><b>6. Điều kiện xếp loại hoàn thành xuất sắc nhiệm vụ</b> (khoản 1 Điều 25 Quy chế; khoản 2 Điều 11 Quy định số 227-QĐ/TW):<br>
+      ${chk(condA)} A từ 27,00 và không có nội dung mức Đạt, Chưa đạt &nbsp;&nbsp; ${chk(t1Done)} 100% sản phẩm, công việc trục T1 hoàn thành<br>
+      &#9744; Từ 30% sản phẩm, công việc vượt yêu cầu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${chk(noKhtQ)} Không có quý không hoàn thành nhiệm vụ</p>
+      <p class="bold" style="margin-top:8px;">II. VIÊN CHỨC TỰ ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG</p>
+      <p>${chk(rSelf.includes('xuất sắc'))} Hoàn thành xuất sắc nhiệm vụ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${chk(rSelf.includes('tốt'))} Hoàn thành tốt nhiệm vụ<br>
+      ${chk(rSelf === 'Hoàn thành nhiệm vụ')} Hoàn thành nhiệm vụ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${chk(rSelf.includes('Không'))} Không hoàn thành nhiệm vụ</p>
+      <p class="bold" style="margin-top:8px;">III. KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC CỦA CẤP CÓ THẨM QUYỀN</p>
+      <p>${chk(st.finalRank.includes('xuất sắc'))} Hoàn thành xuất sắc nhiệm vụ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${chk(st.finalRank.includes('tốt'))} Hoàn thành tốt nhiệm vụ<br>
+      ${chk(st.finalRank === 'Hoàn thành nhiệm vụ')} Hoàn thành nhiệm vụ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${chk(st.finalRank.includes('Không'))} Không hoàn thành nhiệm vụ</p>
+      <p class="bold" style="margin-top:8px;">IV. Ý KIẾN NHẬN XÉT CỦA CẤP CÓ THẨM QUYỀN VÀ ĐỀ XUẤT PHƯƠNG ÁN XỬ LÝ<sup>1</sup></p>
+      <p>${staffObj.annualReport?.evalComment || '........................................................................................................................................................................'}</p>
+      <table class="no-border" style="margin-top:14px;">
+        <tr>
+          <td class="center" style="width:45%;"><b>VIÊN CHỨC TỰ XẾP LOẠI</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${staffObj.name}</b></td>
+          <td class="center" style="width:55%;"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>CẤP CÓ THẨM QUYỀN XẾP LOẠI</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>Đào Văn Duẩn</b></td>
+        </tr>
+      </table>
+      <div class="italic" style="font-size:9.5pt; margin-top:8px;"><sup>1</sup> Việc đề xuất phương án xử lý căn cứ quy định tại Điều 16 Nghị định số 233/2026/NĐ-CP. Cột "Người đánh giá" do tổ trưởng (đối với tổ phó, viên chức) hoặc Hiệu trưởng (đối với Phó Hiệu trưởng, tổ trưởng) ghi; cấp có thẩm quyền xếp loại tại Trường là Hiệu trưởng.</div>`;
+    downloadWordHtml(`BM01_Phieu_xep_loai_vien_chuc_${staffObj.name.replace(/\s+/g, '_')}.doc`, 'Biểu mẫu 01', html, false);
   };
 
-  const handleAddCustomTask = () => {
-    if (isLockedQuarter) return;
-    setAppData((prev) => {
-      const st = prev.staff[targetStaff.id];
-      const q = st.quarters[selectedQuarter];
-      const newTask = {
-        id: `t_${targetStaff.id}_custom_${Date.now()}`,
-        axis: 'T6',
-        code: 'DX6.01',
-        name: 'Nhiệm vụ phát sinh / đột xuất theo phân công của Ban Giám hiệu và Tổ trưởng',
-        qtyReq: '100% nhiệm vụ giao',
-        qualReq: 'Đạt chất lượng và đúng tiến độ',
-        deadline: 'Trong quý',
-        evidenceHint: 'Phiếu giao việc; Sản phẩm hoàn thành',
-        assignedPoints: 0,
-        selfSL: 0,
-        selfCL: 0,
-        selfTD: 0,
-        evalSL: 0,
-        evalCL: 0,
-        evalTD: 0,
-        evidenceNote: '',
-        evidenceFiles: [],
-        evalNote: '',
-      };
-      return {
-        ...prev,
-        staff: {
-          ...prev.staff,
-          [targetStaff.id]: {
-            ...st,
-            quarters: {
-              ...st.quarters,
-              [selectedQuarter]: { ...q, tasks: [...q.tasks, newTask] },
-            },
-          },
-        },
-      };
-    });
-    appendLog(currentUser, `Thêm đầu việc phát sinh (${selectedQuarter}) cho ${targetStaff.name}`);
-    showToast('Đã thêm đầu việc mới. Vui lòng điều chỉnh điểm giao để tổng bằng 70,00 điểm.');
-  };
-
-  const handleSaveEvidence = (taskId, noteText, filesArr) => {
-    setAppData((prev) => {
-      const st = prev.staff[targetStaff.id];
-      const q = st.quarters[selectedQuarter];
-      const updatedTasks = q.tasks.map((t) =>
-        t.id === taskId ? { ...t, evidenceNote: noteText, evidenceFiles: filesArr } : t
-      );
-      return {
-        ...prev,
-        staff: {
-          ...prev.staff,
-          [targetStaff.id]: {
-            ...st,
-            quarters: {
-              ...st.quarters,
-              [selectedQuarter]: { ...q, tasks: updatedTasks },
-            },
-          },
-        },
-      };
-    });
-    appendLog(currentUser, `Cập nhật minh chứng trực tuyến (${selectedQuarter}) cho ${targetStaff.name}`);
-    showToast('Đã lưu minh chứng trực tuyến thành công!');
-    setEvidenceModal(null);
-  };
-
-  const handleToggleApproval = (stepKey) => {
-    if (!currentUser) return;
-    const isApproved = Boolean(quarterObj.approvals?.[stepKey]);
-    if (stepKey === 'step1' && currentUser.id !== targetStaff.id && currentUser.id !== 'ADMIN') {
-      showToast('Chỉ chính viên chức mới có quyền xác nhận Bước 1.', 'error');
-      return;
-    }
-    if (stepKey === 'step2' && !canDirectEvaluate(currentUser, targetStaff)) {
-      showToast('Bạn không thuộc thẩm quyền chấm trực tiếp Bước 2 cho hồ sơ này.', 'error');
-      return;
-    }
-    if (stepKey === 'step3' && !canApproveStep3(currentUser, targetStaff)) {
-      showToast('Chỉ Lãnh đạo phụ trách tổ mới có quyền thẩm định Bước 3.', 'error');
-      return;
-    }
-    if (stepKey === 'step4' && currentUser.id !== 101 && currentUser.id !== 'ADMIN') {
-      showToast('Chỉ Hiệu trưởng Đào Văn Duẩn (hoặc Admin) mới có quyền phê duyệt khóa sổ Bước 4.', 'error');
-      return;
-    }
-
-    const stamp = isApproved
-      ? null
-      : {
-          by: currentUser.name,
-          at: new Date().toLocaleString('vi-VN'),
-        };
-
-    setAppData((prev) => {
-      const st = prev.staff[targetStaff.id];
-      const q = st.quarters[selectedQuarter];
-      return {
-        ...prev,
-        staff: {
-          ...prev.staff,
-          [targetStaff.id]: {
-            ...st,
-            quarters: {
-              ...st.quarters,
-              [selectedQuarter]: {
-                ...q,
-                approvals: { ...q.approvals, [stepKey]: stamp },
-              },
-            },
-          },
-        },
-      };
-    });
-    appendLog(
-      currentUser,
-      `${isApproved ? 'Hủy xác nhận' : 'Xác nhận duyệt'} ${stepKey.toUpperCase()} (${selectedQuarter}) hồ sơ ${targetStaff.name}`
-    );
-    showToast(isApproved ? 'Đã mở lại trạng thái phê duyệt.' : 'Đã ký xác nhận điện tử thành công!');
-  };
-
-  // ==========================================================================
-  // XUẤT BIỂU MẪU WORD THEO CÁC GIAI ĐOẠN (BM 01, 02, 03, 04, 06, 07, TC-01..06)
-  // ==========================================================================
+  // BIỂU MẪU 02 (A4 ngang): Phiếu giao nhiệm vụ quý cho viên chức
   const exportBM02Word = (staffObj, qKey) => {
     const q = staffObj.quarters[qKey];
     const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
+    const qNum = qKey.replace('Q', '');
+    const qDates =
+      qKey === 'Q1'
+        ? 'từ ngày 01/9/2026 đến ngày 30/11/2026'
+        : qKey === 'Q2'
+        ? 'từ ngày 01/12/2026 đến ngày 28/02/2027'
+        : 'từ ngày 01/3/2027 đến ngày 31/5/2027';
     const rows = q.tasks
       .map(
         (t, idx) => `
       <tr>
         <td class="center">${idx + 1}</td>
+        <td class="center bold">${t.axis}</td>
         <td class="center bold">${t.code}</td>
-        <td class="center">${t.axis}</td>
         <td>${t.name}</td>
         <td>${t.qtyReq}</td>
         <td>${t.qualReq}</td>
         <td class="center">${t.deadline}</td>
         <td>${t.evidenceHint}</td>
-        <td class="center bold">${Number(t.assignedPoints).toFixed(2)}</td>
+        <td class="center bold">${fmtVN(t.assignedPoints)}</td>
       </tr>`
       )
       .join('');
     const html = `
-      ${getHeaderWordHtml('Biểu mẫu 02 — Phụ lục 6 Quy chế 243/QĐ-THPTNT')}
-      <h2>PHIẾU GIAO NHIỆM VỤ QUÝ ${qKey.replace('Q', '')} — NĂM HỌC 2026 - 2027</h2>
-      <p><b>Họ và tên viên chức:</b> ${staffObj.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Chức vụ / VTVL:</b> ${staffObj.role} (${staffObj.code})</p>
-      <p><b>Đơn vị công tác:</b> ${deptName} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Phân công chuyên môn:</b> ${staffObj.teachingLoad}</p>
+      ${getHeaderWordHtml('Biểu mẫu 02')}
+      <h2>PHIẾU GIAO NHIỆM VỤ QUÝ CHO VIÊN CHỨC</h2>
+      <div class="center italic" style="margin-bottom:6px;">(Danh mục sản phẩm, công việc giao cho viên chức) - Quý ${qNum} Năm học 2026 - 2027, ${qDates}</div>
+      <p style="margin:4px 0;"><b>Họ và tên:</b> ${staffObj.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Vị trí việc làm (mã):</b> ${staffObj.role} (${staffObj.code}) &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ:</b> ${deptName}</p>
       <table>
         <thead>
           <tr>
             <th style="width:4%">TT</th>
-            <th style="width:9%">Mã SP</th>
             <th style="width:5%">Trục</th>
-            <th style="width:28%">Sản phẩm, công việc giao</th>
-            <th style="width:12%">Yêu cầu SL</th>
-            <th style="width:14%">Yêu cầu CL</th>
-            <th style="width:9%">Thời hạn</th>
+            <th style="width:9%">Mã SP-CV</th>
+            <th style="width:28%">Tên sản phẩm, công việc</th>
+            <th style="width:12%">Yêu cầu số lượng</th>
+            <th style="width:14%">Yêu cầu chất lượng</th>
+            <th style="width:9%">Thời hạn, mốc</th>
             <th style="width:12%">Minh chứng</th>
             <th style="width:7%">Điểm giao</th>
           </tr>
         </thead>
         <tbody>${rows}
-          <tr><td colspan="8" class="right bold">TỔNG ĐIỂM GIAO QUÝ ${qKey.replace('Q', '')}</td><td class="center bold">70.00</td></tr>
+          <tr class="bold"><td colspan="8" class="right">Tổng điểm giao của quý</td><td class="center">70,00</td></tr>
         </tbody>
       </table>
-      <table class="no-border" style="margin-top:16px;">
+      <div class="italic" style="font-size:10.5pt;">Ghi chú: Thêm dòng cho đủ sản phẩm, công việc của từng trục; trục không phát sinh công việc thì ghi điểm chuyển sang trục nào; tổng điểm giao bằng 70 (Điều 16, 22 Quy chế).</div>
+      <table class="no-border" style="margin-top:14px;">
         <tr>
-          <td class="center" style="width:33%"><b>VIÊN CHỨC NHẬN NHIỆM VỤ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${staffObj.name}</b></td>
-          <td class="center" style="width:33%"><b>NGƯỜI GIAO NHIỆM VỤ</b><br><i>(Ký, ghi rõ họ tên)</i></td>
-          <td class="center" style="width:34%"><b>HIỆU TRƯỞNG PHÊ DUYỆT</b><br><i>(Ký, đóng dấu)</i><br><br><br><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:33%"><b>VIÊN CHỨC (nhận nhiệm vụ)</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${staffObj.name}</b></td>
+          <td class="center" style="width:33%"><b>NGƯỜI GIAO NHIỆM VỤ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br></td>
+          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 2026</i><br><b>HIỆU TRƯỞNG (phê duyệt)</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>Đào Văn Duẩn</b></td>
         </tr>
       </table>`;
-    downloadWordHtml(`BM02_Giao_nhiem_vu_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.doc`, 'Biểu mẫu 02', html, true);
+    downloadWordHtml(`BM02_Phieu_giao_nhiem_vu_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.doc`, 'Biểu mẫu 02', html, true);
   };
 
+  // BIỂU MẪU 03 (A4 ngang): Bảng theo dõi và tính điểm quý của viên chức
   const exportBM03Word = (staffObj, qKey) => {
     const q = staffObj.quarters[qKey];
     const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
+    const qNum = qKey.replace('Q', '');
     const rows = q.tasks
       .map((t, idx) => {
         const selfRes = calcTaskKPI(t, 'self');
         const evalRes = calcTaskKPI(t, 'eval');
-        const evText = [
-          t.evidenceNote,
-          ...(t.evidenceFiles || []).map((f) => f.name),
-        ]
-          .filter(Boolean)
-          .join('; ');
+        const evText = [t.evidenceNote, ...(t.evidenceFiles || []).map((f) => f.name)].filter(Boolean).join('; ');
         return `
         <tr>
           <td class="center">${idx + 1}</td>
+          <td class="center">${t.axis}</td>
           <td class="center bold">${t.code}</td>
           <td>${t.name}</td>
-          <td class="center bold">${Number(t.assignedPoints).toFixed(2)}</td>
+          <td class="center bold">${fmtVN(t.assignedPoints)}</td>
           <td>${evText || '<i>Chưa cập nhật</i>'}</td>
           <td class="center">${t.selfSL || 0}</td>
           <td class="center">${t.selfCL || 0}</td>
           <td class="center">${t.selfTD || 0}</td>
-          <td class="center bold">${selfRes.pts.toFixed(2)}</td>
+          <td class="center bold">${fmtVN(selfRes.pts)}</td>
           <td class="center">${t.evalSL || 0}</td>
           <td class="center">${t.evalCL || 0}</td>
           <td class="center">${t.evalTD || 0}</td>
-          <td class="center bold">${evalRes.pts.toFixed(2)}</td>
+          <td class="center">${fmtVN(evalRes.kpi)}</td>
+          <td class="center bold">${fmtVN(evalRes.pts)}</td>
         </tr>`;
       })
       .join('');
     const totalSelf = calcQuarterTotal(q.tasks, 'self');
     const totalEval = calcQuarterTotal(q.tasks, 'eval');
+    const refScore = totalEval || totalSelf;
+    const chk = (v) => (v ? '&#9745;' : '&#9744;');
     const html = `
-      ${getHeaderWordHtml('Biểu mẫu 03 — Phụ lục 6 Quy chế 243/QĐ-THPTNT')}
-      <h2>BẢNG THEO DÕI, TÍNH ĐIỂM KPI QUÝ ${qKey.replace('Q', '')} — NĂM HỌC 2026 - 2027</h2>
-      <p><b>Họ và tên viên chức:</b> ${staffObj.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Chức vụ / VTVL:</b> ${staffObj.role} (${staffObj.code}) &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ:</b> ${deptName}</p>
+      ${getHeaderWordHtml('Biểu mẫu 03')}
+      <h2>BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ CỦA VIÊN CHỨC</h2>
+      <div class="center italic" style="margin-bottom:6px;">Quý ${qNum} Năm học 2026 - 2027</div>
+      <p style="margin:4px 0;"><b>Họ và tên:</b> ${staffObj.name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Vị trí việc làm (mã):</b> ${staffObj.role} (${staffObj.code}) &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ:</b> ${deptName}</p>
       <table>
         <thead>
           <tr>
             <th rowspan="2" style="width:3%">TT</th>
-            <th rowspan="2" style="width:8%">Mã SP</th>
-            <th rowspan="2" style="width:27%">Sản phẩm, công việc giao</th>
+            <th rowspan="2" style="width:4%">Trục</th>
+            <th rowspan="2" style="width:8%">Mã</th>
+            <th rowspan="2" style="width:24%">Sản phẩm, công việc</th>
             <th rowspan="2" style="width:6%">Điểm giao</th>
-            <th rowspan="2" style="width:16%">Minh chứng trực tuyến</th>
+            <th rowspan="2" style="width:15%">Kết quả thực hiện, minh chứng (cập nhật hằng tháng)</th>
             <th colspan="4">Viên chức tự chấm</th>
-            <th colspan="4">Người đánh giá chấm</th>
+            <th colspan="5">Người đánh giá chấm</th>
           </tr>
           <tr>
-            <th style="width:4%">SL%</th>
-            <th style="width:4%">CL%</th>
-            <th style="width:4%">TĐ%</th>
-            <th style="width:8%">Điểm TC</th>
-            <th style="width:4%">SL%</th>
-            <th style="width:4%">CL%</th>
-            <th style="width:4%">TĐ%</th>
-            <th style="width:8%">Điểm ĐG</th>
+            <th style="width:4%">SL (%)</th>
+            <th style="width:4%">CL (%)</th>
+            <th style="width:4%">TĐ (%)</th>
+            <th style="width:6%">Điểm đạt</th>
+            <th style="width:4%">SL (%)</th>
+            <th style="width:4%">CL (%)</th>
+            <th style="width:4%">TĐ (%)</th>
+            <th style="width:5%">KPI (%)</th>
+            <th style="width:6%">Điểm đạt</th>
           </tr>
         </thead>
         <tbody>${rows}
-          <tr>
-            <td colspan="3" class="right bold">TỔNG CỘNG ĐIỂM KẾT QUẢ THỰC HIỆN NHIỆM VỤ QUÝ ${qKey.replace('Q', '')}</td>
-            <td class="center bold">70.00</td>
+          <tr class="bold">
+            <td colspan="4" class="right">Cộng (điểm B của quý)</td>
+            <td class="center">70,00</td>
             <td></td>
-            <td colspan="3" class="center bold">Tổng tự chấm:</td>
-            <td class="center bold">${totalSelf.toFixed(2)}</td>
-            <td colspan="3" class="center bold">Tổng ĐG:</td>
-            <td class="center bold">${totalEval.toFixed(2)}</td>
+            <td colspan="3" class="center">Tổng tự chấm:</td>
+            <td class="center">${fmtVN(totalSelf)}</td>
+            <td colspan="4" class="center">Tổng ĐG:</td>
+            <td class="center">${fmtVN(totalEval)}</td>
           </tr>
         </tbody>
+      </table>
+      <div class="italic" style="font-size:10pt;">Cách tính (Điều 18 Quy chế): vượt yêu cầu 100%, đạt 90%, chưa đạt 90% × tỷ lệ đáp ứng; sửa nội dung chính: CL ≤ 70%; không có sản phẩm, minh chứng: KPI = 0. KPI = SL × 20% + CL × 65% + TĐ × 15%; Điểm đạt = Điểm giao × KPI ÷ 100.</div>
+      <p style="margin:6px 0;"><b>Mức quý (Điều 24):</b> ${chk(refScore >= 63)} HTXS (từ 63) &nbsp;&nbsp; ${chk(refScore >= 49 && refScore < 63)} HTT (49 - dưới 63) &nbsp;&nbsp; ${chk(refScore >= 35 && refScore < 49)} HT (35 - dưới 49) &nbsp;&nbsp; ${chk(refScore < 35)} KHT (dưới 35). <b>Nhận xét:</b> ................................................................</p>
+      <table class="no-border" style="margin-top:12px;">
+        <tr>
+          <td class="center" style="width:33%"><b>VIÊN CHỨC</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${staffObj.name}</b></td>
+          <td class="center" style="width:33%"><b>NGƯỜI ĐÁNH GIÁ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br></td>
+          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>HIỆU TRƯỞNG (phê duyệt)</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>Đào Văn Duẩn</b></td>
+        </tr>
       </table>`;
-    downloadWordHtml(`BM03_Cham_diem_KPI_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.doc`, 'Biểu mẫu 03', html, true);
+    downloadWordHtml(`BM03_Bang_theo_doi_tinh_diem_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.doc`, 'Biểu mẫu 03', html, true);
+  };
+
+  // BIỂU MẪU 04 (A4 ngang): Bảng theo dõi điểm các kỳ và tổng hợp điểm năm (Theo từng Tổ)
+  const exportBM04Word = (deptId) => {
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const members = allStaffArray.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
+    const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
+    const rows = members
+      .map((m, i) => {
+        const st = calcStaffAnnualStats(m);
+        const grp = m.group === 4 ? 'HĐ' : m.group;
+        const qRanks = `${getQuarterRankShort(st.b1)} / ${getQuarterRankShort(st.b2)} / ${getQuarterRankShort(st.b3)}`;
+        return `
+        <tr>
+          <td class="center">${i + 1}</td>
+          <td class="bold">${m.name}</td>
+          <td>${m.role} (${m.code})</td>
+          <td class="center">${grp}</td>
+          <td class="center">${fmtVN(st.b1)}</td>
+          <td class="center">${fmtVN(st.b2)}</td>
+          <td class="center">${fmtVN(st.b6m)}</td>
+          <td class="center">${fmtVN(st.b3)}</td>
+          <td class="center bold">${fmtVN(st.bYear)}</td>
+          <td class="center">${fmtVN(st.aEval)}</td>
+          <td class="center bold">${fmtVN(st.totalEval)}</td>
+          <td class="center">${qRanks}</td>
+        </tr>`;
+      })
+      .join('');
+    const html = `
+      ${getHeaderWordHtml('Biểu mẫu 04')}
+      <h2>BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM</h2>
+      <div class="center italic" style="margin-bottom:8px;">${deptObj.name} - Năm học 2026 - 2027</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:4%">TT</th>
+            <th style="width:17%">Họ và tên</th>
+            <th style="width:22%">Vị trí việc làm (mã)</th>
+            <th style="width:6%">Nhóm</th>
+            <th style="width:6.5%">B Quý I</th>
+            <th style="width:6.5%">B Quý II</th>
+            <th style="width:7%">B 06 tháng</th>
+            <th style="width:6.5%">B Quý III</th>
+            <th style="width:6.5%">B năm</th>
+            <th style="width:5.5%">A / 30</th>
+            <th style="width:6.5%">Điểm năm</th>
+            <th style="width:10%">Mức các quý (I/II/III)</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="italic" style="font-size:10.5pt;">Ghi chú: Danh sách theo QĐ số 158/QĐ-THPT NT (không gồm Hiệu trưởng); người được bổ nhiệm tổ trưởng, tổ phó: ghi Nhóm 1; HĐ: người lao động hợp đồng.</div>
+      <table class="no-border" style="margin-top:14px;">
+        <tr>
+          <td style="width:60%"></td>
+          <td class="center" style="width:40%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>TỔ TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${headName}</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml(`BM04_Theo_doi_diem_cac_ky_${deptObj.id}.doc`, 'Biểu mẫu 04', html, true);
+  };
+
+  // BIỂU MẪU 05 (A4 dọc): Biên bản họp nhận xét, đánh giá viên chức
+  const exportBM05Word = (deptId) => {
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const members = allStaffArray.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
+    const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
+    const rows = members
+      .map((m, i) => {
+        const st = calcStaffAnnualStats(m);
+        return `
+        <tr>
+          <td class="center">${i + 1}</td>
+          <td class="bold">${m.name}</td>
+          <td class="center">${fmtVN(st.totalEval)}</td>
+          <td class="center">${m.annualReport?.selfRank || 'HT tốt nhiệm vụ'}</td>
+          <td>${m.annualReport?.evalComment || ''}</td>
+          <td class="center">${st.finalRank}</td>
+          <td class="center">.... / ${members.length}</td>
+        </tr>`;
+      })
+      .join('');
+    const html = `
+      ${getHeaderWordHtml('Biểu mẫu 05')}
+      <h2>BIÊN BẢN</h2>
+      <div class="center bold" style="margin-bottom:8px;">Họp nhận xét, đánh giá viên chức năm học 2026 - 2027</div>
+      <p style="margin:4px 0;">Thời gian: ...... giờ ...... ngày ...... tháng ...... năm 2027 ; địa điểm: Trường THPT Nam Trực</p>
+      <p style="margin:4px 0;">Đơn vị họp: <b>${deptObj.name} - Trường THPT Nam Trực</b></p>
+      <p style="margin:4px 0;">Chủ trì: <b>${headName}</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Chức vụ: Tổ trưởng</p>
+      <p style="margin:4px 0;">Thư ký: .............................................. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Chức vụ: ......................................</p>
+      <p style="margin:4px 0;">Thành phần: tổng số ${members.length} người; có mặt ...... người; vắng ...... người (lý do: ..............................)</p>
+      <p style="margin:4px 0;">Mời dự (nếu có): ........................................................................................................................</p>
+      <h3 style="margin-top:10px;">NỘI DUNG</h3>
+      <p style="margin:4px 0;">1. Chủ trì quán triệt mục đích, yêu cầu; thông báo kết quả điểm các quý của từng viên chức (Biểu mẫu 04).</p>
+      <p style="margin:4px 0;">2. Từng viên chức trình bày báo cáo tự đánh giá, tự xếp loại (Biểu mẫu 01); các thành viên nhận xét, góp ý.</p>
+      <p style="margin:4px 0;">3. Kết quả nhận xét, đề xuất:</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:5%">TT</th>
+            <th style="width:19%">Họ và tên</th>
+            <th style="width:10%">Điểm năm</th>
+            <th style="width:14%">Mức tự xếp loại</th>
+            <th style="width:24%">Ý kiến nhận xét chủ yếu</th>
+            <th style="width:15%">Mức đề xuất</th>
+            <th style="width:13%">Biểu quyết (đồng ý / dự họp)</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p style="margin:6px 0;">4. Ý kiến khác (nếu có): ...............................................................................................................</p>
+      <p style="margin:6px 0;">Cuộc họp kết thúc lúc ...... giờ ...... cùng ngày. Biên bản được thông qua trước cuộc họp, các thành viên dự họp nhất trí ...... / ...... .</p>
+      <table class="no-border" style="margin-top:14px;">
+        <tr>
+          <td class="center" style="width:50%"><b>THƯ KÝ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br></td>
+          <td class="center" style="width:50%"><b>CHỦ TRÌ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${headName}</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml(`BM05_Bien_ban_hop_danh_gia_${deptObj.id}.doc`, 'Biểu mẫu 05', html, false);
+  };
+
+  // BIỂU MẪU 06 (A4 ngang): Bảng tổng hợp kết quả xếp loại chất lượng viên chức toàn Trường
+  const exportBM06Word = () => {
+    const groupsConfig = [
+      { id: 1, title: 'Nhóm 1: Phó Hiệu trưởng, tổ trưởng, tổ phó' },
+      { id: 2, title: 'Nhóm 2: Giáo viên không giữ chức vụ quản lý' },
+      { id: 3, title: 'Nhóm 3: Viên chức hỗ trợ không giữ chức vụ quản lý' },
+      { id: 4, title: 'Người lao động hợp đồng (tổng hợp riêng, không tính tỷ lệ)' },
+    ];
+    let bodyRows = '';
+    const quotaStats = {};
+    groupsConfig.forEach((g) => {
+      const listG = annualSummaryList.list.filter((x) => x.group === g.id);
+      const n70 = listG.filter((x) => x.totalYear >= 70).length;
+      const n90 = listG.filter((x) => x.totalYear >= 90).length;
+      const nXS = listG.filter((x) => x.finalRank === 'Hoàn thành xuất sắc NV').length;
+      quotaStats[g.id] = { n70, q20: Math.floor(n70 / 6), q25: Math.floor(n70 / 5), n90, nXS };
+      bodyRows += `<tr><td colspan="10" class="bold" style="background-color:#e2e8f0;">${g.title} (${listG.length} người)</td></tr>`;
+      listG.forEach((st, i) => {
+        const dName = DEPARTMENTS.find((d) => d.id === st.dept)?.name || '';
+        bodyRows += `
+          <tr>
+            <td class="center">${i + 1}</td>
+            <td class="bold">${st.name}</td>
+            <td>${st.role} (${st.code})</td>
+            <td>${dName}</td>
+            <td class="center bold">${fmtVN(st.totalYear)}</td>
+            <td class="center">${st.annualReport?.selfRank || 'HT tốt nhiệm vụ'}</td>
+            <td class="center">${st.finalRank}</td>
+            <td class="center">${st.finalRank}</td>
+            <td class="center bold">${st.finalRank}</td>
+            <td class="center">${st.eligibleHTXS ? 'Đủ ĐK' : ''}</td>
+          </tr>`;
+      });
+    });
+    const noHT = annualSummaryList.list.filter((x) => x.group !== 0);
+    const cXS = noHT.filter((x) => x.finalRank === 'Hoàn thành xuất sắc NV').length;
+    const cT = noHT.filter((x) => x.finalRank === 'Hoàn thành tốt nhiệm vụ').length;
+    const cHT = noHT.filter((x) => x.finalRank === 'Hoàn thành nhiệm vụ').length;
+    const cKHT = noHT.filter((x) => x.finalRank === 'Không hoàn thành NV').length;
+    const pct = (c) => (noHT.length ? ((c * 100) / noHT.length).toFixed(1).replace('.', ',') : '0,0');
+
+    const html = `
+      ${getHeaderWordHtml('Biểu mẫu 06')}
+      <h2>BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC</h2>
+      <div class="center italic" style="margin-bottom:8px;">Năm học 2026 - 2027 (danh sách theo Quyết định số 158/QĐ-THPT NT, không gồm Hiệu trưởng)</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:4%">TT</th>
+            <th style="width:14%">Họ và tên</th>
+            <th style="width:18%">Chức vụ / vị trí việc làm</th>
+            <th style="width:12%">Tổ</th>
+            <th style="width:7%">Điểm năm</th>
+            <th style="width:9%">Mức tự xếp loại</th>
+            <th style="width:9%">Người ĐG đề xuất</th>
+            <th style="width:9%">Tập thể LĐ đề xuất</th>
+            <th style="width:10%">Hiệu trưởng quyết định</th>
+            <th style="width:8%">Đủ ĐK HTXS (QĐ 227)</th>
+          </tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+      <p class="bold" style="margin-top:10px;">Đối chiếu tỷ lệ hoàn thành xuất sắc nhiệm vụ theo nhóm (Điều 26 Quy chế)</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Nhóm</th>
+            <th>N (số người từ 70 điểm, không KHT)</th>
+            <th>Số tối đa tỷ lệ 20% = [N ÷ 6]</th>
+            <th>Số tối đa tỷ lệ 25% = [N ÷ 5] (khi Trường XS)</th>
+            <th>Số người đạt từ 90 điểm</th>
+            <th>Số được xếp xuất sắc</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${[1, 2, 3]
+            .map(
+              (g) => `<tr>
+            <td class="center bold">Nhóm ${g}</td>
+            <td class="center">${quotaStats[g].n70}</td>
+            <td class="center">${quotaStats[g].q20}</td>
+            <td class="center">${quotaStats[g].q25}</td>
+            <td class="center">${quotaStats[g].n90}</td>
+            <td class="center bold">${quotaStats[g].nXS}</td>
+          </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+      <p style="margin:6px 0;"><b>Tổng hợp chung:</b> Hoàn thành xuất sắc: <b>${cXS}</b> người (${pct(cXS)}%); Hoàn thành tốt: <b>${cT}</b> người (${pct(cT)}%); Hoàn thành: <b>${cHT}</b> người (${pct(cHT)}%); Không hoàn thành: <b>${cKHT}</b> người (${pct(cKHT)}%); Không xếp loại: 0 người.</p>
+      <table class="no-border" style="margin-top:14px;">
+        <tr>
+          <td class="center" style="width:50%"><b>NGƯỜI LẬP BẢNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>Lê Thị Thịnh</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>HIỆU TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>Đào Văn Duẩn</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml('BM06_Tong_hop_xep_loai_vien_chuc_toan_truong_THPT_Nam_Truc.doc', 'Biểu mẫu 06', html, true);
+  };
+
+  // BIỂU MẪU 07 (A4 dọc): Bảng chấm chi tiết tiêu chí chung của viên chức (30 điểm)
+  const exportBM07Word = (staffObj) => {
+    const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
+    const st = calcStaffAnnualStats(staffObj);
+    const groups = [
+      { prefix: 'gc_1', title: 'Nhóm 1. Phẩm chất chính trị, phẩm chất đạo đức và ý thức kỷ luật, kỷ cương', max: 10, s: st.a1Self, e: st.a1Eval },
+      { prefix: 'gc_2', title: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp', max: 10, s: st.a2Self, e: st.a2Eval },
+      { prefix: 'gc_3', title: 'Nhóm 3. Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm', max: 10, s: st.a3Self, e: st.a3Eval },
+    ];
+    let rows = '';
+    groups.forEach((grp) => {
+      rows += `<tr class="bold" style="background-color:#f1f5f9;"><td colspan="2">${grp.title}</td><td class="center">${grp.max}</td><td></td><td class="center">${fmtVN(grp.s)}</td><td></td><td class="center">${fmtVN(grp.e)}</td></tr>`;
+      GENERAL_CRITERIA_30.filter((g) => g.id.startsWith(grp.prefix)).forEach((g) => {
+        const itemCode = g.name.match(/^(\d+\.[a-zđ]+)/i)?.[1] || g.name.split('.')[1]?.trim() || '';
+        const cleanName = g.name.replace(/^\d+\.[a-zđ]+\.\s*/i, '');
+        const sc = staffObj.generalScores?.[g.id] || { self: 0, eval: 0 };
+        const hasEval = Number(sc.eval) > 0;
+        rows += `
+          <tr>
+            <td class="center bold">${itemCode}</td>
+            <td>${cleanName}</td>
+            <td class="center">${g.max}</td>
+            <td class="center">${Number(sc.self) > 0 ? getGeneralLevelLabel(sc.self, g.max) : ''}</td>
+            <td class="center">${fmtVN(sc.self)}</td>
+            <td class="center">${hasEval ? getGeneralLevelLabel(sc.eval, g.max) : ''}</td>
+            <td class="center">${fmtVN(sc.eval)}</td>
+          </tr>`;
+      });
+    });
+    const html = `
+      ${getHeaderWordHtml('Biểu mẫu 07')}
+      <h2>BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG CỦA VIÊN CHỨC</h2>
+      <div class="center italic" style="margin-bottom:8px;">Năm học 2026 - 2027</div>
+      <p style="margin:4px 0;"><b>Họ và tên:</b> ${staffObj.name}</p>
+      <p style="margin:4px 0;"><b>Vị trí việc làm:</b> ${staffObj.role} (${staffObj.code}) &nbsp;&nbsp;|&nbsp;&nbsp; <b>Tổ:</b> ${deptName}</p>
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:7%">TT</th>
+            <th rowspan="2" style="width:47%">Nội dung</th>
+            <th rowspan="2" style="width:10%">Điểm tối đa</th>
+            <th colspan="2">Viên chức tự chấm</th>
+            <th colspan="2">Người đánh giá</th>
+          </tr>
+          <tr>
+            <th style="width:9%">Mức</th>
+            <th style="width:9%">Điểm</th>
+            <th style="width:9%">Mức</th>
+            <th style="width:9%">Điểm</th>
+          </tr>
+        </thead>
+        <tbody>${rows}
+          <tr class="bold"><td colspan="2" class="right">Cộng tiêu chí chung (A)</td><td class="center">30</td><td></td><td class="center">${fmtVN(st.aSelf)}</td><td></td><td class="center">${fmtVN(st.aEval)}</td></tr>
+        </tbody>
+      </table>
+      <div class="italic" style="font-size:10pt;">Mức chấm theo Bảng 2.2 Phụ lục 2 (Tốt: 100%; Khá: 75%; Đạt: 50%; Chưa đạt: 0%); nội dung 3.a Nhóm 3 chấm theo Bảng 2.3 Phụ lục 2 (0 / 1 / 2 / 3 / 4 điểm). Ghi rõ minh chứng đối với các nội dung chấm dưới mức Tốt và nội dung 3.a Nhóm 3.</div>
+      <table class="no-border" style="margin-top:14px;">
+        <tr>
+          <td class="center" style="width:50%"><b>VIÊN CHỨC</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${staffObj.name}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>NGƯỜI ĐÁNH GIÁ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br></td>
+        </tr>
+      </table>`;
+    downloadWordHtml(`BM07_Bang_cham_tieu_chi_chung_${staffObj.name.replace(/\s+/g, '_')}.doc`, 'Biểu mẫu 07', html, false);
+  };
+
+  // HÀM TÍNH ĐIỂM TỔ CHUYÊN MÔN / VĂN PHÒNG (PHỤ LỤC 5)
+  const calcOrgStats = (deptId) => {
+    const orgEval = appData.orgEvaluations[deptId];
+    const sumByPrefix = (prefix, field) =>
+      round2(
+        ORG_CRITERIA_TC06.filter((c) => c.code.startsWith(prefix)).reduce(
+          (acc, c) => acc + (c.max * (orgEval?.scores?.[c.code]?.[field] || 0)) / 4,
+          0
+        )
+      );
+    const a1S = sumByPrefix('A1', 'selfLevel');
+    const a2S = sumByPrefix('A2', 'selfLevel');
+    const a3S = sumByPrefix('A3', 'selfLevel');
+    const aS = round2(a1S + a2S + a3S);
+    const b1S = sumByPrefix('B1', 'selfLevel');
+    const b2S = sumByPrefix('B2', 'selfLevel');
+    const b3S = sumByPrefix('B3', 'selfLevel');
+    const b4S = sumByPrefix('B4', 'selfLevel');
+    const bS = round2(b1S + b2S + b3S + b4S);
+    const totalS = round2(aS + bS);
+
+    const a1E = sumByPrefix('A1', 'evalLevel') || a1S;
+    const a2E = sumByPrefix('A2', 'evalLevel') || a2S;
+    const a3E = sumByPrefix('A3', 'evalLevel') || a3S;
+    const aE = round2(a1E + a2E + a3E);
+    const b1E = sumByPrefix('B1', 'evalLevel') || b1S;
+    const b2E = sumByPrefix('B2', 'evalLevel') || b2S;
+    const b3E = sumByPrefix('B3', 'evalLevel') || b3S;
+    const b4E = sumByPrefix('B4', 'evalLevel') || b4S;
+    const bE = round2(b1E + b2E + b3E + b4E);
+    const totalE = round2(aE + bE);
+    const rank =
+      totalE >= 90 && orgEval?.conditions?.onTime100 && orgEval?.conditions?.exceed30 && orgEval?.conditions?.fixedAllIssues
+        ? 'Hoàn thành xuất sắc NV'
+        : totalE >= 70
+        ? 'Hoàn thành tốt nhiệm vụ'
+        : totalE >= 50
+        ? 'Hoàn thành nhiệm vụ'
+        : 'Không hoàn thành NV';
+    return { a1S, a2S, a3S, aS, b1S, b2S, b3S, b4S, bS, totalS, a1E, a2E, a3E, aE, b1E, b2E, b3E, b4E, bE, totalE, rank };
+  };
+
+  // MẪU TC-01 (A4 ngang): Danh mục nhiệm vụ, sản phẩm giao cho tổ (Tổ CM / Tổ Văn phòng)
+  const exportTC01Word = (deptId) => {
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
+    const isVP = deptObj.id === 'VAN_PHONG';
+    const tasks = isVP ? ORG_TASKS_VP : ORG_TASKS_CM;
+    const rows = tasks
+      .map(
+        (t, i) => `
+      <tr>
+        <td class="center">${i + 1}</td>
+        <td class="center bold">${t.code}</td>
+        <td>${t.name}</td>
+        <td>${t.product}</td>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td class="center">${t.p25}</td>
+        <td class="center">${t.p30}</td>
+      </tr>`
+      )
+      .join('');
+    const html = `
+      ${getHeaderWordHtml(`Mẫu TC-01 (${isVP ? 'Tổ Văn phòng' : 'tổ chuyên môn'})`)}
+      <h2>DANH MỤC NHIỆM VỤ, SẢN PHẨM GIAO CHO TỔ</h2>
+      <div class="center italic" style="margin-bottom:6px;">Năm học 2026 - 2027 (năm đánh giá: từ 01/9/2026 đến 31/5/2027)</div>
+      <p style="margin:4px 0;"><b>${isVP ? 'Tổ' : 'Tổ chuyên môn'}:</b> ${deptObj.name} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Tổ trưởng:</b> ${headName}</p>
+      <p style="margin:4px 0;">Cột điểm áp dụng cho B1.1: &nbsp;&nbsp; &#9744; Cột 30 điểm (không có nhiệm vụ đột xuất) &nbsp;&nbsp;&nbsp;&nbsp; &#9745; Cột 25 điểm (có nhiệm vụ đột xuất, B1.2 = 05 điểm)</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:4%">TT</th>
+            <th style="width:7%">Mã</th>
+            <th style="width:23%">Nhiệm vụ</th>
+            <th style="width:20%">Sản phẩm, kết quả</th>
+            <th style="width:11%">Chỉ tiêu cụ thể của tổ</th>
+            <th style="width:8%">Thời hạn</th>
+            <th style="width:9%">Minh chứng</th>
+            <th style="width:8%">Người phụ trách</th>
+            <th style="width:5%">Cột 25</th>
+            <th style="width:5%">Cột 30</th>
+          </tr>
+        </thead>
+        <tbody>${rows}
+          <tr><td class="center">13</td><td class="center bold">B1.2</td><td>Nhiệm vụ đột xuất được giao bằng văn bản (nếu có; chỉ áp dụng khi dùng cột 25)</td><td>Theo văn bản giao</td><td></td><td></td><td></td><td></td><td class="center">5</td><td class="center">-</td></tr>
+          <tr class="bold"><td colspan="8" class="right">Cộng điểm B1</td><td class="center">30</td><td class="center">30</td></tr>
+        </tbody>
+      </table>
+      <div class="italic" style="font-size:10pt;">Ghi chú: Hiệu trưởng cụ thể hóa chỉ tiêu, thời hạn, minh chứng của từng nhiệm vụ; nhiệm vụ không thuộc phạm vi của tổ thì gạch bỏ và phân bổ điểm cho nhiệm vụ phù hợp. Tiêu chí A, B2, B3, B4 chấm theo Phụ lục 1 Quy chế.</div>
+      <table class="no-border" style="margin-top:12px;">
+        <tr>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2026</i><br><b>HIỆU TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>Đào Văn Duẩn</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml(`TC01_Danh_muc_nhiem_vu_giao_${deptObj.id}.doc`, 'Mẫu TC-01', html, true);
+  };
+
+  // MẪU TC-02 (A4 dọc): Bản tự đánh giá, đề xuất mức xếp loại chất lượng của tổ
+  const exportTC02Word = (deptId) => {
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
+    const phtName = allStaffArray.find((s) => s.id === deptObj.phtId)?.name || '';
+    const st = calcOrgStats(deptObj.id);
+    const chk = (v) => (v ? '&#9745;' : '&#9744;');
+    const html = `
+      ${getHeaderWordHtml('Mẫu TC-02')}
+      <h2>BẢN TỰ ĐÁNH GIÁ, ĐỀ XUẤT MỨC XẾP LOẠI CHẤT LƯỢNG CỦA TỔ</h2>
+      <div class="center italic" style="margin-bottom:8px;">Năm học 2026 - 2027</div>
+      <p style="margin:4px 0;"><b>Tổ:</b> ${deptObj.name} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Tổ trưởng:</b> ${headName}</p>
+      <p class="bold" style="margin-top:8px;">I. KẾT QUẢ TỰ CHẤM ĐIỂM (chi tiết tại Mẫu TC-06)</p>
+      <table>
+        <thead>
+          <tr><th style="width:8%">Mã</th><th style="width:46%">Nội dung</th><th style="width:12%">Điểm tối đa</th><th style="width:12%">Tổ tự chấm</th><th style="width:12%">Thẩm định</th><th style="width:10%">Ghi chú</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="center bold">A1</td><td>Chấp hành chủ trương, pháp luật, chỉ đạo; kế hoạch, thích ứng</td><td class="center">10</td><td class="center">${fmtVN(st.a1S)}</td><td class="center">${fmtVN(st.a1E)}</td><td></td></tr>
+          <tr><td class="center bold">A2</td><td>Quản lý tổ chức, nhân lực; môi trường; phối hợp, kỷ cương</td><td class="center">10</td><td class="center">${fmtVN(st.a2S)}</td><td class="center">${fmtVN(st.a2E)}</td><td></td></tr>
+          <tr><td class="center bold">A3</td><td>Cải cách hành chính, CNTT, chuyển đổi số; khắc phục hạn chế</td><td class="center">10</td><td class="center">${fmtVN(st.a3S)}</td><td class="center">${fmtVN(st.a3E)}</td><td></td></tr>
+          <tr class="bold"><td class="center">A</td><td>Cộng tiêu chí chung</td><td class="center">30</td><td class="center">${fmtVN(st.aS)}</td><td class="center">${fmtVN(st.aE)}</td><td></td></tr>
+          <tr><td class="center bold">B1</td><td>Kết quả thực hiện nhiệm vụ được giao (B1.1 + B1.2)</td><td class="center">30</td><td class="center">${fmtVN(st.b1S)}</td><td class="center">${fmtVN(st.b1E)}</td><td></td></tr>
+          <tr><td class="center bold">B2</td><td>Chất lượng sản phẩm, kết quả công việc</td><td class="center">20</td><td class="center">${fmtVN(st.b2S)}</td><td class="center">${fmtVN(st.b2E)}</td><td></td></tr>
+          <tr><td class="center bold">B3</td><td>Sử dụng điều kiện làm việc; phối hợp</td><td class="center">10</td><td class="center">${fmtVN(st.b3S)}</td><td class="center">${fmtVN(st.b3E)}</td><td></td></tr>
+          <tr><td class="center bold">B4</td><td>Đổi mới hoạt động chuyên môn, nghiệp vụ</td><td class="center">10</td><td class="center">${fmtVN(st.b4S)}</td><td class="center">${fmtVN(st.b4E)}</td><td></td></tr>
+          <tr class="bold"><td class="center">B</td><td>Cộng tiêu chí kết quả thực hiện nhiệm vụ</td><td class="center">70</td><td class="center">${fmtVN(st.bS)}</td><td class="center">${fmtVN(st.bE)}</td><td></td></tr>
+          <tr class="bold" style="background-color:#f1f5f9;"><td></td><td>TỔNG ĐIỂM (A + B)</td><td class="center">100</td><td class="center">${fmtVN(st.totalS)}</td><td class="center">${fmtVN(st.totalE)}</td><td></td></tr>
+        </tbody>
+      </table>
+      <p class="bold" style="margin-top:8px;">II. ĐIỀU KIỆN XẾP LOẠI</p>
+      <p style="margin:3px 0;">1. Tổng số nhiệm vụ được giao: 12 ; đúng hạn: ...... (......%) ; chậm tiến độ: ...... (......%)</p>
+      <p style="margin:3px 0;">2. Số nhiệm vụ hoàn thành vượt mức: ...... (......% ; điều kiện mức xuất sắc: từ 30%)</p>
+      <p style="margin:3px 0;">3. Hạn chế được chỉ ra trong năm: ...... ; đã khắc phục: ...... ; chưa khắc phục: ......</p>
+      <p style="margin:6px 0;"><b>III. ƯU ĐIỂM:</b> ................................................................................................................................................</p>
+      <p style="margin:6px 0;"><b>Hạn chế, nguyên nhân và biện pháp khắc phục:</b> ..........................................................................................</p>
+      <p class="bold" style="margin-top:8px;">IV. TỔ ĐỀ XUẤT MỨC XẾP LOẠI (họp ngày ....../....../2027; tổ có ...... thành viên, dự họp ......, đồng ý ......)</p>
+      <p>${chk(st.rank.includes('xuất sắc'))} Hoàn thành xuất sắc nhiệm vụ &nbsp;&nbsp; ${chk(st.rank.includes('tốt'))} Hoàn thành tốt nhiệm vụ &nbsp;&nbsp; ${chk(st.rank === 'Hoàn thành nhiệm vụ')} Hoàn thành nhiệm vụ &nbsp;&nbsp; ${chk(st.rank.includes('Không'))} Không hoàn thành</p>
+      <p class="bold" style="margin-top:8px;">V. Ý KIẾN THẨM ĐỊNH CỦA PHÓ HIỆU TRƯỞNG PHỤ TRÁCH:</p>
+      <p>........................................................................................................................................................................</p>
+      <table class="no-border" style="margin-top:14px;">
+        <tr>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${phtName}</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml(`TC02_Ban_tu_danh_gia_${deptObj.id}.doc`, 'Mẫu TC-02', html, false);
+  };
+
+  // MẪU TC-03 (A4 ngang): Sổ theo dõi kết quả thực hiện nhiệm vụ của tổ
+  const exportTC03Word = (deptId) => {
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
+    const phtName = allStaffArray.find((s) => s.id === deptObj.phtId)?.name || '';
+    const tasks = deptObj.id === 'VAN_PHONG' ? ORG_TASKS_VP : ORG_TASKS_CM;
+    const rows = tasks
+      .map(
+        (t, i) => `
+      <tr>
+        <td class="center">${i + 1}</td>
+        <td class="center bold">${t.code}</td>
+        <td>${t.name}</td>
+        <td>${t.product}</td>
+        <td></td>
+        <td class="center"></td>
+        <td class="center"></td>
+        <td class="center"></td>
+        <td class="center"></td>
+        <td class="center"></td>
+        <td></td>
+      </tr>`
+      )
+      .join('');
+    const html = `
+      ${getHeaderWordHtml('Mẫu TC-03')}
+      <h2>SỔ THEO DÕI KẾT QUẢ THỰC HIỆN NHIỆM VỤ CỦA TỔ</h2>
+      <div class="center italic" style="margin-bottom:6px;">Năm học 2026 - 2027</div>
+      <p style="margin:4px 0;"><b>Tổ:</b> ${deptObj.name} ; cập nhật đến hết tháng ...... năm 20......</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:3%">TT</th>
+            <th style="width:6%">Mã</th>
+            <th style="width:22%">Nhiệm vụ</th>
+            <th style="width:18%">Chỉ tiêu, thời hạn được giao</th>
+            <th style="width:13%">Kết quả lũy kế</th>
+            <th style="width:6%">Tỷ lệ HT (%)</th>
+            <th style="width:7%">Đúng hạn / Chậm</th>
+            <th style="width:5%">Vượt mức (✓)</th>
+            <th style="width:6%">Mức chấm (0-4)</th>
+            <th style="width:7%">Mã MC (TC-04)</th>
+            <th style="width:7%">Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="italic" style="font-size:10pt;">Ghi chú: Tổ trưởng cập nhật chậm nhất ngày làm việc cuối cùng của mỗi tháng; báo cáo Phó Hiệu trưởng phụ trách nhiệm vụ chậm tiến độ hoặc có nguy cơ không đạt chỉ tiêu.</div>
+      <table class="no-border" style="margin-top:12px;">
+        <tr>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH (kiểm tra)</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${phtName}</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml(`TC03_So_theo_doi_nhiem_vu_${deptObj.id}.doc`, 'Mẫu TC-03', html, true);
+  };
+
+  // MẪU TC-04 (A4 ngang): Danh mục minh chứng đánh giá, xếp loại tổ
+  const exportTC04Word = (deptId) => {
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
+    const blankRows = Array.from({ length: 12 })
+      .map(
+        (_, i) => `
+      <tr>
+        <td class="center">${i + 1}</td>
+        <td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>`
+      )
+      .join('');
+    const html = `
+      ${getHeaderWordHtml('Mẫu TC-04')}
+      <h2>DANH MỤC MINH CHỨNG ĐÁNH GIÁ, XẾP LOẠI TỔ</h2>
+      <div class="center italic" style="margin-bottom:6px;">Năm học 2026 - 2027</div>
+      <p style="margin:4px 0;"><b>Tổ:</b> ${deptObj.name}</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:5%">TT</th>
+            <th style="width:14%">Mã minh chứng</th>
+            <th style="width:27%">Tên minh chứng (văn bản, sản phẩm, dữ liệu)</th>
+            <th style="width:13%">Số, ngày / thời điểm</th>
+            <th style="width:17%">Nơi lưu (đường dẫn, hồ sơ)</th>
+            <th style="width:14%">Dùng cho tiêu chí, nhiệm vụ</th>
+            <th style="width:10%">Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody>${blankRows}</tbody>
+      </table>
+      <div class="italic" style="font-size:10pt;">Quy ước mã minh chứng: [ký hiệu tổ]-[mã tiêu chí hoặc nhiệm vụ]-[số thứ tự]; ví dụ: VP-VP02-03, CM-A2.5-01. Một minh chứng gốc có thể dùng cho nhiều tiêu chí, ghi rõ nội dung đối chiếu.</div>
+      <table class="no-border" style="margin-top:12px;">
+        <tr>
+          <td style="width:60%"></td>
+          <td class="center" style="width:40%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>TỔ TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${headName}</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml(`TC04_Danh_muc_minh_chung_${deptObj.id}.doc`, 'Mẫu TC-04', html, true);
+  };
+
+  // MẪU TC-05 (A4 ngang): Bảng tổng hợp kết quả đánh giá, công nhận xếp loại 07 tổ
+  const exportTC05Word = () => {
+    const statsList = DEPARTMENTS.map((d) => ({ dept: d, st: calcOrgStats(d.id) }));
+    const rows = statsList
+      .map(
+        ({ dept, st }, i) => `
+      <tr>
+        <td class="center">${i + 1}</td>
+        <td class="bold">${dept.name}</td>
+        <td class="center">${fmtVN(st.aE)}</td>
+        <td class="center">${fmtVN(st.bE)}</td>
+        <td class="center bold">${fmtVN(st.totalE)}</td>
+        <td class="center">100%</td>
+        <td class="center">${appData.orgEvaluations[dept.id]?.conditions?.exceed30 ? '≥ 30%' : ''}</td>
+        <td class="center">${st.totalE >= 90 ? 'Có' : 'Không'}</td>
+        <td class="center">${st.rank}</td>
+        <td class="center">${st.rank}</td>
+        <td class="center bold">${st.rank}</td>
+      </tr>`
+      )
+      .join('');
+    const nGood = statsList.filter((x) => x.st.totalE >= 70).length;
+    const html = `
+      ${getHeaderWordHtml('Mẫu TC-05')}
+      <h2>BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ, CÔNG NHẬN XẾP LOẠI CÁC TỔ</h2>
+      <div class="center italic" style="margin-bottom:8px;">Năm học 2026 - 2027</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:4%">TT</th>
+            <th style="width:20%">Tổ</th>
+            <th style="width:7%">A / 30</th>
+            <th style="width:7%">B / 70</th>
+            <th style="width:8%">Tổng / 100</th>
+            <th style="width:8%">Tỷ lệ NV đúng hạn (%)</th>
+            <th style="width:8%">Tỷ lệ NV vượt mức (%)</th>
+            <th style="width:8%">Đủ ĐK mức XS (Có/Không)</th>
+            <th style="width:10%">Tổ đề xuất</th>
+            <th style="width:10%">Tập thể LĐ đề xuất</th>
+            <th style="width:10%">Hiệu trưởng công nhận</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p style="margin:6px 0;"><b>Đối chiếu tỷ lệ (Điều 11 Quy chế):</b> Trường có 07 tổ; số tổ đạt mức hoàn thành tốt nhiệm vụ trở lên N = <b>${nGood}</b> ; số tổ hoàn thành xuất sắc nhiệm vụ tối đa: <b>01 tổ</b> (cả khi áp dụng tỷ lệ 20% hoặc 25%).</p>
+      <p style="margin:6px 0;"><b>Tổng hợp:</b> Hoàn thành xuất sắc: ...... tổ; Hoàn thành tốt: ...... tổ; Hoàn thành: ...... tổ; Không hoàn thành: ...... tổ.</p>
+      <table class="no-border" style="margin-top:14px;">
+        <tr>
+          <td class="center" style="width:50%"><b>NGƯỜI TỔNG HỢP</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>Lê Thị Thịnh</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>HIỆU TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>Đào Văn Duẩn</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml('TC05_Tong_hop_xep_loai_07_To_THPT_Nam_Truc.doc', 'Mẫu TC-05', html, true);
+  };
+
+  // MẪU TC-06 (A4 dọc): Bảng chấm chi tiết các tiêu chí của tổ
+  const exportTC06Word = (deptId) => {
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const orgEval = appData.orgEvaluations[deptObj.id];
+    const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
+    const phtName = allStaffArray.find((s) => s.id === deptObj.phtId)?.name || '';
+    const st = calcOrgStats(deptObj.id);
+    const renderRows = (codes) =>
+      ORG_CRITERIA_TC06.filter((c) => codes.some((p) => c.code.startsWith(p)))
+        .map((c) => {
+          const sc = orgEval?.scores?.[c.code] || { selfLevel: 0, evalLevel: 0, evidenceCode: '' };
+          const sPts = (c.max * sc.selfLevel) / 4;
+          const eLv = sc.evalLevel || sc.selfLevel;
+          const ePts = (c.max * eLv) / 4;
+          return `
+          <tr>
+            <td class="center bold">${c.code}</td>
+            <td>${c.name}</td>
+            <td class="center">${c.max}</td>
+            <td class="center">${sc.selfLevel}</td>
+            <td class="center">${fmtVN(sPts)}</td>
+            <td class="center">${eLv}</td>
+            <td class="center">${fmtVN(ePts)}</td>
+            <td class="center">${sc.evidenceCode || ''}</td>
+          </tr>`;
+        })
+        .join('');
+
+    const html = `
+      ${getHeaderWordHtml('Mẫu TC-06')}
+      <h2>BẢNG CHẤM CHI TIẾT CÁC TIÊU CHÍ CỦA TỔ</h2>
+      <div class="center italic" style="margin-bottom:6px;">Năm học 2026 - 2027</div>
+      <p style="margin:4px 0;"><b>Tổ:</b> ${deptObj.name}</p>
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:7%">Mã</th>
+            <th rowspan="2" style="width:45%">Tiêu chí</th>
+            <th rowspan="2" style="width:8%">Điểm tối đa</th>
+            <th colspan="2">Tổ tự chấm</th>
+            <th colspan="2">Thẩm định</th>
+            <th rowspan="2" style="width:12%">Mã minh chứng</th>
+          </tr>
+          <tr>
+            <th style="width:7%">Mức (0-4)</th>
+            <th style="width:7%">Điểm</th>
+            <th style="width:7%">Mức (0-4)</th>
+            <th style="width:7%">Điểm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="bold" style="background-color:#f1f5f9;"><td class="center">A1</td><td>Chấp hành chủ trương, pháp luật, chỉ đạo; kế hoạch phát triển và khả năng thích ứng</td><td class="center">10</td><td></td><td class="center">${fmtVN(st.a1S)}</td><td></td><td class="center">${fmtVN(st.a1E)}</td><td></td></tr>
+          ${renderRows(['A1.'])}
+          <tr class="bold" style="background-color:#f1f5f9;"><td class="center">A2</td><td>Quản lý tổ chức, nhân lực; môi trường làm việc; phối hợp, đoàn kết, kỷ luật, kỷ cương</td><td class="center">10</td><td></td><td class="center">${fmtVN(st.a2S)}</td><td></td><td class="center">${fmtVN(st.a2E)}</td><td></td></tr>
+          ${renderRows(['A2.'])}
+          <tr class="bold" style="background-color:#f1f5f9;"><td class="center">A3</td><td>Cải cách hành chính, CNTT, chuyển đổi số; quy trình và khắc phục hạn chế</td><td class="center">10</td><td></td><td class="center">${fmtVN(st.a3S)}</td><td></td><td class="center">${fmtVN(st.a3E)}</td><td></td></tr>
+          ${renderRows(['A3.'])}
+          <tr class="bold"><td colspan="2" class="right">Cộng A</td><td class="center">30</td><td></td><td class="center">${fmtVN(st.aS)}</td><td></td><td class="center">${fmtVN(st.aE)}</td><td></td></tr>
+          ${renderRows(['B1.', 'B2.', 'B3.', 'B4.'])}
+          <tr class="bold"><td colspan="2" class="right">Cộng B</td><td class="center">70</td><td></td><td class="center">${fmtVN(st.bS)}</td><td></td><td class="center">${fmtVN(st.bE)}</td><td></td></tr>
+          <tr class="bold" style="background-color:#e2e8f0;"><td colspan="2" class="right">TỔNG ĐIỂM</td><td class="center">100</td><td></td><td class="center">${fmtVN(st.totalS)}</td><td></td><td class="center">${fmtVN(st.totalE)}</td><td></td></tr>
+        </tbody>
+      </table>
+      <div class="italic" style="font-size:10pt;">Điểm = điểm tối đa × mức ÷ 4 (mức 4: 100%; mức 3: 75%; mức 2: 50%; mức 1: 25%; mức 0: 0%). Riêng B1.1 bằng tổng điểm các nhiệm vụ; B2.2 tra theo Bảng 1.5 Phụ lục 1.</div>
+      <table class="no-border" style="margin-top:12px;">
+        <tr>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${phtName}</b></td>
+        </tr>
+      </table>`;
+    downloadWordHtml(`TC06_Bang_cham_chi_tiet_${deptObj.id}.doc`, 'Mẫu TC-06', html, false);
   };
 
   // ==========================================================================
@@ -1779,6 +2383,139 @@ function MainApp() {
   };
 
   // ==========================================================================
+  // NHẬP NGƯỢC ĐIỂM TIÊU CHÍ CHUNG TỪ FILE WORD BM 07 (.DOC / COPY-PASTE)
+  // ==========================================================================
+  const parseBM07HtmlTable = (htmlStr) => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlStr, 'text/html');
+    const rows = Array.from(doc.querySelectorAll('tr'));
+    const parsedMap = {};
+    let currentGroupNum = 0;
+
+    // Bản đồ tra cứu mã tiêu chí (ví dụ "1.a" -> gc_1a)
+    const codeToCriterion = {};
+    GENERAL_CRITERIA_30.forEach((g) => {
+      const m = g.name.match(/^(\d+\.[a-zđ]+)/i);
+      if (m) codeToCriterion[m[1].toLowerCase()] = g;
+    });
+
+    const parseCellScore = (scoreTxt, levelTxt, maxPts) => {
+      const cleanNumStr = (scoreTxt || '').replace(',', '.').replace(/[^0-9.]/g, '');
+      const hasExplicitNum = cleanNumStr !== '' && !Number.isNaN(parseFloat(cleanNumStr));
+      const numVal = hasExplicitNum ? parseFloat(cleanNumStr) : 0;
+      const lv = (levelTxt || '').toLowerCase().trim();
+
+      // Nếu ô điểm bằng 0 hoặc trống nhưng cột Mức có ghi chữ (Tốt / Khá / Đạt), tự quy đổi theo Phụ lục 2
+      if (numVal === 0 && lv) {
+        if (lv.includes('tốt')) return round2(maxPts);
+        if (lv.includes('khá')) return round2(maxPts * 0.75);
+        if (lv.includes('đạt') && !lv.includes('chưa')) return round2(maxPts * 0.5);
+      }
+      if (!hasExplicitNum) return null;
+      return round2(Math.max(0, Math.min(maxPts, numVal)));
+    };
+
+    rows.forEach((tr) => {
+      const cells = Array.from(tr.querySelectorAll('td, th')).map((c) =>
+        c.textContent.replace(/\s+/g, ' ').trim()
+      );
+      if (cells.length === 0) return;
+
+      // Nhận diện dòng tiêu đề Nhóm 1, Nhóm 2, Nhóm 3 để hỗ trợ cả mẫu chỉ ghi chữ cái a, b, c...
+      const rowJoined = cells.join(' ');
+      if (/Nhóm\s*1/i.test(rowJoined)) {
+        currentGroupNum = 1;
+        return;
+      }
+      if (/Nhóm\s*2/i.test(rowJoined)) {
+        currentGroupNum = 2;
+        return;
+      }
+      if (/Nhóm\s*3/i.test(rowJoined)) {
+        currentGroupNum = 3;
+        return;
+      }
+
+      if (cells.length < 5) return;
+      const firstCell = cells[0].toLowerCase().replace(/\.$/, '');
+      let criterion = codeToCriterion[firstCell];
+      if (!criterion && currentGroupNum > 0 && /^[a-zđ]$/i.test(firstCell)) {
+        criterion = codeToCriterion[`${currentGroupNum}.${firstCell}`];
+      }
+      if (!criterion) return;
+
+      // Cấu trúc cột BM 07: [0: TT, 1: Nội dung, 2: Điểm tối đa, 3: Tự chấm Mức, 4: Tự chấm Điểm, 5: Người ĐG Mức, 6: Người ĐG Điểm]
+      const selfScore = parseCellScore(cells[4], cells[3], criterion.max);
+      const evalScore = cells.length >= 7 ? parseCellScore(cells[6], cells[5], criterion.max) : null;
+
+      parsedMap[criterion.id] = {
+        code: criterion.name.match(/^(\d+\.[a-zđ]+)/i)?.[1] || firstCell,
+        max: criterion.max,
+        self: selfScore,
+        eval: evalScore,
+      };
+    });
+
+    return parsedMap;
+  };
+
+  const handleBm07FileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const map = parseBM07HtmlTable(text);
+      if (Object.keys(map).length === 0) {
+        showToast(
+          'Không nhận diện được bảng Tiêu chí chung BM 07 trong tệp. Bạn có thể copy bảng trong Word rồi dán vào ô bên dưới.',
+          'error'
+        );
+        return;
+      }
+      setBm07ParsedPreview(map);
+      showToast(`Đã đọc thành công ${Object.keys(map).length}/17 tiêu chí từ tệp ${file.name}`);
+    } catch {
+      showToast('Lỗi đọc tệp Word. Hãy mở tệp trên Word, bôi đen bảng và dán vào ô bên dưới.', 'error');
+    }
+  };
+
+  const handleConfirmImportBM07 = () => {
+    if (!bm07ParsedPreview) return;
+    const allowSelfA = currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id;
+    const allowEvalA = currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff);
+
+    setAppData((prev) => {
+      const st = prev.staff[targetStaff.id];
+      const nextGeneral = { ...st.generalScores };
+      GENERAL_CRITERIA_30.forEach((g) => {
+        const imp = bm07ParsedPreview[g.id];
+        if (!imp) return;
+        const cur = nextGeneral[g.id] || { self: 0, eval: 0 };
+        nextGeneral[g.id] = {
+          self: allowSelfA && imp.self !== null ? imp.self : cur.self,
+          eval: allowEvalA && imp.eval !== null ? imp.eval : cur.eval,
+        };
+      });
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            generalScores: nextGeneral,
+          },
+        },
+      };
+    });
+
+    appendLog(currentUser, `Nhập ngược điểm Tiêu chí chung từ Biểu mẫu 07 cho ${targetStaff.name}`);
+    showToast('Đã cập nhật điểm Tiêu chí chung (30đ) từ Biểu mẫu 07 thành công!');
+    setBm07ImportModal(false);
+    setBm07ParsedPreview(null);
+    setBm07PasteText('');
+  };
+
+  // ==========================================================================
   // TÍNH TOÁN XẾP LOẠI CUỐI NĂM & TRẦN HOÀN THÀNH XUẤT SẮC (20% / 25%)
   // ==========================================================================
   const annualSummaryList = useMemo(() => {
@@ -1836,6 +2573,254 @@ function MainApp() {
   }, [allStaffArray, appData.schoolExcellent25]);
 
   // ==========================================================================
+  // XÁC ĐỊNH HỒ SƠ ĐANG XEM, QUYỀN CHỈNH SỬA & CÁC HÀM CẬP NHẬT ĐIỂM / CLOUD
+  // ==========================================================================
+  const targetStaff = useMemo(() => {
+    return appData.staff[selectedStaffId] || allStaffArray[0];
+  }, [appData.staff, selectedStaffId, allStaffArray]);
+
+  const quarterObj = useMemo(() => {
+    return (
+      targetStaff?.quarters?.[selectedQuarter] || {
+        tasks: [],
+        approvals: { step1: null, step2: null, step3: null, step4: null },
+      }
+    );
+  }, [targetStaff, selectedQuarter]);
+
+  const isLockedQuarter = Boolean(quarterObj?.approvals?.step4);
+
+  const canEditSelf = useMemo(() => {
+    if (!currentUser || !targetStaff || isLockedQuarter) return false;
+    if (currentUser.id === 'ADMIN') return true;
+    return currentUser.id === targetStaff.id && !quarterObj?.approvals?.step1;
+  }, [currentUser, targetStaff, isLockedQuarter, quarterObj]);
+
+  const canEditEval = useMemo(() => {
+    if (!currentUser || !targetStaff || isLockedQuarter) return false;
+    if (currentUser.id === 'ADMIN') return true;
+    return canDirectEvaluate(currentUser, targetStaff);
+  }, [currentUser, targetStaff, isLockedQuarter]);
+
+  const handleUpdateTaskScore = (taskId, field, rawVal) => {
+    const val = Math.max(0, Math.min(100, Number(rawVal) || 0));
+    setAppData((prev) => {
+      const st = prev.staff[targetStaff.id];
+      const q = st.quarters[selectedQuarter];
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                tasks: q.tasks.map((t) => (t.id === taskId ? { ...t, [field]: val } : t)),
+              },
+            },
+          },
+        },
+      };
+    });
+  };
+
+  const handleUpdateAssignedPoints = (taskId, rawVal) => {
+    const val = Math.max(0, Math.min(70, Number(rawVal) || 0));
+    setAppData((prev) => {
+      const st = prev.staff[targetStaff.id];
+      const q = st.quarters[selectedQuarter];
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                tasks: q.tasks.map((t) =>
+                  t.id === taskId ? { ...t, assignedPoints: round2(val) } : t
+                ),
+              },
+            },
+          },
+        },
+      };
+    });
+  };
+
+  const handleAddCustomTask = () => {
+    const newTask = {
+      id: `t_custom_${Date.now()}`,
+      axis: 'T6',
+      code: `PS${quarterObj.tasks.length + 1}`,
+      name: 'Nhiệm vụ đột xuất / phát sinh được Hiệu trưởng giao bổ sung trong quý',
+      qtyReq: '100% nội dung giao',
+      qualReq: 'Đạt yêu cầu chất lượng & tiến độ',
+      deadline: 'Cuối quý',
+      evidenceHint: 'Văn bản giao việc, sản phẩm hoàn thành',
+      assignedPoints: 0,
+      selfSL: 0,
+      selfCL: 0,
+      selfTD: 0,
+      evalSL: 0,
+      evalCL: 0,
+      evalTD: 0,
+      evidenceNote: '',
+      evidenceFiles: [],
+      evalNote: '',
+    };
+    setAppData((prev) => {
+      const st = prev.staff[targetStaff.id];
+      const q = st.quarters[selectedQuarter];
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                tasks: [...q.tasks, newTask],
+              },
+            },
+          },
+        },
+      };
+    });
+    appendLog(currentUser, `Thêm đầu việc phát sinh (${selectedQuarter}) cho ${targetStaff.name}`);
+    showToast('Đã thêm đầu việc phát sinh. Hãy điều chỉnh điểm giao các trục cho đủ 70,00đ.');
+  };
+
+  const handleSaveEvidence = (taskId, note, files) => {
+    setAppData((prev) => {
+      const st = prev.staff[targetStaff.id];
+      const q = st.quarters[selectedQuarter];
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                tasks: q.tasks.map((t) =>
+                  t.id === taskId ? { ...t, evidenceNote: note, evidenceFiles: files } : t
+                ),
+              },
+            },
+          },
+        },
+      };
+    });
+    appendLog(currentUser, `Cập nhật minh chứng trực tuyến (${selectedQuarter}) cho ${targetStaff.name}`);
+    showToast('Đã lưu minh chứng trực tuyến thành công!');
+    setEvidenceModal(null);
+  };
+
+  const handleToggleApproval = (stepKey) => {
+    if (!currentUser || !targetStaff) return;
+    const isAdmin = currentUser.id === 'ADMIN';
+    const isPrincipal = currentUser.id === 101;
+    let allowed = false;
+    if (stepKey === 'step1') allowed = isAdmin || currentUser.id === targetStaff.id;
+    if (stepKey === 'step2') allowed = isAdmin || canDirectEvaluate(currentUser, targetStaff);
+    if (stepKey === 'step3') allowed = isAdmin || canApproveStep3(currentUser, targetStaff);
+    if (stepKey === 'step4') allowed = isAdmin || isPrincipal;
+
+    if (!allowed) {
+      showToast('Bạn không thuộc thẩm quyền xác nhận bước phê duyệt này.', 'error');
+      return;
+    }
+
+    const currentVal = quarterObj.approvals?.[stepKey];
+    const nextVal = currentVal
+      ? null
+      : { by: currentUser.name, at: new Date().toLocaleString('vi-VN') };
+
+    setAppData((prev) => {
+      const st = prev.staff[targetStaff.id];
+      const q = st.quarters[selectedQuarter];
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                approvals: {
+                  ...q.approvals,
+                  [stepKey]: nextVal,
+                },
+              },
+            },
+          },
+        },
+      };
+    });
+    appendLog(
+      currentUser,
+      `${nextVal ? 'Xác nhận duyệt' : 'Hủy xác nhận'} (${stepKey} - ${selectedQuarter}) hồ sơ ${targetStaff.name}`
+    );
+    showToast(nextVal ? 'Đã ký xác nhận phê duyệt thành công!' : 'Đã mở lại trạng thái phê duyệt.');
+  };
+
+  const handlePullFromCloud = async () => {
+    if (!appData.gasUrl || appData.gasUrl.includes('placeholder')) {
+      showToast('Chưa cấu hình URL Google Apps Script thực tế. Đang dùng dữ liệu cục bộ.', 'error');
+      return;
+    }
+    setCloudLoading(true);
+    try {
+      const res = await fetch(`${appData.gasUrl}?action=getData`);
+      const json = await res.json();
+      if (json && json.staff) {
+        setAppData((prev) => normalizeAppData({ ...json, gasUrl: prev.gasUrl }));
+        appendLog(currentUser, 'Tải dữ liệu đồng bộ từ Google Sheets Cloud');
+        showToast('Đã tải dữ liệu mới nhất từ Google Sheets thành công!');
+      } else {
+        showToast('Dữ liệu Cloud trống hoặc chưa đúng định dạng.', 'error');
+      }
+    } catch {
+      showToast('Không kết nối được Google Sheets Cloud. Kiểm tra mạng hoặc URL Script.', 'error');
+    } finally {
+      setCloudLoading(false);
+    }
+  };
+
+  const handlePushToCloud = async () => {
+    if (!appData.gasUrl || appData.gasUrl.includes('placeholder')) {
+      showToast('Đã lưu cục bộ trên trình duyệt (Chưa gắn link Google Apps Script thực tế).');
+      return;
+    }
+    setCloudLoading(true);
+    try {
+      await fetch(appData.gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'saveData', payload: appData }),
+      });
+      appendLog(currentUser, 'Đẩy dữ liệu 84 CBGVNV lên Google Sheets Cloud');
+      showToast('Đã đẩy dữ liệu 84 CBGVNV lên Google Sheets thành công!');
+    } catch {
+      showToast('Lỗi khi đẩy dữ liệu lên Cloud.', 'error');
+    } finally {
+      setCloudLoading(false);
+    }
+  };
+
+  // ==========================================================================
   // MÀN HÌNH ĐĂNG NHẬP HỆ THỐNG
   // ==========================================================================
   if (!currentUser) {
@@ -1846,17 +2831,18 @@ function MainApp() {
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
-        <div className="max-w-lg w-full bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-          <div className="bg-gradient-to-r from-blue-900 to-indigo-900 p-6 text-white text-center space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-semibold tracking-wider uppercase">
+        <div className="max-w-xl w-full bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-950 px-6 py-7 text-white text-center space-y-2.5 border-b-4 border-emerald-400">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-bold tracking-wider uppercase">
               <Sparkles className="w-3.5 h-3.5" /> Sở GD&ĐT Ninh Bình • Năm học 2026 – 2027
             </div>
-            <h1 className="text-xl sm:text-1xl font-extrabold tracking-tight">
-              HỆ THỐNG TIÊU CHÍ & ĐÁNH GIÁ VIÊN CHỨC
-            </h1>
-            <p className="text-blue-200 text-sm text-3xl">
-              TRƯỜNG TRUNG HỌC PHỔ THÔNG NAM TRỰC
+            <p className="text-sm sm:text-base font-bold text-blue-100 tracking-wide whitespace-nowrap">
+              HỆ THỐNG TIÊU CHÍ &amp; ĐÁNH GIÁ VIÊN CHỨC
             </p>
+            <h1 className="text-2xl sm:text-4xl font-black tracking-wide text-emerald-400 drop-shadow-sm">
+              TRƯỜNG THPT NAM TRỰC
+            </h1>
+            <div className="w-24 h-1 bg-emerald-400/80 mx-auto rounded-full" />
           </div>
 
           <form onSubmit={handleLoginSubmit} className="p-6 space-y-4">
@@ -1981,13 +2967,13 @@ function MainApp() {
 
   const navItems = [
     { id: 'overview', label: '1. Tổng quan & Danh mục', icon: BookOpen },
-    { id: 'kpi', label: '2. KPI Quý (BM 02 & BM 03)', icon: ClipboardCheck },
-    { id: 'annual', label: '3. Xếp loại Năm (BM 01, 04, 06, 07)', icon: Award },
-    { id: 'orgs', label: '4. Đánh giá 07 Tổ (TC-01..06)', icon: Building2 },
-    { id: 'exports', label: '5. Xuất Biểu mẫu Word (.doc)', icon: FileText },
-    { id: 'admin', label: '6. Hồ sơ & Quản trị Cloud', icon: Cloud },
-    ...(currentUser.id === 'ADMIN'
-      ? [{ id: 'logs', label: '7. Nhật ký người dùng (Admin)', icon: History }]
+    { id: 'kpi', label: '2. KPI Quý (BM 02, 03)', icon: ClipboardCheck },
+    { id: 'annual', label: '3. Xếp loại Năm', icon: Award },
+    { id: 'orgs', label: '4. Đánh giá 07 Tổ', icon: Building2 },
+    { id: 'exports', label: '5. Xuất Word (.doc)', icon: FileText },
+    { id: 'admin', label: '6. Hồ sơ & Cloud', icon: Cloud },
+    ...(currentUser.id === 'ADMIN' || currentUser.id === 101
+      ? [{ id: 'logs', label: '7. Nhật ký Admin', icon: History, isAdminTab: true }]
       : []),
   ];
 
@@ -2012,17 +2998,20 @@ function MainApp() {
       )}
 
       {/* HEADER TRÊN CÙNG */}
-      <header className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white shadow-lg sticky top-0 z-30">
+      <header className="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white shadow-lg sticky top-0 z-30 border-b-2 border-emerald-400/70">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300 font-extrabold text-sm">
+            <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 font-black text-base shadow-inner">
               NT
             </div>
             <div>
-              <h1 className="text-sm sm:text-base font-extrabold tracking-tight">
-                TIÊU CHÍ & ĐÁNH GIÁ VIÊN CHỨC — TRƯỜNG THPT NAM TRỰC
+              <div className="text-[11px] sm:text-xs font-bold text-blue-200 uppercase tracking-wider">
+                Hệ thống Tiêu chí &amp; Đánh giá Viên chức
+              </div>
+              <h1 className="text-lg sm:text-2xl font-black tracking-wide text-emerald-400 leading-tight">
+                TRƯỜNG THPT NAM TRỰC
               </h1>
-              <p className="text-xs text-blue-200">
+              <p className="text-xs text-slate-300">
                 Đang đăng nhập: <span className="font-bold text-amber-300">{currentUser.name}</span> ({currentUser.role})
               </p>
             </div>
@@ -2073,7 +3062,7 @@ function MainApp() {
 
         {/* THANH MENU ĐIỀU HƯỚNG 7 PHÂN HỆ */}
         <nav className="bg-slate-900/90 border-t border-white/10">
-          <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-1.5">
+          <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center gap-1 py-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -2081,9 +3070,13 @@ function MainApp() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition ${
+                  className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition ${
                     active
-                      ? 'bg-blue-600 text-white shadow'
+                      ? item.isAdminTab
+                        ? 'bg-amber-500 text-slate-950 shadow'
+                        : 'bg-blue-600 text-white shadow'
+                      : item.isAdminTab
+                      ? 'bg-amber-500/15 text-amber-300 border border-amber-400/40 hover:bg-amber-500/25'
                       : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -2555,7 +3548,10 @@ function MainApp() {
         {/* ================================================================== */}
         {/* PHÂN HỆ 3: XẾP LOẠI CUỐI NĂM (BIỂU MẪU 01, 04, 06, 07)             */}
         {/* ================================================================== */}
-        {activeTab === 'annual' && (
+        {activeTab === 'annual' && (() => {
+          const allowSelfA = currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id;
+          const allowEvalA = currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff);
+          return (
           <div className="space-y-6">
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
@@ -2579,6 +3575,29 @@ function MainApp() {
                       </option>
                     ))}
                   </select>
+                  <button
+                    onClick={() => exportBM07Word(targetStaff)}
+                    className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Xuất BM 07 (.doc)
+                  </button>
+                  {(allowSelfA || allowEvalA) && (
+                    <button
+                      onClick={() => setBm07ImportModal(true)}
+                      className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Nhập điểm từ file BM 07
+                    </button>
+                  )}
+                  <button
+                    onClick={() => exportBM01Word(targetStaff)}
+                    className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 shadow"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Xuất BM 01 (Phiếu xếp loại .doc)
+                  </button>
                 </div>
               </div>
 
@@ -2595,8 +3614,6 @@ function MainApp() {
                   <tbody className="divide-y divide-slate-200">
                     {GENERAL_CRITERIA_30.map((g) => {
                       const valObj = targetStaff.generalScores?.[g.id] || { self: 0, eval: 0 };
-                      const allowSelfA = currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id;
-                      const allowEvalA = currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff);
                       return (
                         <tr key={g.id} className="hover:bg-slate-50">
                           <td className="p-2.5">
@@ -2684,8 +3701,31 @@ function MainApp() {
                 <h3 className="text-sm font-extrabold text-slate-900 uppercase">
                   Bảng tổng hợp điểm năm & Xét tỷ lệ Hoàn thành xuất sắc (Biểu mẫu 06 — 84 CBGVNV)
                 </h3>
-                <div className="text-xs font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200">
-                  Trần HTXS ({appData.schoolExcellent25 ? '25%' : '20%'}): Nhóm 1 = {annualSummaryList.quotas[1]} suất • Nhóm 2 = {annualSummaryList.quotas[2]} suất • Nhóm 3 = {annualSummaryList.quotas[3]} suất
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="text-xs font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200">
+                    Trần HTXS ({appData.schoolExcellent25 ? '25%' : '20%'}): Nhóm 1 = {annualSummaryList.quotas[1]} • Nhóm 2 = {annualSummaryList.quotas[2]} • Nhóm 3 = {annualSummaryList.quotas[3]}
+                  </div>
+                  <button
+                    onClick={() => exportBM04Word(targetStaff.dept)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-xs flex items-center gap-1"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    BM 04 Tổ (.doc)
+                  </button>
+                  <button
+                    onClick={() => exportBM05Word(targetStaff.dept)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-xs flex items-center gap-1"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    BM 05 Biên bản (.doc)
+                  </button>
+                  <button
+                    onClick={exportBM06Word}
+                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1 shadow"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    BM 06 Toàn Trường (.doc)
+                  </button>
                 </div>
               </div>
 
@@ -2743,7 +3783,8 @@ function MainApp() {
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* ================================================================== */}
         {/* PHÂN HỆ 4: ĐÁNH GIÁ 07 TỔ CHUYÊN MÔN & VĂN PHÒNG (TC-01..06)       */}
@@ -2753,7 +3794,7 @@ function MainApp() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
                 <h2 className="text-base font-extrabold text-slate-900">
-                  ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG 07 TỔ CHUYÊN MÔN & TỔ VĂN PHÒNG (MẪU TC-06)
+                  ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG 07 TỔ CHUYÊN MÔN & TỔ VĂN PHÒNG (MẪU TC-01 ĐẾN TC-06)
                 </h2>
                 <p className="text-xs text-slate-500">
                   Mức chấm 0–4: Mức 4 (100%), Mức 3 (75%), Mức 2 (50%), Mức 1 (25%), Mức 0 (0%)
@@ -2770,6 +3811,17 @@ function MainApp() {
                   </option>
                 ))}
               </select>
+            </div>
+
+            {/* Cụm nút xuất trọn bộ 06 Biểu mẫu Tổ (Phụ lục 5) theo từng giai đoạn */}
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-extrabold text-slate-700 mr-1">Xuất Biểu mẫu Tổ (Phụ lục 5):</span>
+              <button onClick={() => exportTC01Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-01 (Giao NV)</button>
+              <button onClick={() => exportTC03Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-03 (Sổ theo dõi)</button>
+              <button onClick={() => exportTC04Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-04 (DM Minh chứng)</button>
+              <button onClick={() => exportTC06Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-06 (Chấm chi tiết)</button>
+              <button onClick={() => exportTC02Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-02 (Tự đánh giá)</button>
+              <button onClick={exportTC05Word} className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-05 (Tổng hợp 07 Tổ)</button>
             </div>
 
             {(() => {
@@ -2895,142 +3947,288 @@ function MainApp() {
         )}
 
         {/* ================================================================== */}
-        {/* PHÂN HỆ 5: TRUNG TÂM XUẤT BIỂU MẪU WORD THEO 4 GIAI ĐOẠN           */}
+        {/* PHÂN HỆ 5: TRUNG TÂM XUẤT BIỂU MẪU WORD CHUẨN PHỤ LỤC 5 & PHỤ LỤC 6 */}
         {/* ================================================================== */}
         {activeTab === 'exports' && (
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  TRUNG TÂM XUẤT HỒ SƠ, BIỂU MẪU MICROSOFT WORD (.DOC) THEO 04 GIAI ĐOẠN
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Chọn Viên chức và Quý cần xuất biểu mẫu chuẩn hành chính Phụ lục 5 & Phụ lục 6 Quy chế 243
-                </p>
+          <div className="space-y-6">
+            {/* Thanh chọn đối tượng xuất chung */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    TRUNG TÂM XUẤT TRỌN BỘ 13 BIỂU MẪU MICROSOFT WORD (.DOC) CHUẨN QUY CHẾ
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Chuẩn hóa 100% thể thức hành chính, khổ giấy A4 dọc/ngang theo Phụ lục 5 (TC-01 đến TC-06) &amp; Phụ lục 6 (Biểu mẫu 01 đến 07)
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={selectedStaffId}
-                  onChange={(e) => setSelectedStaffId(Number(e.target.value))}
-                  className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
-                >
-                  {allStaffArray.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} — {s.role}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={selectedQuarter}
-                  onChange={(e) => setSelectedQuarter(e.target.value)}
-                  className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
-                >
-                  <option value="Q1">Quý I</option>
-                  <option value="Q2">Quý II</option>
-                  <option value="Q3">Quý III</option>
-                </select>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                    1. Chọn Tổ chuyên môn / Văn phòng (cho BM 04, 05 &amp; TC-01..06)
+                  </label>
+                  <select
+                    value={selectedOrgId}
+                    onChange={(e) => {
+                      const dId = e.target.value;
+                      setSelectedOrgId(dId);
+                      const firstInDept = allStaffArray.find((s) => s.dept === dId);
+                      if (firstInDept) setSelectedStaffId(firstInDept.id);
+                    }}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900"
+                  >
+                    {DEPARTMENTS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                    2. Chọn Viên chức cá nhân (cho BM 01, 02, 03, 07)
+                  </label>
+                  <select
+                    value={selectedStaffId}
+                    onChange={(e) => setSelectedStaffId(Number(e.target.value))}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-blue-900"
+                  >
+                    {allStaffArray.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} — {s.role}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                    3. Chọn Kỳ đánh giá Quý (cho BM 02, BM 03)
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {['Q1', 'Q2', 'Q3'].map((q) => (
+                      <button
+                        key={q}
+                        onClick={() => setSelectedQuarter(q)}
+                        className={`py-2 rounded-xl text-xs font-bold border transition ${
+                          selectedQuarter === q
+                            ? 'bg-blue-700 text-white border-blue-700 shadow'
+                            : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                        }`}
+                      >
+                        Quý {q.replace('Q', '')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-4 rounded-2xl border border-blue-200 bg-blue-50/50 space-y-3">
-                <div className="text-xs font-extrabold text-blue-900 uppercase">
-                  Giai đoạn 1: Giao nhiệm vụ đầu năm / đầu quý
+            {/* KHỐI A: BIỂU MẪU CÁ NHÂN VIÊN CHỨC (PHỤ LỤC 6 — BM 01 ĐẾN BM 07) */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-blue-200 space-y-4">
+              <div className="flex items-center justify-between border-b border-blue-100 pb-3">
+                <div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-extrabold uppercase">
+                    Phụ lục 6 — Cá nhân Viên chức &amp; Người lao động
+                  </span>
+                  <h3 className="text-sm font-extrabold text-slate-900 mt-1">
+                    BỘ 07 BIỂU MẪU THEO DÕI, ĐÁNH GIÁ, XẾP LOẠI VIÊN CHỨC (SẮP XẾP THEO 04 GIAI ĐOẠN)
+                  </h3>
                 </div>
-                <button
-                  onClick={() => exportBM02Word(targetStaff, selectedQuarter)}
-                  className="w-full py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  Tải Biểu mẫu 02 (Phiếu giao NV)
-                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Giai đoạn 1 */}
+                <div className="p-4 rounded-2xl border border-blue-200 bg-blue-50/40 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-extrabold text-blue-900 uppercase">Giai đoạn 1: Giao nhiệm vụ</div>
+                    <p className="text-[11px] text-slate-600 mt-1">Đầu năm học / Đầu mỗi Quý (trước 07 ngày làm việc)</p>
+                  </div>
+                  <button
+                    onClick={() => exportBM02Word(targetStaff, selectedQuarter)}
+                    className="w-full py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                  >
+                    <span className="text-left">Biểu mẫu 02<br /><span className="font-normal text-[10px] text-blue-100">Phiếu giao NV Quý {selectedQuarter.replace('Q', '')} (A4 ngang)</span></span>
+                    <Download className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
+
+                {/* Giai đoạn 2 */}
+                <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-extrabold text-emerald-900 uppercase">Giai đoạn 2: Chấm KPI Quý</div>
+                    <p className="text-[11px] text-slate-600 mt-1">Cuối Quý I (25/12), Quý II (19/3), Quý III (08/6)</p>
+                  </div>
+                  <button
+                    onClick={() => exportBM03Word(targetStaff, selectedQuarter)}
+                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                  >
+                    <span className="text-left">Biểu mẫu 03<br /><span className="font-normal text-[10px] text-emerald-100">Bảng tính điểm Quý {selectedQuarter.replace('Q', '')} (A4 ngang)</span></span>
+                    <Download className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
+
+                {/* Giai đoạn 3 */}
+                <div className="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 flex flex-col justify-between gap-2.5">
+                  <div>
+                    <div className="text-xs font-extrabold text-indigo-900 uppercase">Giai đoạn 3: Tự đánh giá &amp; Họp tổ</div>
+                    <p className="text-[11px] text-slate-600 mt-1">Cuối năm học (Chậm nhất 12/6 – 16/6/2027)</p>
+                  </div>
+                  <div className="space-y-2">
+                    <button
+                      onClick={() => exportBM07Word(targetStaff)}
+                      className="w-full py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Biểu mẫu 07 <span className="font-normal text-[10px] text-indigo-100">(Tiêu chí chung A4 dọc)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                    <button
+                      onClick={() => exportBM01Word(targetStaff)}
+                      className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Biểu mẫu 01 <span className="font-normal text-[10px] text-indigo-100">(Phiếu xếp loại A4 dọc)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                    <button
+                      onClick={() => exportBM04Word(selectedOrgId)}
+                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Biểu mẫu 04 <span className="font-normal text-[10px] text-slate-500">(Tổng hợp Tổ A4 ngang)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                    <button
+                      onClick={() => exportBM05Word(selectedOrgId)}
+                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Biểu mẫu 05 <span className="font-normal text-[10px] text-slate-500">(Biên bản họp A4 dọc)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Giai đoạn 4 */}
+                <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-extrabold text-amber-900 uppercase">Giai đoạn 4: Xếp loại toàn Trường</div>
+                    <p className="text-[11px] text-slate-600 mt-1">Đối chiếu tỷ lệ 20%/25% &amp; Quyết định của Hiệu trưởng (25/6/2027)</p>
+                  </div>
+                  <button
+                    onClick={exportBM06Word}
+                    className="w-full py-2.5 px-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                  >
+                    <span className="text-left">Biểu mẫu 06<br /><span className="font-normal text-[10px] text-amber-100">Tổng hợp 84 CBGVNV theo nhóm (A4 ngang)</span></span>
+                    <Download className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* KHỐI B: BIỂU MẪU TẬP THỂ 07 TỔ (PHỤ LỤC 5 — TC-01 ĐẾN TC-06) */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-teal-200 space-y-4">
+              <div className="flex items-center justify-between border-b border-teal-100 pb-3">
+                <div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[11px] font-extrabold uppercase">
+                    Phụ lục 5 — Tập thể 07 Tổ chuyên môn &amp; Tổ Văn phòng
+                  </span>
+                  <h3 className="text-sm font-extrabold text-slate-900 mt-1">
+                    BỘ 06 BIỂU MẪU ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG TỔ (SẮP XẾP THEO 03 GIAI ĐOẠN)
+                  </h3>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Giai đoạn 1 Tổ */}
+                <div className="p-4 rounded-2xl border border-teal-200 bg-teal-50/40 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-extrabold text-teal-900 uppercase">Giai đoạn 1: Giao nhiệm vụ đầu năm</div>
+                    <p className="text-[11px] text-slate-600 mt-1">Hiệu trưởng giao cho 06 Tổ CM (CM01–CM12) &amp; Tổ VP (VP01–VP12)</p>
+                  </div>
+                  <button
+                    onClick={() => exportTC01Word(selectedOrgId)}
+                    className="w-full py-2.5 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                  >
+                    <span className="text-left">Mẫu TC-01<br /><span className="font-normal text-[10px] text-teal-100">Danh mục NV giao cho Tổ (A4 ngang)</span></span>
+                    <Download className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
+
+                {/* Giai đoạn 2 Tổ */}
+                <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50/40 flex flex-col justify-between gap-2.5">
+                  <div>
+                    <div className="text-xs font-extrabold text-sky-900 uppercase">Giai đoạn 2: Theo dõi hằng tháng &amp; Minh chứng</div>
+                    <p className="text-[11px] text-slate-600 mt-1">Tổ trưởng cập nhật cuối mỗi tháng &amp; lưu trữ minh chứng</p>
+                  </div>
+                  <div className="space-y-2">
+                    <button
+                      onClick={() => exportTC03Word(selectedOrgId)}
+                      className="w-full py-2 px-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Mẫu TC-03 <span className="font-normal text-[10px] text-sky-100">(Sổ theo dõi NV A4 ngang)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                    <button
+                      onClick={() => exportTC04Word(selectedOrgId)}
+                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Mẫu TC-04 <span className="font-normal text-[10px] text-slate-500">(Danh mục minh chứng A4 ngang)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Giai đoạn 3 Tổ */}
+                <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex flex-col justify-between gap-2.5">
+                  <div>
+                    <div className="text-xs font-extrabold text-emerald-900 uppercase">Giai đoạn 3: Tự đánh giá &amp; Công nhận</div>
+                    <p className="text-[11px] text-slate-600 mt-1">Tổ tự chấm (05/6) &rarr; PHT thẩm định &rarr; HT công nhận (10/6)</p>
+                  </div>
+                  <div className="space-y-2">
+                    <button
+                      onClick={() => exportTC06Word(selectedOrgId)}
+                      className="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Mẫu TC-06 <span className="font-normal text-[10px] text-emerald-100">(Chấm chi tiết 25 TC A4 dọc)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                    <button
+                      onClick={() => exportTC02Word(selectedOrgId)}
+                      className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Mẫu TC-02 <span className="font-normal text-[10px] text-emerald-100">(Bản tự đánh giá A4 dọc)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                    <button
+                      onClick={exportTC05Word}
+                      className="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Mẫu TC-05 <span className="font-normal text-[10px] text-amber-100">(Tổng hợp 07 Tổ A4 ngang)</span></span>
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* KHỐI C: TÀI LIỆU HƯỚNG DẪN & DANH MỤC VỊ TRÍ VIỆC LÀM */}
+            <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs font-bold text-slate-700">
+                Tài liệu tham chiếu &amp; Hướng dẫn vận hành hệ thống Trường THPT Nam Trực:
+              </div>
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={exportAllCatalogsWord}
-                  className="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-blue-100 border border-blue-300 text-blue-900 text-xs font-bold flex items-center justify-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5"
                 >
-                  <Download className="w-4 h-4" />
-                  Tải Danh mục 11 Vị trí việc làm
-                </button>
-              </div>
-
-              <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-3">
-                <div className="text-xs font-extrabold text-emerald-900 uppercase">
-                  Giai đoạn 2: Chấm điểm KPI định kỳ Quý I, II, III
-                </div>
-                <button
-                  onClick={() => exportBM03Word(targetStaff, selectedQuarter)}
-                  className="w-full py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  Tải Biểu mẫu 03 ({selectedQuarter})
-                </button>
-              </div>
-
-              <div className="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 space-y-3">
-                <div className="text-xs font-extrabold text-indigo-900 uppercase">
-                  Giai đoạn 3: Tự đánh giá & Họp tổ cuối năm
-                </div>
-                <button
-                  onClick={() => {
-                    const st = annualSummaryList.list.find((x) => x.id === targetStaff.id) || targetStaff;
-                    const html = `
-                      ${getHeaderWordHtml('Biểu mẫu 04 — Phụ lục 6 Quy chế 243/QĐ-THPTNT')}
-                      <h2>BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM 2026 - 2027</h2>
-                      <p><b>Họ và tên:</b> ${st.name} | <b>Vị trí:</b> ${st.role} (${st.code})</p>
-                      <table>
-                        <thead><tr><th>B Quý I</th><th>B Quý II</th><th>B 06 tháng</th><th>B Quý III</th><th>B Năm</th><th>A / 30</th><th>Tổng Năm</th><th>Xếp loại</th></tr></thead>
-                        <tbody><tr><td class="center">${st.b1?.toFixed(2)}</td><td class="center">${st.b2?.toFixed(2)}</td><td class="center">${round2((st.b1 + st.b2) / 2).toFixed(2)}</td><td class="center">${st.b3?.toFixed(2)}</td><td class="center bold">${st.bYear?.toFixed(2)}</td><td class="center bold">${st.aScore?.toFixed(2)}</td><td class="center bold">${st.totalYear?.toFixed(2)}</td><td class="center bold">${st.finalRank}</td></tr></tbody>
-                      </table>`;
-                    downloadWordHtml(`BM04_Tong_hop_diem_nam_${st.name.replace(/\s+/g, '_')}.doc`, 'Biểu mẫu 04', html, false);
-                  }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  Tải Biểu mẫu 04 (Tổng hợp năm)
-                </button>
-              </div>
-
-              <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/50 space-y-3">
-                <div className="text-xs font-extrabold text-amber-900 uppercase">
-                  Giai đoạn 4: Quyết định xếp loại toàn Trường
-                </div>
-                <button
-                  onClick={() => {
-                    const rows = annualSummaryList.list
-                      .map(
-                        (st, i) => `
-                      <tr>
-                        <td class="center">${i + 1}</td>
-                        <td>${st.name}</td>
-                        <td>${DEPARTMENTS.find((d) => d.id === st.dept)?.name}</td>
-                        <td class="center">${st.group === 0 ? 'HT' : st.group === 4 ? 'HĐLĐ' : st.group}</td>
-                        <td class="center">${st.bYear.toFixed(2)}</td>
-                        <td class="center">${st.aScore.toFixed(2)}</td>
-                        <td class="center bold">${st.totalYear.toFixed(2)}</td>
-                        <td class="center bold">${st.finalRank}</td>
-                      </tr>`
-                      )
-                      .join('');
-                    const html = `
-                      ${getHeaderWordHtml('Biểu mẫu 06 — Phụ lục 6 Quy chế 243/QĐ-THPTNT')}
-                      <h2>BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC TOÀN TRƯỜNG (84 CBGVNV)</h2>
-                      <table>
-                        <thead><tr><th>TT</th><th>Họ và tên</th><th>Tổ công tác</th><th>Nhóm</th><th>B Năm</th><th>A / 30</th><th>Điểm năm</th><th>Mức xếp loại</th></tr></thead>
-                        <tbody>${rows}</tbody>
-                      </table>`;
-                    downloadWordHtml('BM06_Tong_hop_xep_loai_toan_truong_THPT_Nam_Truc.doc', 'Biểu mẫu 06', html, true);
-                  }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  Tải Biểu mẫu 06 (Toàn Trường)
+                  <Download className="w-3.5 h-3.5" />
+                  Tải Danh mục 11 Vị trí việc làm (.doc)
                 </button>
                 <button
                   onClick={exportUserManualWord}
-                  className="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold flex items-center justify-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-bold flex items-center gap-1.5"
                 >
-                  <Download className="w-4 h-4" />
-                  Tải Tài liệu Hướng dẫn Sử dụng
+                  <Download className="w-3.5 h-3.5" />
+                  Tải Tài liệu Hướng dẫn Sử dụng (.doc)
                 </button>
               </div>
             </div>
@@ -3076,34 +4274,85 @@ function MainApp() {
               </div>
 
               {currentUser.id === 'ADMIN' && (
-                <div className="pt-3 border-t border-slate-200 flex flex-wrap gap-2.5">
-                  <button
-                    onClick={() => {
-                      const fresh = createInitialData();
-                      setAppData((prev) => ({ ...fresh, gasUrl: prev.gasUrl }));
-                      appendLog(currentUser, 'Khôi phục dữ liệu gốc 84 CBGVNV & 11 danh mục vị trí chuẩn');
-                      showToast('Đã khôi phục dữ liệu gốc chuẩn hóa 84 CBGVNV!');
-                    }}
-                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
-                  >
-                    Khôi phục dữ liệu gốc 84 CBGVNV & Danh mục chuẩn
-                  </button>
-                  <button
-                    onClick={() => {
-                      setAppData((prev) => {
-                        const updated = { ...prev.staff };
-                        Object.keys(updated).forEach((k) => {
-                          updated[k] = { ...updated[k], password: '' };
+                <div className="pt-3 border-t border-slate-200 space-y-2">
+                  <div className="text-xs font-extrabold uppercase text-slate-700">
+                    Công cụ quản trị kỹ thuật hệ thống (Chỉ dành cho Admin):
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      onClick={() => {
+                        setAppData((prev) => {
+                          const updatedStaff = { ...prev.staff };
+                          Object.keys(updatedStaff).forEach((k) => {
+                            const st = updatedStaff[k];
+                            const resetQuarters = {};
+                            ['Q1', 'Q2', 'Q3'].forEach((qKey) => {
+                              resetQuarters[qKey] = {
+                                tasks: st.quarters[qKey].tasks.map((t) => ({
+                                  ...t,
+                                  selfSL: 0,
+                                  selfCL: 0,
+                                  selfTD: 0,
+                                  evalSL: 0,
+                                  evalCL: 0,
+                                  evalTD: 0,
+                                  evidenceNote: '',
+                                  evidenceFiles: [],
+                                  evalNote: '',
+                                })),
+                                approvals: { step1: null, step2: null, step3: null, step4: null },
+                              };
+                            });
+                            const resetGen = {};
+                            GENERAL_CRITERIA_30.forEach((g) => {
+                              resetGen[g.id] = { self: 0, eval: 0 };
+                            });
+                            updatedStaff[k] = {
+                              ...st,
+                              quarters: resetQuarters,
+                              generalScores: resetGen,
+                            };
+                          });
+                          return { ...prev, staff: updatedStaff };
                         });
-                        return { ...prev, staff: updated };
-                      });
-                      appendLog(currentUser, 'Đặt lại toàn bộ mật khẩu 84 CBGVNV về mặc định 123456');
-                      showToast('Đã đặt lại mật khẩu toàn bộ 84 tài khoản về 123456.');
-                    }}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold"
-                  >
-                    Đặt lại mật khẩu gốc (123456)
-                  </button>
+                        appendLog(currentUser, 'Đặt lại toàn bộ điểm KPI Quý & Tiêu chí chung của 84 CBGVNV về 0%');
+                        showToast('Đã đặt lại toàn bộ điểm về 0% (giữ nguyên danh sách & mật khẩu)!');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Đặt lại toàn bộ điểm về 0%
+                    </button>
+                    <button
+                      onClick={() => {
+                        setAppData((prev) => {
+                          const updated = { ...prev.staff };
+                          Object.keys(updated).forEach((k) => {
+                            updated[k] = { ...updated[k], password: '' };
+                          });
+                          return { ...prev, staff: updated };
+                        });
+                        appendLog(currentUser, 'Đặt lại toàn bộ mật khẩu 84 CBGVNV về mặc định 123456');
+                        showToast('Đã đặt lại mật khẩu toàn bộ 84 tài khoản về 123456.');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      Đặt lại mật khẩu gốc (123456)
+                    </button>
+                    <button
+                      onClick={() => {
+                        const fresh = createInitialData();
+                        setAppData((prev) => ({ ...fresh, gasUrl: prev.gasUrl }));
+                        appendLog(currentUser, 'Khôi phục dữ liệu gốc 84 CBGVNV & Danh mục vị trí chuẩn');
+                        showToast('Đã khôi phục dữ liệu gốc chuẩn hóa 84 CBGVNV!');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Khôi phục dữ liệu gốc 84 CBGVNV & Danh mục chuẩn
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -3127,6 +4376,26 @@ function MainApp() {
                       </option>
                     ))}
                   </select>
+                  <select
+                    value={staffFilterGroup}
+                    onChange={(e) => setStaffFilterGroup(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                  >
+                    <option value="ALL">Tất cả Nhóm đánh giá</option>
+                    <option value="1">Nhóm 1 (CBQL: 14)</option>
+                    <option value="2">Nhóm 2 (Giáo viên: 62)</option>
+                    <option value="3">Nhóm 3 (VC hỗ trợ: 04)</option>
+                    <option value="4">HĐLĐ (03 người)</option>
+                  </select>
+                  <select
+                    value={staffFilterParty}
+                    onChange={(e) => setStaffFilterParty(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                  >
+                    <option value="ALL">Đảng viên & Quần chúng</option>
+                    <option value="PARTY">Đảng viên</option>
+                    <option value="NON_PARTY">Quần chúng</option>
+                  </select>
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
                     <input
@@ -3148,9 +4417,12 @@ function MainApp() {
                       <th className="p-2.5">Họ và tên</th>
                       <th className="p-2.5">Tổ công tác</th>
                       <th className="p-2.5">Chức vụ / Vị trí</th>
-                      <th className="p-2.5">Mã VTVL</th>
                       <th className="p-2.5 text-center">Nhóm</th>
+                      <th className="p-2.5 text-center">Đảng viên</th>
                       <th className="p-2.5">Phân công giảng dạy & Kiêm nhiệm</th>
+                      {currentUser.id === 'ADMIN' && (
+                        <th className="p-2.5 text-center w-36">Quản trị tài khoản</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -3158,6 +4430,9 @@ function MainApp() {
                       .filter(
                         (s) =>
                           (staffFilterDept === 'ALL' || s.dept === staffFilterDept) &&
+                          (staffFilterGroup === 'ALL' || String(s.group) === staffFilterGroup) &&
+                          (staffFilterParty === 'ALL' ||
+                            (staffFilterParty === 'PARTY' ? s.isParty : !s.isParty)) &&
                           (!staffSearch ||
                             s.name.toLowerCase().includes(staffSearch.toLowerCase()) ||
                             (s.homeroom || '').toLowerCase().includes(staffSearch.toLowerCase()) ||
@@ -3171,11 +4446,52 @@ function MainApp() {
                             {DEPARTMENTS.find((d) => d.id === s.dept)?.name}
                           </td>
                           <td className="p-2 font-semibold text-blue-800">{s.role}</td>
-                          <td className="p-2 font-mono text-[11px]">{s.code}</td>
                           <td className="p-2 text-center font-bold">
                             {s.group === 0 ? 'HT' : s.group === 4 ? 'HĐLĐ' : `Nhóm ${s.group}`}
                           </td>
+                          <td className="p-2 text-center">
+                            {s.isParty ? (
+                              <span className="px-2 py-0.5 rounded bg-red-50 text-red-700 font-bold text-[11px]">
+                                Đảng viên
+                              </span>
+                            ) : (
+                              <span className="text-slate-500 text-[11px]">Quần chúng</span>
+                            )}
+                          </td>
                           <td className="p-2 text-slate-600">{s.teachingLoad}</td>
+                          {currentUser.id === 'ADMIN' && (
+                            <td className="p-2 text-center">
+                              <div className="flex flex-col items-center gap-1">
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                                    s.password
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-slate-100 text-slate-600'
+                                  }`}
+                                >
+                                  {s.password ? 'Đã đổi MK riêng' : 'MK mặc định'}
+                                </span>
+                                {s.password && (
+                                  <button
+                                    onClick={() => {
+                                      setAppData((prev) => ({
+                                        ...prev,
+                                        staff: {
+                                          ...prev.staff,
+                                          [s.id]: { ...prev.staff[s.id], password: '' },
+                                        },
+                                      }));
+                                      appendLog(currentUser, `Reset mật khẩu của ${s.name} về 123456`);
+                                      showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456.`);
+                                    }}
+                                    className="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px]"
+                                  >
+                                    Reset 123456
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       ))}
                   </tbody>
@@ -3188,73 +4504,220 @@ function MainApp() {
         {/* ================================================================== */}
         {/* PHÂN HỆ 7: NHẬT KÝ NGƯỜI DÙNG CHI TIẾT ĐẾN TỪNG GIÂY (ADMIN)        */}
         {/* ================================================================== */}
-        {activeTab === 'logs' && currentUser.id === 'ADMIN' && (
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  NHẬT KÝ HOẠT ĐỘNG NGƯỜI DÙNG HỆ THỐNG (85 TÀI KHOẢN)
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Lưu vết tự động đến từng giây mọi thao tác đăng nhập, sửa điểm, nhập BM 03, nộp minh chứng và phê duyệt
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={logDeptFilter}
-                  onChange={(e) => setLogDeptFilter(e.target.value)}
-                  className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
-                >
-                  <option value="ALL">Tất cả 07 Tổ & Admin</option>
-                  {DEPARTMENTS.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={logUserFilter}
-                  onChange={(e) => setLogUserFilter(e.target.value)}
-                  className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
-                >
-                  <option value="ALL">Tất cả 85 tài khoản</option>
-                  <option value="ADMIN">Quản trị hệ thống (Admin)</option>
-                  {allStaffArray.map((s) => (
-                    <option key={s.id} value={String(s.id)}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  value={logSearch}
-                  onChange={(e) => setLogSearch(e.target.value)}
-                  placeholder="Tìm nội dung thao tác..."
-                  className="p-2 rounded-xl border border-slate-300 text-xs"
-                />
-              </div>
-            </div>
+        {activeTab === 'logs' && (currentUser.id === 'ADMIN' || currentUser.id === 101) && (() => {
+          const filteredLogs = (appData.auditLogs || []).filter((l) => {
+            if (logDeptFilter !== 'ALL' && l.dept !== logDeptFilter) return false;
+            if (logUserFilter !== 'ALL' && l.userId !== logUserFilter) return false;
+            let entryIso = l.isoDate || '';
+            if (!entryIso && l.time) {
+              const m = l.time.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+              if (m) {
+                entryIso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+              }
+            }
+            if (logFromDate && entryIso && entryIso < logFromDate) return false;
+            if (logToDate && entryIso && entryIso > logToDate) return false;
+            if (
+              logSearch &&
+              !l.action.toLowerCase().includes(logSearch.toLowerCase()) &&
+              !l.userName.toLowerCase().includes(logSearch.toLowerCase())
+            ) {
+              return false;
+            }
+            return true;
+          });
 
-            <div className="overflow-x-auto max-h-[500px] border border-slate-200 rounded-xl">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-100 font-bold text-slate-700 sticky top-0 border-b border-slate-200">
+          const exportLogsWord = () => {
+            const rows = filteredLogs
+              .map(
+                (l, idx) => `
+              <tr>
+                <td class="center">${idx + 1}</td>
+                <td class="center">${l.time}</td>
+                <td class="bold">${l.userName}</td>
+                <td>${
+                  l.dept === 'TOAN_TRUONG'
+                    ? 'Toàn Trường'
+                    : DEPARTMENTS.find((d) => d.id === l.dept)?.name || l.dept
+                }</td>
+                <td>${l.action}</td>
+              </tr>`
+              )
+              .join('');
+            const html = `
+              ${getHeaderWordHtml('Báo cáo Quản trị Hệ thống')}
+              <h2>NHẬT KÝ HOẠT ĐỘNG NGƯỜI DÙNG TRÊN HỆ THỐNG ĐÁNH GIÁ VIÊN CHỨC</h2>
+              <div class="center italic" style="margin-bottom:8px;">Năm học 2026 - 2027 • Tổng số bản ghi trích xuất: ${filteredLogs.length}</div>
+              <table>
+                <thead>
                   <tr>
-                    <th className="p-2.5 w-44">Thời gian</th>
-                    <th className="p-2.5 w-52">Người thực hiện</th>
-                    <th className="p-2.5 w-44">Tổ công tác</th>
-                    <th className="p-2.5">Nội dung thao tác chi tiết</th>
+                    <th style="width:5%">TT</th>
+                    <th style="width:18%">Thời gian (Giây)</th>
+                    <th style="width:22%">Người thực hiện</th>
+                    <th style="width:18%">Tổ công tác</th>
+                    <th style="width:37%">Nội dung thao tác chi tiết</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {(appData.auditLogs || [])
-                    .filter(
-                      (l) =>
-                        (logDeptFilter === 'ALL' || l.dept === logDeptFilter) &&
-                        (logUserFilter === 'ALL' || l.userId === logUserFilter) &&
-                        (!logSearch || l.action.toLowerCase().includes(logSearch.toLowerCase()))
-                    )
-                    .map((l) => (
+                <tbody>${rows}</tbody>
+              </table>`;
+            downloadWordHtml('Nhat_ky_nguoi_dung_KPI_THPT_Nam_Truc.doc', 'Nhật ký người dùng', html, true);
+          };
+
+          return (
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    7. NHẬT KÝ HOẠT ĐỘNG NGƯỜI DÙNG HỆ THỐNG (85 TÀI KHOẢN)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Lưu vết tự động đến từng giây mọi thao tác đăng nhập, sửa điểm, nhập file BM 03, nộp minh chứng và ký phê duyệt
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={exportLogsWord}
+                    className="px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Xuất Nhật ký (.doc)
+                  </button>
+                  {currentUser.id === 'ADMIN' && (
+                    <button
+                      onClick={() => {
+                        setAppData((prev) => ({
+                          ...prev,
+                          auditLogs: (prev.auditLogs || []).slice(0, 50),
+                        }));
+                        showToast('Đã dọn nhật ký cũ, giữ lại 50 thao tác gần nhất.');
+                      }}
+                      className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-red-600" />
+                      Dọn nhật ký cũ (giữ 50 dòng)
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 05 BỘ LỌC TRA CỨU NHẬT KÝ ADMIN */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    1. Lọc theo Tổ công tác
+                  </label>
+                  <select
+                    value={logDeptFilter}
+                    onChange={(e) => setLogDeptFilter(e.target.value)}
+                    className="w-full p-2 rounded-xl border border-slate-300 bg-white text-xs font-bold"
+                  >
+                    <option value="ALL">Tất cả 07 Tổ & Admin</option>
+                    <option value="TOAN_TRUONG">Toàn Trường (Admin)</option>
+                    {DEPARTMENTS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    2. Người thực hiện (85 TK)
+                  </label>
+                  <select
+                    value={logUserFilter}
+                    onChange={(e) => setLogUserFilter(e.target.value)}
+                    className="w-full p-2 rounded-xl border border-slate-300 bg-white text-xs font-bold"
+                  >
+                    <option value="ALL">Tất cả 85 tài khoản</option>
+                    <option value="ADMIN">Quản trị hệ thống (Admin)</option>
+                    {allStaffArray.map((s) => (
+                      <option key={s.id} value={String(s.id)}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    3. Từ ngày
+                  </label>
+                  <input
+                    type="date"
+                    value={logFromDate}
+                    onChange={(e) => setLogFromDate(e.target.value)}
+                    className="w-full p-1.5 rounded-xl border border-slate-300 bg-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    4. Đến ngày
+                  </label>
+                  <input
+                    type="date"
+                    value={logToDate}
+                    onChange={(e) => setLogToDate(e.target.value)}
+                    className="w-full p-1.5 rounded-xl border border-slate-300 bg-white text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    5. Tìm nội dung / đối tượng
+                  </label>
+                  <div className="flex gap-1">
+                    <input
+                      type="text"
+                      value={logSearch}
+                      onChange={(e) => setLogSearch(e.target.value)}
+                      placeholder="Nhập từ khóa..."
+                      className="w-full p-2 rounded-xl border border-slate-300 bg-white text-xs"
+                    />
+                    {(logDeptFilter !== 'ALL' ||
+                      logUserFilter !== 'ALL' ||
+                      logFromDate ||
+                      logToDate ||
+                      logSearch) && (
+                      <button
+                        onClick={() => {
+                          setLogDeptFilter('ALL');
+                          setLogUserFilter('ALL');
+                          setLogFromDate('');
+                          setLogToDate('');
+                          setLogSearch('');
+                        }}
+                        title="Xóa bộ lọc"
+                        className="px-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-xs text-slate-600 font-semibold">
+                Hiển thị <b>{filteredLogs.length}</b> bản ghi nhật ký hệ thống
+              </div>
+
+              <div className="overflow-x-auto max-h-[500px] border border-slate-200 rounded-xl">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-100 font-bold text-slate-700 sticky top-0 border-b border-slate-200">
+                    <tr>
+                      <th className="p-2.5 text-center w-12">TT</th>
+                      <th className="p-2.5 w-44">Thời gian (đến giây)</th>
+                      <th className="p-2.5 w-52">Người thực hiện</th>
+                      <th className="p-2.5 w-44">Tổ công tác</th>
+                      <th className="p-2.5">Nội dung thao tác chi tiết</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {filteredLogs.map((l, idx) => (
                       <tr key={l.id} className="hover:bg-slate-50">
+                        <td className="p-2.5 text-center text-slate-500">{idx + 1}</td>
                         <td className="p-2.5 font-mono text-[11px] text-slate-600">{l.time}</td>
                         <td className="p-2.5 font-bold text-slate-900">{l.userName}</td>
                         <td className="p-2.5 text-slate-600">
@@ -3265,11 +4728,12 @@ function MainApp() {
                         <td className="p-2.5 text-slate-800">{l.action}</td>
                       </tr>
                     ))}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </main>
 
       {/* ==================================================================== */}
@@ -3530,6 +4994,121 @@ function MainApp() {
                 className="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold"
               >
                 Lưu mật khẩu mới
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* MODAL 4: NHẬP NGƯỢC ĐIỂM TIÊU CHÍ CHUNG TỪ FILE WORD BM 07           */}
+      {/* ==================================================================== */}
+      {bm07ImportModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                NHẬP NGƯỢC ĐIỂM TIÊU CHÍ CHUNG (30Đ) TỪ BIỂU MẪU 07 (.DOC / WORD)
+              </h3>
+              <button
+                onClick={() => {
+                  setBm07ImportModal(false);
+                  setBm07ParsedPreview(null);
+                  setBm07PasteText('');
+                }}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
+              <div>
+                <b>Hồ sơ đang cập nhật:</b> {targetStaff.name} ({targetStaff.role})
+              </div>
+              <div>
+                Hệ thống tự động đọc điểm số (hỗ trợ cả dấu phẩy <code>0,75</code> và dấu chấm <code>0.75</code>) hoặc chữ mức chấm (<code>Tốt</code>, <code>Khá</code>, <code>Đạt</code>) ở cột <i>Viên chức tự chấm</i> và cột <i>Người đánh giá</i> theo đúng phân quyền của bạn.
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Cách 1: Chọn tệp Biểu mẫu 07 (.doc) đã điền điểm từ máy tính
+                </label>
+                <input
+                  ref={fileInputBm07Ref}
+                  type="file"
+                  accept=".doc,.html,.htm"
+                  onChange={handleBm07FileUpload}
+                  className="w-full text-xs border border-slate-300 rounded-xl p-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Cách 2: Hoặc mở tệp trên Microsoft Word, bôi đen bảng bấm Ctrl+C rồi dán Ctrl+V vào khung dưới đây
+                </label>
+                <div
+                  contentEditable
+                  onPaste={(e) => {
+                    e.preventDefault();
+                    const html = e.clipboardData.getData('text/html') || e.clipboardData.getData('text/plain');
+                    setBm07PasteText('Đã dán dữ liệu bảng Biểu mẫu 07 từ Word...');
+                    const map = parseBM07HtmlTable(html);
+                    if (Object.keys(map).length > 0) {
+                      setBm07ParsedPreview(map);
+                      showToast(`Đã nhận diện ${Object.keys(map).length}/17 tiêu chí từ bảng Word!`);
+                    } else {
+                      showToast('Chưa nhận diện được mã tiêu chí (1.a – 3.c) trong vùng dán. Hãy bôi đen toàn bộ bảng BM 07.', 'error');
+                    }
+                  }}
+                  className="w-full min-h-[70px] p-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 text-xs text-slate-600 outline-none"
+                >
+                  {bm07PasteText || 'Nhấp chuột vào đây và bấm Ctrl + V để dán bảng Biểu mẫu 07 từ Word...'}
+                </div>
+              </div>
+
+              {bm07ParsedPreview && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-xs space-y-1">
+                  <div className="font-bold text-emerald-900">
+                    ✓ Đã phân tích thành công {Object.keys(bm07ParsedPreview).length}/17 tiêu chí (Tổng Tự chấm:{' '}
+                    {round2(
+                      Object.values(bm07ParsedPreview).reduce((s, v) => s + (v.self || 0), 0)
+                    ).toFixed(2)}
+                    đ — Tổng Người ĐG:{' '}
+                    {round2(
+                      Object.values(bm07ParsedPreview).reduce((s, v) => s + (v.eval || 0), 0)
+                    ).toFixed(2)}
+                    đ):
+                  </div>
+                  <div className="max-h-36 overflow-y-auto text-[11px] text-emerald-800 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+                    {Object.entries(bm07ParsedPreview).map(([id, val]) => (
+                      <div key={id}>
+                        • <b>{val.code}</b> (tối đa {val.max}đ): Tự chấm{' '}
+                        <b>{val.self !== null ? val.self.toFixed(2) : '-'}</b> | ĐG{' '}
+                        <b>{val.eval !== null ? val.eval.toFixed(2) : '-'}</b>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                onClick={() => {
+                  setBm07ImportModal(false);
+                  setBm07ParsedPreview(null);
+                  setBm07PasteText('');
+                }}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+              >
+                Hủy
+              </button>
+              <button
+                disabled={!bm07ParsedPreview}
+                onClick={handleConfirmImportBM07}
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-xs font-bold"
+              >
+                Xác nhận nhập điểm từ BM 07
               </button>
             </div>
           </div>
