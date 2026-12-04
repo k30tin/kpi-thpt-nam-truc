@@ -33,8 +33,8 @@ import {
 // ============================================================================
 // 1. CẤU HÌNH HỆ THỐNG & HẰNG SỐ TRƯỜNG THPT NAM TRỰC (NĂM HỌC 2026 - 2027)
 // ============================================================================
-const STORAGE_KEY = 'thpt_nam_truc_kpi_2026_2027_v21';
-const SESSION_USER_KEY = 'thpt_nam_truc_current_user_id_v21';
+const STORAGE_KEY = 'thpt_nam_truc_kpi_2026_2027_v22';
+const SESSION_USER_KEY = 'thpt_nam_truc_current_user_id_v22';
 const DEFAULT_GAS_URL =
   'https://script.google.com/macros/s/AKfycbz_placeholder_nam_truc_kpi_2026/exec';
 
@@ -808,6 +808,38 @@ const buildDefaultTasksForStaff = (staff) => {
   return baseTasks;
 };
 
+const createDefaultOrgEval = (deptObj) => {
+  const scores = {};
+  ORG_CRITERIA_TC06.forEach((c) => {
+    scores[c.code] = { selfLevel: 0, evalLevel: 0, evidenceCode: '' };
+  });
+  const baseTasks = deptObj?.id === 'VAN_PHONG' ? ORG_TASKS_VP : ORG_TASKS_CM;
+  const taskTracking = {};
+  baseTasks.forEach((t) => {
+    taskTracking[t.code] = {
+      resultText: '',
+      percent: 0,
+      onTime: true,
+      exceeded: false,
+      level: 0,
+      evidenceCode: '',
+    };
+  });
+  return {
+    deptId: deptObj?.id || 'TOAN_TIN',
+    deptName: deptObj?.name || 'Tổ Toán - Tin',
+    scores,
+    taskTracking,
+    conditions: { onTime100: true, exceed30: false, fixedAllIssues: true },
+    strengths: '',
+    weaknesses: '',
+    phtComment: '',
+    summaryNote: '',
+    approvals: { orgSelf: null, phtVerify: null, htApprove: null },
+    approvedRank: '',
+  };
+};
+
 const createInitialData = () => {
   const staffMap = {};
   INITIAL_STAFF_LIST.forEach((s) => {
@@ -848,18 +880,7 @@ const createInitialData = () => {
 
   const orgEvaluations = {};
   DEPARTMENTS.forEach((d) => {
-    const scores = {};
-    ORG_CRITERIA_TC06.forEach((c) => {
-      scores[c.code] = { selfLevel: 0, evalLevel: 0, evidenceCode: '' };
-    });
-    orgEvaluations[d.id] = {
-      deptId: d.id,
-      deptName: d.name,
-      scores,
-      conditions: { onTime100: true, exceed30: false, fixedAllIssues: true },
-      summaryNote: '',
-      approvedRank: '',
-    };
+    orgEvaluations[d.id] = createDefaultOrgEval(d);
   });
 
   return {
@@ -868,17 +889,18 @@ const createInitialData = () => {
     schoolExcellent25: false,
     gasUrl: DEFAULT_GAS_URL,
     staff: staffMap,
-      auditLogs: [
-        {
-          id: 'log_init_1',
-          time: new Date().toLocaleString('vi-VN'),
-          isoDate: new Date().toISOString().slice(0, 10),
-          userId: 'ADMIN',
-          userName: 'Quản trị hệ thống (Admin)',
-          dept: 'TOAN_TRUONG',
-          action: 'Khởi tạo dữ liệu gốc 84 CBGVNV & Danh mục sản phẩm công việc chuẩn hóa năm học 2026 - 2027',
-        },
-      ],
+    orgEvaluations,
+    auditLogs: [
+      {
+        id: 'log_init_1',
+        time: new Date().toLocaleString('vi-VN'),
+        isoDate: new Date().toISOString().slice(0, 10),
+        userId: 'ADMIN',
+        userName: 'Quản trị hệ thống (Admin)',
+        dept: 'TOAN_TRUONG',
+        action: 'Khởi tạo dữ liệu gốc 84 CBGVNV & Danh mục sản phẩm công việc chuẩn hóa năm học 2026 - 2027',
+      },
+    ],
   };
 };
 
@@ -942,12 +964,33 @@ const normalizeAppData = (raw) => {
       }
     });
   }
+
+  const mergedOrgs = {};
+  DEPARTMENTS.forEach((d) => {
+    const freshOrg = createDefaultOrgEval(d);
+    const savedOrg = raw.orgEvaluations?.[d.id];
+    if (savedOrg && typeof savedOrg === 'object') {
+      mergedOrgs[d.id] = {
+        ...freshOrg,
+        ...savedOrg,
+        deptId: d.id,
+        deptName: d.name,
+        scores: { ...freshOrg.scores, ...(savedOrg.scores || {}) },
+        taskTracking: { ...freshOrg.taskTracking, ...(savedOrg.taskTracking || {}) },
+        conditions: { ...freshOrg.conditions, ...(savedOrg.conditions || {}) },
+        approvals: { ...freshOrg.approvals, ...(savedOrg.approvals || {}) },
+      };
+    } else {
+      mergedOrgs[d.id] = freshOrg;
+    }
+  });
+
   return {
     ...base,
     schoolExcellent25: Boolean(raw.schoolExcellent25),
     gasUrl: typeof raw.gasUrl === 'string' && raw.gasUrl ? raw.gasUrl : DEFAULT_GAS_URL,
     staff: mergedStaff,
-    orgEvaluations: { ...base.orgEvaluations, ...(raw.orgEvaluations || {}) },
+    orgEvaluations: mergedOrgs,
     auditLogs: Array.isArray(raw.auditLogs) && raw.auditLogs.length > 0 ? raw.auditLogs : base.auditLogs,
   };
 };
@@ -1258,6 +1301,10 @@ function MainApp() {
   const [bm07ImportModal, setBm07ImportModal] = useState(false);
   const [bm07PasteText, setBm07PasteText] = useState('');
   const [bm07ParsedPreview, setBm07ParsedPreview] = useState(null);
+  const [tc06ImportModal, setTc06ImportModal] = useState(false);
+  const [tc06PasteText, setTc06PasteText] = useState('');
+  const [tc06ParsedPreview, setTc06ParsedPreview] = useState(null);
+  const [orgSubTab, setOrgSubTab] = useState('tc06');
   const [passwordModal, setPasswordModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: '', newPw: '', confirmPw: '' });
 
@@ -1276,6 +1323,7 @@ function MainApp() {
 
   const fileInputBm03Ref = useRef(null);
   const fileInputBm07Ref = useRef(null);
+  const fileInputTc06Ref = useRef(null);
 
   useEffect(() => {
     try {
@@ -1920,7 +1968,8 @@ function MainApp() {
 
   // HÀM TÍNH ĐIỂM TỔ CHUYÊN MÔN / VĂN PHÒNG (PHỤ LỤC 5)
   const calcOrgStats = (deptId) => {
-    const orgEval = appData.orgEvaluations[deptId];
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const orgEval = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
     const sumByPrefix = (prefix, field) =>
       round2(
         ORG_CRITERIA_TC06.filter((c) => c.code.startsWith(prefix)).reduce(
@@ -2022,6 +2071,7 @@ function MainApp() {
   // MẪU TC-02 (A4 dọc): Bản tự đánh giá, đề xuất mức xếp loại chất lượng của tổ
   const exportTC02Word = (deptId) => {
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const orgEval = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
     const phtName = allStaffArray.find((s) => s.id === deptObj.phtId)?.name || '';
     const st = calcOrgStats(deptObj.id);
@@ -2050,15 +2100,15 @@ function MainApp() {
         </tbody>
       </table>
       <p class="bold" style="margin-top:8px;">II. ĐIỀU KIỆN XẾP LOẠI</p>
-      <p style="margin:3px 0;">1. Tổng số nhiệm vụ được giao: 12 ; đúng hạn: ...... (......%) ; chậm tiến độ: ...... (......%)</p>
-      <p style="margin:3px 0;">2. Số nhiệm vụ hoàn thành vượt mức: ...... (......% ; điều kiện mức xuất sắc: từ 30%)</p>
-      <p style="margin:3px 0;">3. Hạn chế được chỉ ra trong năm: ...... ; đã khắc phục: ...... ; chưa khắc phục: ......</p>
-      <p style="margin:6px 0;"><b>III. ƯU ĐIỂM:</b> ................................................................................................................................................</p>
-      <p style="margin:6px 0;"><b>Hạn chế, nguyên nhân và biện pháp khắc phục:</b> ..........................................................................................</p>
+      <p style="margin:3px 0;">1. Tổng số nhiệm vụ được giao: 12 ; đúng hạn: ${orgEval.conditions?.onTime100 ? '12 (100%)' : '...... (......%)'} ; chậm tiến độ: ${orgEval.conditions?.onTime100 ? '0 (0%)' : '...... (......%)'}</p>
+      <p style="margin:3px 0;">2. Số nhiệm vụ hoàn thành vượt mức: ${orgEval.conditions?.exceed30 ? '≥ 4 (≥ 30%)' : '...... (......%'} ; điều kiện mức xuất sắc: từ 30%)</p>
+      <p style="margin:3px 0;">3. Hạn chế được chỉ ra trong năm: ...... ; đã khắc phục: ${orgEval.conditions?.fixedAllIssues ? '100%' : '......'} ; chưa khắc phục: ${orgEval.conditions?.fixedAllIssues ? '0' : '......'}</p>
+      <p style="margin:6px 0;"><b>III. ƯU ĐIỂM:</b> ${orgEval.strengths || '................................................................................................................................................'}</p>
+      <p style="margin:6px 0;"><b>Hạn chế, nguyên nhân và biện pháp khắc phục:</b> ${orgEval.weaknesses || '..........................................................................................'}</p>
       <p class="bold" style="margin-top:8px;">IV. TỔ ĐỀ XUẤT MỨC XẾP LOẠI (họp ngày ....../....../2027; tổ có ...... thành viên, dự họp ......, đồng ý ......)</p>
       <p>${chk(st.rank.includes('xuất sắc'))} Hoàn thành xuất sắc nhiệm vụ &nbsp;&nbsp; ${chk(st.rank.includes('tốt'))} Hoàn thành tốt nhiệm vụ &nbsp;&nbsp; ${chk(st.rank === 'Hoàn thành nhiệm vụ')} Hoàn thành nhiệm vụ &nbsp;&nbsp; ${chk(st.rank.includes('Không'))} Không hoàn thành</p>
       <p class="bold" style="margin-top:8px;">V. Ý KIẾN THẨM ĐỊNH CỦA PHÓ HIỆU TRƯỞNG PHỤ TRÁCH:</p>
-      <p>........................................................................................................................................................................</p>
+      <p>${orgEval.phtComment || '........................................................................................................................................................................'}</p>
       <table class="no-border" style="margin-top:14px;">
         <tr>
           <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${headName}</b></td>
@@ -2225,7 +2275,7 @@ function MainApp() {
   // MẪU TC-06 (A4 dọc): Bảng chấm chi tiết các tiêu chí của tổ
   const exportTC06Word = (deptId) => {
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
-    const orgEval = appData.orgEvaluations[deptObj.id];
+    const orgEval = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
     const phtName = allStaffArray.find((s) => s.id === deptObj.phtId)?.name || '';
     const st = calcOrgStats(deptObj.id);
@@ -2513,6 +2563,119 @@ function MainApp() {
     setBm07ImportModal(false);
     setBm07ParsedPreview(null);
     setBm07PasteText('');
+  };
+
+  // ==========================================================================
+  // NHẬP NGƯỢC ĐIỂM ĐÁNH GIÁ TỔ TỪ FILE WORD MẪU TC-06 (.DOC / COPY-PASTE)
+  // ==========================================================================
+  const parseTC06HtmlTable = (htmlStr) => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlStr, 'text/html');
+    const rows = Array.from(doc.querySelectorAll('tr'));
+    const parsedMap = {};
+    const validMap = {};
+    ORG_CRITERIA_TC06.forEach((c) => {
+      validMap[c.code.toUpperCase()] = c;
+    });
+
+    const parseLevelOrPoints = (lvStr, ptsStr, maxPts) => {
+      const cleanLv = (lvStr || '').replace(/[^0-4]/g, '');
+      if (cleanLv !== '') {
+        return Math.max(0, Math.min(4, parseInt(cleanLv, 10)));
+      }
+      const cleanPts = (ptsStr || '').replace(',', '.').replace(/[^0-9.]/g, '');
+      if (cleanPts !== '' && !Number.isNaN(parseFloat(cleanPts)) && maxPts > 0) {
+        const num = parseFloat(cleanPts);
+        if (num > 0) {
+          return Math.max(0, Math.min(4, Math.round((num * 4) / maxPts)));
+        }
+      }
+      return null;
+    };
+
+    rows.forEach((tr) => {
+      const cells = Array.from(tr.querySelectorAll('td, th')).map((c) =>
+        c.textContent.replace(/\s+/g, ' ').trim()
+      );
+      if (cells.length < 5) return;
+      const code = cells[0].toUpperCase();
+      const crit = validMap[code];
+      if (!crit) return;
+
+      // Cấu trúc cột Mẫu TC-06: [0: Mã, 1: Tiêu chí, 2: Điểm tối đa, 3: Tổ tự chấm Mức (0-4), 4: Điểm, 5: Thẩm định Mức (0-4), 6: Điểm, 7: Mã minh chứng]
+      const selfLv = parseLevelOrPoints(cells[3], cells[4], crit.max);
+      const evalLv = cells.length >= 7 ? parseLevelOrPoints(cells[5], cells[6], crit.max) : null;
+      const evCode = cells.length >= 8 ? cells[7] : '';
+
+      parsedMap[crit.code] = {
+        code: crit.code,
+        max: crit.max,
+        selfLevel: selfLv,
+        evalLevel: evalLv,
+        evidenceCode: evCode,
+      };
+    });
+
+    return parsedMap;
+  };
+
+  const handleTc06FileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const map = parseTC06HtmlTable(text);
+      if (Object.keys(map).length === 0) {
+        showToast(
+          'Không nhận diện được bảng mã tiêu chí Mẫu TC-06 (A1.1 – B4.3) trong tệp. Bạn có thể copy bảng trong Word rồi dán vào ô bên dưới.',
+          'error'
+        );
+        return;
+      }
+      setTc06ParsedPreview(map);
+      showToast(`Đã đọc thành công ${Object.keys(map).length}/25 tiêu chí từ tệp ${file.name}`);
+    } catch {
+      showToast('Lỗi đọc tệp Word. Hãy mở tệp trên Word, bôi đen bảng và dán vào ô bên dưới.', 'error');
+    }
+  };
+
+  const handleConfirmImportTC06 = () => {
+    if (!tc06ParsedPreview) return;
+    const deptInfo = DEPARTMENTS.find((d) => d.id === selectedOrgId) || DEPARTMENTS[0];
+    const allowOrgSelf = currentUser.id === 'ADMIN' || currentUser.id === deptInfo.headId;
+    const allowOrgEval =
+      currentUser.id === 'ADMIN' || currentUser.id === 101 || currentUser.id === deptInfo.phtId;
+
+    setAppData((prev) => {
+      const curOrg = prev?.orgEvaluations?.[selectedOrgId] || createDefaultOrgEval(deptInfo);
+      const nextScores = { ...curOrg.scores };
+      ORG_CRITERIA_TC06.forEach((c) => {
+        const imp = tc06ParsedPreview[c.code];
+        if (!imp) return;
+        const oldSc = nextScores[c.code] || { selfLevel: 0, evalLevel: 0, evidenceCode: '' };
+        nextScores[c.code] = {
+          selfLevel: allowOrgSelf && imp.selfLevel !== null ? imp.selfLevel : oldSc.selfLevel,
+          evalLevel: allowOrgEval && imp.evalLevel !== null ? imp.evalLevel : oldSc.evalLevel,
+          evidenceCode: imp.evidenceCode ? imp.evidenceCode : oldSc.evidenceCode,
+        };
+      });
+      return {
+        ...prev,
+        orgEvaluations: {
+          ...(prev.orgEvaluations || {}),
+          [selectedOrgId]: {
+            ...curOrg,
+            scores: nextScores,
+          },
+        },
+      };
+    });
+
+    appendLog(currentUser, `Nhập ngược điểm đánh giá Tổ từ Mẫu TC-06 cho ${deptInfo.name}`);
+    showToast(`Đã cập nhật điểm đánh giá Tổ (${deptInfo.name}) từ Mẫu TC-06 thành công!`);
+    setTc06ImportModal(false);
+    setTc06ParsedPreview(null);
+    setTc06PasteText('');
   };
 
   // ==========================================================================
@@ -3789,75 +3952,188 @@ function MainApp() {
         {/* ================================================================== */}
         {/* PHÂN HỆ 4: ĐÁNH GIÁ 07 TỔ CHUYÊN MÔN & VĂN PHÒNG (TC-01..06)       */}
         {/* ================================================================== */}
-        {activeTab === 'orgs' && (
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG 07 TỔ CHUYÊN MÔN & TỔ VĂN PHÒNG (MẪU TC-01 ĐẾN TC-06)
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Mức chấm 0–4: Mức 4 (100%), Mức 3 (75%), Mức 2 (50%), Mức 1 (25%), Mức 0 (0%)
-                </p>
+        {activeTab === 'orgs' && (() => {
+          const deptInfo = DEPARTMENTS.find((d) => d.id === selectedOrgId) || DEPARTMENTS[0];
+          const orgEval = appData?.orgEvaluations?.[selectedOrgId] || createDefaultOrgEval(deptInfo);
+          const headObj = allStaffArray.find((s) => s.id === deptInfo.headId);
+          const phtObj = allStaffArray.find((s) => s.id === deptInfo.phtId);
+          const orgStats = calcOrgStats(selectedOrgId);
+
+          const allowOrgSelf =
+            currentUser.id === 'ADMIN' || currentUser.id === deptInfo.headId;
+          const allowOrgEval =
+            currentUser.id === 'ADMIN' ||
+            currentUser.id === 101 ||
+            currentUser.id === deptInfo.phtId;
+
+          const updateOrgField = (patch) => {
+            setAppData((prev) => {
+              const cur = prev?.orgEvaluations?.[selectedOrgId] || createDefaultOrgEval(deptInfo);
+              return {
+                ...prev,
+                orgEvaluations: {
+                  ...(prev.orgEvaluations || {}),
+                  [selectedOrgId]: { ...cur, ...patch },
+                },
+              };
+            });
+          };
+
+          const orgTasksList = deptInfo.id === 'VAN_PHONG' ? ORG_TASKS_VP : ORG_TASKS_CM;
+
+          return (
+            <div className="space-y-5">
+              {/* Khung tiêu đề, chọn Tổ, Phê duyệt & Xuất/Nhập Word */}
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                  <div>
+                    <h2 className="text-base font-extrabold text-slate-900">
+                      4. ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG 07 TỔ CHUYÊN MÔN &amp; TỔ VĂN PHÒNG (PHỤ LỤC 5)
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Tổ trưởng: <b>{headObj?.name}</b> • Lãnh đạo phụ trách thẩm định: <b>{phtObj?.name}</b> • Mức chấm 0–4: Mức 4 (100%), Mức 3 (75%), Mức 2 (50%), Mức 1 (25%), Mức 0 (0%)
+                    </p>
+                  </div>
+                  <select
+                    value={selectedOrgId}
+                    onChange={(e) => setSelectedOrgId(e.target.value)}
+                    className="p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-blue-900"
+                  >
+                    {DEPARTMENTS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Thanh tổng hợp điểm nhanh của Tổ */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                    <div className="text-[11px] font-bold text-blue-800 uppercase">Tổ tự chấm (A + B)</div>
+                    <div className="text-xl font-extrabold text-blue-900 mt-0.5">{orgStats.totalS.toFixed(2)} / 100đ</div>
+                    <div className="text-[11px] text-blue-700">A: {orgStats.aS.toFixed(2)}đ • B: {orgStats.bS.toFixed(2)}đ</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div className="text-[11px] font-bold text-emerald-800 uppercase">Điểm Thẩm định</div>
+                    <div className="text-xl font-extrabold text-emerald-900 mt-0.5">{orgStats.totalE.toFixed(2)} / 100đ</div>
+                    <div className="text-[11px] text-emerald-700">A: {orgStats.aE.toFixed(2)}đ • B: {orgStats.bE.toFixed(2)}đ</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                    <div className="text-[11px] font-bold text-amber-800 uppercase">Mức xếp loại dự kiến</div>
+                    <div className="text-sm font-extrabold text-amber-950 mt-1">{orgStats.rank}</div>
+                    <div className="text-[10px] text-amber-800 mt-0.5">Trần toàn Trường: tối đa 01 Tổ HTXS</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                    <div className="text-[11px] font-bold text-slate-700 uppercase">Xác nhận hoàn thành</div>
+                    <div className="flex flex-wrap gap-1.5 mt-1">
+                      <button
+                        disabled={!allowOrgSelf}
+                        onClick={() => {
+                          const next = orgEval.approvals?.orgSelf
+                            ? null
+                            : { by: currentUser.name, at: new Date().toLocaleString('vi-VN') };
+                          updateOrgField({ approvals: { ...(orgEval.approvals || {}), orgSelf: next } });
+                          appendLog(currentUser, `${next ? 'Xác nhận' : 'Hủy xác nhận'} Tổ tự đánh giá (${deptInfo.name})`);
+                          showToast(next ? 'Đã ký xác nhận Tổ tự đánh giá!' : 'Đã mở lại Tổ tự đánh giá.');
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${
+                          orgEval.approvals?.orgSelf
+                            ? 'bg-blue-600 text-white border-blue-700'
+                            : 'bg-white text-slate-700 border-slate-300 disabled:opacity-50'
+                        }`}
+                      >
+                        {orgEval.approvals?.orgSelf ? '✓ Tổ đã duyệt' : 'Tổ duyệt'}
+                      </button>
+                      <button
+                        disabled={!allowOrgEval}
+                        onClick={() => {
+                          const next = orgEval.approvals?.phtVerify
+                            ? null
+                            : { by: currentUser.name, at: new Date().toLocaleString('vi-VN') };
+                          updateOrgField({ approvals: { ...(orgEval.approvals || {}), phtVerify: next } });
+                          appendLog(currentUser, `${next ? 'Xác nhận' : 'Hủy xác nhận'} Thẩm định Tổ (${deptInfo.name})`);
+                          showToast(next ? 'Đã ký xác nhận thẩm định Tổ!' : 'Đã mở lại thẩm định Tổ.');
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${
+                          orgEval.approvals?.phtVerify
+                            ? 'bg-emerald-600 text-white border-emerald-700'
+                            : 'bg-white text-slate-700 border-slate-300 disabled:opacity-50'
+                        }`}
+                      >
+                        {orgEval.approvals?.phtVerify ? '✓ Đã thẩm định' : 'Thẩm định'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cụm nút Xuất Word & Nhập ngược từ file Word TC-06 */}
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-extrabold text-slate-700 mr-1">Biểu mẫu Word Tổ:</span>
+                    <button onClick={() => exportTC01Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-01</button>
+                    <button onClick={() => exportTC03Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-03</button>
+                    <button onClick={() => exportTC04Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-04</button>
+                    <button onClick={() => exportTC06Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />Xuất TC-06 (.doc)</button>
+                    <button onClick={() => exportTC02Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-02</button>
+                    <button onClick={exportTC05Word} className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-05 (07 Tổ)</button>
+                  </div>
+                  {(allowOrgSelf || allowOrgEval) && (
+                    <button
+                      onClick={() => setTc06ImportModal(true)}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Nhập điểm từ file TC-06
+                    </button>
+                  )}
+                </div>
+
+                {/* Chuyển đổi giữa 2 bảng trực tuyến của Tổ: TC-06 (25 Tiêu chí) và TC-03 (12 Nhiệm vụ kế hoạch) */}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    onClick={() => setOrgSubTab('tc06')}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${
+                      orgSubTab === 'tc06'
+                        ? 'bg-blue-700 text-white border-blue-700 shadow'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    Bảng 1: Chấm chi tiết 25 Tiêu chí Tổ (Mẫu TC-06 — 100 điểm)
+                  </button>
+                  <button
+                    onClick={() => setOrgSubTab('tc03')}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${
+                      orgSubTab === 'tc03'
+                        ? 'bg-teal-700 text-white border-teal-700 shadow'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    Bảng 2: Sổ theo dõi 12 Nhiệm vụ kế hoạch Tổ (Mẫu TC-03 — {deptInfo.id === 'VAN_PHONG' ? 'VP01–VP12' : 'CM01–CM12'})
+                  </button>
+                </div>
               </div>
-              <select
-                value={selectedOrgId}
-                onChange={(e) => setSelectedOrgId(e.target.value)}
-                className="p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-blue-900"
-              >
-                {DEPARTMENTS.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
 
-            {/* Cụm nút xuất trọn bộ 06 Biểu mẫu Tổ (Phụ lục 5) theo từng giai đoạn */}
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold text-slate-700 mr-1">Xuất Biểu mẫu Tổ (Phụ lục 5):</span>
-              <button onClick={() => exportTC01Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-01 (Giao NV)</button>
-              <button onClick={() => exportTC03Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-03 (Sổ theo dõi)</button>
-              <button onClick={() => exportTC04Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-04 (DM Minh chứng)</button>
-              <button onClick={() => exportTC06Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-06 (Chấm chi tiết)</button>
-              <button onClick={() => exportTC02Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-02 (Tự đánh giá)</button>
-              <button onClick={exportTC05Word} className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-05 (Tổng hợp 07 Tổ)</button>
-            </div>
-
-            {(() => {
-              const orgEval = appData.orgEvaluations[selectedOrgId];
-              const deptInfo = DEPARTMENTS.find((d) => d.id === selectedOrgId);
-              const allowOrgSelf =
-                currentUser.id === 'ADMIN' || currentUser.id === deptInfo?.headId;
-              const allowOrgEval =
-                currentUser.id === 'ADMIN' ||
-                currentUser.id === 101 ||
-                currentUser.id === deptInfo?.phtId;
-
-              let totalOrgSelf = 0;
-              let totalOrgEval = 0;
-              ORG_CRITERIA_TC06.forEach((c) => {
-                const sc = orgEval.scores[c.code] || { selfLevel: 0, evalLevel: 0 };
-                totalOrgSelf += (c.max * sc.selfLevel) / 4;
-                totalOrgEval += (c.max * sc.evalLevel) / 4;
-              });
-
-              return (
-                <div className="space-y-4">
+              {/* BẢNG 1: CHẤM CHI TIẾT 25 TIÊU CHÍ TỔ (MẪU TC-06) */}
+              {orgSubTab === 'tc06' && (
+                <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
                   <div className="overflow-x-auto border border-slate-200 rounded-xl">
                     <table className="w-full text-xs text-left">
                       <thead className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
                         <tr>
                           <th className="p-2.5 text-center w-16">Mã</th>
                           <th className="p-2.5">Tiêu chí đánh giá tổ (Phụ lục 1 Quy chế 243)</th>
-                          <th className="p-2.5 text-center w-20">Tối đa</th>
-                          <th className="p-2.5 text-center w-32">Tổ tự chấm (0–4)</th>
-                          <th className="p-2.5 text-center w-32">HT/PHT Thẩm định</th>
+                          <th className="p-2.5 text-center w-16">Tối đa</th>
+                          <th className="p-2.5 text-center w-36">Tổ tự chấm (0–4)</th>
+                          <th className="p-2.5 text-center w-36">HT/PHT Thẩm định</th>
+                          <th className="p-2.5 w-44">Mã minh chứng (TC-04)</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
                         {ORG_CRITERIA_TC06.map((c) => {
-                          const sc = orgEval.scores[c.code] || { selfLevel: 0, evalLevel: 0 };
+                          const sc = orgEval.scores?.[c.code] || { selfLevel: 0, evalLevel: 0, evidenceCode: '' };
+                          const sPts = round2((c.max * sc.selfLevel) / 4);
+                          const ePts = round2((c.max * sc.evalLevel) / 4);
                           return (
                             <tr key={c.code} className="hover:bg-slate-50">
                               <td className="p-2.5 text-center font-bold text-blue-700">{c.code}</td>
@@ -3872,19 +4148,12 @@ function MainApp() {
                                   value={sc.selfLevel}
                                   onChange={(e) => {
                                     const lv = Number(e.target.value);
-                                    setAppData((prev) => ({
-                                      ...prev,
-                                      orgEvaluations: {
-                                        ...prev.orgEvaluations,
-                                        [selectedOrgId]: {
-                                          ...prev.orgEvaluations[selectedOrgId],
-                                          scores: {
-                                            ...prev.orgEvaluations[selectedOrgId].scores,
-                                            [c.code]: { ...sc, selfLevel: lv },
-                                          },
-                                        },
+                                    updateOrgField({
+                                      scores: {
+                                        ...(orgEval.scores || {}),
+                                        [c.code]: { ...sc, selfLevel: lv },
                                       },
-                                    }));
+                                    });
                                   }}
                                   className="p-1.5 rounded-lg border border-blue-300 font-bold bg-white disabled:bg-slate-100"
                                 >
@@ -3894,6 +4163,7 @@ function MainApp() {
                                     </option>
                                   ))}
                                 </select>
+                                <div className="text-[10px] font-bold text-blue-700 mt-0.5">{sPts.toFixed(2)}đ</div>
                               </td>
                               <td className="p-2.5 text-center">
                                 <select
@@ -3901,19 +4171,12 @@ function MainApp() {
                                   value={sc.evalLevel}
                                   onChange={(e) => {
                                     const lv = Number(e.target.value);
-                                    setAppData((prev) => ({
-                                      ...prev,
-                                      orgEvaluations: {
-                                        ...prev.orgEvaluations,
-                                        [selectedOrgId]: {
-                                          ...prev.orgEvaluations[selectedOrgId],
-                                          scores: {
-                                            ...prev.orgEvaluations[selectedOrgId].scores,
-                                            [c.code]: { ...sc, evalLevel: lv },
-                                          },
-                                        },
+                                    updateOrgField({
+                                      scores: {
+                                        ...(orgEval.scores || {}),
+                                        [c.code]: { ...sc, evalLevel: lv },
                                       },
-                                    }));
+                                    });
                                   }}
                                   className="p-1.5 rounded-lg border border-emerald-300 font-bold bg-white disabled:bg-slate-100"
                                 >
@@ -3923,6 +4186,24 @@ function MainApp() {
                                     </option>
                                   ))}
                                 </select>
+                                <div className="text-[10px] font-bold text-emerald-700 mt-0.5">{ePts.toFixed(2)}đ</div>
+                              </td>
+                              <td className="p-2.5">
+                                <input
+                                  type="text"
+                                  disabled={!allowOrgSelf && !allowOrgEval}
+                                  value={sc.evidenceCode || ''}
+                                  onChange={(e) => {
+                                    updateOrgField({
+                                      scores: {
+                                        ...(orgEval.scores || {}),
+                                        [c.code]: { ...sc, evidenceCode: e.target.value },
+                                      },
+                                    });
+                                  }}
+                                  placeholder="VD: CM-A1.1-01..."
+                                  className="w-full p-1.5 rounded-lg border border-slate-300 text-xs bg-white disabled:bg-slate-100"
+                                />
                               </td>
                             </tr>
                           );
@@ -3931,20 +4212,209 @@ function MainApp() {
                       <tfoot className="bg-slate-100 font-extrabold border-t border-slate-300">
                         <tr>
                           <td colSpan={2} className="p-2.5 text-right">
-                            TỔNG ĐIỂM ĐÁNH GIÁ TỔ ({deptInfo?.name}):
+                            TỔNG ĐIỂM ĐÁNH GIÁ TỔ ({deptInfo.name}):
                           </td>
                           <td className="p-2.5 text-center">100.00</td>
-                          <td className="p-2.5 text-center text-blue-700">{totalOrgSelf.toFixed(2)}</td>
-                          <td className="p-2.5 text-center text-emerald-700">{totalOrgEval.toFixed(2)}</td>
+                          <td className="p-2.5 text-center text-blue-700">{orgStats.totalS.toFixed(2)}đ</td>
+                          <td className="p-2.5 text-center text-emerald-700">{orgStats.totalE.toFixed(2)}đ</td>
+                          <td className="p-2.5 text-center text-amber-800">{orgStats.rank}</td>
                         </tr>
                       </tfoot>
                     </table>
                   </div>
+
+                  {/* Điều kiện xếp loại HTXS & Nhận xét tự đánh giá / thẩm định (Mẫu TC-02) */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+                    <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                      <div className="text-xs font-extrabold text-amber-950 uppercase">
+                        Điều kiện xếp loại Hoàn thành xuất sắc nhiệm vụ của Tổ (Điều 10 Quy chế):
+                      </div>
+                      <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={!allowOrgSelf && !allowOrgEval}
+                          checked={Boolean(orgEval.conditions?.onTime100)}
+                          onChange={(e) =>
+                            updateOrgField({
+                              conditions: { ...(orgEval.conditions || {}), onTime100: e.target.checked },
+                            })
+                          }
+                          className="w-4 h-4 accent-emerald-600"
+                        />
+                        <span>100% nhiệm vụ được giao hoàn thành đúng hạn</span>
+                      </label>
+                      <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={!allowOrgSelf && !allowOrgEval}
+                          checked={Boolean(orgEval.conditions?.exceed30)}
+                          onChange={(e) =>
+                            updateOrgField({
+                              conditions: { ...(orgEval.conditions || {}), exceed30: e.target.checked },
+                            })
+                          }
+                          className="w-4 h-4 accent-emerald-600"
+                        />
+                        <span>Có từ 30% số nhiệm vụ trở lên hoàn thành vượt mức</span>
+                      </label>
+                      <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={!allowOrgSelf && !allowOrgEval}
+                          checked={Boolean(orgEval.conditions?.fixedAllIssues)}
+                          onChange={(e) =>
+                            updateOrgField({
+                              conditions: { ...(orgEval.conditions || {}), fixedAllIssues: e.target.checked },
+                            })
+                          }
+                          className="w-4 h-4 accent-emerald-600"
+                        />
+                        <span>Đã khắc phục hết hạn chế, tồn tại được chỉ ra trong năm đánh giá</span>
+                      </label>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                      <div className="text-xs font-extrabold text-slate-800 uppercase">
+                        Nhận xét tự đánh giá của Tổ &amp; Ý kiến thẩm định của PHT (In vào Mẫu TC-02):
+                      </div>
+                      <textarea
+                        rows={2}
+                        disabled={!allowOrgSelf}
+                        value={orgEval.strengths || ''}
+                        onChange={(e) => updateOrgField({ strengths: e.target.value })}
+                        placeholder="Ưu điểm nổi bật của Tổ trong năm học 2026 - 2027..."
+                        className="w-full p-2 rounded-lg border border-slate-300 text-xs bg-white disabled:bg-slate-100"
+                      />
+                      <textarea
+                        rows={2}
+                        disabled={!allowOrgEval}
+                        value={orgEval.phtComment || ''}
+                        onChange={(e) => updateOrgField({ phtComment: e.target.value })}
+                        placeholder="Ý kiến thẩm định của Phó Hiệu trưởng phụ trách Tổ..."
+                        className="w-full p-2 rounded-lg border border-emerald-300 text-xs bg-white disabled:bg-slate-100"
+                      />
+                    </div>
+                  </div>
                 </div>
-              );
-            })()}
-          </div>
-        )}
+              )}
+
+              {/* BẢNG 2: SỔ THEO DÕI 12 NHIỆM VỤ KẾ HOẠCH TỔ (MẪU TC-03) */}
+              {orgSubTab === 'tc03' && (
+                <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                  <div className="text-xs text-slate-600">
+                    Tổ trưởng cập nhật kết quả lũy kế, tỷ lệ hoàn thành và mã minh chứng hằng tháng cho từng đầu việc được Hiệu trưởng giao theo <b>Mẫu TC-01</b>.
+                  </div>
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
+                        <tr>
+                          <th className="p-2.5 text-center w-16">Mã</th>
+                          <th className="p-2.5 min-w-[220px]">Nhiệm vụ giao cho Tổ</th>
+                          <th className="p-2.5 text-center w-20">Điểm (25/30)</th>
+                          <th className="p-2.5 min-w-[200px]">Kết quả lũy kế trực tuyến</th>
+                          <th className="p-2.5 text-center w-20">Tỷ lệ (%)</th>
+                          <th className="p-2.5 text-center w-24">Vượt mức</th>
+                          <th className="p-2.5 w-40">Mã minh chứng</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {orgTasksList.map((t) => {
+                          const trk = orgEval.taskTracking?.[t.code] || {
+                            resultText: '',
+                            percent: 0,
+                            onTime: true,
+                            exceeded: false,
+                            evidenceCode: '',
+                          };
+                          return (
+                            <tr key={t.code} className="hover:bg-slate-50">
+                              <td className="p-2.5 text-center font-bold text-teal-700">{t.code}</td>
+                              <td className="p-2.5">
+                                <div className="font-medium text-slate-900">{t.name}</div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">Sản phẩm: {t.product}</div>
+                              </td>
+                              <td className="p-2.5 text-center font-bold">
+                                {t.p25} / {t.p30}
+                              </td>
+                              <td className="p-2.5">
+                                <input
+                                  type="text"
+                                  disabled={!allowOrgSelf && !allowOrgEval}
+                                  value={trk.resultText || ''}
+                                  onChange={(e) =>
+                                    updateOrgField({
+                                      taskTracking: {
+                                        ...(orgEval.taskTracking || {}),
+                                        [t.code]: { ...trk, resultText: e.target.value },
+                                      },
+                                    })
+                                  }
+                                  placeholder="Nhập kết quả thực hiện..."
+                                  className="w-full p-1.5 rounded-lg border border-slate-300 text-xs bg-white disabled:bg-slate-100"
+                                />
+                              </td>
+                              <td className="p-2.5 text-center">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="120"
+                                  disabled={!allowOrgSelf && !allowOrgEval}
+                                  value={trk.percent || 0}
+                                  onChange={(e) =>
+                                    updateOrgField({
+                                      taskTracking: {
+                                        ...(orgEval.taskTracking || {}),
+                                        [t.code]: { ...trk, percent: Number(e.target.value) || 0 },
+                                      },
+                                    })
+                                  }
+                                  className="w-16 p-1 text-center font-bold border border-slate-300 rounded-lg bg-white disabled:bg-slate-100"
+                                />
+                              </td>
+                              <td className="p-2.5 text-center">
+                                <input
+                                  type="checkbox"
+                                  disabled={!allowOrgSelf && !allowOrgEval}
+                                  checked={Boolean(trk.exceeded)}
+                                  onChange={(e) =>
+                                    updateOrgField({
+                                      taskTracking: {
+                                        ...(orgEval.taskTracking || {}),
+                                        [t.code]: { ...trk, exceeded: e.target.checked },
+                                      },
+                                    })
+                                  }
+                                  className="w-4 h-4 accent-teal-600"
+                                />
+                              </td>
+                              <td className="p-2.5">
+                                <input
+                                  type="text"
+                                  disabled={!allowOrgSelf && !allowOrgEval}
+                                  value={trk.evidenceCode || ''}
+                                  onChange={(e) =>
+                                    updateOrgField({
+                                      taskTracking: {
+                                        ...(orgEval.taskTracking || {}),
+                                        [t.code]: { ...trk, evidenceCode: e.target.value },
+                                      },
+                                    })
+                                  }
+                                  placeholder="VD: VP-VP01-01"
+                                  className="w-full p-1.5 rounded-lg border border-slate-300 text-xs bg-white disabled:bg-slate-100"
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* ================================================================== */}
         {/* PHÂN HỆ 5: TRUNG TÂM XUẤT BIỂU MẪU WORD CHUẨN PHỤ LỤC 5 & PHỤ LỤC 6 */}
@@ -5109,6 +5579,113 @@ function MainApp() {
                 className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-xs font-bold"
               >
                 Xác nhận nhập điểm từ BM 07
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* MODAL 5: NHẬP NGƯỢC ĐIỂM ĐÁNH GIÁ TỔ TỪ FILE WORD MẪU TC-06         */}
+      {/* ==================================================================== */}
+      {tc06ImportModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                NHẬP NGƯỢC ĐIỂM ĐÁNH GIÁ TỔ TỪ MẪU TC-06 (.DOC / WORD)
+              </h3>
+              <button
+                onClick={() => {
+                  setTc06ImportModal(false);
+                  setTc06ParsedPreview(null);
+                  setTc06PasteText('');
+                }}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
+              <div>
+                <b>Tổ đang cập nhật:</b> {DEPARTMENTS.find((d) => d.id === selectedOrgId)?.name}
+              </div>
+              <div>
+                Hệ thống tự động đọc mức chấm <code>0 – 4</code> (hoặc tự quy đổi từ cột Điểm) và cột <i>Mã minh chứng</i> từ bảng <b>Mẫu TC-06</b> theo đúng quyền của Tổ trưởng hoặc PHT/HT thẩm định.
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Cách 1: Chọn tệp Mẫu TC-06 (.doc) đã điền mức chấm từ máy tính
+                </label>
+                <input
+                  ref={fileInputTc06Ref}
+                  type="file"
+                  accept=".doc,.html,.htm"
+                  onChange={handleTc06FileUpload}
+                  className="w-full text-xs border border-slate-300 rounded-xl p-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Cách 2: Hoặc mở tệp trên Microsoft Word, bôi đen bảng bấm Ctrl+C rồi dán Ctrl+V vào khung dưới đây
+                </label>
+                <div
+                  contentEditable
+                  onPaste={(e) => {
+                    e.preventDefault();
+                    const html = e.clipboardData.getData('text/html') || e.clipboardData.getData('text/plain');
+                    setTc06PasteText('Đã dán dữ liệu bảng Mẫu TC-06 từ Word...');
+                    const map = parseTC06HtmlTable(html);
+                    if (Object.keys(map).length > 0) {
+                      setTc06ParsedPreview(map);
+                      showToast(`Đã nhận diện ${Object.keys(map).length}/25 tiêu chí từ bảng Mẫu TC-06!`);
+                    } else {
+                      showToast('Chưa nhận diện được mã tiêu chí (A1.1 – B4.3) trong vùng dán. Hãy bôi đen toàn bộ bảng TC-06.', 'error');
+                    }
+                  }}
+                  className="w-full min-h-[70px] p-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 text-xs text-slate-600 outline-none"
+                >
+                  {tc06PasteText || 'Nhấp chuột vào đây và bấm Ctrl + V để dán bảng Mẫu TC-06 từ Word...'}
+                </div>
+              </div>
+
+              {tc06ParsedPreview && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-xs space-y-1">
+                  <div className="font-bold text-emerald-900">
+                    ✓ Đã phân tích thành công {Object.keys(tc06ParsedPreview).length}/25 tiêu chí:
+                  </div>
+                  <div className="max-h-36 overflow-y-auto text-[11px] text-emerald-800 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+                    {Object.entries(tc06ParsedPreview).map(([code, val]) => (
+                      <div key={code}>
+                        • <b>{code}</b> (tối đa {val.max}đ): Tổ chấm{' '}
+                        <b>{val.selfLevel !== null ? `Mức ${val.selfLevel}` : '-'}</b> | Thẩm định{' '}
+                        <b>{val.evalLevel !== null ? `Mức ${val.evalLevel}` : '-'}</b>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                onClick={() => {
+                  setTc06ImportModal(false);
+                  setTc06ParsedPreview(null);
+                  setTc06PasteText('');
+                }}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+              >
+                Hủy
+              </button>
+              <button
+                disabled={!tc06ParsedPreview}
+                onClick={handleConfirmImportTC06}
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-xs font-bold"
+              >
+                Xác nhận nhập điểm từ Mẫu TC-06
               </button>
             </div>
           </div>
