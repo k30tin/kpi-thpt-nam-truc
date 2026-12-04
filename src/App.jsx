@@ -1854,7 +1854,7 @@ function MainApp() {
             <h1 className="text-xl sm:text-1xl font-extrabold tracking-tight">
               HỆ THỐNG TIÊU CHÍ & ĐÁNH GIÁ VIÊN CHỨC
             </h1>
-            <p className="text-blue-200 text-sm text-2xl">
+            <p className="text-blue-200 text-sm text-3xl">
               TRƯỜNG TRUNG HỌC PHỔ THÔNG NAM TRỰC
             </p>
           </div>
