@@ -1294,6 +1294,14 @@ function MainApp() {
   const [staffFilterDept, setStaffFilterDept] = useState('ALL');
   const [staffFilterParty, setStaffFilterParty] = useState('ALL');
   const [staffFilterGroup, setStaffFilterGroup] = useState('ALL');
+  const [staffFilterPw, setStaffFilterPw] = useState('ALL');
+
+  // Quản trị cấp lại / reset mật khẩu từng tài khoản bị quên (Admin)
+  const [resetTargetDept, setResetTargetDept] = useState('ALL');
+  const [resetTargetStaffId, setResetTargetStaffId] = useState(3);
+  const [resetCustomPw, setResetCustomPw] = useState('');
+  const [rowResetConfirmId, setRowResetConfirmId] = useState(null);
+  const [confirmResetBulk, setConfirmResetBulk] = useState(false);
 
   const fileInputBm03Ref = useRef(null);
   const fileInputBm07Ref = useRef(null);
@@ -4718,84 +4726,234 @@ function MainApp() {
               </div>
 
               {currentUser.id === 'ADMIN' && (
-                <div className="pt-3 border-t border-slate-200 space-y-2">
-                  <div className="text-xs font-extrabold uppercase text-slate-700">
-                    Công cụ quản trị kỹ thuật hệ thống (Chỉ dành cho Admin):
+                <div className="pt-3 border-t border-slate-200 space-y-4">
+                  {/* KHỐI CẤP LẠI / RESET MẬT KHẨU CHO TỪNG TÀI KHOẢN CÁ NHÂN BỊ QUÊN */}
+                  <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-extrabold uppercase text-blue-950 flex items-center gap-1.5">
+                          <KeyRound className="w-4 h-4 text-blue-700" />
+                          Cấp lại / Reset mật khẩu cho từng tài khoản bị quên
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          Chỉ đặt lại mật khẩu cho đúng tài khoản được chọn; giữ nguyên mật khẩu riêng của 83 CBGVNV còn lại.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                      <div className="md:col-span-3">
+                        <label className="block text-[10px] font-bold uppercase text-slate-600 mb-1">
+                          1. Lọc theo Tổ công tác
+                        </label>
+                        <select
+                          value={resetTargetDept}
+                          onChange={(e) => {
+                            const deptVal = e.target.value;
+                            setResetTargetDept(deptVal);
+                            const filtered =
+                              deptVal === 'ALL'
+                                ? allStaffArray
+                                : allStaffArray.filter((s) => s.dept === deptVal);
+                            if (filtered.length > 0) {
+                              setResetTargetStaffId(filtered[0].id);
+                            }
+                          }}
+                          className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"
+                        >
+                          <option value="ALL">Tất cả 07 Tổ (84 CBGVNV)</option>
+                          {DEPARTMENTS.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="md:col-span-4">
+                        <label className="block text-[10px] font-bold uppercase text-slate-600 mb-1">
+                          2. Chọn tài khoản bị quên mật khẩu
+                        </label>
+                        <select
+                          value={resetTargetStaffId}
+                          onChange={(e) => setResetTargetStaffId(Number(e.target.value))}
+                          className="w-full p-2.5 rounded-xl border border-blue-300 bg-white text-xs font-bold text-blue-950"
+                        >
+                          {(resetTargetDept === 'ALL'
+                            ? allStaffArray
+                            : allStaffArray.filter((s) => s.dept === resetTargetDept)
+                          ).map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name} ({s.password ? 'Đã đổi MK riêng' : 'Đang dùng 123456'})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="md:col-span-3">
+                        <label className="block text-[10px] font-bold uppercase text-slate-600 mb-1">
+                          3. Mật khẩu cấp mới (Bỏ trống = 123456)
+                        </label>
+                        <input
+                          type="text"
+                          value={resetCustomPw}
+                          onChange={(e) => setResetCustomPw(e.target.value)}
+                          placeholder="Mặc định: 123456"
+                          className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-mono"
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const targetId = Number(resetTargetStaffId);
+                            const st = appData.staff[targetId];
+                            if (!st) {
+                              showToast('Vui lòng chọn tài khoản cần cấp lại mật khẩu.', 'error');
+                              return;
+                            }
+                            const trimmed = resetCustomPw.trim();
+                            if (trimmed && trimmed.length < 4) {
+                              showToast(
+                                'Mật khẩu cấp tạm phải từ 4 ký tự trở lên (hoặc để trống để dùng 123456).',
+                                'error'
+                              );
+                              return;
+                            }
+                            const nextPw = trimmed ? trimmed : '';
+                            const labelPw = trimmed ? trimmed : '123456 (mặc định)';
+                            setAppData((prev) => ({
+                              ...prev,
+                              staff: {
+                                ...prev.staff,
+                                [targetId]: { ...prev.staff[targetId], password: nextPw },
+                              },
+                            }));
+                            appendLog(
+                              currentUser,
+                              `Cấp lại mật khẩu cho tài khoản ${st.name} về ${labelPw}`
+                            );
+                            showToast(
+                              `Đã cấp lại mật khẩu cho ${st.name} thành ${labelPw}. Hãy bấm "Đẩy lên Cloud" để lưu!`
+                            );
+                            setResetCustomPw('');
+                          }}
+                          className="w-full py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow transition"
+                        >
+                          <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                          Cấp lại MK
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2.5">
-                    <button
-                      onClick={() => {
-                        setAppData((prev) => {
-                          const updatedStaff = { ...prev.staff };
-                          Object.keys(updatedStaff).forEach((k) => {
-                            const st = updatedStaff[k];
-                            const resetQuarters = {};
-                            ['Q1', 'Q2', 'Q3'].forEach((qKey) => {
-                              resetQuarters[qKey] = {
-                                tasks: st.quarters[qKey].tasks.map((t) => ({
-                                  ...t,
-                                  selfSL: 0,
-                                  selfCL: 0,
-                                  selfTD: 0,
-                                  evalSL: 0,
-                                  evalCL: 0,
-                                  evalTD: 0,
-                                  evidenceNote: '',
-                                  evidenceFiles: [],
-                                  evalNote: '',
-                                })),
-                                approvals: { step1: null, step2: null, step3: null, step4: null },
+
+                  {/* CÔNG CỤ QUẢN TRỊ DỮ LIỆU KỲ ĐÁNH GIÁ */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-extrabold uppercase text-slate-700">
+                      Công cụ quản trị dữ liệu hệ thống (Chỉ dành cho Admin):
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        onClick={() => {
+                          setAppData((prev) => {
+                            const updatedStaff = { ...prev.staff };
+                            Object.keys(updatedStaff).forEach((k) => {
+                              const st = updatedStaff[k];
+                              const resetQuarters = {};
+                              ['Q1', 'Q2', 'Q3'].forEach((qKey) => {
+                                resetQuarters[qKey] = {
+                                  tasks: st.quarters[qKey].tasks.map((t) => ({
+                                    ...t,
+                                    selfSL: 0,
+                                    selfCL: 0,
+                                    selfTD: 0,
+                                    evalSL: 0,
+                                    evalCL: 0,
+                                    evalTD: 0,
+                                    evidenceNote: '',
+                                    evidenceFiles: [],
+                                    evalNote: '',
+                                  })),
+                                  approvals: { step1: null, step2: null, step3: null, step4: null },
+                                };
+                              });
+                              const resetGen = {};
+                              GENERAL_CRITERIA_30.forEach((g) => {
+                                resetGen[g.id] = { self: 0, eval: 0 };
+                              });
+                              updatedStaff[k] = {
+                                ...st,
+                                quarters: resetQuarters,
+                                generalScores: resetGen,
                               };
                             });
-                            const resetGen = {};
-                            GENERAL_CRITERIA_30.forEach((g) => {
-                              resetGen[g.id] = { self: 0, eval: 0 };
-                            });
-                            updatedStaff[k] = {
-                              ...st,
-                              quarters: resetQuarters,
-                              generalScores: resetGen,
-                            };
+                            return { ...prev, staff: updatedStaff };
                           });
-                          return { ...prev, staff: updatedStaff };
-                        });
-                        appendLog(currentUser, 'Đặt lại toàn bộ điểm KPI Quý & Tiêu chí chung của 84 CBGVNV về 0%');
-                        showToast('Đã đặt lại toàn bộ điểm về 0% (giữ nguyên danh sách & mật khẩu)!');
-                      }}
-                      className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      Đặt lại toàn bộ điểm về 0%
-                    </button>
-                    <button
-                      onClick={() => {
-                        setAppData((prev) => {
-                          const updated = { ...prev.staff };
-                          Object.keys(updated).forEach((k) => {
-                            updated[k] = { ...updated[k], password: '' };
-                          });
-                          return { ...prev, staff: updated };
-                        });
-                        appendLog(currentUser, 'Đặt lại toàn bộ mật khẩu 84 CBGVNV về mặc định 123456');
-                        showToast('Đã đặt lại mật khẩu toàn bộ 84 tài khoản về 123456.');
-                      }}
-                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5"
-                    >
-                      <KeyRound className="w-3.5 h-3.5" />
-                      Đặt lại mật khẩu gốc (123456)
-                    </button>
-                    <button
-                      onClick={() => {
-                        const fresh = createInitialData();
-                        setAppData((prev) => ({ ...fresh, gasUrl: prev.gasUrl }));
-                        appendLog(currentUser, 'Khôi phục dữ liệu gốc 84 CBGVNV & Danh mục vị trí chuẩn');
-                        showToast('Đã khôi phục dữ liệu gốc chuẩn hóa 84 CBGVNV!');
-                      }}
-                      className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Khôi phục dữ liệu gốc 84 CBGVNV & Danh mục chuẩn
-                    </button>
+                          appendLog(currentUser, 'Đặt lại toàn bộ điểm KPI Quý & Tiêu chí chung của 84 CBGVNV về 0%');
+                          showToast('Đã đặt lại toàn bộ điểm về 0% (giữ nguyên danh sách & mật khẩu)!');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        Đặt lại toàn bộ điểm về 0%
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          const fresh = createInitialData();
+                          setAppData((prev) => ({ ...fresh, gasUrl: prev.gasUrl }));
+                          appendLog(currentUser, 'Khôi phục dữ liệu gốc 84 CBGVNV & Danh mục vị trí chuẩn');
+                          showToast('Đã khôi phục dữ liệu gốc chuẩn hóa 84 CBGVNV!');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Khôi phục dữ liệu gốc 84 CBGVNV & Danh mục chuẩn
+                      </button>
+
+                      {!confirmResetBulk ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmResetBulk(true)}
+                          className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold flex items-center gap-1.5"
+                        >
+                          <KeyRound className="w-3.5 h-3.5 text-slate-500" />
+                          Reset hàng loạt đầu năm...
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5 bg-rose-50 border border-rose-300 px-3 py-1.5 rounded-xl">
+                          <span className="text-[11px] font-bold text-rose-800">
+                            Xóa toàn bộ MK riêng của 84 người về 123456?
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAppData((prev) => {
+                                const updated = { ...prev.staff };
+                                Object.keys(updated).forEach((k) => {
+                                  updated[k] = { ...updated[k], password: '' };
+                                });
+                                return { ...prev, staff: updated };
+                              });
+                              appendLog(currentUser, 'Đặt lại toàn bộ mật khẩu 84 CBGVNV về mặc định 123456');
+                              showToast('Đã đặt lại mật khẩu toàn bộ 84 tài khoản về 123456.');
+                              setConfirmResetBulk(false);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold"
+                          >
+                            Xác nhận
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmResetBulk(false)}
+                            className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold"
+                          >
+                            Hủy
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -4840,6 +4998,17 @@ function MainApp() {
                     <option value="PARTY">Đảng viên</option>
                     <option value="NON_PARTY">Quần chúng</option>
                   </select>
+                  {currentUser.id === 'ADMIN' && (
+                    <select
+                      value={staffFilterPw}
+                      onChange={(e) => setStaffFilterPw(e.target.value)}
+                      className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                    >
+                      <option value="ALL">Tất cả trạng thái MK</option>
+                      <option value="CUSTOM">Đã đổi MK riêng</option>
+                      <option value="DEFAULT">Đang dùng MK 123456</option>
+                    </select>
+                  )}
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
                     <input
@@ -4865,7 +5034,7 @@ function MainApp() {
                       <th className="p-2.5 text-center">Đảng viên</th>
                       <th className="p-2.5">Phân công giảng dạy & Kiêm nhiệm</th>
                       {currentUser.id === 'ADMIN' && (
-                        <th className="p-2.5 text-center w-36">Quản trị tài khoản</th>
+                        <th className="p-2.5 text-center w-40">Quản trị mật khẩu</th>
                       )}
                     </tr>
                   </thead>
@@ -4877,6 +5046,8 @@ function MainApp() {
                           (staffFilterGroup === 'ALL' || String(s.group) === staffFilterGroup) &&
                           (staffFilterParty === 'ALL' ||
                             (staffFilterParty === 'PARTY' ? s.isParty : !s.isParty)) &&
+                          (staffFilterPw === 'ALL' ||
+                            (staffFilterPw === 'CUSTOM' ? Boolean(s.password) : !s.password)) &&
                           (!staffSearch ||
                             s.name.toLowerCase().includes(staffSearch.toLowerCase()) ||
                             (s.homeroom || '').toLowerCase().includes(staffSearch.toLowerCase()) ||
@@ -4915,19 +5086,43 @@ function MainApp() {
                                 >
                                   {s.password ? 'Đã đổi MK riêng' : 'MK mặc định'}
                                 </span>
-                                {s.password && (
+                                {rowResetConfirmId === s.id ? (
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAppData((prev) => ({
+                                          ...prev,
+                                          staff: {
+                                            ...prev.staff,
+                                            [s.id]: { ...prev.staff[s.id], password: '' },
+                                          },
+                                        }));
+                                        appendLog(
+                                          currentUser,
+                                          `Reset mật khẩu cá nhân của ${s.name} về 123456`
+                                        );
+                                        showToast(
+                                          `Đã đặt lại mật khẩu của ${s.name} về 123456.`
+                                        );
+                                        setRowResetConfirmId(null);
+                                      }}
+                                      className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[10px]"
+                                    >
+                                      Chắc chắn?
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setRowResetConfirmId(null)}
+                                      className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]"
+                                    >
+                                      Hủy
+                                    </button>
+                                  </div>
+                                ) : (
                                   <button
-                                    onClick={() => {
-                                      setAppData((prev) => ({
-                                        ...prev,
-                                        staff: {
-                                          ...prev.staff,
-                                          [s.id]: { ...prev.staff[s.id], password: '' },
-                                        },
-                                      }));
-                                      appendLog(currentUser, `Reset mật khẩu của ${s.name} về 123456`);
-                                      showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456.`);
-                                    }}
+                                    type="button"
+                                    onClick={() => setRowResetConfirmId(s.id)}
                                     className="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px]"
                                   >
                                     Reset 123456
