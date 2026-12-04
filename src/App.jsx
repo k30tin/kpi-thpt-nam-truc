@@ -1851,10 +1851,10 @@ function MainApp() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-semibold tracking-wider uppercase">
               <Sparkles className="w-3.5 h-3.5" /> Sở GD&ĐT Ninh Bình • Năm học 2026 – 2027
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+            <h1 className="text-xl sm:text-1xl font-extrabold tracking-tight">
               HỆ THỐNG TIÊU CHÍ & ĐÁNH GIÁ VIÊN CHỨC
             </h1>
-            <p className="text-blue-200 text-sm font-medium">
+            <p className="text-blue-200 text-sm text-2xl">
               TRƯỜNG TRUNG HỌC PHỔ THÔNG NAM TRỰC
             </p>
           </div>
