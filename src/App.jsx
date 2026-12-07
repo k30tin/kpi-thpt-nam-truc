@@ -1559,6 +1559,49 @@ function MainApp() {
   // ==========================================================================
   // CÁC HÀM XUẤT BIỂU MẪU WORD (.DOC) ĐẦY ĐỦ THEO PHỤ LỤC 5, PHỤ LỤC 6 & HDSD
   // ==========================================================================
+  const canExportPersonalForm = (staffObj) => {
+    if (!currentUser || !staffObj) return false;
+    if (currentUser.id === 'ADMIN' || currentUser.id === 101) return true;
+    if (currentUser.isVicePrincipal) {
+      if (staffObj.id === currentUser.id) return true;
+      const dObj = DEPARTMENTS.find((d) => d.id === staffObj.dept);
+      return Boolean(dObj && dObj.phtId === currentUser.id && !staffObj.isVicePrincipal);
+    }
+    if (currentUser.isHead) {
+      if (staffObj.id === currentUser.id) return true;
+      return (
+        staffObj.dept === currentUser.dept &&
+        !staffObj.isPrincipal &&
+        !staffObj.isVicePrincipal
+      );
+    }
+    return staffObj.id === currentUser.id;
+  };
+
+  const canExportOrgForms = (deptId) => {
+    if (!currentUser || !deptId) return false;
+    if (currentUser.id === 'ADMIN' || currentUser.id === 101) return true;
+    if (currentUser.isVicePrincipal) {
+      const dObj = DEPARTMENTS.find((d) => d.id === deptId);
+      return Boolean(dObj && dObj.phtId === currentUser.id);
+    }
+    if (currentUser.isHead) {
+      return currentUser.dept === deptId;
+    }
+    return false;
+  };
+
+  // Hiệu trưởng, Admin, 02 Phó Hiệu trưởng và Tổ trưởng Tổ Văn phòng (người lập bảng tổng hợp toàn trường)
+  const canExportSchoolSummaryForms = useMemo(() => {
+    if (!currentUser) return false;
+    return (
+      currentUser.id === 'ADMIN' ||
+      currentUser.id === 101 ||
+      Boolean(currentUser.isVicePrincipal) ||
+      currentUser.id === 92
+    );
+  }, [currentUser]);
+
   const exportUserGuideWord = () => {
     const html = `
       ${getHeaderWordHtml()}
@@ -1578,6 +1621,10 @@ function MainApp() {
   };
 
   const exportPositionCatalogsWord = () => {
+    if (!currentUser || (currentUser.id !== 'ADMIN' && currentUser.id !== 101 && !currentUser.isVicePrincipal && !currentUser.isHead)) {
+      showToast('Chỉ Ban Giám hiệu, Tổ trưởng và Quản trị viên mới có thẩm quyền xuất Danh mục vị trí việc làm toàn Trường.', 'error');
+      return;
+    }
     const sections = POSITION_CATALOGS.map((cat, idx) => {
       const rows = cat.tasks
         .map(
@@ -1625,6 +1672,10 @@ function MainApp() {
   };
 
   const exportBM02Word = (staffObj, qKey) => {
+    if (!canExportPersonalForm(staffObj)) {
+      showToast('Bạn không có thẩm quyền xuất Biểu mẫu 02 của cá nhân này theo Quy chế 243/QĐ-THPTNT.', 'error');
+      return;
+    }
     const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
     const headName = allStaffArray.find((s) => s.dept === staffObj.dept && s.isHead)?.name || '';
     const q = staffObj.quarters?.[qKey] || { tasks: [] };
@@ -1688,6 +1739,10 @@ function MainApp() {
   };
 
   const exportBM03Word = (staffObj, qKey) => {
+    if (!canExportPersonalForm(staffObj)) {
+      showToast('Bạn không có thẩm quyền xuất Biểu mẫu 03 của cá nhân này theo Quy chế 243/QĐ-THPTNT.', 'error');
+      return;
+    }
     const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
     const q = staffObj.quarters?.[qKey] || { tasks: [] };
     const qNum = qKey.replace('Q', '');
@@ -1785,6 +1840,10 @@ function MainApp() {
 
   // BẢNG TỔNG HỢP ĐÁNH GIÁ KPI QUÝ CỦA TỔ (A4 ngang — Phục vụ lưu trữ theo Quý)
   const exportQuarterlyOrgSummaryWord = (deptId, qKey) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Bảng tổng hợp KPI Quý của Tổ.', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const members = allStaffArray.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
@@ -1868,6 +1927,10 @@ function MainApp() {
 
   // BIÊN BẢN HỌP ĐÁNH GIÁ, XẾP LOẠI KPI QUÝ CỦA TỔ (A4 dọc — Lưu trữ theo Quý)
   const exportQuarterlyOrgMinutesWord = (deptId, qKey) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Biên bản họp KPI Quý của Tổ.', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const members = allStaffArray.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
@@ -1931,6 +1994,10 @@ function MainApp() {
   };
 
   const exportBM07Word = (staffObj) => {
+    if (!canExportPersonalForm(staffObj)) {
+      showToast('Bạn không có thẩm quyền xuất Biểu mẫu 07 của cá nhân này theo Quy chế 243/QĐ-THPTNT.', 'error');
+      return;
+    }
     const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
     const rows = GENERAL_CRITERIA_30.map((g) => {
       const val = staffObj.generalScores?.[g.id] || { self: 0, eval: 0 };
@@ -1991,6 +2058,10 @@ function MainApp() {
   };
 
   const exportBM01Word = (staffObj) => {
+    if (!canExportPersonalForm(staffObj)) {
+      showToast('Bạn không có thẩm quyền xuất Biểu mẫu 01 của cá nhân này theo Quy chế 243/QĐ-THPTNT.', 'error');
+      return;
+    }
     const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
     const sumItem = annualSummaryList.list.find((x) => x.id === staffObj.id) || {
       b1: 0,
@@ -2085,6 +2156,10 @@ function MainApp() {
   };
 
   const exportBM04Word = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Biểu mẫu 04 của Tổ.', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const members = annualSummaryList.list.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
@@ -2146,6 +2221,10 @@ function MainApp() {
   };
 
   const exportBM05Word = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Biểu mẫu 05 (Biên bản họp Tổ).', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const members = annualSummaryList.list.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
@@ -2203,6 +2282,10 @@ function MainApp() {
   };
 
   const exportBM06Word = () => {
+    if (!canExportSchoolSummaryForms) {
+      showToast('Chỉ Hiệu trưởng, Phó Hiệu trưởng, Tổ trưởng Văn phòng tổng hợp và Admin mới có thẩm quyền xuất Biểu mẫu 06 toàn Trường.', 'error');
+      return;
+    }
     const groupsConfig = [
       { id: 1, title: 'Nhóm 1: Phó Hiệu trưởng, tổ trưởng, tổ phó' },
       { id: 2, title: 'Nhóm 2: Giáo viên không giữ chức vụ quản lý' },
@@ -2266,6 +2349,10 @@ function MainApp() {
   };
 
   const exportTC01Word = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Mẫu TC-01 của Tổ.', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
     const list = deptObj.id === 'VAN_PHONG' ? ORG_TASKS_VP : ORG_TASKS_CM;
@@ -2328,6 +2415,10 @@ function MainApp() {
   };
 
   const exportTC02Word = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Mẫu TC-02 của Tổ.', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const orgEval = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
@@ -2375,6 +2466,10 @@ function MainApp() {
   };
 
   const exportTC03Word = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Mẫu TC-03 của Tổ.', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const orgEval = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
@@ -2433,6 +2528,10 @@ function MainApp() {
   };
 
   const exportTC04Word = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Mẫu TC-04 của Tổ.', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
     const html = `
@@ -2470,6 +2569,10 @@ function MainApp() {
   };
 
   const exportTC05Word = () => {
+    if (!canExportSchoolSummaryForms) {
+      showToast('Chỉ Hiệu trưởng, Phó Hiệu trưởng, Tổ trưởng Văn phòng tổng hợp và Admin mới có thẩm quyền xuất Mẫu TC-05 toàn Trường.', 'error');
+      return;
+    }
     const rows = DEPARTMENTS.map((d, i) => {
       const st = calcOrgStats(d.id);
       const aVal = st.evalA > 0 ? st.evalA : st.selfA;
@@ -2525,6 +2628,10 @@ function MainApp() {
   };
 
   const exportTC06Word = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Mẫu TC-06 của Tổ.', 'error');
+      return;
+    }
     const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const orgEval = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
     const headName = allStaffArray.find((s) => s.id === deptObj.headId)?.name || '';
@@ -3524,13 +3631,15 @@ function MainApp() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={exportPositionCatalogsWord}
-                    className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                  >
-                    <Download className="w-4 h-4" />
-                    Tải 16 Danh mục VTVL (.doc)
-                  </button>
+                  {(isGlobalViewer || currentUser.isVicePrincipal || currentUser.isHead) && (
+                    <button
+                      onClick={exportPositionCatalogsWord}
+                      className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                    >
+                      <Download className="w-4 h-4" />
+                      Tải 16 Danh mục VTVL (.doc)
+                    </button>
+                  )}
                   <button
                     onClick={() => setActiveTab('kpi')}
                     className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
@@ -3751,34 +3860,42 @@ function MainApp() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => exportBM02Word(targetStaff, selectedQuarter)}
-                    className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-bold text-xs flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    BM 02 Cá nhân (.doc)
-                  </button>
-                  <button
-                    onClick={() => exportBM03Word(targetStaff, selectedQuarter)}
-                    className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    BM 03 Cá nhân (.doc)
-                  </button>
-                  <button
-                    onClick={() => exportQuarterlyOrgSummaryWord(targetStaff.dept, selectedQuarter)}
-                    className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 font-bold text-xs flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Bảng Tổng hợp Tổ {selectedQuarter} (.doc)
-                  </button>
-                  <button
-                    onClick={() => exportQuarterlyOrgMinutesWord(targetStaff.dept, selectedQuarter)}
-                    className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-bold text-xs flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Biên bản họp Tổ {selectedQuarter} (.doc)
-                  </button>
+                  {canExportPersonalForm(targetStaff) && (
+                    <>
+                      <button
+                        onClick={() => exportBM02Word(targetStaff, selectedQuarter)}
+                        className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-bold text-xs flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        BM 02 Cá nhân (.doc)
+                      </button>
+                      <button
+                        onClick={() => exportBM03Word(targetStaff, selectedQuarter)}
+                        className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        BM 03 Cá nhân (.doc)
+                      </button>
+                    </>
+                  )}
+                  {canExportOrgForms(targetStaff.dept) && (
+                    <>
+                      <button
+                        onClick={() => exportQuarterlyOrgSummaryWord(targetStaff.dept, selectedQuarter)}
+                        className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 font-bold text-xs flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Bảng Tổng hợp Tổ {selectedQuarter} (.doc)
+                      </button>
+                      <button
+                        onClick={() => exportQuarterlyOrgMinutesWord(targetStaff.dept, selectedQuarter)}
+                        className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-bold text-xs flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Biên bản họp Tổ {selectedQuarter} (.doc)
+                      </button>
+                    </>
+                  )}
                   {(canEditSelf || canEditEval) && (
                     <button
                       onClick={() => setBm03ImportModal(true)}
@@ -4103,13 +4220,15 @@ function MainApp() {
                         </option>
                       ))}
                     </select>
-                    <button
-                      onClick={() => exportBM07Word(targetStaff)}
-                      className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center gap-1.5"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Xuất BM 07 (.doc)
-                    </button>
+                    {canExportPersonalForm(targetStaff) && (
+                      <button
+                        onClick={() => exportBM07Word(targetStaff)}
+                        className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Xuất BM 07 (.doc)
+                      </button>
+                    )}
                     {(allowSelfA || allowEvalA) && (
                       <button
                         onClick={() => setBm07ImportModal(true)}
@@ -4119,192 +4238,13 @@ function MainApp() {
                         Nhập điểm từ file BM 07
                       </button>
                     )}
-                    <button
-                      onClick={() => exportBM01Word(targetStaff)}
-                      className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 shadow"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Xuất BM 01 (Phiếu xếp loại .doc)
-                    </button>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
-                      <tr>
-                        <th className="p-2.5">Nội dung Tiêu chí chung (Phụ lục 2 Quy chế 243)</th>
-                        <th className="p-2.5 text-center w-24">Điểm tối đa</th>
-                        <th className="p-2.5 text-center w-28">Viên chức tự chấm</th>
-                        <th className="p-2.5 text-center w-28">Người ĐG chấm</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {GENERAL_CRITERIA_30.map((g) => {
-                        const valObj = targetStaff.generalScores?.[g.id] || { self: 0, eval: 0 };
-                        return (
-                          <tr key={g.id} className="hover:bg-slate-50">
-                            <td className="p-2.5">
-                              <div className="text-[10px] font-bold text-indigo-600">{g.group}</div>
-                              <div className="font-medium text-slate-800">{g.name}</div>
-                            </td>
-                            <td className="p-2.5 text-center font-bold">{g.max.toFixed(1)}</td>
-                            <td className="p-2.5 text-center">
-                              <input
-                                type="number"
-                                step="0.25"
-                                min="0"
-                                max={g.max}
-                                disabled={!allowSelfA}
-                                value={valObj.self}
-                                onChange={(e) => {
-                                  const v = Math.max(0, Math.min(g.max, Number(e.target.value) || 0));
-                                  setIsDirty(true);
-                                  setAppData((prev) => ({
-                                    ...prev,
-                                    staff: {
-                                      ...prev.staff,
-                                      [targetStaff.id]: {
-                                        ...prev.staff[targetStaff.id],
-                                        generalScores: {
-                                          ...prev.staff[targetStaff.id].generalScores,
-                                          [g.id]: { ...valObj, self: v },
-                                        },
-                                      },
-                                    },
-                                  }));
-                                }}
-                                className="w-20 p-1.5 text-center font-bold border border-blue-300 rounded-lg bg-white disabled:bg-slate-100"
-                              />
-                            </td>
-                            <td className="p-2.5 text-center">
-                              <input
-                                type="number"
-                                step="0.25"
-                                min="0"
-                                max={g.max}
-                                disabled={!allowEvalA}
-                                value={valObj.eval}
-                                onChange={(e) => {
-                                  const v = Math.max(0, Math.min(g.max, Number(e.target.value) || 0));
-                                  setIsDirty(true);
-                                  setAppData((prev) => ({
-                                    ...prev,
-                                    staff: {
-                                      ...prev.staff,
-                                      [targetStaff.id]: {
-                                        ...prev.staff[targetStaff.id],
-                                        generalScores: {
-                                          ...prev.staff[targetStaff.id].generalScores,
-                                          [g.id]: { ...valObj, eval: v },
-                                        },
-                                      },
-                                    },
-                                  }));
-                                }}
-                                className="w-20 p-1.5 text-center font-bold border border-emerald-300 rounded-lg bg-white disabled:bg-slate-100"
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                    <tfoot className="bg-slate-100 font-extrabold border-t border-slate-300">
-                      <tr>
-                        <td className="p-2.5 text-right">TỔNG ĐIỂM TIÊU CHÍ CHUNG (MỤC A):</td>
-                        <td className="p-2.5 text-center">30.00</td>
-                        <td className="p-2.5 text-center text-blue-700">
-                          {calcGeneralTotal(targetStaff.generalScores, 'self').toFixed(2)}
-                        </td>
-                        <td className="p-2.5 text-center text-emerald-700">
-                          {calcGeneralTotal(targetStaff.generalScores, 'eval').toFixed(2)}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-
-                {/* THANH NÚT BẤM LƯU ĐIỂM TIÊU CHÍ CHUNG CUỐI NĂM */}
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-xs">
-                    {isDirty ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">
-                        ● Có dữ liệu Tiêu chí chung chưa bấm Lưu
-                      </span>
-                    ) : lastSavedAt ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">
-                        ✓ Đã lưu dữ liệu lúc {lastSavedAt}
-                      </span>
-                    ) : (
-                      <span className="text-slate-500">
-                        Bấm <b>Lưu điểm Tiêu chí chung</b> sau khi chấm xong bảng 30 điểm.
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleExplicitSave(`Tiêu chí chung 30đ — ${targetStaff.name}`, false)
-                      }
-                      className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                    >
-                      <Save className="w-4 h-4" />
-                      Lưu điểm Tiêu chí chung
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleExplicitSave(`Tiêu chí chung 30đ — ${targetStaff.name}`, true)
-                      }
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                    >
-                      <Cloud className="w-4 h-4" />
-                      Lưu &amp; Đẩy lên Cloud
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* BẢNG TỔNG HỢP XẾP LOẠI THEO PHẠM VI (TỔ MÌNH HOẶC TOÀN TRƯỜNG) */}
-              <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-extrabold text-slate-900 uppercase">
-                    {isGlobalViewer
-                      ? 'Bảng tổng hợp điểm năm & Xét tỷ lệ Hoàn thành xuất sắc toàn Trường (BM 06 — 84 CBGVNV)'
-                      : currentUser.isVicePrincipal
-                      ? 'Bảng tổng hợp điểm năm các Tổ phụ trách (BM 04)'
-                      : `Bảng tổng hợp điểm năm & Xếp loại của ${
-                          DEPARTMENTS.find((d) => d.id === currentUser.dept)?.name || 'Tổ'
-                        } (BM 04 & BM 05)`}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isGlobalViewer && (
-                      <div className="text-xs font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200">
-                        Trần HTXS ({appData.schoolExcellent25 ? '25%' : '20%'}): Nhóm 1 = {annualSummaryList.quotas[1]} • Nhóm 2 = {annualSummaryList.quotas[2]} • Nhóm 3 = {annualSummaryList.quotas[3]}
-                      </div>
-                    )}
-                    <button
-                      onClick={() => exportBM04Word(targetStaff.dept)}
-                      className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      BM 04 Tổng hợp Tổ (.doc)
-                    </button>
-                    <button
-                      onClick={() => exportBM05Word(targetStaff.dept)}
-                      className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-bold text-xs flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      BM 05 Biên bản họp Tổ (.doc)
-                    </button>
-                    {(isGlobalViewer || currentUser.isVicePrincipal) && (
+                    {canExportPersonalForm(targetStaff) && (
                       <button
-                        onClick={exportBM06Word}
-                        className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1 shadow"
+                        onClick={() => exportBM01Word(targetStaff)}
+                        className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 shadow"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        BM 06 Toàn Trường (.doc)
+                        Xuất BM 01 (Phiếu xếp loại .doc)
                       </button>
                     )}
                   </div>
@@ -4361,6 +4301,147 @@ function MainApp() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+
+                {/* BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG 30 ĐIỂM (BIỂU MẪU 07) */}
+                <div className="pt-2 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG (BIỂU MẪU 07 — TỐI ĐA 30,00 ĐIỂM)
+                    </h3>
+                    <div className="text-xs font-bold text-indigo-800">
+                      Tự chấm: {calcGeneralTotal(targetStaff.generalScores, 'self').toFixed(2)}đ • Người ĐG: {calcGeneralTotal(targetStaff.generalScores, 'eval').toFixed(2)}đ
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
+                        <tr>
+                          <th className="p-2.5 w-14 text-center">Mã</th>
+                          <th className="p-2.5">Nội dung tiêu chí chung (Phụ lục 2 Quy chế 243)</th>
+                          <th className="p-2.5 text-center w-20">Tối đa</th>
+                          <th className="p-2.5 text-center bg-blue-50 w-28">Tự chấm</th>
+                          <th className="p-2.5 text-center bg-emerald-50 w-28">Người ĐG</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {GENERAL_CRITERIA_30.map((g) => {
+                          const sc = targetStaff.generalScores?.[g.id] || { self: 0, eval: 0 };
+                          const updateGen = (modeKey, rawVal) => {
+                            const v = Math.max(0, Math.min(g.max, Number(rawVal) || 0));
+                            setIsDirty(true);
+                            setAppData((prev) => {
+                              const st = prev.staff[targetStaff.id];
+                              return {
+                                ...prev,
+                                staff: {
+                                  ...prev.staff,
+                                  [targetStaff.id]: {
+                                    ...st,
+                                    generalScores: {
+                                      ...st.generalScores,
+                                      [g.id]: { ...(st.generalScores?.[g.id] || { self: 0, eval: 0 }), [modeKey]: round2(v) },
+                                    },
+                                  },
+                                },
+                              };
+                            });
+                          };
+                          return (
+                            <tr key={g.id} className="hover:bg-slate-50">
+                              <td className="p-2 text-center font-mono font-bold">{g.id}</td>
+                              <td className="p-2">
+                                <div className="text-[10px] text-indigo-600 font-bold">{g.group}</div>
+                                <div className="text-slate-800">{g.name}</div>
+                              </td>
+                              <td className="p-2 text-center font-bold">{g.max.toFixed(2)}</td>
+                              <td className="p-2 text-center bg-blue-50/40">
+                                <input
+                                  type="number"
+                                  step="0.25"
+                                  min="0"
+                                  max={g.max}
+                                  disabled={!allowSelfA}
+                                  value={sc.self}
+                                  onChange={(e) => updateGen('self', e.target.value)}
+                                  className="w-20 p-1.5 text-center font-bold border border-blue-300 rounded-lg bg-white disabled:bg-slate-100"
+                                />
+                              </td>
+                              <td className="p-2 text-center bg-emerald-50/40">
+                                <input
+                                  type="number"
+                                  step="0.25"
+                                  min="0"
+                                  max={g.max}
+                                  disabled={!allowEvalA}
+                                  value={sc.eval}
+                                  onChange={(e) => updateGen('eval', e.target.value)}
+                                  className="w-20 p-1.5 text-center font-bold border border-emerald-300 rounded-lg bg-white disabled:bg-slate-100"
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* THANH LƯU DỮ LIỆU & XUẤT BIỂU MẪU TỔNG HỢP CUỐI NĂM */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isGlobalViewer && (
+                      <div className="text-xs font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200">
+                        Trần HTXS ({appData.schoolExcellent25 ? '25%' : '20%'}): Nhóm 1 = {annualSummaryList.quotas[1]} • Nhóm 2 = {annualSummaryList.quotas[2]} • Nhóm 3 = {annualSummaryList.quotas[3]}
+                      </div>
+                    )}
+                    {canExportOrgForms(targetStaff.dept) && (
+                      <>
+                        <button
+                          onClick={() => exportBM04Word(targetStaff.dept)}
+                          className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center gap-1"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          BM 04 Tổng hợp Tổ (.doc)
+                        </button>
+                        <button
+                          onClick={() => exportBM05Word(targetStaff.dept)}
+                          className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-bold text-xs flex items-center gap-1"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          BM 05 Biên bản họp Tổ (.doc)
+                        </button>
+                      </>
+                    )}
+                    {canExportSchoolSummaryForms && (
+                      <button
+                        onClick={exportBM06Word}
+                        className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1 shadow"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        BM 06 Toàn Trường (.doc)
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleExplicitSave(`Xếp loại Năm & BM 07 — ${targetStaff.name}`, false)}
+                      className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                    >
+                      <Save className="w-4 h-4" />
+                      Lưu dữ liệu Năm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExplicitSave(`Xếp loại Năm & BM 07 — ${targetStaff.name}`, true)}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                    >
+                      <Cloud className="w-4 h-4" />
+                      Lưu &amp; Đẩy lên Cloud
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4457,66 +4538,53 @@ function MainApp() {
                     <div>
                       • Thành viên đã tự đánh giá: <b>{orgMembers.length - pendingOrgMembers.length}/{orgMembers.length}</b> người
                       {pendingOrgMembers.length > 0 && (
-                        <span> (Chưa xong: {pendingOrgMembers.slice(0, 5).map((m) => m.name).join(', ')}{pendingOrgMembers.length > 5 ? '...' : ''})</span>
+                        <span> (Chưa tự chấm: {pendingOrgMembers.map((m) => m.name).join(', ')})</span>
                       )}
                     </div>
                     <div>
-                      • Tổ trưởng đã đánh giá thành viên: <b>{orgMembers.length - pendingHeadEvalMembers.length}/{orgMembers.length}</b> người
+                      • Tổ trưởng đã chấm điểm: <b>{orgMembers.length - pendingHeadEvalMembers.length}/{orgMembers.length}</b> người
+                      {pendingHeadEvalMembers.length > 0 && (
+                        <span> (Chưa chấm: {pendingHeadEvalMembers.map((m) => m.name).join(', ')})</span>
+                      )}
                     </div>
                   </div>
                 )}
 
-                {/* Thanh tổng hợp điểm nhanh của Tổ */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
-                    <div className="text-[11px] font-bold text-blue-700">Tiêu chí chung A (/30đ)</div>
-                    <div className="text-lg font-black text-blue-950">
-                      TC: {orgStats.selfA.toFixed(2)} • TĐ: {orgStats.evalA.toFixed(2)}
+                {/* Cụm nút Xuất Word & Nhập ngược từ file Word TC-06 (Chỉ hiển thị theo thẩm quyền cấp Tổ / Lãnh đạo) */}
+                {(canExportOrgForms(selectedOrgId) || canExportSchoolSummaryForms) ? (
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-extrabold text-slate-700 mr-1">Biểu mẫu &amp; Biên bản lưu trữ Tổ:</span>
+                      {canExportOrgForms(selectedOrgId) && (
+                        <>
+                          <button onClick={() => exportTC01Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-01</button>
+                          <button onClick={() => exportTC03Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-03</button>
+                          <button onClick={() => exportTC04Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-04</button>
+                          <button onClick={() => exportTC06Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-06 (.doc)</button>
+                          <button onClick={() => exportTC02Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-02</button>
+                          <button onClick={() => exportBM04Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />BM 04 Tổ</button>
+                          <button onClick={() => exportBM05Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />BM 05 Biên bản</button>
+                        </>
+                      )}
+                      {canExportSchoolSummaryForms && (
+                        <button onClick={exportTC05Word} className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-05 (07 Tổ)</button>
+                      )}
                     </div>
-                  </div>
-                  <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
-                    <div className="text-[11px] font-bold text-indigo-700">Kết quả nhiệm vụ B (/70đ)</div>
-                    <div className="text-lg font-black text-indigo-950">
-                      TC: {orgStats.selfB.toFixed(2)} • TĐ: {orgStats.evalB.toFixed(2)}
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                    <div className="text-[11px] font-bold text-emerald-700">Tổng điểm Tổ (/100đ)</div>
-                    <div className="text-lg font-black text-emerald-950">
-                      TC: {orgStats.selfTotal.toFixed(2)} • TĐ: {orgStats.evalTotal.toFixed(2)}
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                    <div className="text-[11px] font-bold text-amber-800">Mức xếp loại Tổ</div>
-                    <div className="text-sm font-black text-amber-950 mt-0.5">{orgStats.rank}</div>
-                  </div>
-                </div>
-
-                {/* Cụm nút Xuất Word & Nhập ngược từ file Word TC-06 */}
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-extrabold text-slate-700 mr-1">Biểu mẫu &amp; Biên bản lưu trữ Tổ:</span>
-                    <button onClick={() => exportTC01Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-01</button>
-                    <button onClick={() => exportTC03Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-03</button>
-                    <button onClick={() => exportTC04Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-04</button>
-                    <button onClick={() => exportTC06Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-06 (.doc)</button>
-                    <button onClick={() => exportTC02Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-02</button>
-                    <button onClick={() => exportBM04Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />BM 04 Tổ</button>
-                    <button onClick={() => exportBM05Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />BM 05 Biên bản</button>
-                    {(isGlobalViewer || currentUser.isVicePrincipal) && (
-                      <button onClick={exportTC05Word} className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1"><Download className="w-3.5 h-3.5" />TC-05 (07 Tổ)</button>
+                    {(allowOrgSelf || allowOrgEval) && (
+                      <button
+                        onClick={() => setTc06ImportModal(true)}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        Nhập điểm từ file TC-06
+                      </button>
                     )}
                   </div>
-                  {(allowOrgSelf || allowOrgEval) && (
-                    <button
-                      onClick={() => setTc06ImportModal(true)}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      Nhập điểm từ file TC-06
-                    </button>
-                  )}
-                </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                    <b>Chế độ xem tiến độ Tổ:</b> Thẩm quyền xuất hồ sơ &amp; biên bản đánh giá Tổ (<code>TC-01</code> đến <code>TC-06</code>, <code>BM 04</code>, <code>BM 05</code>) thuộc <b>Tổ trưởng</b> và <b>Lãnh đạo phụ trách Tổ</b> theo Điều 6 Quy chế 243/QĐ-THPTNT.
+                  </div>
+                )}
 
                 {/* Chuyển đổi 2 bảng trực tuyến của Tổ */}
                 <div className="flex gap-2">
@@ -4964,28 +5032,39 @@ function MainApp() {
 
             {/* KHỐI A: BIỂU MẪU CÁ NHÂN & LƯU TRỮ QUÝ / NĂM (PHỤ LỤC 6) */}
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-blue-200 space-y-4">
-              <div>
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-extrabold uppercase">
-                  Phụ lục 6 — Cá nhân Viên chức &amp; Hồ sơ lưu trữ theo Quý / Năm
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-extrabold uppercase">
+                    Phụ lục 6 — Biểu mẫu theo thẩm quyền ({currentUser.role})
+                  </span>
+                  <h3 className="text-sm font-extrabold text-slate-900 mt-1">
+                    BỘ BIỂU MẪU THEO DÕI, ĐÁNH GIÁ, XẾP LOẠI VIÊN CHỨC (SẮP XẾP THEO 04 GIAI ĐOẠN)
+                  </h3>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Hệ thống tự động chỉ hiển thị biểu mẫu thuộc phạm vi thẩm quyền của tài khoản đang đăng nhập
                 </span>
-                <h3 className="text-sm font-extrabold text-slate-900 mt-1">
-                  BỘ BIỂU MẪU THEO DÕI, ĐÁNH GIÁ, XẾP LOẠI VIÊN CHỨC (SẮP XẾP THEO 04 GIAI ĐOẠN)
-                </h3>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className={`grid grid-cols-1 md:grid-cols-2 ${canExportSchoolSummaryForms ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
                 <div className="p-4 rounded-2xl border border-blue-200 bg-blue-50/40 flex flex-col justify-between gap-3">
                   <div>
                     <div className="text-xs font-extrabold text-blue-900 uppercase">Giai đoạn 1: Giao nhiệm vụ</div>
                     <p className="text-[11px] text-slate-600 mt-1">Đầu năm học / Đầu mỗi Quý</p>
                   </div>
-                  <button
-                    onClick={() => exportBM02Word(targetStaff, selectedQuarter)}
-                    className="w-full py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-between gap-2"
-                  >
-                    <span className="text-left">Biểu mẫu 02<br /><span className="font-normal text-[10px] text-blue-100">Phiếu giao NV Quý {selectedQuarter.replace('Q', '')} (A4 ngang)</span></span>
-                    <Download className="w-4 h-4 shrink-0" />
-                  </button>
+                  {canExportPersonalForm(targetStaff) ? (
+                    <button
+                      onClick={() => exportBM02Word(targetStaff, selectedQuarter)}
+                      className="w-full py-2.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                    >
+                      <span className="text-left">Biểu mẫu 02<br /><span className="font-normal text-[10px] text-blue-100">Phiếu giao NV Quý {selectedQuarter.replace('Q', '')} (A4 ngang)</span></span>
+                      <Download className="w-4 h-4 shrink-0" />
+                    </button>
+                  ) : (
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-500">
+                      Không thuộc thẩm quyền xuất biểu mẫu của nhân sự này.
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex flex-col justify-between gap-2.5">
@@ -4994,27 +5073,33 @@ function MainApp() {
                     <p className="text-[11px] text-slate-600 mt-1">Cuối Quý I (25/12), Quý II (19/3), Quý III (08/6)</p>
                   </div>
                   <div className="space-y-2">
-                    <button
-                      onClick={() => exportBM03Word(targetStaff, selectedQuarter)}
-                      className="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Biểu mẫu 03 <span className="font-normal text-[10px] text-emerald-100">(Cá nhân Quý {selectedQuarter.replace('Q', '')})</span></span>
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                    </button>
-                    <button
-                      onClick={() => exportQuarterlyOrgSummaryWord(selectedOrgId, selectedQuarter)}
-                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Bảng Tổng hợp Tổ Quý {selectedQuarter.replace('Q', '')} <span className="font-normal text-[10px] text-slate-500">(A4 ngang)</span></span>
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                    </button>
-                    <button
-                      onClick={() => exportQuarterlyOrgMinutesWord(selectedOrgId, selectedQuarter)}
-                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Biên bản họp Tổ Quý {selectedQuarter.replace('Q', '')} <span className="font-normal text-[10px] text-slate-500">(A4 dọc)</span></span>
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                    </button>
+                    {canExportPersonalForm(targetStaff) && (
+                      <button
+                        onClick={() => exportBM03Word(targetStaff, selectedQuarter)}
+                        className="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                      >
+                        <span className="text-left">Biểu mẫu 03 <span className="font-normal text-[10px] text-emerald-100">(Cá nhân Quý {selectedQuarter.replace('Q', '')})</span></span>
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    )}
+                    {canExportOrgForms(selectedOrgId) && (
+                      <>
+                        <button
+                          onClick={() => exportQuarterlyOrgSummaryWord(selectedOrgId, selectedQuarter)}
+                          className="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span className="text-left">Bảng Tổng hợp Tổ Quý {selectedQuarter.replace('Q', '')} <span className="font-normal text-[10px] text-slate-500">(A4 ngang)</span></span>
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                        <button
+                          onClick={() => exportQuarterlyOrgMinutesWord(selectedOrgId, selectedQuarter)}
+                          className="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span className="text-left">Biên bản họp Tổ Quý {selectedQuarter.replace('Q', '')} <span className="font-normal text-[10px] text-slate-500">(A4 dọc)</span></span>
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -5024,38 +5109,46 @@ function MainApp() {
                     <p className="text-[11px] text-slate-600 mt-1">Cuối năm học (12/6 – 16/6/2027)</p>
                   </div>
                   <div className="space-y-2">
-                    <button
-                      onClick={() => exportBM07Word(targetStaff)}
-                      className="w-full py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Biểu mẫu 07 <span className="font-normal text-[10px] text-indigo-100">(Tiêu chí chung A4 dọc)</span></span>
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                    </button>
-                    <button
-                      onClick={() => exportBM01Word(targetStaff)}
-                      className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Biểu mẫu 01 <span className="font-normal text-[10px] text-indigo-100">(Phiếu xếp loại A4 dọc)</span></span>
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                    </button>
-                    <button
-                      onClick={() => exportBM04Word(selectedOrgId)}
-                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Biểu mẫu 04 <span className="font-normal text-[10px] text-slate-500">(Tổng hợp Năm Tổ A4 ngang)</span></span>
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                    </button>
-                    <button
-                      onClick={() => exportBM05Word(selectedOrgId)}
-                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Biểu mẫu 05 <span className="font-normal text-[10px] text-slate-500">(Biên bản họp Năm A4 dọc)</span></span>
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                    </button>
+                    {canExportPersonalForm(targetStaff) && (
+                      <>
+                        <button
+                          onClick={() => exportBM07Word(targetStaff)}
+                          className="w-full py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span className="text-left">Biểu mẫu 07 <span className="font-normal text-[10px] text-indigo-100">(Tiêu chí chung A4 dọc)</span></span>
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                        <button
+                          onClick={() => exportBM01Word(targetStaff)}
+                          className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span className="text-left">Biểu mẫu 01 <span className="font-normal text-[10px] text-indigo-100">(Phiếu xếp loại A4 dọc)</span></span>
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                      </>
+                    )}
+                    {canExportOrgForms(selectedOrgId) && (
+                      <>
+                        <button
+                          onClick={() => exportBM04Word(selectedOrgId)}
+                          className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span className="text-left">Biểu mẫu 04 <span className="font-normal text-[10px] text-slate-500">(Tổng hợp Năm Tổ A4 ngang)</span></span>
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                        <button
+                          onClick={() => exportBM05Word(selectedOrgId)}
+                          className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span className="text-left">Biểu mẫu 05 <span className="font-normal text-[10px] text-slate-500">(Biên bản họp Năm A4 dọc)</span></span>
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                {(isGlobalViewer || currentUser.isVicePrincipal) && (
+                {canExportSchoolSummaryForms && (
                   <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-col justify-between gap-3">
                     <div>
                       <div className="text-xs font-extrabold text-amber-900 uppercase">Giai đoạn 4: Xếp loại toàn Trường</div>
@@ -5073,75 +5166,87 @@ function MainApp() {
               </div>
             </div>
 
-            {/* KHỐI B: BIỂU MẪU ĐÁNH GIÁ TẬP THỂ 07 TỔ (PHỤ LỤC 5 — TC-01 ĐẾN TC-06) */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-emerald-200 space-y-4">
-              <div>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">
-                  Phụ lục 5 — Tập thể 06 Tổ chuyên môn &amp; Tổ Văn phòng
-                </span>
-                <h3 className="text-sm font-extrabold text-slate-900 mt-1">
-                  BỘ BIỂU MẪU ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG TỔ (TC-01 ĐẾN TC-06)
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                  <div className="text-xs font-extrabold text-slate-900 uppercase">1. Giao nhiệm vụ &amp; Minh chứng Tổ</div>
-                  <button
-                    onClick={() => exportTC01Word(selectedOrgId)}
-                    className="w-full py-2 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-between gap-2"
-                  >
-                    <span>Mẫu TC-01 (Danh mục NV giao Tổ)</span>
-                    <Download className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => exportTC04Word(selectedOrgId)}
-                    className="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 text-xs font-bold flex items-center justify-between gap-2"
-                  >
-                    <span>Mẫu TC-04 (Danh mục minh chứng Tổ)</span>
-                    <Download className="w-3.5 h-3.5" />
-                  </button>
+            {/* KHỐI B: BIỂU MẪU ĐÁNH GIÁ TẬP THỂ 07 TỔ (PHỤ LỤC 5 — CHỈ DÀNH CHO TỔ TRƯỞNG, BGH, ADMIN) */}
+            {(canExportOrgForms(selectedOrgId) || canExportSchoolSummaryForms) ? (
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-emerald-200 space-y-4">
+                <div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">
+                    Phụ lục 5 — Tập thể 06 Tổ chuyên môn &amp; Tổ Văn phòng
+                  </span>
+                  <h3 className="text-sm font-extrabold text-slate-900 mt-1">
+                    BỘ BIỂU MẪU ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG TỔ (TC-01 ĐẾN TC-06)
+                  </h3>
                 </div>
 
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                  <div className="text-xs font-extrabold text-slate-900 uppercase">2. Theo dõi &amp; Chấm chi tiết Tổ</div>
-                  <button
-                    onClick={() => exportTC03Word(selectedOrgId)}
-                    className="w-full py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center justify-between gap-2"
-                  >
-                    <span>Mẫu TC-03 (Sổ theo dõi NV của Tổ)</span>
-                    <Download className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => exportTC06Word(selectedOrgId)}
-                    className="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 text-xs font-bold flex items-center justify-between gap-2"
-                  >
-                    <span>Mẫu TC-06 (Bảng chấm 25 tiêu chí Tổ)</span>
-                    <Download className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {canExportOrgForms(selectedOrgId) && (
+                    <>
+                      <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div className="text-xs font-extrabold text-slate-900 uppercase">1. Giao nhiệm vụ &amp; Minh chứng Tổ</div>
+                        <button
+                          onClick={() => exportTC01Word(selectedOrgId)}
+                          className="w-full py-2 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span>Mẫu TC-01 (Danh mục NV giao Tổ)</span>
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => exportTC04Word(selectedOrgId)}
+                          className="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span>Mẫu TC-04 (Danh mục minh chứng Tổ)</span>
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
 
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                  <div className="text-xs font-extrabold text-slate-900 uppercase">3. Đề xuất &amp; Công nhận xếp loại Tổ</div>
-                  <button
-                    onClick={() => exportTC02Word(selectedOrgId)}
-                    className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-between gap-2"
-                  >
-                    <span className="text-left">Mẫu TC-02 <span className="font-normal text-[10px] text-emerald-100">(Bản tự đánh giá A4 dọc)</span></span>
-                    <Download className="w-3.5 h-3.5 shrink-0" />
-                  </button>
-                  {(isGlobalViewer || currentUser.isVicePrincipal) && (
-                    <button
-                      onClick={exportTC05Word}
-                      className="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Mẫu TC-05 <span className="font-normal text-[10px] text-amber-100">(Tổng hợp 07 Tổ A4 ngang)</span></span>
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                    </button>
+                      <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div className="text-xs font-extrabold text-slate-900 uppercase">2. Theo dõi &amp; Chấm chi tiết Tổ</div>
+                        <button
+                          onClick={() => exportTC03Word(selectedOrgId)}
+                          className="w-full py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span>Mẫu TC-03 (Sổ theo dõi NV của Tổ)</span>
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => exportTC06Word(selectedOrgId)}
+                          className="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span>Mẫu TC-06 (Bảng chấm 25 tiêu chí Tổ)</span>
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </>
                   )}
+
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+                    <div className="text-xs font-extrabold text-slate-900 uppercase">3. Đề xuất &amp; Công nhận xếp loại Tổ</div>
+                    {canExportOrgForms(selectedOrgId) && (
+                      <button
+                        onClick={() => exportTC02Word(selectedOrgId)}
+                        className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                      >
+                        <span className="text-left">Mẫu TC-02 <span className="font-normal text-[10px] text-emerald-100">(Bản tự đánh giá A4 dọc)</span></span>
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    )}
+                    {canExportSchoolSummaryForms && (
+                      <button
+                        onClick={exportTC05Word}
+                        className="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                      >
+                        <span className="text-left">Mẫu TC-05 <span className="font-normal text-[10px] text-amber-100">(Tổng hợp 07 Tổ A4 ngang)</span></span>
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-xs text-slate-600">
+                <b>Lưu ý phân quyền biểu mẫu:</b> Tài khoản cá nhân của bạn được cấp quyền xuất đầy đủ <b>04 biểu mẫu cá nhân (<code>BM 01</code>, <code>BM 02</code>, <code>BM 03</code>, <code>BM 07</code>)</b> ở Khối A phía trên. Các biểu mẫu tổng hợp cấp Tổ (<code>BM 04</code>, <code>BM 05</code>, <code>TC-01..06</code>) và toàn Trường (<code>BM 06</code>, <code>TC-05</code>) chỉ hiển thị cho Tổ trưởng, Ban Giám hiệu và Quản trị viên.
+              </div>
+            )}
           </div>
         )}
 
