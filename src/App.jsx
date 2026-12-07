@@ -1034,6 +1034,152 @@ const getHeaderWordHtml = () => `
 `;
 
 // ============================================================================
+// 7B. BỘ ĐỌC BẢNG CHUẨN TỪ TỆP WORD (.DOCX, .DOC HTML, .HTML, .TXT)
+// ============================================================================
+const parseNumVN = (val) => {
+  if (val === null || val === undefined) return null;
+  const cleaned = String(val)
+    .replace(/%/g, '')
+    .replace(/\s+/g, '')
+    .replace(',', '.')
+    .trim();
+  if (!cleaned) return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+};
+
+const extractRowsFromDocxBuffer = async (arrayBuffer) => {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+
+  // Tìm End of Central Directory (0x06054b50) từ cuối tệp ZIP (.docx)
+  let eocdOffset = -1;
+  const minOffset = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= minOffset; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) {
+    throw new Error('Không đọc được cấu trúc tệp .docx hợp lệ.');
+  }
+
+  const cdEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+  const decoder = new TextDecoder('utf-8');
+  let xmlString = '';
+
+  for (let i = 0; i < cdEntries; i++) {
+    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    const method = view.getUint16(cdOffset + 10, true);
+    const compSize = view.getUint32(cdOffset + 20, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+    const fileName = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+
+    if (fileName === 'word/document.xml') {
+      const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+      const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+      const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+      const compBytes = bytes.subarray(dataStart, dataStart + compSize);
+
+      if (method === 0) {
+        xmlString = decoder.decode(compBytes);
+      } else if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('Trình duyệt chưa hỗ trợ giải nén .docx trực tiếp, vui lòng dùng Cách 2 (Copy-Paste bảng từ Word).');
+        }
+        const stream = new Blob([compBytes])
+          .stream()
+          .pipeThrough(new DecompressionStream('deflate-raw'));
+        xmlString = await new Response(stream).text();
+      } else {
+        throw new Error('Định dạng nén .docx chưa được hỗ trợ.');
+      }
+      break;
+    }
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+  }
+
+  if (!xmlString) {
+    throw new Error('Không tìm thấy nội dung bảng trong tệp .docx.');
+  }
+
+  const xmlDoc = new DOMParser().parseFromString(xmlString, 'application/xml');
+  const trNodes = Array.from(xmlDoc.getElementsByTagNameNS('*', 'tr'));
+  return trNodes.map((tr) => {
+    const tcNodes = Array.from(tr.getElementsByTagNameNS('*', 'tc'));
+    return tcNodes.map((tc) => {
+      const tNodes = Array.from(tc.getElementsByTagNameNS('*', 't'));
+      return tNodes.map((t) => t.textContent || '').join('').replace(/\s+/g, ' ').trim();
+    });
+  });
+};
+
+const extractRowsFromHtmlString = (htmlText) => {
+  const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+  const trNodes = Array.from(doc.querySelectorAll('tr'));
+  return trNodes.map((tr) =>
+    Array.from(tr.querySelectorAll('td, th')).map((cell) =>
+      (cell.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()
+    )
+  );
+};
+
+const extractRowsFromPlainText = (plainText) => {
+  return String(plainText || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => line.split('\t').map((c) => c.trim()));
+};
+
+const extractTableRowsFromFile = async (file) => {
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+
+  // Kiểm tra chữ ký ZIP (.docx): 0x50 0x4B ('PK')
+  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    const rows = await extractRowsFromDocxBuffer(buffer);
+    return {
+      rows,
+      previewText: rows.map((r) => r.join('\t')).join('\n'),
+    };
+  }
+
+  // Kiểm tra chữ ký Word nhị phân 97-2003 (OLE2: D0 CF 11 E0)
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0xd0 &&
+    bytes[1] === 0xcf &&
+    bytes[2] === 0x11 &&
+    bytes[3] === 0xe0
+  ) {
+    throw new Error(
+      'Tệp này đang ở định dạng Word 97-2003 nhị phân (.doc cũ). Vui lòng chọn Save As sang ".docx" trong Word, hoặc bôi đen bảng trong Word (Ctrl+C) rồi dán vào khung Cách 2 bên dưới.'
+    );
+  }
+
+  const text = new TextDecoder('utf-8').decode(bytes);
+  if (/<table|<tr/i.test(text)) {
+    const rows = extractRowsFromHtmlString(text);
+    return {
+      rows,
+      previewText: rows.map((r) => r.join('\t')).join('\n'),
+    };
+  }
+
+  const rows = extractRowsFromPlainText(text);
+  return {
+    rows,
+    previewText: text,
+  };
+};
+
+// ============================================================================
 // 8. ERROR BOUNDARY AN TOÀN
 // ============================================================================
 class AppErrorBoundary extends React.Component {
@@ -1111,6 +1257,13 @@ function MainApp() {
 
   // Thông báo Toast, Trạng thái Lưu & Modals
   const [toast, setToast] = useState(null);
+  const showToast = (msg, type = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => {
+      setToast((prev) => (prev && prev.msg === msg ? null : prev));
+    }, 3800);
+  };
+
   const [cloudLoading, setCloudLoading] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState('');
@@ -1118,42 +1271,41 @@ function MainApp() {
   const [evidenceModal, setEvidenceModal] = useState(null);
   const [bm03ImportModal, setBm03ImportModal] = useState(false);
   const [bm03PasteText, setBm03PasteText] = useState('');
+  const [bm03ParsedRows, setBm03ParsedRows] = useState([]);
+  const [bm03ImportSource, setBm03ImportSource] = useState('auto');
+  const [bm03ImportError, setBm03ImportError] = useState('');
+  const [bm03FileName, setBm03FileName] = useState('');
   const [bm03PreviewRows, setBm03PreviewRows] = useState([]);
 
   const [bm07ImportModal, setBm07ImportModal] = useState(false);
   const [bm07PasteText, setBm07PasteText] = useState('');
+  const [bm07ImportError, setBm07ImportError] = useState('');
   const [bm07PreviewRows, setBm07PreviewRows] = useState([]);
 
   const [tc06ImportModal, setTc06ImportModal] = useState(false);
   const [tc06PasteText, setTc06PasteText] = useState('');
+  const [tc06ImportError, setTc06ImportError] = useState('');
   const [tc06PreviewRows, setTc06PreviewRows] = useState([]);
 
   const [changePwModal, setChangePwModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: '', newPw: '', confirmPw: '' });
 
-  // Bộ lọc danh sách nhân sự & Reset mật khẩu cá nhân (Mục 6)
-  const [staffSearch, setStaffSearch] = useState('');
+  // Bộ lọc & Quản trị hồ sơ (Phân hệ 6)
+  const [resetTargetDept, setResetTargetDept] = useState('ALL');
+  const [resetTargetStaffId, setResetTargetStaffId] = useState(1);
+  const [resetCustomPw, setResetCustomPw] = useState('');
   const [staffFilterDept, setStaffFilterDept] = useState('ALL');
   const [staffFilterGroup, setStaffFilterGroup] = useState('ALL');
   const [staffFilterParty, setStaffFilterParty] = useState('ALL');
   const [staffFilterPw, setStaffFilterPw] = useState('ALL');
-  const [resetTargetDept, setResetTargetDept] = useState('ALL');
-  const [resetTargetStaffId, setResetTargetStaffId] = useState(1);
-  const [resetCustomPw, setResetCustomPw] = useState('');
+  const [staffSearch, setStaffSearch] = useState('');
 
-  // Bộ lọc Nhật ký Admin (Mục 7)
+  // Bộ lọc Nhật ký người dùng Admin (Phân hệ 7)
   const [logDeptFilter, setLogDeptFilter] = useState('ALL');
   const [logUserFilter, setLogUserFilter] = useState('ALL');
   const [logDateFrom, setLogDateFrom] = useState('');
   const [logDateTo, setLogDateTo] = useState('');
   const [logKeyword, setLogKeyword] = useState('');
-
-  const toastTimerRef = useRef(null);
-  const showToast = (msg, type = 'success') => {
-    setToast({ msg, type });
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), 4000);
-  };
 
   const allStaffArray = useMemo(() => {
     return INITIAL_STAFF_LIST.map((base) => appData.staff[base.id] || base);
@@ -2867,34 +3019,130 @@ function MainApp() {
     showToast(`Đã xác nhận thẩm định Bước 3 cho toàn bộ thành viên ${deptObj.name} (${selectedQuarter})!`);
   };
 
-  // Phân tích dữ liệu nhập ngược từ file Word BM 03 / Copy-Paste
-  const parseBM03Text = (rawText) => {
-    const lines = String(rawText || '')
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
+  // Phân tích dữ liệu nhập ngược từ file Word BM 03 (.docx, .doc HTML, Copy-Paste)
+  const parseBM03FromRows = (rows, sourcePref = bm03ImportSource) => {
     const matched = [];
+    const preferEval =
+      sourcePref === 'eval' || (sourcePref === 'auto' && canEditEval);
+
     quarterObj.tasks.forEach((t) => {
-      const foundLine = lines.find((line) => line.includes(t.code));
-      if (foundLine) {
-        const idx = foundLine.indexOf(t.code);
-        const after = foundLine.slice(idx + t.code.length);
-        const nums = (after.match(/\d+(?:[.,]\d+)?/g) || [])
-          .map((n) => parseFloat(n.replace(',', '.')))
-          .filter((n) => !Number.isNaN(n) && n >= 0 && n <= 100);
-        if (nums.length >= 3) {
+      const codeUpper = String(t.code).trim().toUpperCase();
+      let foundRow = null;
+      let codeIdx = -1;
+
+      for (let r = 0; r < rows.length; r++) {
+        const row = rows[r];
+        const exactIdx = row.findIndex(
+          (cell) => String(cell).trim().toUpperCase() === codeUpper
+        );
+        if (exactIdx !== -1) {
+          foundRow = row;
+          codeIdx = exactIdx;
+          break;
+        }
+        const looseIdx = row.findIndex((cell) =>
+          String(cell).toUpperCase().includes(codeUpper)
+        );
+        if (looseIdx !== -1) {
+          foundRow = row;
+          codeIdx = looseIdx;
+          break;
+        }
+      }
+
+      if (!foundRow || codeIdx === -1) return;
+
+      const isValidPct = (n) => n !== null && n >= 0 && n <= 100;
+
+      if (foundRow.length >= codeIdx + 7) {
+        const sSL = parseNumVN(foundRow[codeIdx + 4]);
+        const sCL = parseNumVN(foundRow[codeIdx + 5]);
+        const sTD = parseNumVN(foundRow[codeIdx + 6]);
+        const hasSelf = isValidPct(sSL) || isValidPct(sCL) || isValidPct(sTD);
+
+        const eSL = foundRow.length > codeIdx + 8 ? parseNumVN(foundRow[codeIdx + 8]) : null;
+        const eCL = foundRow.length > codeIdx + 9 ? parseNumVN(foundRow[codeIdx + 9]) : null;
+        const eTD = foundRow.length > codeIdx + 10 ? parseNumVN(foundRow[codeIdx + 10]) : null;
+        const hasEval = isValidPct(eSL) || isValidPct(eCL) || isValidPct(eTD);
+
+        let picked = null;
+        let pickedFrom = '';
+        if (sourcePref === 'self' && hasSelf) {
+          picked = [sSL ?? 0, sCL ?? 0, sTD ?? 0];
+          pickedFrom = 'Tự chấm';
+        } else if (sourcePref === 'eval' && hasEval) {
+          picked = [eSL ?? 0, eCL ?? 0, eTD ?? 0];
+          pickedFrom = 'Người ĐG';
+        } else if (sourcePref === 'auto') {
+          if (preferEval && hasEval) {
+            picked = [eSL ?? 0, eCL ?? 0, eTD ?? 0];
+            pickedFrom = 'Người ĐG';
+          } else if (hasSelf) {
+            picked = [sSL ?? 0, sCL ?? 0, sTD ?? 0];
+            pickedFrom = 'Tự chấm';
+          } else if (hasEval) {
+            picked = [eSL ?? 0, eCL ?? 0, eTD ?? 0];
+            pickedFrom = 'Người ĐG';
+          }
+        }
+
+        if (picked) {
+          const sl = Math.max(0, Math.min(100, picked[0]));
+          const cl = Math.max(0, Math.min(100, picked[1]));
+          const td = Math.max(0, Math.min(100, picked[2]));
+          const kpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
+          const pts = round2(((Number(t.assignedPoints) || 0) * kpi) / 100);
           matched.push({
             taskId: t.id,
             code: t.code,
             name: t.name,
-            sl: nums[0],
-            cl: nums[1],
-            td: nums[2],
+            sl,
+            cl,
+            td,
+            kpi,
+            pts,
+            pickedFrom,
           });
+          return;
         }
       }
+
+      const joinedAfter = foundRow.slice(codeIdx).join(' ');
+      const afterCode = joinedAfter.slice(
+        joinedAfter.toUpperCase().indexOf(codeUpper) + codeUpper.length
+      );
+      const nums = (afterCode.match(/\b\d+(?:[.,]\d+)?\b/g) || [])
+        .map((n) => parseNumVN(n))
+        .filter((n) => isValidPct(n));
+      if (nums.length >= 3) {
+        const sl = nums[nums.length - 3];
+        const cl = nums[nums.length - 2];
+        const td = nums[nums.length - 1];
+        const kpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
+        const pts = round2(((Number(t.assignedPoints) || 0) * kpi) / 100);
+        matched.push({
+          taskId: t.id,
+          code: t.code,
+          name: t.name,
+          sl,
+          cl,
+          td,
+          kpi,
+          pts,
+          pickedFrom: 'Văn bản',
+        });
+      }
     });
+
     setBm03PreviewRows(matched);
+  };
+
+  const parseBM03Text = (rawText, sourcePref = bm03ImportSource) => {
+    const rows = /<table|<tr/i.test(String(rawText || ''))
+      ? extractRowsFromHtmlString(rawText)
+      : extractRowsFromPlainText(rawText);
+    setBm03ParsedRows(rows);
+    parseBM03FromRows(rows, sourcePref);
   };
 
   const applyBM03Import = () => {
@@ -2935,31 +3183,64 @@ function MainApp() {
     });
     setBm03ImportModal(false);
     setBm03PasteText('');
+    setBm03ParsedRows([]);
+    setBm03FileName('');
+    setBm03ImportError('');
     setBm03PreviewRows([]);
     appendLog(currentUser, `Nhập điểm từ file BM 03 (${selectedQuarter}) cho ${targetStaff.name}`);
     showToast(`Đã nhập thành công ${bm03PreviewRows.length} đầu việc từ Biểu mẫu 03!`);
   };
 
-  // Phân tích dữ liệu nhập ngược từ file Word BM 07
-  const parseBM07Text = (rawText) => {
-    const lines = String(rawText || '')
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
+  // Phân tích dữ liệu nhập ngược từ file Word BM 07 (.docx, .doc HTML, Copy-Paste)
+  const parseBM07FromRows = (rows) => {
+    const isEvalMode = currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff);
     const matched = [];
     GENERAL_CRITERIA_30.forEach((g) => {
-      const foundLine = lines.find((line) => line.startsWith(g.id) || line.includes(`\t${g.id}\t`) || line.includes(`>${g.id}<`));
-      if (foundLine) {
-        const nums = (foundLine.match(/\d+(?:[.,]\d+)?/g) || [])
-          .map((n) => parseFloat(n.replace(',', '.')))
-          .filter((n) => !Number.isNaN(n) && n >= 0 && n <= g.max);
-        if (nums.length > 0) {
-          const picked = nums[nums.length - 1];
+      const codeLower = g.id.toLowerCase();
+      const foundRow = rows.find((row) =>
+        row.some((cell) => String(cell).trim().toLowerCase() === codeLower)
+      );
+      if (!foundRow) return;
+      const codeIdx = foundRow.findIndex(
+        (cell) => String(cell).trim().toLowerCase() === codeLower
+      );
+      if (foundRow.length >= codeIdx + 5) {
+        const selfVal = parseNumVN(foundRow[codeIdx + 4]);
+        const evalVal = foundRow.length > codeIdx + 6 ? parseNumVN(foundRow[codeIdx + 6]) : null;
+        const okSelf = selfVal !== null && selfVal >= 0 && selfVal <= g.max;
+        const okEval = evalVal !== null && evalVal >= 0 && evalVal <= g.max;
+        const picked = isEvalMode
+          ? okEval
+            ? evalVal
+            : okSelf
+            ? selfVal
+            : null
+          : okSelf
+          ? selfVal
+          : okEval
+          ? evalVal
+          : null;
+        if (picked !== null) {
           matched.push({ id: g.id, name: g.name, max: g.max, val: picked });
+          return;
         }
+      }
+      const nums = foundRow
+        .slice(codeIdx + 2)
+        .map((c) => parseNumVN(c))
+        .filter((n) => n !== null && n >= 0 && n <= g.max);
+      if (nums.length > 0) {
+        matched.push({ id: g.id, name: g.name, max: g.max, val: nums[nums.length - 1] });
       }
     });
     setBm07PreviewRows(matched);
+  };
+
+  const parseBM07Text = (rawText) => {
+    const rows = /<table|<tr/i.test(String(rawText || ''))
+      ? extractRowsFromHtmlString(rawText)
+      : extractRowsFromPlainText(rawText);
+    parseBM07FromRows(rows);
   };
 
   const applyBM07Import = () => {
@@ -2986,28 +3267,64 @@ function MainApp() {
     });
     setBm07ImportModal(false);
     setBm07PasteText('');
+    setBm07ImportError('');
     setBm07PreviewRows([]);
     appendLog(currentUser, `Nhập điểm từ file BM 07 cho ${targetStaff.name}`);
     showToast(`Đã nhập ${bm07PreviewRows.length} tiêu chí chung từ Biểu mẫu 07!`);
   };
 
-  // Phân tích dữ liệu nhập ngược từ file Word TC-06
-  const parseTC06Text = (rawText) => {
-    const lines = String(rawText || '')
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
+  // Phân tích dữ liệu nhập ngược từ file Word TC-06 (.docx, .doc HTML, Copy-Paste)
+  const parseTC06FromRows = (rows) => {
+    const deptInfo = DEPARTMENTS.find((d) => d.id === selectedOrgId) || DEPARTMENTS[0];
+    const isEvalOrg =
+      currentUser.id === 'ADMIN' || currentUser.id === 101 || currentUser.id === deptInfo.phtId;
     const matched = [];
     ORG_CRITERIA_25.forEach((c) => {
-      const foundLine = lines.find((line) => line.includes(c.id));
-      if (foundLine) {
-        const nums = (foundLine.match(/\b[0-4]\b/g) || []).map((n) => Number(n));
-        if (nums.length > 0) {
-          matched.push({ id: c.id, name: c.name, level: nums[nums.length - 1] });
+      const codeUpper = c.id.toUpperCase();
+      const foundRow = rows.find((row) =>
+        row.some((cell) => String(cell).trim().toUpperCase() === codeUpper)
+      );
+      if (!foundRow) return;
+      const codeIdx = foundRow.findIndex(
+        (cell) => String(cell).trim().toUpperCase() === codeUpper
+      );
+      if (foundRow.length >= codeIdx + 4) {
+        const sLv = parseNumVN(foundRow[codeIdx + 3]);
+        const eLv = foundRow.length > codeIdx + 5 ? parseNumVN(foundRow[codeIdx + 5]) : null;
+        const okS = sLv !== null && Number.isInteger(sLv) && sLv >= 0 && sLv <= 4;
+        const okE = eLv !== null && Number.isInteger(eLv) && eLv >= 0 && eLv <= 4;
+        const picked = isEvalOrg
+          ? okE
+            ? eLv
+            : okS
+            ? sLv
+            : null
+          : okS
+          ? sLv
+          : okE
+          ? eLv
+          : null;
+        if (picked !== null) {
+          matched.push({ id: c.id, name: c.name, level: picked });
+          return;
         }
+      }
+      const lvs = foundRow
+        .slice(codeIdx + 2)
+        .map((v) => parseNumVN(v))
+        .filter((n) => n !== null && Number.isInteger(n) && n >= 0 && n <= 4);
+      if (lvs.length > 0) {
+        matched.push({ id: c.id, name: c.name, level: lvs[lvs.length - 1] });
       }
     });
     setTc06PreviewRows(matched);
+  };
+
+  const parseTC06Text = (rawText) => {
+    const rows = /<table|<tr/i.test(String(rawText || ''))
+      ? extractRowsFromHtmlString(rawText)
+      : extractRowsFromPlainText(rawText);
+    parseTC06FromRows(rows);
   };
 
   const applyTC06Import = () => {
@@ -3036,6 +3353,7 @@ function MainApp() {
     });
     setTc06ImportModal(false);
     setTc06PasteText('');
+    setTc06ImportError('');
     setTc06PreviewRows([]);
     appendLog(currentUser, `Nhập điểm từ file TC-06 cho ${deptInfo.name}`);
     showToast(`Đã nhập ${tc06PreviewRows.length} tiêu chí đánh giá Tổ từ Mẫu TC-06!`);
@@ -5461,69 +5779,136 @@ function MainApp() {
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden">
             <div className="p-4 bg-emerald-900 text-white flex items-center justify-between">
               <div className="text-xs font-extrabold uppercase">
-                Nhập ngược điểm KPI Quý từ Biểu mẫu 03 (.doc / Copy-Paste từ Word)
+                Nhập ngược điểm KPI Quý từ Biểu mẫu 03 (.docx / .doc / Copy-Paste từ Word)
               </div>
               <button
                 type="button"
-                onClick={() => setBm03ImportModal(false)}
+                onClick={() => {
+                  setBm03ImportModal(false);
+                  setBm03ImportError('');
+                }}
                 className="p-1 rounded-lg hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-5 space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Cách 1: Chọn tệp Biểu mẫu 03 (.doc / .txt / .html) đã điền điểm từ máy tính
-                </label>
-                <input
-                  type="file"
-                  accept=".doc,.html,.htm,.txt"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                      const raw = String(ev.target?.result || '');
-                      const plain = raw.replace(/<[^>]+>/g, '\t');
-                      setBm03PasteText(plain);
-                      parseBM03Text(plain);
-                    };
-                    reader.readAsText(file, 'utf-8');
-                  }}
-                  className="w-full p-2 rounded-xl border border-slate-300 bg-slate-50"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Cách 1: Chọn tệp BM 03 (.docx, .doc, .html, .txt)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".docx,.doc,.html,.htm,.txt"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setBm03ImportError('');
+                      setBm03FileName(file.name);
+                      try {
+                        const { rows, previewText } = await extractTableRowsFromFile(file);
+                        setBm03PasteText(previewText);
+                        setBm03ParsedRows(rows);
+                        parseBM03FromRows(rows, bm03ImportSource);
+                      } catch (err) {
+                        setBm03ParsedRows([]);
+                        setBm03PreviewRows([]);
+                        setBm03ImportError(err?.message || 'Không thể đọc tệp đã chọn.');
+                      }
+                    }}
+                    className="w-full p-2 rounded-xl border border-slate-300 bg-slate-50"
+                  />
+                  {bm03FileName && (
+                    <div className="text-[11px] text-emerald-700 font-semibold mt-1 truncate">
+                      Tệp đã chọn: {bm03FileName}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Đọc điểm từ cột trong tệp Biểu mẫu 03
+                  </label>
+                  <select
+                    value={bm03ImportSource}
+                    onChange={(e) => {
+                      const nextSrc = e.target.value;
+                      setBm03ImportSource(nextSrc);
+                      if (bm03ParsedRows.length > 0) {
+                        parseBM03FromRows(bm03ParsedRows, nextSrc);
+                      } else if (bm03PasteText) {
+                        parseBM03Text(bm03PasteText, nextSrc);
+                      }
+                    }}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
+                  >
+                    <option value="auto">
+                      Tự động ({canEditEval ? 'Ưu tiên cột Người ĐG chấm' : 'Ưu tiên cột Tự chấm'})
+                    </option>
+                    <option value="self">Đọc từ cột Viên chức tự chấm (SL / CL / TĐ)</option>
+                    <option value="eval">Đọc từ cột Người đánh giá chấm (SL / CL / TĐ)</option>
+                  </select>
+                </div>
               </div>
+
+              {bm03ImportError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 font-bold">
+                  ⚠ {bm03ImportError}
+                </div>
+              )}
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
                   Cách 2: Hoặc bôi đen bảng trong Word (Ctrl+C) rồi dán trực tiếp (Ctrl+V) vào đây
                 </label>
                 <textarea
-                  rows={5}
+                  rows={4}
                   value={bm03PasteText}
                   onChange={(e) => {
+                    setBm03ImportError('');
                     setBm03PasteText(e.target.value);
-                    parseBM03Text(e.target.value);
+                    parseBM03Text(e.target.value, bm03ImportSource);
                   }}
-                  placeholder="Dán nội dung bảng Biểu mẫu 03 có chứa Mã SP (VD: GV1.01, TT1.01-CM...) và 3 cột SL% CL% TĐ%..."
+                  placeholder="Dán nội dung bảng Biểu mẫu 03 có chứa Mã SP (VD: GV1.01, TT1.01-CM...) và các cột SL% CL% TĐ%..."
                   className="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-[11px]"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 max-h-40 overflow-y-auto">
-                <div className="font-bold text-slate-800 mb-1">
-                  Kết quả nhận diện tự động ({bm03PreviewRows.length}/{quarterObj.tasks.length} đầu việc):
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 max-h-44 overflow-y-auto">
+                <div className="font-bold text-slate-800 mb-1.5 flex items-center justify-between">
+                  <span>
+                    Kết quả nhận diện tự động ({bm03PreviewRows.length}/{quarterObj.tasks.length} đầu việc):
+                  </span>
+                  {bm03PreviewRows.length > 0 && (
+                    <span className="text-emerald-700">
+                      Tổng điểm dự kiến:{' '}
+                      {round2(bm03PreviewRows.reduce((s, r) => s + r.pts, 0)).toFixed(2)}đ
+                    </span>
+                  )}
                 </div>
                 {bm03PreviewRows.length === 0 ? (
-                  <div className="text-slate-400">Chưa nhận diện được dòng điểm nào.</div>
+                  <div className="text-slate-500">
+                    Chưa nhận diện được dòng điểm nào. Hãy kiểm tra tệp BM 03 có đúng mã đầu việc của{' '}
+                    <b>{targetStaff.name}</b> và đã điền số vào các cột SL% / CL% / TĐ% chưa.
+                  </div>
                 ) : (
                   <div className="space-y-1">
                     {bm03PreviewRows.map((r) => (
-                      <div key={r.taskId} className="flex justify-between text-[11px]">
-                        <span className="font-bold text-blue-900">{r.code}</span>
+                      <div
+                        key={r.taskId}
+                        className="flex items-center justify-between text-[11px] bg-white px-2.5 py-1 rounded-lg border border-slate-200"
+                      >
+                        <span className="font-bold text-blue-900">
+                          {r.code}{' '}
+                          <span className="text-[10px] font-normal text-slate-500">
+                            ({r.pickedFrom})
+                          </span>
+                        </span>
                         <span>
-                          SL: <b>{r.sl}%</b> • CL: <b>{r.cl}%</b> • TĐ: <b>{r.td}%</b>
+                          SL: <b>{r.sl}%</b> • CL: <b>{r.cl}%</b> • TĐ: <b>{r.td}%</b> →{' '}
+                          <b className="text-emerald-700">{r.pts.toFixed(2)}đ</b>
                         </span>
                       </div>
                     ))}
@@ -5534,7 +5919,10 @@ function MainApp() {
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setBm03ImportModal(false)}
+                  onClick={() => {
+                    setBm03ImportModal(false);
+                    setBm03ImportError('');
+                  }}
                   className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold"
                 >
                   Hủy
@@ -5544,7 +5932,7 @@ function MainApp() {
                   onClick={applyBM03Import}
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                 >
-                  Xác nhận nhập điểm từ BM 03
+                  Xác nhận nhập điểm ({bm03PreviewRows.length} đầu việc)
                 </button>
               </div>
             </div>
@@ -5560,11 +5948,14 @@ function MainApp() {
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden">
             <div className="p-4 bg-indigo-900 text-white flex items-center justify-between">
               <div className="text-xs font-extrabold uppercase">
-                Nhập ngược điểm Tiêu chí chung (30đ) từ Biểu mẫu 07
+                Nhập ngược điểm Tiêu chí chung (30đ) từ Biểu mẫu 07 (.docx / .doc)
               </div>
               <button
                 type="button"
-                onClick={() => setBm07ImportModal(false)}
+                onClick={() => {
+                  setBm07ImportModal(false);
+                  setBm07ImportError('');
+                }}
                 className="p-1 rounded-lg hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
@@ -5573,28 +5964,37 @@ function MainApp() {
             <div className="p-5 space-y-4 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Chọn tệp Biểu mẫu 07 (.doc / .txt / .html) hoặc dán bảng từ Word
+                  Chọn tệp Biểu mẫu 07 (.docx, .doc, .html, .txt) hoặc dán bảng từ Word
                 </label>
                 <input
                   type="file"
-                  accept=".doc,.html,.htm,.txt"
-                  onChange={(e) => {
+                  accept=".docx,.doc,.html,.htm,.txt"
+                  onChange={async (e) => {
                     const file = e.target.files?.[0];
+                    e.target.value = '';
                     if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                      const plain = String(ev.target?.result || '').replace(/<[^>]+>/g, '\t');
-                      setBm07PasteText(plain);
-                      parseBM07Text(plain);
-                    };
-                    reader.readAsText(file, 'utf-8');
+                    setBm07ImportError('');
+                    try {
+                      const { rows, previewText } = await extractTableRowsFromFile(file);
+                      setBm07PasteText(previewText);
+                      parseBM07FromRows(rows);
+                    } catch (err) {
+                      setBm07PreviewRows([]);
+                      setBm07ImportError(err?.message || 'Không thể đọc tệp Biểu mẫu 07.');
+                    }
                   }}
                   className="w-full p-2 rounded-xl border border-slate-300 bg-slate-50 mb-2"
                 />
+                {bm07ImportError && (
+                  <div className="p-2.5 mb-2 rounded-xl bg-red-50 border border-red-200 text-red-800 font-bold">
+                    ⚠ {bm07ImportError}
+                  </div>
+                )}
                 <textarea
                   rows={5}
                   value={bm07PasteText}
                   onChange={(e) => {
+                    setBm07ImportError('');
                     setBm07PasteText(e.target.value);
                     parseBM07Text(e.target.value);
                   }}
@@ -5620,7 +6020,10 @@ function MainApp() {
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setBm07ImportModal(false)}
+                  onClick={() => {
+                    setBm07ImportModal(false);
+                    setBm07ImportError('');
+                  }}
                   className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold"
                 >
                   Hủy
@@ -5646,11 +6049,14 @@ function MainApp() {
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden">
             <div className="p-4 bg-blue-900 text-white flex items-center justify-between">
               <div className="text-xs font-extrabold uppercase">
-                Nhập ngược mức chấm 0–4 của Tổ từ Mẫu TC-06 (.doc / Word)
+                Nhập ngược mức chấm 0–4 của Tổ từ Mẫu TC-06 (.docx / .doc / Word)
               </div>
               <button
                 type="button"
-                onClick={() => setTc06ImportModal(false)}
+                onClick={() => {
+                  setTc06ImportModal(false);
+                  setTc06ImportError('');
+                }}
                 className="p-1 rounded-lg hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
@@ -5659,28 +6065,37 @@ function MainApp() {
             <div className="p-5 space-y-4 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Chọn tệp Mẫu TC-06 (.doc / .txt / .html) hoặc dán bảng từ Word
+                  Chọn tệp Mẫu TC-06 (.docx, .doc, .html, .txt) hoặc dán bảng từ Word
                 </label>
                 <input
                   type="file"
-                  accept=".doc,.html,.htm,.txt"
-                  onChange={(e) => {
+                  accept=".docx,.doc,.html,.htm,.txt"
+                  onChange={async (e) => {
                     const file = e.target.files?.[0];
+                    e.target.value = '';
                     if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                      const plain = String(ev.target?.result || '').replace(/<[^>]+>/g, '\t');
-                      setTc06PasteText(plain);
-                      parseTC06Text(plain);
-                    };
-                    reader.readAsText(file, 'utf-8');
+                    setTc06ImportError('');
+                    try {
+                      const { rows, previewText } = await extractTableRowsFromFile(file);
+                      setTc06PasteText(previewText);
+                      parseTC06FromRows(rows);
+                    } catch (err) {
+                      setTc06PreviewRows([]);
+                      setTc06ImportError(err?.message || 'Không thể đọc tệp Mẫu TC-06.');
+                    }
                   }}
                   className="w-full p-2 rounded-xl border border-slate-300 bg-slate-50 mb-2"
                 />
+                {tc06ImportError && (
+                  <div className="p-2.5 mb-2 rounded-xl bg-red-50 border border-red-200 text-red-800 font-bold">
+                    ⚠ {tc06ImportError}
+                  </div>
+                )}
                 <textarea
                   rows={5}
                   value={tc06PasteText}
                   onChange={(e) => {
+                    setTc06ImportError('');
                     setTc06PasteText(e.target.value);
                     parseTC06Text(e.target.value);
                   }}
@@ -5706,7 +6121,10 @@ function MainApp() {
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
-                  onClick={() => setTc06ImportModal(false)}
+                  onClick={() => {
+                    setTc06ImportModal(false);
+                    setTc06ImportError('');
+                  }}
                   className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold"
                 >
                   Hủy
