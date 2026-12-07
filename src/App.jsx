@@ -2931,6 +2931,11 @@ function MainApp() {
       return;
     }
 
+    if (isQuarterLocked && stepKey !== 'step4' && !isAdmin) {
+      showToast('Kỳ đánh giá đã được Hiệu trưởng khóa sổ (Bước 4), không thể thay đổi.', 'error');
+      return;
+    }
+
     // PHT chỉ thẩm định Bước 3 khi thành viên đã tự đánh giá (Bước 1) và Tổ trưởng đã chấm (Bước 2)
     if (stepKey === 'step3' && !quarterObj.approvals?.step3 && !isAdmin) {
       if (!quarterObj.approvals?.step1 || !quarterObj.approvals?.step2) {
@@ -3484,6 +3489,7 @@ function MainApp() {
                 </button>
               );
             })}
+
             {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
               <button
                 onClick={() => setActiveTab('logs')}
@@ -3501,76 +3507,84 @@ function MainApp() {
         </div>
       </header>
 
-      {/* NỘI DUNG TỪNG PHÂN HỆ */}
       <main className="max-w-7xl mx-auto px-4 pt-6 space-y-6">
         {/* ================================================================== */}
-        {/* PHÂN HỆ 1: TỔNG QUAN & QUY CHẾ 243/QĐ-THPTNT + DANH MỤC VỊ TRÍ    */}
+        {/* PHÂN HỆ 1: TỔNG QUAN & QUY CHẾ ĐÁNH GIÁ TRƯỜNG THPT NAM TRỰC       */}
         {/* ================================================================== */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="text-xs font-bold text-slate-500 uppercase">Quy mô Trường THPT Nam Trực</div>
-                <div className="text-2xl font-black text-blue-900 mt-1">33 Lớp • 1.448 HS</div>
-                <div className="text-xs text-slate-600 mt-1">K10: 484 HS • K11: 464 HS • K12: 500 HS</div>
-              </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="text-xs font-bold text-slate-500 uppercase">Đội ngũ CBGVNV &amp; Tổ</div>
-                <div className="text-2xl font-black text-emerald-700 mt-1">84 Người • 07 Tổ</div>
-                <div className="text-xs text-slate-600 mt-1">06 Tổ chuyên môn &amp; 01 Tổ Văn phòng (QĐ 158)</div>
-              </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="text-xs font-bold text-slate-500 uppercase">Thang điểm chuẩn 100</div>
-                <div className="text-2xl font-black text-indigo-700 mt-1">30đ (A) + 70đ (B)</div>
-                <div className="text-xs text-slate-600 mt-1">B năm = TB cộng Quý I, Quý II, Quý III</div>
-              </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="text-xs font-bold text-slate-500 uppercase">Công thức tính KPI</div>
-                <div className="text-lg font-black text-amber-700 mt-1">SL×20% + CL×65% + TĐ×15%</div>
-                <div className="text-xs text-slate-600 mt-1">Vượt: 100% • Đạt: 90% • Không MC: 0%</div>
-              </div>
-            </div>
-
-            {/* BẢNG TRA CỨU DANH MỤC SẢN PHẨM, CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-900">
-                    DANH MỤC SẢN PHẨM, CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM (6 TRỤC — 70,00 ĐIỂM/QUÝ)
+                  <h2 className="text-base font-extrabold text-slate-900 uppercase">
+                    TỔNG QUAN HỆ THỐNG ĐÁNH GIÁ VIÊN CHỨC — NĂM HỌC 2026 – 2027
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    Chuẩn hóa theo Thông tư 99/2026/TT-BGDĐT (18 tiết/tuần), Quyết định 5464/QĐ-SGDĐT và Quy chế 243/QĐ-THPTNT
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Áp dụng Quy chế số 243/QĐ-THPTNT ngày 26/11/2026, Nghị định 233/2026/NĐ-CP, Quy định 227-QĐ/TW và Thông tư 99/2026/TT-BGDĐT
                   </p>
                 </div>
-                <button
-                  onClick={exportPositionCatalogsWord}
-                  className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                >
-                  <Download className="w-4 h-4" />
-                  Tải Trọn bộ Danh mục Vị trí (.doc)
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={exportPositionCatalogsWord}
+                    className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                  >
+                    <Download className="w-4 h-4" />
+                    Tải 16 Danh mục VTVL (.doc)
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('kpi')}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                  >
+                    <ClipboardCheck className="w-4 h-4" />
+                    Vào chấm điểm KPI Quý →
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {POSITION_CATALOGS.map((cat) => {
-                  const totalPts = round2(cat.tasks.reduce((s, t) => s + t.points, 0));
-                  return (
-                    <div
-                      key={cat.id}
-                      className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-300 transition space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px] font-extrabold">
-                          {cat.code}
-                        </span>
-                        <span className="text-xs font-black text-emerald-700">
-                          {cat.tasks.length} đầu việc • {fmtVN(totalPts)}đ
-                        </span>
-                      </div>
-                      <div className="text-xs font-extrabold text-slate-900">{cat.title}</div>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200">
+                  <div className="text-xs font-bold text-blue-700">Quy mô nhân sự</div>
+                  <div className="text-2xl font-black text-blue-950 mt-1">84 CBGVNV</div>
+                  <div className="text-[11px] text-slate-600 mt-0.5">07 Tổ • 33 lớp (1.448 HS)</div>
+                </div>
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                  <div className="text-xs font-bold text-emerald-700">Cấu trúc 06 Trục (Mục B)</div>
+                  <div className="text-2xl font-black text-emerald-950 mt-1">70,00 điểm</div>
+                  <div className="text-[11px] text-slate-600 mt-0.5">T1:25 • T2:10 • T3:10 • T4:10 • T5:8 • T6:7</div>
+                </div>
+                <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
+                  <div className="text-xs font-bold text-indigo-700">Tiêu chí chung (Mục A)</div>
+                  <div className="text-2xl font-black text-indigo-950 mt-1">30,00 điểm</div>
+                  <div className="text-[11px] text-slate-600 mt-0.5">03 Nhóm (10đ + 10đ + 10đ = 30đ)</div>
+                </div>
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                  <div className="text-xs font-bold text-amber-800">Công thức KPI công việc</div>
+                  <div className="text-sm font-black text-amber-950 mt-1.5">
+                    SL×20% + CL×65% + TĐ×15%
+                  </div>
+                  <div className="text-[11px] text-slate-600 mt-1">Vượt: 100% • Đạt: 90%</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="font-extrabold text-slate-900">1. Phạm vi hiển thị dữ liệu bảo mật</div>
+                  <p className="text-slate-600">
+                    Mỗi CBGVNV khi đăng nhập chỉ xem được hồ sơ đánh giá cá nhân của mình và bảng tổng hợp, biên bản của Tổ mình.
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="font-extrabold text-slate-900">2. Thẩm định của Phó Hiệu trưởng</div>
+                  <p className="text-slate-600">
+                    PHT trực tiếp chấm điểm Tổ trưởng của 03 tổ phụ trách và mở khóa thẩm định toàn bộ Tổ khi 100% thành viên đã đánh giá xong.
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="font-extrabold text-slate-900">3. Lưu trữ Biên bản &amp; Tổng hợp</div>
+                  <p className="text-slate-600">
+                    Hỗ trợ xuất trực tiếp tệp Word (.doc) Biên bản họp &amp; Bảng tổng hợp đánh giá Tổ sau mỗi Quý và cuối Năm học.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -3777,22 +3791,59 @@ function MainApp() {
                 </div>
               </div>
 
-              {/* Thanh Phê duyệt 4 giai đoạn */}
+              {/* Thanh Phê duyệt 4 giai đoạn (Chỉ hiển thị nút thao tác đúng thẩm quyền người đăng nhập) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {[
-                  { key: 'step1', title: '1. Viên chức tự chấm' },
-                  { key: 'step2', title: '2. Cấp trên trực tiếp chấm' },
-                  { key: 'step3', title: '3. Lãnh đạo phụ trách thẩm định' },
-                  { key: 'step4', title: '4. Hiệu trưởng duyệt & khóa sổ' },
+                  {
+                    key: 'step1',
+                    title: '1. Viên chức tự chấm',
+                    btnLabel: '✓ Xác nhận tự chấm',
+                    ownerHint: 'Thẩm quyền: Viên chức tự xác nhận',
+                  },
+                  {
+                    key: 'step2',
+                    title: '2. Cấp trên trực tiếp chấm',
+                    btnLabel: '✓ Xác nhận chấm điểm',
+                    ownerHint: 'Thẩm quyền: Cấp trên trực tiếp',
+                  },
+                  {
+                    key: 'step3',
+                    title: '3. Lãnh đạo phụ trách thẩm định',
+                    btnLabel: '✓ Xác nhận thẩm định',
+                    ownerHint: 'Thẩm quyền: PHT/HT phụ trách',
+                  },
+                  {
+                    key: 'step4',
+                    title: '4. Hiệu trưởng duyệt & khóa sổ',
+                    btnLabel: '✓ Duyệt & khóa sổ',
+                    ownerHint: 'Thẩm quyền: Hiệu trưởng',
+                  },
                 ].map((st) => {
                   const info = quarterObj.approvals?.[st.key];
+                  const isAdmin = currentUser.id === 'ADMIN';
+                  const isPrincipal = currentUser.id === 101;
+                  const hasStepAuthority =
+                    (st.key === 'step1' && (isAdmin || currentUser.id === targetStaff.id)) ||
+                    (st.key === 'step2' && (isAdmin || canDirectEvaluate(currentUser, targetStaff))) ||
+                    (st.key === 'step3' && (isAdmin || canApproveStep3(currentUser, targetStaff))) ||
+                    (st.key === 'step4' && (isAdmin || isPrincipal));
+
+                  const lockedByStep4 = isQuarterLocked && st.key !== 'step4' && !isAdmin;
+                  const waitingStep12 =
+                    st.key === 'step3' &&
+                    !info &&
+                    !isAdmin &&
+                    (!quarterObj.approvals?.step1 || !quarterObj.approvals?.step2);
+
                   return (
                     <div
                       key={st.key}
                       className={`p-3 rounded-xl border text-xs flex flex-col justify-between gap-2 ${
                         info
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                          : 'bg-slate-50 border-slate-200 text-slate-700'
+                          : hasStepAuthority
+                          ? 'bg-blue-50/40 border-blue-200 text-slate-800'
+                          : 'bg-slate-50 border-slate-200 text-slate-600'
                       }`}
                     >
                       <div className="font-extrabold">{st.title}</div>
@@ -3803,17 +3854,32 @@ function MainApp() {
                       ) : (
                         <div className="text-[11px] text-slate-400">Chưa xác nhận</div>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => handleToggleApproval(st.key)}
-                        className={`w-full py-1.5 rounded-lg font-bold text-[11px] ${
-                          info
-                            ? 'bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                            : 'bg-blue-700 text-white hover:bg-blue-800'
-                        }`}
-                      >
-                        {info ? 'Hủy xác nhận / Mở lại' : '✓ Xác nhận duyệt'}
-                      </button>
+
+                      {!hasStepAuthority ? (
+                        <div className="w-full py-1.5 px-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-500 text-center text-[11px] font-semibold">
+                          {st.ownerHint}
+                        </div>
+                      ) : lockedByStep4 ? (
+                        <div className="w-full py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-center text-[11px] font-bold flex items-center justify-center gap-1">
+                          <Lock className="w-3 h-3" /> Đã khóa sổ Bước 4
+                        </div>
+                      ) : waitingStep12 ? (
+                        <div className="w-full py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-center text-[11px] font-semibold">
+                          Chờ xong Bước 1 &amp; Bước 2
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleApproval(st.key)}
+                          className={`w-full py-1.5 rounded-lg font-bold text-[11px] transition ${
+                            info
+                              ? 'bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                              : 'bg-blue-700 text-white hover:bg-blue-800 shadow-sm'
+                          }`}
+                        >
+                          {info ? 'Hủy xác nhận / Mở lại' : st.btnLabel}
+                        </button>
+                      )}
                     </div>
                   );
                 })}
