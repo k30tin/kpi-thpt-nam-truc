@@ -24,6 +24,8 @@ import {
   ExternalLink,
   Copy,
   FolderOpen,
+  Archive,
+  RotateCcw,
 } from 'lucide-react';
 
 // ============================================================================
@@ -164,7 +166,7 @@ function NamTrucSchoolLogo({ className = 'w-16 h-16' }) {
 // ============================================================================
 // 1. CẤU HÌNH HỆ THỐNG & HẰNG SỐ TRƯỜNG THPT NAM TRỰC (NĂM HỌC 2026 - 2027)
 // ============================================================================
-const STORAGE_KEY = 'THPT_NAM_TRUC_KPI_DATA_2026_2027_v29';
+const STORAGE_KEY = 'THPT_NAM_TRUC_KPI_DATA_2026_2027_v30';
 const DEFAULT_CLOUD_URL =
   'https://script.google.com/macros/s/AKfycbxNamTrucKPI2026Placeholder/exec';
 
@@ -847,6 +849,12 @@ const createInitialData = () => {
     schoolExcellent25: false,
     staff: staffMap,
     orgEvaluations,
+    backups: {
+      Q1: null,
+      Q2: null,
+      Q3: null,
+      YEAR: null,
+    },
     auditLogs: [
       {
         id: 'log_init_1',
@@ -933,6 +941,7 @@ const normalizeAppData = (raw) => {
 
       mergedStaff[s.id] = {
         ...base.staff[s.id],
+        isParty: typeof saved.isParty === 'boolean' ? saved.isParty : base.staff[s.id].isParty,
         password: typeof saved.password === 'string' ? saved.password : '',
         generalScores,
         quarters,
@@ -966,6 +975,12 @@ const normalizeAppData = (raw) => {
     schoolExcellent25: Boolean(raw.schoolExcellent25),
     staff: mergedStaff,
     orgEvaluations: mergedOrgs,
+    backups: {
+      Q1: raw.backups?.Q1 || null,
+      Q2: raw.backups?.Q2 || null,
+      Q3: raw.backups?.Q3 || null,
+      YEAR: raw.backups?.YEAR || null,
+    },
     auditLogs: Array.isArray(raw.auditLogs) ? raw.auditLogs : base.auditLogs,
   };
 };
@@ -1361,6 +1376,8 @@ function MainApp() {
   const [resetTargetDept, setResetTargetDept] = useState('ALL');
   const [resetTargetStaffId, setResetTargetStaffId] = useState(1);
   const [resetCustomPw, setResetCustomPw] = useState('');
+  const [backupNoteInput, setBackupNoteInput] = useState('');
+  const [confirmRestoreModal, setConfirmRestoreModal] = useState(null);
   const [staffFilterDept, setStaffFilterDept] = useState('ALL');
   const [staffFilterGroup, setStaffFilterGroup] = useState('ALL');
   const [staffFilterParty, setStaffFilterParty] = useState('ALL');
@@ -1531,6 +1548,146 @@ function MainApp() {
     } catch {
       showToast('Không thể lưu dữ liệu vào bộ nhớ trình duyệt.', 'error');
     }
+  };
+
+  // ==========================================================================
+  // SAO LƯU & PHỤC HỒI DỮ LIỆU THEO MỐC (QUÝ I, QUÝ II, QUÝ III, NĂM)
+  // ==========================================================================
+  const BACKUP_PERIODS = [
+    { key: 'Q1', label: 'Kết thúc Quý I', sub: 'Giai đoạn 01/9 – 30/11/2026' },
+    { key: 'Q2', label: 'Kết thúc Quý II', sub: 'Giai đoạn 01/12/2026 – 28/02/2027' },
+    { key: 'Q3', label: 'Kết thúc Quý III', sub: 'Giai đoạn 01/3 – 31/5/2027' },
+    { key: 'YEAR', label: 'Tổng kết Năm học', sub: 'Toàn bộ Quý I–III, BM 07 & 07 Tổ' },
+  ];
+
+  const handleCreatePeriodBackup = (periodKey, downloadJson = false) => {
+    const pMeta = BACKUP_PERIODS.find((p) => p.key === periodKey) || BACKUP_PERIODS[0];
+    const now = new Date();
+    const staffClone = JSON.parse(JSON.stringify(appData.staff || {}));
+    const orgClone = JSON.parse(JSON.stringify(appData.orgEvaluations || {}));
+
+    let evaluatedCount = 0;
+    let lockedCount = 0;
+    Object.values(staffClone).forEach((s) => {
+      if (periodKey === 'YEAR') {
+        const hasAny =
+          calcGeneralTotal(s.generalScores, 'eval') > 0 ||
+          calcQuarterTotal(s.quarters?.Q1?.tasks, 'eval') > 0 ||
+          calcQuarterTotal(s.quarters?.Q2?.tasks, 'eval') > 0 ||
+          calcQuarterTotal(s.quarters?.Q3?.tasks, 'eval') > 0;
+        if (hasAny) evaluatedCount++;
+        if (s.quarters?.Q3?.approvals?.step4) lockedCount++;
+      } else {
+        const q = s.quarters?.[periodKey];
+        if (q && (calcQuarterTotal(q.tasks, 'eval') > 0 || calcQuarterTotal(q.tasks, 'self') > 0)) {
+          evaluatedCount++;
+        }
+        if (q?.approvals?.step4) lockedCount++;
+      }
+    });
+
+    const snapshotObj = {
+      periodKey,
+      periodLabel: pMeta.label,
+      createdAt: now.toLocaleString('vi-VN'),
+      createdBy: currentUser?.name || 'Admin',
+      note: backupNoteInput.trim() || `Chốt dữ liệu ${pMeta.label} năm học 2026 - 2027`,
+      stats: {
+        totalStaff: Object.keys(staffClone).length,
+        evaluatedCount,
+        lockedCount,
+      },
+      schoolExcellent25: Boolean(appData.schoolExcellent25),
+      staff: staffClone,
+      orgEvaluations: orgClone,
+    };
+
+    const nextAppData = {
+      ...appData,
+      backups: {
+        ...(appData.backups || { Q1: null, Q2: null, Q3: null, YEAR: null }),
+        [periodKey]: snapshotObj,
+      },
+    };
+    setAppData(nextAppData);
+    setBackupNoteInput('');
+    appendLog(currentUser, `Tạo bản sao lưu dữ liệu mốc [${pMeta.label}] (${evaluatedCount}/84 hồ sơ có điểm)`);
+
+    if (downloadJson) {
+      const blob = new Blob([JSON.stringify(snapshotObj, null, 2)], {
+        type: 'application/json;charset=utf-8',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Sao_luu_KPI_${periodKey}_THPT_Nam_Truc_${now.toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Đã sao lưu [${pMeta.label}] và tải tệp dự phòng .JSON về máy!`);
+    } else {
+      showToast(`Đã tạo bản sao lưu [${pMeta.label}] thành công! Hãy bấm Đẩy lên Cloud để lưu đồng bộ.`);
+    }
+  };
+
+  const handleRestorePeriodBackup = (snapshotObj, mode = 'PERIOD_ONLY') => {
+    if (!snapshotObj || !snapshotObj.staff) {
+      showToast('Dữ liệu bản sao lưu không hợp lệ.', 'error');
+      return;
+    }
+    const pKey = snapshotObj.periodKey || 'YEAR';
+    const pMeta = BACKUP_PERIODS.find((p) => p.key === pKey) || BACKUP_PERIODS[3];
+
+    setAppData((prev) => {
+      const nextStaff = { ...prev.staff };
+      Object.keys(nextStaff).forEach((idKey) => {
+        const snapSt = snapshotObj.staff[idKey];
+        if (!snapSt) return;
+        if (mode === 'FULL' || pKey === 'YEAR') {
+          nextStaff[idKey] = {
+            ...nextStaff[idKey],
+            generalScores: JSON.parse(JSON.stringify(snapSt.generalScores || nextStaff[idKey].generalScores)),
+            quarters: JSON.parse(JSON.stringify(snapSt.quarters || nextStaff[idKey].quarters)),
+          };
+        } else if (['Q1', 'Q2', 'Q3'].includes(pKey) && snapSt.quarters?.[pKey]) {
+          nextStaff[idKey] = {
+            ...nextStaff[idKey],
+            quarters: {
+              ...nextStaff[idKey].quarters,
+              [pKey]: JSON.parse(JSON.stringify(snapSt.quarters[pKey])),
+            },
+          };
+        }
+      });
+
+      const nextOrgs =
+        (mode === 'FULL' || pKey === 'YEAR') && snapshotObj.orgEvaluations
+          ? JSON.parse(JSON.stringify(snapshotObj.orgEvaluations))
+          : prev.orgEvaluations;
+
+      return {
+        ...prev,
+        schoolExcellent25:
+          mode === 'FULL' || pKey === 'YEAR'
+            ? Boolean(snapshotObj.schoolExcellent25)
+            : prev.schoolExcellent25,
+        staff: nextStaff,
+        orgEvaluations: nextOrgs,
+      };
+    });
+
+    setConfirmRestoreModal(null);
+    setIsDirty(true);
+    appendLog(
+      currentUser,
+      `Phục hồi dữ liệu từ bản sao lưu [${pMeta.label}] (Chế độ: ${
+        mode === 'FULL' || pKey === 'YEAR' ? 'Toàn bộ hệ thống' : `Riêng dữ liệu ${pKey}`
+      })`
+    );
+    showToast(
+      `Đã phục hồi dữ liệu từ bản sao lưu [${pMeta.label}] thành công! Hãy bấm Đẩy lên Cloud để đồng bộ.`
+    );
   };
 
   // ==========================================================================
@@ -6094,6 +6251,154 @@ function MainApp() {
                     </button>
                   </div>
                 </div>
+
+                {/* KHUNG SAO LƯU & PHỤC HỒI DỮ LIỆU SAU MỖI QUÝ (Q1, Q2, Q3) VÀ CUỐI NĂM */}
+                <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-300 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-extrabold text-indigo-950 uppercase flex items-center gap-1.5">
+                      <Archive className="w-4 h-4 text-indigo-700" />
+                      Sao lưu &amp; Phục hồi dữ liệu chốt theo từng Quý (Quý I, Quý II, Quý III) và Tổng kết Năm
+                    </div>
+                    <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[11px] font-bold cursor-pointer flex items-center gap-1.5 shadow-sm">
+                      <Upload className="w-3.5 h-3.5" />
+                      Nạp tệp sao lưu từ máy (.json)
+                      <input
+                        type="file"
+                        accept=".json"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!f) return;
+                          try {
+                            const txt = await f.text();
+                            const parsed = JSON.parse(txt);
+                            if (!parsed || !parsed.staff) {
+                              showToast('Tệp JSON không phải là bản sao lưu dữ liệu KPI hợp lệ.', 'error');
+                              return;
+                            }
+                            const pKey = ['Q1', 'Q2', 'Q3', 'YEAR'].includes(parsed.periodKey)
+                              ? parsed.periodKey
+                              : 'YEAR';
+                            const normalizedSnap = {
+                              ...parsed,
+                              periodKey: pKey,
+                              periodLabel:
+                                parsed.periodLabel ||
+                                BACKUP_PERIODS.find((x) => x.key === pKey)?.label ||
+                                'Bản sao lưu từ tệp',
+                              createdAt: parsed.createdAt || new Date().toLocaleString('vi-VN'),
+                            };
+                            setAppData((prev) => ({
+                              ...prev,
+                              backups: {
+                                ...(prev.backups || { Q1: null, Q2: null, Q3: null, YEAR: null }),
+                                [pKey]: normalizedSnap,
+                              },
+                            }));
+                            setConfirmRestoreModal(normalizedSnap);
+                          } catch {
+                            showToast('Không thể đọc tệp sao lưu JSON.', 'error');
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={backupNoteInput}
+                      onChange={(e) => setBackupNoteInput(e.target.value)}
+                      placeholder="Nhập ghi chú đợt sao lưu (VD: Chốt điểm Quý I sau khi Hiệu trưởng duyệt khóa sổ ngày 25/12/2026)..."
+                      className="flex-1 p-2 rounded-xl border border-indigo-200 bg-white text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {BACKUP_PERIODS.map((bp) => {
+                      const snap = appData.backups?.[bp.key];
+                      return (
+                        <div
+                          key={bp.key}
+                          className={`p-3.5 rounded-xl border text-xs flex flex-col justify-between gap-2.5 ${
+                            snap
+                              ? 'bg-white border-emerald-300 shadow-sm'
+                              : 'bg-white/70 border-slate-200'
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="font-extrabold text-slate-900">{bp.label}</span>
+                              {snap ? (
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                  Đã sao lưu
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">
+                                  Chưa chốt
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-500">{bp.sub}</div>
+
+                            {snap ? (
+                              <div className="pt-1.5 mt-1.5 border-t border-slate-100 text-[11px] text-slate-700 space-y-0.5">
+                                <div>
+                                  <b>Thời điểm:</b> {snap.createdAt}
+                                </div>
+                                <div>
+                                  <b>Hồ sơ có điểm:</b> {snap.stats?.evaluatedCount || 0}/84 •{' '}
+                                  <b>Khóa sổ:</b> {snap.stats?.lockedCount || 0}
+                                </div>
+                                <div className="text-[10px] text-slate-500 italic line-clamp-2">
+                                  {snap.note}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="pt-1.5 mt-1.5 border-t border-slate-100 text-[11px] text-slate-400 italic">
+                                Chưa có bản sao lưu chốt kỳ này.
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="space-y-1.5 pt-1">
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleCreatePeriodBackup(bp.key, false)}
+                                className="py-1.5 px-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[11px] flex items-center justify-center gap-1"
+                              >
+                                <Archive className="w-3 h-3" />
+                                Sao lưu
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleCreatePeriodBackup(bp.key, true)}
+                                className="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-1"
+                                title="Sao lưu và tải tệp .json về máy"
+                              >
+                                <Download className="w-3 h-3" />
+                                Tải .JSON
+                              </button>
+                            </div>
+
+                            {snap && (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmRestoreModal(snap)}
+                                className="w-full py-1.5 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-bold text-[11px] flex items-center justify-center gap-1"
+                              >
+                                <RotateCcw className="w-3 h-3 text-amber-700" />
+                                Phục hồi dữ liệu mốc này
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -6210,7 +6515,41 @@ function MainApp() {
                             <div className="text-slate-400 italic">{s.specialTask}</div>
                           </td>
                           <td className="p-2 text-center">
-                            {s.isParty ? (
+                            {isGlobalViewer ? (
+                              <button
+                                type="button"
+                                title="Bấm để chuyển đổi trạng thái Đảng viên / Quần chúng"
+                                onClick={() => {
+                                  const nextParty = !s.isParty;
+                                  setIsDirty(true);
+                                  setAppData((prev) => ({
+                                    ...prev,
+                                    staff: {
+                                      ...prev.staff,
+                                      [s.id]: { ...prev.staff[s.id], isParty: nextParty },
+                                    },
+                                  }));
+                                  appendLog(
+                                    currentUser,
+                                    `Cập nhật trạng thái Đảng viên của ${s.name}: ${
+                                      nextParty ? 'Đảng viên' : 'Quần chúng'
+                                    }`
+                                  );
+                                  showToast(
+                                    `Đã chuyển đ/c ${s.name} sang ${
+                                      nextParty ? 'Đảng viên' : 'Quần chúng'
+                                    }!`
+                                  );
+                                }}
+                                className={`px-2 py-0.5 rounded-full font-bold text-[10px] border transition ${
+                                  s.isParty
+                                    ? 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100'
+                                    : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200'
+                                }`}
+                              >
+                                {s.isParty ? 'Đảng viên' : 'Quần chúng'}
+                              </button>
+                            ) : s.isParty ? (
                               <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold text-[10px]">
                                 Đảng viên
                               </span>
@@ -7208,6 +7547,103 @@ function MainApp() {
                   className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"
                 >
                   Lưu mật khẩu mới
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* MODAL 6: XÁC NHẬN PHỤC HỒI DỮ LIỆU TỪ BẢN SAO LƯU KỲ ĐÁNH GIÁ       */}
+      {/* ==================================================================== */}
+      {confirmRestoreModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+            <div className="p-4 bg-amber-700 text-white flex items-center justify-between">
+              <div className="text-xs font-extrabold uppercase flex items-center gap-1.5">
+                <RotateCcw className="w-4 h-4" />
+                Xác nhận Phục hồi dữ liệu — {confirmRestoreModal.periodLabel}
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmRestoreModal(null)}
+                className="p-1 rounded-lg hover:bg-white/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs">
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1 text-slate-800">
+                <div>
+                  <b>Mốc sao lưu:</b> {confirmRestoreModal.periodLabel}
+                </div>
+                <div>
+                  <b>Thời điểm tạo bản sao lưu:</b> {confirmRestoreModal.createdAt} (bởi{' '}
+                  {confirmRestoreModal.createdBy || 'Admin'})
+                </div>
+                <div>
+                  <b>Thống kê trong bản sao lưu:</b>{' '}
+                  {confirmRestoreModal.stats?.evaluatedCount || 0}/84 hồ sơ đã chấm điểm •{' '}
+                  {confirmRestoreModal.stats?.lockedCount || 0} hồ sơ đã khóa sổ
+                </div>
+                {confirmRestoreModal.note && (
+                  <div className="text-slate-600 italic">
+                    <b>Ghi chú:</b> {confirmRestoreModal.note}
+                  </div>
+                )}
+              </div>
+
+              <p className="text-slate-600">
+                Hệ thống giữ nguyên mật khẩu đăng nhập cá nhân của 84 CBGVNV. Vui lòng chọn phạm vi dữ liệu muốn phục hồi:
+              </p>
+
+              <div className="space-y-2">
+                {['Q1', 'Q2', 'Q3'].includes(confirmRestoreModal.periodKey) && (
+                  <button
+                    type="button"
+                    onClick={() => handleRestorePeriodBackup(confirmRestoreModal, 'PERIOD_ONLY')}
+                    className="w-full p-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-left flex items-center justify-between gap-2 shadow"
+                  >
+                    <div>
+                      <div>
+                        1. Chỉ phục hồi dữ liệu riêng {confirmRestoreModal.periodLabel} (Khuyên dùng)
+                      </div>
+                      <div className="text-[10.5px] font-normal text-blue-100">
+                        Khôi phục điểm, minh chứng &amp; trạng thái duyệt của riêng{' '}
+                        {confirmRestoreModal.periodKey}, không làm ảnh hưởng các quý khác
+                      </div>
+                    </div>
+                    <RotateCcw className="w-4 h-4 shrink-0" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleRestorePeriodBackup(confirmRestoreModal, 'FULL')}
+                  className="w-full p-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-left flex items-center justify-between gap-2 shadow"
+                >
+                  <div>
+                    <div>
+                      {['Q1', 'Q2', 'Q3'].includes(confirmRestoreModal.periodKey)
+                        ? '2. Phục hồi toàn bộ dữ liệu hệ thống về đúng thời điểm này'
+                        : 'Phục hồi toàn bộ dữ liệu Tổng kết Năm học (Quý I–III, BM 07 & 07 Tổ)'}
+                    </div>
+                    <div className="text-[10.5px] font-normal text-amber-100">
+                      Khôi phục toàn bộ điểm các quý, Tiêu chí chung 30đ và đánh giá 07 Tổ tại thời điểm chốt
+                    </div>
+                  </div>
+                  <RotateCcw className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
+
+              <div className="flex justify-end pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setConfirmRestoreModal(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                >
+                  Hủy bỏ
                 </button>
               </div>
             </div>
