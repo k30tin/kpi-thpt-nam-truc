@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Users,
   FileText,
@@ -7,12 +7,7 @@ import {
   Download,
   Upload,
   Lock,
-  Unlock,
-  Plus,
-  Trash2,
-  Search,
   Award,
-  BarChart3,
   ShieldCheck,
   Cloud,
   RefreshCw,
@@ -22,731 +17,734 @@ import {
   ClipboardCheck,
   Building2,
   History,
-  FileSpreadsheet,
-  Eye,
   X,
-  Check,
   HelpCircle,
-  Sparkles,
   Save,
+  FileSpreadsheet,
+  ExternalLink,
+  Copy,
+  FolderOpen,
 } from 'lucide-react';
+
+// ============================================================================
+// BIỂU TRƯNG CHÍNH THỨC TRƯỜNG THPT NAM TRỰC (1973 - NINH BÌNH)
+// ============================================================================
+function NamTrucSchoolLogo({ className = 'w-16 h-16' }) {
+  return (
+    <svg
+      viewBox="0 0 300 300"
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="Logo Trường THPT Nam Trực"
+    >
+      <defs>
+        <path id="namTrucTopArc" d="M 38,155 A 112,112 0 1,1 262,155" />
+      </defs>
+      {/* Nền tròn trắng & 3 vòng viền đồng tâm chuẩn nhận diện */}
+      <circle cx="150" cy="150" r="146" fill="#ffffff" stroke="#1e2478" strokeWidth="6" />
+      <circle cx="150" cy="150" r="138" fill="none" stroke="#c81e1e" strokeWidth="3" />
+      <circle cx="150" cy="150" r="132" fill="none" stroke="#1e2478" strokeWidth="2.5" />
+      <circle cx="150" cy="150" r="93" fill="#ffffff" stroke="#1e2478" strokeWidth="3.5" />
+
+      {/* Dòng chữ vòng cung: TRƯỜNG TRUNG HỌC PHỔ THÔNG NAM TRỰC */}
+      <text
+        fill="#1e2478"
+        fontSize="16.5"
+        fontWeight="900"
+        fontFamily="Arial, sans-serif"
+        letterSpacing="0.8"
+      >
+        <textPath href="#namTrucTopArc" startOffset="50%" textAnchor="middle">
+          TRƯỜNG TRUNG HỌC PHỔ THÔNG NAM TRỰC
+        </textPath>
+      </text>
+
+      {/* Cành nguyệt quế xanh lá bên trái */}
+      <path
+        d="M 124,185 C 88,162 84,116 112,84"
+        fill="none"
+        stroke="#047857"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      <g fill="#059669">
+        <ellipse cx="108" cy="87" rx="4.5" ry="9" transform="rotate(28 108 87)" />
+        <ellipse cx="97" cy="100" rx="4.5" ry="9.5" transform="rotate(-38 97 100)" />
+        <ellipse cx="107" cy="106" rx="4" ry="8.5" transform="rotate(25 107 106)" />
+        <ellipse cx="91" cy="117" rx="4.5" ry="10" transform="rotate(-48 91 117)" />
+        <ellipse cx="102" cy="122" rx="4.2" ry="8.5" transform="rotate(20 102 122)" />
+        <ellipse cx="89" cy="135" rx="4.5" ry="10" transform="rotate(-55 89 135)" />
+        <ellipse cx="101" cy="139" rx="4.2" ry="8.5" transform="rotate(14 101 139)" />
+        <ellipse cx="92" cy="153" rx="4.5" ry="10" transform="rotate(-62 92 153)" />
+        <ellipse cx="105" cy="155" rx="4.2" ry="8.5" transform="rotate(8 105 155)" />
+        <ellipse cx="100" cy="169" rx="4.5" ry="9.5" transform="rotate(-68 100 169)" />
+        <ellipse cx="113" cy="170" rx="4.2" ry="8.5" transform="rotate(2 113 170)" />
+        <ellipse cx="112" cy="182" rx="4.2" ry="9" transform="rotate(-72 112 182)" />
+      </g>
+
+      {/* Ngọn đuốc tri thức */}
+      <path
+        d="M 134,118 L 154,118 L 149,179 L 139,179 Z"
+        fill="#1e2478"
+      />
+      <rect x="131" y="112" width="26" height="4.5" rx="2" fill="#1e2478" />
+      <path
+        d="M 144,110 C 127,104 126,88 139,79 C 136,88 141,92 145,86 C 143,78 148,70 155,66 C 151,76 157,80 161,88 C 164,96 159,107 144,110 Z"
+        fill="#dc2626"
+      />
+
+      {/* Trang sách mở & biểu tượng nguyên tử khoa học */}
+      <path
+        d="M 152,126 C 168,121 186,122 203,127 L 200,174 C 184,169 167,169 152,175 Z"
+        fill="#ffffff"
+        stroke="#1e2478"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M 152,130 C 170,126 189,127 208,132 L 204,179 C 186,174 168,174 152,179 Z"
+        fill="#ffffff"
+        stroke="#1e2478"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <g transform="translate(180, 152)" stroke="#dc2626" strokeWidth="1.5" fill="none">
+        <ellipse rx="14" ry="5.5" transform="rotate(0)" />
+        <ellipse rx="14" ry="5.5" transform="rotate(60)" />
+        <ellipse rx="14" ry="5.5" transform="rotate(120)" />
+        <circle r="2.2" fill="#dc2626" />
+      </g>
+
+      {/* Hai dải cánh chim & năm thành lập 1973 */}
+      <path
+        d="M 42,193 L 106,184 L 83,205 L 116,204 L 42,193 Z"
+        fill="#1e2478"
+      />
+      <path
+        d="M 258,193 L 194,184 L 217,205 L 184,204 L 258,193 Z"
+        fill="#1e2478"
+      />
+      <text
+        x="150"
+        y="211"
+        textAnchor="middle"
+        fill="#dc2626"
+        fontSize="27"
+        fontWeight="900"
+        fontFamily="Georgia, serif"
+        letterSpacing="1"
+      >
+        1973
+      </text>
+
+      {/* Dải nền xanh dưới cùng: NINH BÌNH */}
+      <path
+        d="M 52,222 L 248,222 C 228,257 192,278 150,278 C 108,278 72,257 52,222 Z"
+        fill="#2b348c"
+        stroke="#1e2478"
+        strokeWidth="2"
+      />
+      <text
+        x="150"
+        y="256"
+        textAnchor="middle"
+        fill="#ffffff"
+        fontSize="21"
+        fontWeight="900"
+        fontFamily="Georgia, serif"
+        letterSpacing="1.5"
+      >
+        NINH BÌNH
+      </text>
+    </svg>
+  );
+}
 
 // ============================================================================
 // 1. CẤU HÌNH HỆ THỐNG & HẰNG SỐ TRƯỜNG THPT NAM TRỰC (NĂM HỌC 2026 - 2027)
 // ============================================================================
-const STORAGE_KEY = 'THPT_NAM_TRUC_KPI_DATA_2026_2027_v25';
+const STORAGE_KEY = 'THPT_NAM_TRUC_KPI_DATA_2026_2027_v29';
 const DEFAULT_CLOUD_URL =
   'https://script.google.com/macros/s/AKfycbxNamTrucKPI2026Placeholder/exec';
 
-const DEPARTMENTS = [
-  { id: 'TOAN_TIN', name: 'Tổ Toán - Tin', headId: 1, phtId: 102 },
-  { id: 'NGU_VAN', name: 'Tổ Ngữ văn', headId: 20, phtId: 103 },
-  { id: 'TIENG_ANH', name: 'Tổ Tiếng Anh', headId: 35, phtId: 103 },
-  { id: 'VAT_LY_CN', name: 'Tổ Vật lý - CN', headId: 45, phtId: 101 },
-  { id: 'HOA_SINH', name: 'Tổ Hóa - Sinh', headId: 60, phtId: 102 },
-  {
-    id: 'TO_HOP',
-    name: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN',
-    headId: 75,
-    phtId: 102,
-  },
-  { id: 'VAN_PHONG', name: 'Tổ Văn phòng', headId: 92, phtId: 103 },
-];
+const GOOGLE_APPS_SCRIPT_TEMPLATE = `// ============================================================================
+// MÃ GOOGLE APPS SCRIPT — TRƯỜNG THPT NAM TRỰC (NĂM HỌC 2026 - 2027)
+// Chức năng: (1) Đồng bộ CSDL JSON vào Google Sheets + (2) Lưu Minh chứng vào Google Drive
+// ============================================================================
+const ROOT_DRIVE_FOLDER = 'Minh_Chung_THPT_Nam_Truc_2026_2027';
 
-const AXES_META = {
-  T1: { code: 'T1', name: 'Nhiệm vụ chính theo vị trí việc làm', max: 25 },
-  T2: { code: 'T2', name: 'Kế hoạch, hồ sơ, kiểm tra, đánh giá', max: 10 },
-  T3: { code: 'T3', name: 'Tổ chức hoạt động, hỗ trợ, bảo đảm chất lượng', max: 10 },
-  T4: { code: 'T4', name: 'Phát triển chuyên môn, nguồn lực', max: 10 },
-  T5: { code: 'T5', name: 'Nghiên cứu, đổi mới, chuyển đổi số', max: 8 },
-  T6: { code: 'T6', name: 'Kiểm tra, báo cáo, công tác chung', max: 7 },
-};
+function getOrCreateFolder(parent, name) {
+  const safeName = String(name || 'Khac').replace(/[\\\\/:*?"<>|]/g, '_').trim();
+  const it = parent.getFoldersByName(safeName);
+  return it.hasNext() ? it.next() : parent.createFolder(safeName);
+}
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || 'load';
+  if (action === 'load') {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('Data_JSON') || ss.insertSheet('Data_JSON');
+    const lastCol = sheet.getLastColumn();
+    if (lastCol < 1 || sheet.getLastRow() < 1) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, data: null }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    const chunks = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    const jsonStr = chunks.join('');
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, data: jsonStr ? JSON.parse(jsonStr) : null }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    // 1. Tải tệp minh chứng trực tiếp lên Google Drive của Trường
+    if (body.action === 'uploadEvidence') {
+      const root = body.rootFolderId
+        ? DriveApp.getFolderById(body.rootFolderId)
+        : getOrCreateFolder(DriveApp.getRootFolder(), ROOT_DRIVE_FOLDER);
+      const deptFolder = getOrCreateFolder(root, body.deptName || 'To_Chuyen_Mon');
+      const staffFolder = getOrCreateFolder(deptFolder, body.staffName || 'Vien_Chuc');
+      const qFolder = getOrCreateFolder(staffFolder, body.quarter || 'Quy');
+
+      const bytes = Utilities.base64Decode(body.base64Data);
+      const blob = Utilities.newBlob(bytes, body.mimeType || 'application/octet-stream', body.fileName);
+      const file = qFolder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+      return ContentService.createTextOutput(JSON.stringify({
+        ok: true,
+        fileId: file.getId(),
+        driveUrl: file.getUrl(),
+        folderPath: (body.rootFolderId ? root.getName() : ROOT_DRIVE_FOLDER) + '/' + body.deptName + '/' + body.staffName + '/' + body.quarter
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 2. Lưu toàn bộ CSDL đánh giá vào Google Sheets (chia khối 45.000 ký tự/ô)
+    if (body.action === 'save' && body.payload) {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheet = ss.getSheetByName('Data_JSON') || ss.insertSheet('Data_JSON');
+      const raw = JSON.stringify(body.payload);
+      const chunkSize = 45000;
+      const chunks = [];
+      for (let i = 0; i < raw.length; i += chunkSize) {
+        chunks.push(raw.slice(i, i + chunkSize));
+      }
+      sheet.clearContents();
+      sheet.getRange(1, 1, 1, chunks.length).setValues([chunks]);
+      sheet.getRange(2, 1).setValue('Cập nhật lúc: ' + new Date().toLocaleString('vi-VN'));
+      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
 
 // ============================================================================
-// 2. TIÊU CHÍ CHUNG 30 ĐIỂM (PHỤ LỤC 2 QUY CHẾ 243 — BIỂU MẪU 07)
+// 2. DANH SÁCH 07 TỔ CHUYÊN MÔN & TỔ VĂN PHÒNG (PHÂN CÔNG PHỤ TRÁCH BGH)
+// ============================================================================
+const DEPARTMENTS = [
+  { id: 'TOAN_TIN', name: 'Tổ Toán - Tin', headId: 1, phtId: 60 },
+  { id: 'NGU_VAN', name: 'Tổ Ngữ văn', headId: 20, phtId: 21 },
+  { id: 'TIENG_ANH', name: 'Tổ Tiếng Anh', headId: 32, phtId: 21 },
+  { id: 'VAT_LY_CN', name: 'Tổ Vật lý - CN', headId: 40, phtId: 101 },
+  { id: 'HOA_SINH', name: 'Tổ Hóa - Sinh', headId: 52, phtId: 60 },
+  { id: 'TO_HOP', name: 'Tổ Sử - Địa - GDKT&PL - TD - QPAN', headId: 65, phtId: 60 },
+  { id: 'VAN_PHONG', name: 'Tổ Văn phòng', headId: 92, phtId: 21 },
+];
+
+// ============================================================================
+// 3. TIÊU CHÍ CHUNG 30 ĐIỂM (PHỤ LỤC 2 - BIỂU MẪU 07) & 25 TIÊU CHÍ TỔ (TC-06)
 // ============================================================================
 const GENERAL_CRITERIA_30 = [
-  { id: '1.a', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.a. Chấp hành đường lối, chủ trương của Đảng, chính sách pháp luật của Nhà nước và quy định cơ quan', max: 1 },
-  { id: '1.b', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.b. Có lập trường chính trị vững vàng; giữ gìn phẩm chất đạo đức, lối sống lành mạnh', max: 1 },
-  { id: '1.c', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.c. Thực hiện đúng chuẩn mực đạo đức nhà giáo, đạo đức nghề nghiệp; trung thực, công bằng', max: 1 },
-  { id: '1.d', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.d. Không tham nhũng, tiêu cực, lãng phí; không lợi dụng vị trí công tác để vụ lợi', max: 1 },
-  { id: '1.đ', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.đ. Có tinh thần đoàn kết, hợp tác trong công tác', max: 1 },
-  { id: '1.e', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.e. Có tinh thần tự phê bình và phê bình; chủ động nhận diện hạn chế và khắc phục', max: 1 },
-  { id: '1.g', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.g. Chấp hành sự phân công của tổ chức; thực hiện đầy đủ chức trách, nhiệm vụ', max: 1 },
-  { id: '1.h', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.h. Thực hiện các quy định, quy chế, nội quy của Trường (giờ giấc, hồ sơ, quy tắc ứng xử)', max: 1 },
-  { id: '1.i', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.i. Thực hiện kê khai và công khai tài sản, thu nhập theo quy định (hoặc đối tượng không phải kê khai)', max: 1 },
-  { id: '1.k', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức, kỷ luật (10đ)', name: '1.k. Báo cáo đầy đủ, trung thực, chính xác với cấp trên khi được yêu cầu', max: 1 },
-  { id: '2.a', group: 'Nhóm 2. Năng lực chuyên môn, trách nhiệm, phục vụ (10đ)', name: '2.a. Năng lực chuyên môn, nghiệp vụ theo yêu cầu vị trí việc làm, chuẩn nghề nghiệp', max: 3 },
-  { id: '2.b', group: 'Nhóm 2. Năng lực chuyên môn, trách nhiệm, phục vụ (10đ)', name: '2.b. Khả năng đáp ứng nhiệm vụ thường xuyên và đột xuất', max: 2 },
-  { id: '2.c', group: 'Nhóm 2. Năng lực chuyên môn, trách nhiệm, phục vụ (10đ)', name: '2.c. Tinh thần trách nhiệm trong thực hiện nhiệm vụ', max: 3 },
-  { id: '2.d', group: 'Nhóm 2. Năng lực chuyên môn, trách nhiệm, phục vụ (10đ)', name: '2.d. Thái độ phục vụ học sinh, cha mẹ học sinh và khả năng phối hợp với đồng nghiệp', max: 2 },
-  { id: '3.a', group: 'Nhóm 3. Đổi mới, sáng tạo, dám chịu trách nhiệm (10đ)', name: '3.a. Có sản phẩm, giải pháp đột phá, sáng tạo mang lại hiệu quả thiết thực (Bảng 2.3: 0–4đ)', max: 4 },
-  { id: '3.b', group: 'Nhóm 3. Đổi mới, sáng tạo, dám chịu trách nhiệm (10đ)', name: '3.b. Chịu trách nhiệm trước kết quả công việc; chủ động nhận trách nhiệm khi có sai sót', max: 3 },
-  { id: '3.c', group: 'Nhóm 3. Đổi mới, sáng tạo, dám chịu trách nhiệm (10đ)', name: '3.c. Chủ động đề xuất, quyết định trong phạm vi nhiệm vụ; tiên phong việc mới, việc khó', max: 3 },
+  { id: '1.a', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Chấp hành đường lối, chủ trương của Đảng, chính sách, pháp luật của Nhà nước và quy định của cơ quan, đơn vị', max: 1 },
+  { id: '1.b', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Có lập trường chính trị vững vàng; giữ gìn phẩm chất đạo đức, lối sống lành mạnh; không có biểu hiện suy thoái', max: 1 },
+  { id: '1.c', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Thực hiện đúng chuẩn mực đạo đức nhà giáo, đạo đức nghề nghiệp; trung thực, khách quan, công bằng trong đánh giá học sinh', max: 1 },
+  { id: '1.d', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Không tham nhũng, tiêu cực, lãng phí; không lợi dụng vị trí công tác để vụ lợi (kể cả dạy thêm, thu chi trái quy định)', max: 1 },
+  { id: '1.đ', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Có tinh thần đoàn kết, hợp tác trong công tác', max: 1 },
+  { id: '1.e', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Có tinh thần tự phê bình và phê bình; chủ động nhận diện hạn chế và khắc phục', max: 1 },
+  { id: '1.g', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Chấp hành sự phân công của tổ chức; thực hiện đầy đủ chức trách, nhiệm vụ', max: 1 },
+  { id: '1.h', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Thực hiện các quy định, quy chế, nội quy của Trường (giờ giấc, hồ sơ, quy tắc ứng xử)', max: 1 },
+  { id: '1.i', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Thực hiện kê khai và công khai tài sản, thu nhập theo quy định (người không có nghĩa vụ được tính điểm tối đa)', max: 1 },
+  { id: '1.k', group: 'Nhóm 1. Phẩm chất chính trị, đạo đức; ý thức kỷ luật, kỷ cương (10đ)', name: 'Báo cáo đầy đủ, trung thực, chính xác với cấp trên khi được yêu cầu', max: 1 },
+  { id: '2.a', group: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)', name: 'Năng lực chuyên môn, nghiệp vụ theo yêu cầu của vị trí việc làm, chuẩn nghề nghiệp', max: 3 },
+  { id: '2.b', group: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)', name: 'Khả năng đáp ứng nhiệm vụ thường xuyên và đột xuất', max: 2 },
+  { id: '2.c', group: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)', name: 'Tinh thần trách nhiệm trong thực hiện nhiệm vụ', max: 3 },
+  { id: '2.d', group: 'Nhóm 2. Năng lực chuyên môn, nghiệp vụ; trách nhiệm; thái độ phục vụ; phối hợp (10đ)', name: 'Thái độ phục vụ học sinh, cha mẹ học sinh, người học và khả năng phối hợp với đồng nghiệp', max: 2 },
+  { id: '3.a', group: 'Nhóm 3. Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm (10đ)', name: 'Có sản phẩm, giải pháp đột phá, sáng tạo mang lại giá trị, hiệu quả thiết thực cho tổ, Trường (chấm theo Bảng 2.3)', max: 4 },
+  { id: '3.b', group: 'Nhóm 3. Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm (10đ)', name: 'Chịu trách nhiệm trước kết quả công việc; chủ động nhận trách nhiệm khi có sai sót', max: 3 },
+  { id: '3.c', group: 'Nhóm 3. Đổi mới, sáng tạo; dám nghĩ, dám làm, dám chịu trách nhiệm (10đ)', name: 'Chủ động đề xuất, quyết định trong phạm vi nhiệm vụ được giao; tiên phong thực hiện nhiệm vụ mới, khó', max: 3 },
 ];
 
-// ============================================================================
-// 3. TIÊU CHÍ & NHIỆM VỤ ĐÁNH GIÁ 07 TỔ (PHỤ LỤC 1 & PHỤ LỤC 5 — TC-01..06)
-// ============================================================================
 const ORG_CRITERIA_25 = [
-  { id: 'A1.1', group: 'A. Tiêu chí chung (30đ) — A1. Chấp hành chủ trương, kế hoạch (10đ)', name: 'A1.1. Chấp hành chủ trương, pháp luật, quy định chuyên ngành; nội quy, quy chế của Trường', max: 2, isB11: false },
-  { id: 'A1.2', group: 'A. Tiêu chí chung (30đ) — A1. Chấp hành chủ trương, kế hoạch (10đ)', name: 'A1.2. Thực hiện chỉ đạo, điều hành của Hiệu trưởng, cấp trên', max: 2, isB11: false },
-  { id: 'A1.3', group: 'A. Tiêu chí chung (30đ) — A1. Chấp hành chủ trương, kế hoạch (10đ)', name: 'A1.3. Tham gia xây dựng kế hoạch phát triển; lập kế hoạch của tổ đúng hạn', max: 2, isB11: false },
-  { id: 'A1.4', group: 'A. Tiêu chí chung (30đ) — A1. Chấp hành chủ trương, kế hoạch (10đ)', name: 'A1.4. Tổ chức thực hiện, kiểm tra, điều chỉnh kế hoạch của tổ', max: 2, isB11: false },
-  { id: 'A1.5', group: 'A. Tiêu chí chung (30đ) — A1. Chấp hành chủ trương, kế hoạch (10đ)', name: 'A1.5. Nhận diện yêu cầu mới, chủ động thích ứng (chương trình, thi, tuyển sinh, chuyển đổi số)', max: 2, isB11: false },
-  { id: 'A2.1', group: 'A. Tiêu chí chung (30đ) — A2. Quản lý tổ chức, nhân lực, kỷ cương (10đ)', name: 'A2.1. Tham mưu phân công nhiệm vụ hợp lý; tham gia đánh giá viên chức đúng quy trình', max: 2, isB11: false },
-  { id: 'A2.2', group: 'A. Tiêu chí chung (30đ) — A2. Quản lý tổ chức, nhân lực, kỷ cương (10đ)', name: 'A2.2. Xây dựng môi trường làm việc chuyên nghiệp, minh bạch, công khai trong tổ', max: 2, isB11: false },
-  { id: 'A2.3', group: 'A. Tiêu chí chung (30đ) — A2. Quản lý tổ chức, nhân lực, kỷ cương (10đ)', name: 'A2.3. Bồi dưỡng, hỗ trợ chuyên môn cho thành viên', max: 2, isB11: false },
-  { id: 'A2.4', group: 'A. Tiêu chí chung (30đ) — A2. Quản lý tổ chức, nhân lực, kỷ cương (10đ)', name: 'A2.4. Phối hợp với các tổ, bộ phận; đoàn kết nội bộ', max: 2, isB11: false },
-  { id: 'A2.5', group: 'A. Tiêu chí chung (30đ) — A2. Quản lý tổ chức, nhân lực, kỷ cương (10đ)', name: 'A2.5. Kỷ luật, kỷ cương; chế độ sinh hoạt tổ (Tổ CM ≥ 1 lần/2 tuần; Tổ VP ≥ 1 lần/tháng)', max: 2, isB11: false },
-  { id: 'A3.1', group: 'A. Tiêu chí chung (30đ) — A3. Cải cách hành chính, CNTT, chuyển đổi số (10đ)', name: 'A3.1. Giải quyết công việc, phục vụ học sinh, cha mẹ học sinh đúng quy trình, thời hạn', max: 2, isB11: false },
-  { id: 'A3.2', group: 'A. Tiêu chí chung (30đ) — A3. Cải cách hành chính, CNTT, chuyển đổi số (10đ)', name: 'A3.2. Ứng dụng công nghệ thông tin, quản lý dữ liệu (sổ điểm, học bạ, hồ sơ điện tử)', max: 2, isB11: false },
-  { id: 'A3.3', group: 'A. Tiêu chí chung (30đ) — A3. Cải cách hành chính, CNTT, chuyển đổi số (10đ)', name: 'A3.3. Rà soát, kiến nghị cải tiến quy chế, quy trình nội bộ', max: 2, isB11: false },
-  { id: 'A3.4', group: 'A. Tiêu chí chung (30đ) — A3. Cải cách hành chính, CNTT, chuyển đổi số (10đ)', name: 'A3.4. Xác định biện pháp khắc phục hạn chế đã được chỉ ra', max: 2, isB11: false },
-  { id: 'A3.5', group: 'A. Tiêu chí chung (30đ) — A3. Cải cách hành chính, CNTT, chuyển đổi số (10đ)', name: 'A3.5. Thực hiện, kiểm tra kết quả khắc phục', max: 2, isB11: false },
-  { id: 'B1.1', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B1. Thực hiện nhiệm vụ giao (30đ)', name: 'B1.1. Nhiệm vụ theo kế hoạch (Mẫu TC-01 & TC-03)', max: 30, isB11: true },
-  { id: 'B1.2', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B1. Thực hiện nhiệm vụ giao (30đ)', name: 'B1.2. Nhiệm vụ đột xuất được giao bằng văn bản (0đ nếu dùng cột 30)', max: 0, isB11: false },
-  { id: 'B2.1', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B2. Chất lượng sản phẩm (20đ)', name: 'B2.1. Sản phẩm, kết quả đáp ứng yêu cầu chất lượng (kết quả học tập, rèn luyện, hồ sơ)', max: 12, isB11: false },
-  { id: 'B2.2', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B2. Chất lượng sản phẩm (20đ)', name: 'B2.2. Phản hồi về dạy học, hỗ trợ người học, phục vụ (tra Bảng 1.5)', max: 4, isB11: false },
-  { id: 'B2.3', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B2. Chất lượng sản phẩm (20đ)', name: 'B2.3. Cải thiện chất lượng so với kỳ trước, so với mục tiêu', max: 4, isB11: false },
-  { id: 'B3.1', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B3. Điều kiện & Phối hợp (10đ)', name: 'B3.1. Sử dụng hiệu quả học liệu, thiết bị, phòng học bộ môn, điều kiện làm việc', max: 5, isB11: false },
-  { id: 'B3.2', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B3. Điều kiện & Phối hợp (10đ)', name: 'B3.2. Phối hợp, hỗ trợ, vận dụng kết quả bồi dưỡng', max: 5, isB11: false },
-  { id: 'B4.1', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B4. Đổi mới hoạt động (10đ)', name: 'B4.1. Điều chỉnh, cải tiến cách thực hiện công việc', max: 3, isB11: false },
-  { id: 'B4.2', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B4. Đổi mới hoạt động (10đ)', name: 'B4.2. Ứng dụng công nghệ, dữ liệu vào công việc', max: 3, isB11: false },
-  { id: 'B4.3', group: 'B. Kết quả thực hiện nhiệm vụ (70đ) — B4. Đổi mới hoạt động (10đ)', name: 'B4.3. Giải pháp, sáng kiến đã áp dụng có hiệu quả', max: 4, isB11: false },
+  { id: 'A1.1', group: 'A1. Chấp hành chủ trương, pháp luật, chỉ đạo; kế hoạch & thích ứng (10đ)', name: 'Chấp hành chủ trương, pháp luật, quy định chuyên ngành; nội quy, quy chế của Trường', max: 2 },
+  { id: 'A1.2', group: 'A1. Chấp hành chủ trương, pháp luật, chỉ đạo; kế hoạch & thích ứng (10đ)', name: 'Thực hiện chỉ đạo, điều hành của Hiệu trưởng, cấp trên', max: 2 },
+  { id: 'A1.3', group: 'A1. Chấp hành chủ trương, pháp luật, chỉ đạo; kế hoạch & thích ứng (10đ)', name: 'Tham gia xây dựng kế hoạch phát triển; lập kế hoạch của tổ đúng hạn', max: 2 },
+  { id: 'A1.4', group: 'A1. Chấp hành chủ trương, pháp luật, chỉ đạo; kế hoạch & thích ứng (10đ)', name: 'Tổ chức thực hiện, kiểm tra, điều chỉnh kế hoạch của tổ', max: 2 },
+  { id: 'A1.5', group: 'A1. Chấp hành chủ trương, pháp luật, chỉ đạo; kế hoạch & thích ứng (10đ)', name: 'Nhận diện yêu cầu mới, chủ động thích ứng (chương trình, thi, tuyển sinh, chuyển đổi số)', max: 2 },
+  { id: 'A2.1', group: 'A2. Quản lý tổ chức, nhân lực; môi trường; phối hợp, kỷ luật, kỷ cương (10đ)', name: 'Tham mưu phân công nhiệm vụ hợp lý; tham gia đánh giá viên chức đúng quy trình', max: 2 },
+  { id: 'A2.2', group: 'A2. Quản lý tổ chức, nhân lực; môi trường; phối hợp, kỷ luật, kỷ cương (10đ)', name: 'Xây dựng môi trường làm việc chuyên nghiệp, minh bạch, công khai trong tổ', max: 2 },
+  { id: 'A2.3', group: 'A2. Quản lý tổ chức, nhân lực; môi trường; phối hợp, kỷ luật, kỷ cương (10đ)', name: 'Bồi dưỡng, hỗ trợ chuyên môn cho thành viên', max: 2 },
+  { id: 'A2.4', group: 'A2. Quản lý tổ chức, nhân lực; môi trường; phối hợp, kỷ luật, kỷ cương (10đ)', name: 'Phối hợp với các tổ, bộ phận; đoàn kết nội bộ', max: 2 },
+  { id: 'A2.5', group: 'A2. Quản lý tổ chức, nhân lực; môi trường; phối hợp, kỷ luật, kỷ cương (10đ)', name: 'Kỷ luật, kỷ cương; chế độ sinh hoạt tổ (TCM ≥ 1 lần/2 tuần; Tổ VP ≥ 1 lần/tháng)', max: 2 },
+  { id: 'A3.1', group: 'A3. Cải cách hành chính, CNTT, chuyển đổi số; quy trình & khắc phục hạn chế (10đ)', name: 'Giải quyết công việc, phục vụ học sinh, cha mẹ học sinh đúng quy trình, thời hạn', max: 2 },
+  { id: 'A3.2', group: 'A3. Cải cách hành chính, CNTT, chuyển đổi số; quy trình & khắc phục hạn chế (10đ)', name: 'Ứng dụng công nghệ thông tin, quản lý dữ liệu (sổ điểm, học bạ, hồ sơ điện tử)', max: 2 },
+  { id: 'A3.3', group: 'A3. Cải cách hành chính, CNTT, chuyển đổi số; quy trình & khắc phục hạn chế (10đ)', name: 'Rà soát, kiến nghị cải tiến quy chế, quy trình nội bộ', max: 2 },
+  { id: 'A3.4', group: 'A3. Cải cách hành chính, CNTT, chuyển đổi số; quy trình & khắc phục hạn chế (10đ)', name: 'Xác định biện pháp khắc phục hạn chế đã được chỉ ra', max: 2 },
+  { id: 'A3.5', group: 'A3. Cải cách hành chính, CNTT, chuyển đổi số; quy trình & khắc phục hạn chế (10đ)', name: 'Thực hiện, kiểm tra kết quả khắc phục', max: 2 },
+  { id: 'B1.1', group: 'B1. Kết quả thực hiện nhiệm vụ được giao (30đ)', name: 'Nhiệm vụ theo kế hoạch (tổng điểm các nhiệm vụ tại Mẫu TC-03)', max: 25 },
+  { id: 'B1.2', group: 'B1. Kết quả thực hiện nhiệm vụ được giao (30đ)', name: 'Nhiệm vụ đột xuất được giao bằng văn bản (hoặc phân bổ vào B1.1 nếu không phát sinh)', max: 5 },
+  { id: 'B2.1', group: 'B2. Chất lượng sản phẩm, kết quả công việc (20đ)', name: 'Sản phẩm, kết quả đáp ứng yêu cầu chất lượng (kết quả học tập, rèn luyện; hồ sơ, dịch vụ)', max: 12 },
+  { id: 'B2.2', group: 'B2. Chất lượng sản phẩm, kết quả công việc (20đ)', name: 'Phản hồi về dạy học, hỗ trợ người học, phục vụ (tra Bảng 1.5 Phụ lục 1)', max: 4 },
+  { id: 'B2.3', group: 'B2. Chất lượng sản phẩm, kết quả công việc (20đ)', name: 'Cải thiện chất lượng so với kỳ trước, so với mục tiêu', max: 4 },
+  { id: 'B3.1', group: 'B3. Sử dụng điều kiện làm việc; phối hợp thực hiện nhiệm vụ (10đ)', name: 'Sử dụng hiệu quả học liệu, thiết bị, phòng học bộ môn, điều kiện làm việc', max: 5 },
+  { id: 'B3.2', group: 'B3. Sử dụng điều kiện làm việc; phối hợp thực hiện nhiệm vụ (10đ)', name: 'Phối hợp, hỗ trợ, vận dụng kết quả bồi dưỡng', max: 5 },
+  { id: 'B4.1', group: 'B4. Đổi mới hoạt động chuyên môn, nghiệp vụ (10đ)', name: 'Điều chỉnh, cải tiến cách thực hiện công việc', max: 3 },
+  { id: 'B4.2', group: 'B4. Đổi mới hoạt động chuyên môn, nghiệp vụ (10đ)', name: 'Ứng dụng công nghệ, dữ liệu vào công việc', max: 3 },
+  { id: 'B4.3', group: 'B4. Đổi mới hoạt động chuyên môn, nghiệp vụ (10đ)', name: 'Giải pháp, sáng kiến áp dụng có hiệu quả', max: 4 },
 ];
 
 const ORG_TASKS_CM = [
-  { code: 'CM01', name: 'Xây dựng kế hoạch giáo dục của tổ; tham gia kế hoạch Trường; đề xuất phân công CM', product: 'Kế hoạch giáo dục tổ; phương án phân công', pt25: 2, pt30: 2 },
-  { code: 'CM02', name: 'Dạy học môn học, chuyên đề học tập và hoạt động giáo dục theo phân công', product: 'Số tiết thực hiện; kết quả học tập; dạy bù', pt25: 6, pt30: 8 },
-  { code: 'CM03', name: 'Kiểm tra, đánh giá; cập nhật, phân tích kết quả môn học', product: 'Ma trận, đặc tả, đề, đáp án; sổ điểm vnEdu', pt25: 3, pt30: 4 },
-  { code: 'CM04', name: 'Hỗ trợ học sinh chưa đáp ứng yêu cầu cần đạt (Phụ đạo)', product: 'Danh sách, buổi hỗ trợ; tiến bộ học sinh', pt25: 2, pt30: 3 },
-  { code: 'CM05', name: 'Ôn tập lớp 12 theo kế hoạch được giao', product: 'Học liệu, buổi ôn; kết quả khảo sát 12', pt25: 2, pt30: 3 },
-  { code: 'CM06', name: 'Bồi dưỡng học sinh giỏi; hướng dẫn nghiên cứu khoa học, kỹ thuật', product: 'Chương trình bồi dưỡng; kết quả thi HSG/KHKT', pt25: 2, pt30: 2 },
-  { code: 'CM07', name: 'Sinh hoạt chuyên môn, nghiên cứu bài học (ít nhất 01 lần/02 tuần)', product: 'Biên bản SHCM, chuyên đề NCBH', pt25: 2, pt30: 2 },
-  { code: 'CM08', name: 'Bồi dưỡng, hỗ trợ đồng nghiệp; vận dụng kết quả bồi dưỡng', product: 'Hồ sơ BDTX TEMIS, dự giờ hỗ trợ', pt25: 1, pt30: 1 },
-  { code: 'CM09', name: 'Đề xuất, khai thác học liệu, thiết bị dạy học, học liệu số', product: 'Danh mục đề xuất, sổ sử dụng thiết bị', pt25: 1, pt30: 1 },
-  { code: 'CM10', name: 'Phối hợp giáo dục học sinh, hoạt động trải nghiệm, hướng nghiệp', product: 'Kết quả HĐTN-HN, phối hợp GVCN', pt25: 1, pt30: 1 },
-  { code: 'CM11', name: 'Đánh giá GV theo chuẩn nghề nghiệp; theo dõi, đánh giá viên chức tổ', product: 'Bảng chấm KPI quý, hồ sơ chuẩn NN', pt25: 1, pt30: 1 },
-  { code: 'CM12', name: 'Tư vấn học sinh, hỗ trợ giáo dục hòa nhập theo phân công', product: 'Hồ sơ tư vấn học đường, GD hòa nhập', pt25: 2, pt30: 2 },
+  { code: 'CM01', name: 'Xây dựng kế hoạch giáo dục của tổ; tham gia kế hoạch của Trường; đề xuất phân công chuyên môn', product: 'Kế hoạch giáo dục của tổ theo khối lớp; phương án đề xuất phân công', pt25: 2, pt30: 2 },
+  { code: 'CM02', name: 'Dạy học môn học, chuyên đề học tập và hoạt động giáo dục theo phân công', product: 'Số tiết, nội dung thực hiện theo lớp; kết quả học tập', pt25: 6, pt30: 8 },
+  { code: 'CM03', name: 'Kiểm tra, đánh giá; cập nhật, phân tích kết quả môn học', product: 'Ma trận, đặc tả, đề, hướng dẫn chấm; sổ điểm điện tử', pt25: 3, pt30: 4 },
+  { code: 'CM04', name: 'Hỗ trợ học sinh chưa đáp ứng yêu cầu cần đạt', product: 'Danh sách, nội dung củng cố; kết quả trước và sau hỗ trợ', pt25: 2, pt30: 3 },
+  { code: 'CM05', name: 'Ôn tập lớp 12 theo kế hoạch được giao', product: 'Nội dung, học liệu; buổi ôn; kết quả khảo sát điều chỉnh', pt25: 2, pt30: 3 },
+  { code: 'CM06', name: 'Bồi dưỡng học sinh giỏi; hướng dẫn nghiên cứu KHKT, STEM (nếu được giao)', product: 'Chương trình, học liệu bồi dưỡng; kết quả khảo sát, thi', pt25: 2, pt30: 2 },
+  { code: 'CM07', name: 'Sinh hoạt chuyên môn, nghiên cứu bài học (ít nhất 01 lần/02 tuần)', product: 'Nội dung trao đổi; bài học nghiên cứu; kết luận áp dụng', pt25: 2, pt30: 2 },
+  { code: 'CM08', name: 'Bồi dưỡng, hỗ trợ đồng nghiệp; vận dụng kết quả bồi dưỡng', product: 'Kết quả bồi dưỡng; học liệu, phương pháp được áp dụng', pt25: 1, pt30: 1 },
+  { code: 'CM09', name: 'Đề xuất, khai thác học liệu, thiết bị dạy học, học liệu số', product: 'Danh mục đề xuất; kế hoạch, sổ sử dụng thiết bị', pt25: 1, pt30: 1 },
+  { code: 'CM10', name: 'Phối hợp giáo dục học sinh, hoạt động trải nghiệm, hướng nghiệp theo phân công', product: 'Nội dung, kết quả phần việc; thông tin chuyển GVCN', pt25: 1, pt30: 1 },
+  { code: 'CM11', name: 'Tham gia đánh giá GV theo chuẩn nghề nghiệp; theo dõi, đánh giá viên chức của tổ', product: 'Điểm quý đã chấm; số liệu sơ kết, tổng kết', pt25: 1, pt30: 1 },
+  { code: 'CM12', name: 'Thư viện, thiết bị, thí nghiệm, tư vấn học sinh theo phân công (hoặc phân bổ CM04/CM05)', product: 'Thiết bị bàn giao; tài liệu phục vụ; trường hợp tư vấn', pt25: 2, pt30: 2 },
 ];
 
 const ORG_TASKS_VP = [
-  { code: 'VP01', name: 'Lập kế hoạch hoạt động và tổ chức sinh hoạt tổ (ít nhất 01 lần/tháng)', product: 'Kế hoạch năm/tháng/tuần; biên bản sinh hoạt', pt25: 2, pt30: 2 },
-  { code: 'VP02', name: 'Tiếp nhận, đăng ký, chuyển giao, phát hành văn bản; quản lý con dấu, ký số', product: 'Sổ văn bản đi/đến, quản lý con dấu & ký số', pt25: 4, pt30: 5 },
-  { code: 'VP03', name: 'Lập, thu nhận, giao nộp, bảo quản hồ sơ và lưu trữ', product: 'Danh mục hồ sơ lưu trữ cơ quan', pt25: 3, pt30: 4 },
-  { code: 'VP04', name: 'Giáo vụ; phối hợp tổ chức kiểm tra, thi, tuyển sinh lớp 10', product: 'Hồ sơ tuyển sinh, chuyển trường, sổ đăng bộ', pt25: 3, pt30: 4 },
-  { code: 'VP05', name: 'Nghiệp vụ kế toán; tham mưu hồ sơ tài chính theo phân công', product: 'Chứng từ, sổ sách, quyết toán ngân sách', pt25: 2, pt30: 2 },
-  { code: 'VP06', name: 'Nghiệp vụ thủ quỹ', product: 'Chứng từ thu chi, sổ quỹ, kiểm kê quỹ', pt25: 1, pt30: 1 },
-  { code: 'VP07', name: 'Tổng hợp thống kê, rà soát dữ liệu; cập nhật cơ sở dữ liệu ngành', product: 'Báo cáo thống kê, dữ liệu CSDL ngành', pt25: 2, pt30: 3 },
-  { code: 'VP08', name: 'Y tế trường học; tư vấn học sinh, hỗ trợ giáo dục HS khuyết tật', product: 'Hồ sơ sức khỏe, BHYT 100%, sơ cứu', pt25: 2, pt30: 2 },
-  { code: 'VP09', name: 'Hỗ trợ công nghệ thông tin, chuyển đổi số, xử lý sự cố', product: 'Nhật ký hỗ trợ kỹ thuật, thiết bị CNTT', pt25: 1, pt30: 1 },
-  { code: 'VP10', name: 'Thư viện; thiết bị, thí nghiệm; phòng học bộ môn; theo dõi tài sản', product: 'Sổ thư viện chuẩn MĐ1, thiết bị TN, kiểm kê', pt25: 2, pt30: 3 },
-  { code: 'VP11', name: 'Bảo vệ, phục vụ, quản lý học sinh; bảo đảm nền nếp, an toàn', product: 'Sổ trực bảo vệ 24/24h, vệ sinh, ATGT, PCCC', pt25: 2, pt30: 2 },
-  { code: 'VP12', name: 'Bồi dưỡng nghiệp vụ; tham gia đánh giá nhân sự hỗ trợ giáo dục', product: 'Chứng nhận bồi dưỡng, bảng chấm KPI quý', pt25: 1, pt30: 1 },
+  { code: 'VP01', name: 'Lập kế hoạch hoạt động và tổ chức sinh hoạt tổ (ít nhất 01 lần/tháng)', product: 'Kế hoạch tuần, tháng, kỳ, năm; lịch và biên bản sinh hoạt', pt25: 2, pt30: 2 },
+  { code: 'VP02', name: 'Tiếp nhận, đăng ký, chuyển giao, phát hành văn bản; quản lý con dấu, ký số', product: 'Sổ văn bản đến/đi; văn bản phát hành đúng thể thức', pt25: 4, pt30: 5 },
+  { code: 'VP03', name: 'Lập, thu nhận, giao nộp, bảo quản hồ sơ và lưu trữ', product: 'Danh mục hồ sơ; hồ sơ sắp xếp, tra cứu nhanh', pt25: 3, pt30: 4 },
+  { code: 'VP04', name: 'Giáo vụ; phối hợp tổ chức kiểm tra, thi, tuyển sinh lớp 10', product: 'Hồ sơ tuyển sinh, chuyển trường; tài liệu phục vụ thi', pt25: 3, pt30: 4 },
+  { code: 'VP05', name: 'Nghiệp vụ kế toán; tham mưu hồ sơ tài chính theo phân công', product: 'Chứng từ, sổ sách, báo cáo tài chính đối chiếu', pt25: 2, pt30: 2 },
+  { code: 'VP06', name: 'Nghiệp vụ thủ quỹ', product: 'Chứng từ thu chi; sổ quỹ; biên bản kiểm kê', pt25: 1, pt30: 1 },
+  { code: 'VP07', name: 'Tổng hợp thống kê, rà soát dữ liệu; cập nhật CSDL ngành', product: 'Báo cáo, biểu số liệu chuẩn xác trước khi trình', pt25: 2, pt30: 3 },
+  { code: 'VP08', name: 'Y tế trường học; tư vấn học sinh, hỗ trợ giáo dục hòa nhập', product: 'Hồ sơ chăm sóc sức khỏe, sơ cứu; trường hợp hỗ trợ', pt25: 2, pt30: 2 },
+  { code: 'VP09', name: 'Hỗ trợ công nghệ thông tin, chuyển đổi số, xử lý sự cố', product: 'Tài khoản, thiết bị, phần mềm được hỗ trợ', pt25: 1, pt30: 1 },
+  { code: 'VP10', name: 'Thư viện; thiết bị, thí nghiệm; phòng học bộ môn; theo dõi tài sản', product: 'Tài liệu phục vụ tra cứu; sổ mượn thiết bị, hiện trạng', pt25: 2, pt30: 3 },
+  { code: 'VP11', name: 'Bảo vệ, phục vụ, quản lý học sinh; bảo đảm nền nếp, an toàn', product: 'Ca trực, lượt phục vụ; sổ bàn giao trực', pt25: 2, pt30: 2 },
+  { code: 'VP12', name: 'Bồi dưỡng nghiệp vụ; tham gia đánh giá nhân sự hỗ trợ giáo dục', product: 'Sản phẩm vận dụng bồi dưỡng; hồ sơ đánh giá tổ', pt25: 1, pt30: 1 },
 ];
 
 // ============================================================================
-// 4. DANH MỤC SẢN PHẨM, CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM (16 VỊ TRÍ — 6 TRỤC)
+// 4. 17 DANH MỤC SẢN PHẨM, CÔNG VIỆC CHI TIẾT THEO VỊ TRÍ VIỆC LÀM (70 ĐIỂM/QUÝ)
 // ============================================================================
+const mkTask = (axis, code, name, quantity, quality, deadline, evidence, points) => ({
+  axis,
+  code,
+  name,
+  quantity,
+  quality,
+  deadline,
+  evidence,
+  points,
+});
+
+const GV_21_TASKS = [
+  mkTask('T1', 'GV1.01', 'Giảng dạy môn học chính khóa theo phân công chuyên môn và thời khóa biểu', '100% số tiết phân công/quý', 'Đúng chương trình GDPT 2018, phát huy phẩm chất năng lực HS', 'Hằng tuần', 'Sổ đầu bài điện tử vnEdu, lịch báo giảng', 8),
+  mkTask('T1', 'GV1.02', 'Giảng dạy chuyên đề học tập lựa chọn, HĐTN-HN, Giáo dục địa phương theo phân công', '100% số tiết chuyên đề/HĐTN', 'Bảo đảm mục tiêu chuyên đề, có sản phẩm học tập của HS', 'Theo phân phối CT', 'Kế hoạch bài dạy, sổ đầu bài vnEdu', 5),
+  mkTask('T1', 'GV1.03', 'Thực hiện công tác Giáo viên chủ nhiệm lớp hoặc phối hợp quản lý nề nếp HS tại lớp dạy', '100% buổi sinh hoạt & trực lớp', 'Duy trì sĩ số, nâng cao nền nếp, phối hợp chặt chẽ CMHS', 'Hằng tuần/tháng', 'Sổ chủ nhiệm, biên bản họp CMHS, vnEdu', 7),
+  mkTask('T1', 'GV1.04', 'Giáo dục đạo đức, kỹ năng sống và theo dõi sự tiến bộ của từng học sinh', '100% lớp được phân công', 'Đánh giá công bằng, kịp thời động viên và hỗ trợ HS', 'Thường xuyên', 'Sổ theo dõi HS, nhận xét học bạ điện tử', 5),
+  mkTask('T2', 'GV2.01', 'Xây dựng Kế hoạch giáo dục của cá nhân theo năm học, học kỳ và điều chỉnh theo quý', '01 bản KHGD chuẩn mẫu 5512', 'Phù hợp phân phối chương trình và đối tượng HS của lớp', 'Đầu kỳ / đầu quý', 'KHGD cá nhân đã được TTCM ký duyệt', 3),
+  mkTask('T2', 'GV2.02', 'Soạn Kế hoạch bài dạy (giáo án) đầy đủ, đúng tiến độ trước khi lên lớp', '100% tiết dạy trong quý', 'Đúng cấu trúc CV 5512, thể hiện rõ hoạt động của HS', 'Trước giờ dạy', 'Hồ sơ giáo án điện tử/giấy được kiểm tra', 3),
+  mkTask('T2', 'GV2.03', 'Xây dựng ma trận, bản đặc tả, đề kiểm tra định kỳ và hướng dẫn chấm môn học', '100% bài KT theo phân công', 'Chính xác khoa học, đúng chuẩn mức độ nhận thức', 'Trước kỳ KT 05 ngày', 'Ma trận, đặc tả, đề & đáp án lưu tổ', 2),
+  mkTask('T2', 'GV2.04', 'Coi, chấm, trả bài kiểm tra và cập nhật điểm, nhận xét lên sổ điểm điện tử vnEdu', '100% bài KT, đúng hạn', 'Chấm khách quan, vào điểm vnEdu không sai sót', 'Chậm nhất 07 ngày', 'Bài chấm lưu, dữ liệu sổ điểm vnEdu', 2),
+  mkTask('T3', 'GV3.01', 'Phụ đạo, củng cố kiến thức cho học sinh chưa đáp ứng yêu cầu cần đạt', '100% buổi phụ đạo được giao', 'Có danh sách theo dõi sự tiến bộ trước và sau hỗ trợ', 'Theo KH tổ/quý', 'Sổ phụ đạo, bảng điểm đối chiếu', 3),
+  mkTask('T3', 'GV3.02', 'Ôn tập thi tốt nghiệp THPT lớp 12 hoặc khảo sát chất lượng bộ môn theo kế hoạch', '100% buổi ôn/khảo sát', 'Tài liệu bám sát cấu trúc đề minh họa, phân tích phổ điểm', 'Theo KH Trường', 'Tài liệu ôn tập, bảng phân tích khảo sát', 3),
+  mkTask('T3', 'GV3.03', 'Bồi dưỡng học sinh giỏi, IELTS, hướng dẫn KHKT, STEM, Khởi nghiệp, CLB học thuật', '100% kế hoạch bồi dưỡng giao', 'Học liệu chuyên sâu, nâng cao chất lượng mũi nhọn', 'Theo QĐ phân công', 'Giáo án bồi dưỡng, kết quả thi/khảo sát', 2),
+  mkTask('T3', 'GV3.04', 'Tổ chức hoạt động trải nghiệm, hướng nghiệp, giáo dục hòa nhập & ngoại khóa bộ môn', 'Đầy đủ lượt hoạt động giao', 'Thiết thực, an toàn, thu hút học sinh tham gia tích cực', 'Theo KH quý', 'Kế hoạch, hình ảnh minh chứng hoạt động', 2),
+  mkTask('T4', 'GV4.01', 'Tham gia đầy đủ sinh hoạt chuyên môn tổ/nhóm theo hướng nghiên cứu bài học', '≥ 01 lần / 02 tuần', 'Đóng góp ý kiến chuyên môn sâu, vận dụng sau nghiên cứu', 'Định kỳ 02 tuần', 'Biên bản sinh hoạt chuyên môn tổ', 4),
+  mkTask('T4', 'GV4.02', 'Thực hiện dự giờ, thăm lớp, thao giảng và hỗ trợ chuyên môn cho đồng nghiệp', '≥ 02 tiết dự giờ / tháng', 'Ghi chép phiếu dự giờ đầy đủ, nhận xét xây dựng', 'Hằng tháng', 'Sổ dự giờ cá nhân, phiếu nhận xét', 3),
+  mkTask('T4', 'GV4.03', 'Tự học, bồi dưỡng thường xuyên, chuẩn nghề nghiệp và khai thác thiết bị dạy học', '100% mô-đun BDTX / lượt mượn', 'Hoàn thành đúng hạn, sử dụng hiệu quả phòng bộ môn/TBDH', 'Theo KH năm/quý', 'Chứng nhận BDTX, sổ mượn TBDH', 3),
+  mkTask('T5', 'GV5.01', 'Ứng dụng CNTT, AI và phần mềm dạy học tương tác trong thiết kế bài giảng & đánh giá', '≥ 02 bài giảng/sản phẩm số', 'Sinh động, trực quan, nâng cao hiệu quả tiếp thu của HS', 'Trong quý', 'Bài giảng điện tử, sản phẩm ứng dụng AI', 3),
+  mkTask('T5', 'GV5.02', 'Xây dựng, chia sẻ học liệu số, ngân hàng câu hỏi dùng chung của tổ chuyên môn', '≥ 01 bộ học liệu số/quý', 'Đúng chuẩn định dạng, đồng nghiệp khai thác hiệu quả', 'Cuối mỗi quý', 'Kho học liệu số trên Drive tổ/Trường', 2.5),
+  mkTask('T5', 'GV5.03', 'Đổi mới phương pháp dạy học, viết sáng kiến kinh nghiệm hoặc giải pháp cải tiến', '≥ 01 giải pháp/chuyên đề', 'Có tính khả thi, áp dụng thực tế mang lại hiệu quả rõ', 'Theo tiến độ năm', 'Bản thảo SKKN, biên bản góp ý của tổ', 2.5),
+  mkTask('T6', 'GV6.01', 'Chấp hành kỷ luật lao động, giờ giấc lên lớp, nội quy và quy tắc ứng xử văn hóa học đường', '100% ngày công & quy định', 'Không đi muộn về sớm, chuẩn mực trong giao tiếp sư phạm', 'Hằng ngày', 'Sổ chấm công, theo dõi nền nếp Trường', 2.5),
+  mkTask('T6', 'GV6.02', 'Tham gia trực tuần, coi chấm thi khảo sát, tuyển sinh lớp 10 và nhiệm vụ đột xuất', '100% lượt phân công', 'Thực hiện nghiêm túc quy chế thi, đảm bảo an toàn', 'Theo lịch phân công', 'Biên bản coi chấm thi, sổ trực tuần', 2.5),
+  mkTask('T6', 'GV6.03', 'Thực hiện chế độ báo cáo, thống kê, cập nhật minh chứng KPI hằng tháng đúng thời hạn', '100% báo cáo & cập nhật MC', 'Số liệu trung thực, đầy đủ minh chứng trực tuyến', 'Cuối mỗi tháng/quý', 'Dữ liệu minh chứng trên hệ thống KPI', 2),
+];
+
+const buildManagerOrSupportCatalog = (id, title, code, prefix, coreTasks) => {
+  const remaining = GV_21_TASKS.slice(coreTasks.length).map((t, idx) => ({
+    ...t,
+    code: `${prefix}${t.axis.slice(1)}.0${idx + 1}`,
+  }));
+  const combined = [...coreTasks, ...remaining];
+  // Chuẩn hóa tổng điểm đúng 70.00
+  const sum = combined.reduce((s, x) => s + x.points, 0);
+  if (Math.abs(sum - 70) > 0.001 && combined.length > 0) {
+    combined[0] = { ...combined[0], points: Math.round((combined[0].points + (70 - sum)) * 100) / 100 };
+  }
+  return { id, title, code, tasks: combined };
+};
+
 const POSITION_CATALOGS = [
-  {
-    id: 'VT01_HT',
-    code: 'VCQL 01/GD-THPT',
-    title: 'Hiệu trưởng Trường THPT (Đào Văn Duẩn)',
-    tasks: [
-      { axis: 'T1', code: 'QL1.01-HT', name: 'Xây dựng chiến lược phát triển và Kế hoạch giáo dục nhà trường 229/KH-THPTNT (33 lớp, 1.448 HS)', quantity: '01 KHGD năm học', quality: 'Sát CT GDPT 2018, Sở GD&ĐT phê duyệt', deadline: 'Trước 15/9/2026', evidence: 'KHGD 229/KH-THPTNT, QĐ ban hành', points: 8.5 },
-      { axis: 'T1', code: 'QL1.02-HT', name: 'Ban hành hệ thống quy chế quản trị nội bộ (Quy chế đánh giá 243/QĐ-THPTNT, Quy chế chi tiêu nội bộ, dân chủ)', quantity: 'Bộ Quy chế nội bộ', quality: 'Đúng pháp luật, dân chủ, công khai', deadline: 'Trước 30/11/2026', evidence: 'QĐ ban hành Quy chế 243/QĐ-THPTNT', points: 8.5 },
-      { axis: 'T1', code: 'QL1.03-HT', name: 'Bố trí sắp xếp 84 CBGVNV theo Đề án VTVL 5464 và trực tiếp giảng dạy HĐTN-HN Khối 11 (3 tiết/tuần)', quantity: '84 CBGVNV; 105 tiết/năm', quality: 'Đúng định mức TT 05/2025 & TT 99/2026', deadline: 'Tháng 8/2026 & 35 tuần', evidence: 'Phụ lục VII, Sổ đầu bài vnEdu', points: 8.0 },
-      { axis: 'T2', code: 'QL2.01-HT', name: 'Phê duyệt Kế hoạch giáo dục 06 Tổ CM và 01 Tổ Văn phòng (35 tuần)', quantity: '07 Kế hoạch tổ', quality: 'Khớp khung thời gian năm học', deadline: 'Đầu HK I & HK II', evidence: 'Kế hoạch 07 tổ đã ký duyệt', points: 3.5 },
-      { axis: 'T2', code: 'QL2.02-HT', name: 'Chỉ đạo công tác tuyển sinh lớp 10 (11 lớp / 484 HS), quản lý học bạ số & kỳ thi chuẩn hóa', quantity: '33 lớp / 1.448 HS', quality: 'Dữ liệu chính xác 100%, đúng quy chế', deadline: 'Theo kỳ tuyển sinh/thi', evidence: 'Hồ sơ tuyển sinh 10, Sổ đăng bộ', points: 3.5 },
-      { axis: 'T2', code: 'QL2.03-HT', name: 'Chỉ đạo công tác tự đánh giá và Kiểm định chất lượng giáo dục, trường chuẩn Quốc gia', quantity: '01 Báo cáo TĐG', quality: 'Đầy đủ minh chứng mã hóa theo chuẩn', deadline: 'Quý IV / Cuối năm', evidence: 'Báo cáo TĐG KĐCLGD trường', points: 3.0 },
-      { axis: 'T3', code: 'QL3.01-HT', name: 'Điều hành các Hội đồng tư vấn, Hội đồng thi đua - khen thưởng và kỷ luật', quantity: 'Các phiên họp HĐ', quality: 'Dân chủ, công khai, đúng thẩm quyền', deadline: 'Học kỳ / Năm học', evidence: 'Biên bản họp HĐ, QĐ khen thưởng', points: 3.5 },
-      { axis: 'T3', code: 'QL3.02-HT', name: 'Đánh giá, xếp loại chất lượng 07 Tổ và 84 CBGVNV hằng quý, năm học; đồng bộ CSDL quốc gia', quantity: 'Quý I, II, III & Năm', quality: 'Chuẩn tỷ lệ trần HTXS ≤ 20% (hoặc 25%)', deadline: '25/12, 19/3, 08/6, 25/6', evidence: 'QĐ công nhận xếp loại, BM 06, TC-05', points: 3.5 },
-      { axis: 'T3', code: 'QL3.03-HT', name: 'Xây dựng khối đoàn kết nội bộ, chăm lo đời sống và chế độ chính sách 84 CBGVNV', quantity: '100% CBGVNV', quality: 'Chi trả lương, thu nhập tăng thêm đúng hạn', deadline: 'Hằng tháng / Quý', evidence: 'Hồ sơ thanh toán lương, thưởng', points: 3.0 },
-      { axis: 'T4', code: 'QL4.01-HT', name: 'Quản lý tài chính, ngân sách và các khoản tài trợ hợp pháp theo Thông tư 09/2024/TT-BGDĐT', quantity: 'Dự toán, quyết toán', quality: 'Thu chi đúng Luật Ngân sách, công khai 100%', deadline: 'Quý / Năm tài chính', evidence: 'Báo cáo quyết toán, Bảng công khai', points: 3.5 },
-      { axis: 'T4', code: 'QL4.02-HT', name: 'Quản trị tài sản công, kiểm kê định kỳ 2 lần/năm và đầu tư CSVC 33 phòng học', quantity: '02 đợt kiểm kê/năm', quality: 'Không thất thoát tài sản công', deadline: '12/2026 & 5/2027', evidence: 'Biên bản kiểm kê tài sản toàn trường', points: 3.5 },
-      { axis: 'T4', code: 'QL4.03-HT', name: 'Bảo đảm an toàn tuyệt đối trường học, an ninh trật tự, PCCC và Cổng trường ATGT', quantity: 'Cả năm học', quality: 'Không cháy nổ, tai nạn, bạo lực học đường', deadline: 'Thường xuyên', evidence: 'Hồ sơ PCCC, Biên bản phối hợp Công an', points: 3.0 },
-      { axis: 'T5', code: 'QL5.01-HT', name: 'Chỉ đạo triển khai Kế hoạch chuyển đổi số toàn diện (ký số iOffice, vnEdu, học bạ số)', quantity: '100% văn bản ký số', quality: 'Liên thông dữ liệu đồng bộ ngành', deadline: 'Hằng quý', evidence: 'Kế hoạch CĐS, thống kê ký số', points: 4.0 },
-      { axis: 'T5', code: 'QL5.02-HT', name: 'Nghiên cứu, chỉ đạo giải pháp đổi mới quản trị nhà trường (SKKN/Đề tài cấp ngành)', quantity: '01 SKKN/Đề tài', quality: 'Tính mới, hiệu quả quản trị rõ nét', deadline: 'Trước 20/5/2027', evidence: 'Báo cáo SKKN, QĐ công nhận', points: 4.0 },
-      { axis: 'T6', code: 'QL6.01-HT', name: 'Trực tiếp chỉ đạo công tác Kiểm tra nội bộ (KTNB) và xử lý kiến nghị sau kiểm tra', quantity: 'Theo KH KTNB', quality: 'Khách quan, khắc phục 100% kiến nghị', deadline: 'Hằng tháng', evidence: 'Hồ sơ Ban KTNB nhà trường', points: 2.5 },
-      { axis: 'T6', code: 'QL6.02-HT', name: 'Phối hợp công tác với Đảng ủy, Công đoàn, Đoàn TN và Ban đại diện CMHS', quantity: 'Các kỳ giao ban', quality: 'Đồng thuận cao, huy động tốt xã hội hóa', deadline: 'Hằng tháng / Quý', evidence: 'Nghị quyết liên tịch, Biên bản CMHS', points: 2.5 },
-      { axis: 'T6', code: 'QL6.03-HT', name: 'Thực hiện chế độ thông tin, báo cáo định kỳ, đột xuất gửi Sở GD&ĐT Ninh Bình', quantity: '100% báo cáo', quality: 'Chính xác số liệu, đúng hạn Sở giao', deadline: 'Tháng / Quý / Năm', evidence: 'Văn bản báo cáo trên iOffice', points: 2.0 },
-    ],
-  },
-  {
-    id: 'VT02_PHT_CM',
-    code: 'VCQL 02/GD-THPT',
-    title: 'Phó Hiệu trưởng Chuyên môn (Nguyễn Văn Nam)',
-    tasks: [
-      { axis: 'T1', code: 'PHT1.01-CM', name: 'Xây dựng Kế hoạch chuyên môn trường và các phụ lục thời gian, lịch kiểm tra, phân công CM', quantity: 'KHCM & Phụ lục I,III,VII', quality: 'Khớp khung 35 tuần, khoa học', deadline: 'Trước 30/8/2026', evidence: 'Kế hoạch chuyên môn trường', points: 8.5 },
-      { axis: 'T1', code: 'PHT1.02-CM', name: 'Quản trị Thời khóa biểu Buổi 1, Buổi 2; kiểm soát nền nếp dạy học, dạy bù, dạy thay 35 tuần', quantity: 'TKB 35 tuần', quality: 'Không cắt xén chương trình, không trống tiết', deadline: 'Hằng tuần', evidence: 'Bảng TKB, Sổ dạy thay dạy bù', points: 8.5 },
-      { axis: 'T1', code: 'PHT1.03-CM', name: 'Trực tiếp giảng dạy môn Hóa học lớp 12A2 (3 tiết/tuần = 105 tiết/năm) & hồ sơ giáo án số', quantity: '105 tiết/năm', quality: 'Đúng PPCT, phổ điểm đạt chỉ tiêu', deadline: '35 tuần thực học', evidence: 'Sổ đầu bài 12A2, Giáo án số vnEdu', points: 8.0 },
-      { axis: 'T2', code: 'PHT2.01-CM', name: 'Thẩm định KHDH 06 Tổ CM; chỉ đạo chương trình Giáo dục địa phương (35 tiết/khối) & kiểm duyệt giáo án', quantity: '06 Tổ & 3 khối GDĐP', quality: '100% giáo án ký số đúng hạn', deadline: 'Tháng 9 & hằng tháng', evidence: 'KHDH 06 tổ, KH GDĐP đã duyệt', points: 3.5 },
-      { axis: 'T2', code: 'PHT2.02-CM', name: 'Chỉ đạo ma trận, đặc tả đề kiểm tra định kỳ; chỉ đạo giáo dục hòa nhập HS khuyết tật lớp 11A9', quantity: '04 đợt KTĐK & HS 11A9', quality: 'Đề bảo mật tuyệt đối; khảo thí phù hợp tật', deadline: 'Giữa kỳ & Cuối kỳ', evidence: 'Hồ sơ KTĐK, KHGD cá nhân HS 11A9', points: 3.5 },
-      { axis: 'T2', code: 'PHT2.03-CM', name: 'Quản lý công tác Bồi dưỡng thường xuyên (TEMIS) và đánh giá Chuẩn nghề nghiệp giáo viên', quantity: '100% GV (75 GV)', quality: 'Hoàn thành đúng tiến độ Sở GD&ĐT', deadline: 'Cuối HK / Năm học', evidence: 'Dữ liệu TEMIS, Biên bản chuẩn NN', points: 3.0 },
-      { axis: 'T3', code: 'PHT3.01-CM', name: 'Chỉ đạo bồi dưỡng 09 đội tuyển HSG 12, KHKT/STEM, giải Thể thao HS, HKPĐ & Hội thao GDQPAN', quantity: '09 đội HSG, HKPĐ, GDQPAN', quality: 'Đạt chỉ tiêu giải cấp Tỉnh', deadline: '8/2026 – 4/2027', evidence: 'QĐ đội tuyển, Giấy chứng nhận giải', points: 4.0 },
-      { axis: 'T3', code: 'PHT3.02-CM', name: 'Chỉ đạo ôn thi tốt nghiệp THPT năm 2027 cho 500 HS Khối 12 phân hóa 3 nhóm đối tượng', quantity: '500 HS K12 (04 đợt thử)', quality: 'Tỷ lệ đỗ TN 100%, giữ vững thứ hạng tỉnh', deadline: '10/2026 – 6/2027', evidence: 'KH ôn thi 12, Bảng điểm thi thử', points: 3.0 },
-      { axis: 'T3', code: 'PHT3.03-CM', name: 'Chỉ đạo sinh hoạt chuyên môn theo nghiên cứu bài học (≥ 2 chuyên đề/kỳ/tổ) & bồi dưỡng GV trẻ', quantity: '06 Tổ CM', quality: 'Sinh hoạt thực chất, đúng quy trình 4 bước', deadline: 'Hằng tháng / Học kỳ', evidence: 'Biên bản SHCM, Chuyên đề NCBH', points: 3.0 },
-      { axis: 'T4', code: 'PHT4.01-CM', name: 'Phụ trách Tiêu chuẩn 1 và Tiêu chuẩn 2 trong kiểm định chất lượng giáo dục & trường chuẩn QG', quantity: 'Tiêu chuẩn 1 & 2', quality: 'Đạt 100% tiêu chí, mã hóa chuẩn minh chứng', deadline: 'Quý I & Quý IV', evidence: 'Hồ sơ TĐG Tiêu chuẩn 1, 2', points: 3.5 },
-      { axis: 'T4', code: 'PHT4.02-CM', name: 'Chỉ đạo khai thác thiết bị dạy học và quản lý an toàn 09 phòng học bộ môn KHTN, Tin, Ngoại ngữ', quantity: '09 phòng bộ môn', quality: '100% tiết thực hành sử dụng TBDH an toàn', deadline: 'Hằng tuần', evidence: 'Sổ sử dụng phòng BM, Sổ mượn TBDH', points: 3.5 },
-      { axis: 'T4', code: 'PHT4.03-CM', name: 'Tham mưu bồi dưỡng, quy hoạch đội ngũ giáo viên cốt cán các bộ môn văn hóa', quantity: 'Đội ngũ GV cốt cán', quality: '100% GV tập huấn nhân rộng hiệu quả', deadline: 'Học kỳ / Năm học', evidence: 'QĐ cử tập huấn, Báo cáo sau tập huấn', points: 3.0 },
-      { axis: 'T5', code: 'PHT5.01-CM', name: 'Chỉ đạo ứng dụng công nghệ số, trí tuệ nhân tạo (AI) và phần mềm chấm thi, phân tích phổ điểm', quantity: 'Ngân hàng đề & AI', quality: 'Phân tích phổ điểm trực quan sau mỗi đợt thi', deadline: 'Hằng quý / Đợt thi', evidence: 'Dữ liệu khảo thí, Báo cáo ứng dụng AI', points: 4.0 },
-      { axis: 'T5', code: 'PHT5.02-CM', name: 'Chủ trì/tham gia nghiên cứu đề tài, SKKN cải tiến nâng cao chất lượng chuyên môn dạy học', quantity: '01 SKKN/Đề tài', quality: 'Hội đồng ngành xếp loại Đạt trở lên', deadline: 'Tháng 4/2027', evidence: 'Bản thuyết minh SKKN, QĐ công nhận', points: 4.0 },
-      { axis: 'T6', code: 'PHT6.01-CM', name: 'Kiểm tra chuyên môn, kiểm tra việc ghi sổ điểm, sổ đầu bài, giáo án số & thẩm định 03 Tổ phụ trách', quantity: '03 Tổ phụ trách & KTNB', quality: 'Chấn chỉnh kịp thời sai lệch tiến độ', deadline: 'Hằng tháng / Quý', evidence: 'Biên bản KTNB, Phiếu thẩm định tổ', points: 2.5 },
-      { axis: 'T6', code: 'PHT6.02-CM', name: 'Tổng hợp số liệu, báo cáo định kỳ công tác chuyên môn, chất lượng học tập gửi Sở GD&ĐT', quantity: 'Báo cáo đầu năm/kỳ/năm', quality: 'Số liệu chính xác tuyệt đối, đúng hạn', deadline: 'Đúng lịch Sở GD&ĐT', evidence: 'Văn bản báo cáo chuyên môn', points: 2.5 },
-      { axis: 'T6', code: 'PHT6.03-CM', name: 'Thực hiện các nhiệm vụ đột xuất khác do Hiệu trưởng và Sở GD&ĐT giao', quantity: 'Theo vụ việc', quality: 'Bảo đảm tiến độ, an toàn kỳ thi/hội đồng', deadline: 'Đột xuất', evidence: 'Phiếu giao việc, Báo cáo kết quả', points: 2.0 },
-    ],
-  },
-  {
-    id: 'VT02_PHT_CS',
-    code: 'VCQL 02/GD-THPT',
-    title: 'Phó Hiệu trưởng CSVC, Học sinh, HĐGD & Văn thư (Nguyễn Thị Nhàn)',
-    tasks: [
-      { axis: 'T1', code: 'PHT1.01-CS', name: 'Xây dựng & điều hành Kế hoạch quản trị CSVC, Thư viện chuẩn mức độ 1 và công tác học sinh', quantity: '02 Kế hoạch năm học', quality: 'Khai thác hiệu quả 33 phòng học & Thư viện', deadline: 'Trước 15/9/2026', evidence: 'KH CSVC, KH công tác học sinh', points: 8.5 },
-      { axis: 'T1', code: 'PHT1.02-CS', name: 'Quản trị nền nếp kỷ cương học đường, trường học an toàn và duy trì mô hình Cổng trường ATGT', quantity: '33 lớp / 1.448 HS', quality: 'Không xảy ra bạo lực học đường, TNGT', deadline: 'Hằng ngày / 35 tuần', evidence: 'Cam kết 1.448 HS, Nhật ký ATGT', points: 8.5 },
-      { axis: 'T1', code: 'PHT1.03-CS', name: 'Giảng dạy HĐTN-HN Khối 11 (3 tiết/tuần = 105 tiết/năm) & phụ trách Tư vấn tâm lý học sinh (2t)', quantity: '105 tiết & ca tư vấn', quality: 'Giáo án số đầy đủ, bảo mật hồ sơ tư vấn', deadline: '35 tuần / Thường xuyên', evidence: 'Sổ đầu bài K11, Sổ nhật ký TVTL', points: 8.0 },
-      { axis: 'T2', code: 'PHT2.01-CS', name: 'Chỉ đạo thực hiện chương trình HĐTN-HN (105 tiết/khối) và tổ chức các chuyên đề trải nghiệm trường', quantity: '33 lớp HĐTN-HN', quality: 'Đánh giá rèn luyện khách quan trên vnEdu', deadline: 'Tháng 9 & hằng tuần', evidence: 'KH HĐTN-HN, Bảng điểm vnEdu', points: 3.5 },
-      { axis: 'T2', code: 'PHT2.02-CS', name: 'Quản lý hồ sơ rèn luyện HS và trực tiếp chỉ đạo công tác Văn thư - Lưu trữ, con dấu, ký số iOffice', quantity: '33 lớp & Văn thư cơ quan', quality: 'Đúng Nghị định 30/2020/NĐ-CP', deadline: 'Thường xuyên / Học kỳ', evidence: 'Sổ rèn luyện HS, Sổ văn bản đi/đến', points: 3.5 },
-      { axis: 'T2', code: 'PHT2.03-CS', name: 'Chỉ đạo công tác Y tế trường học, theo dõi sức khỏe ban đầu và BHYT học sinh đạt 100%', quantity: '1.448 HS (100% BHYT)', quality: 'Sơ cấp cứu kịp thời, bảo đảm vệ sinh trường', deadline: 'Hằng tháng / Học kỳ', evidence: 'Danh sách thẻ BHYT, Sổ phòng Y tế', points: 3.0 },
-      { axis: 'T3', code: 'PHT3.01-CS', name: 'Điều hành hoạt động 09 Câu lạc bộ sở thích, hội thi văn nghệ, diễn đàn học đường & Đoàn Thanh niên', quantity: '09 CLB & các hội thi', quality: 'Thu hút >85% HS tham gia an toàn, bổ ích', deadline: 'Hằng tháng / Sự kiện', evidence: 'QĐ thành lập CLB, Kế hoạch hội thi', points: 4.0 },
-      { axis: 'T3', code: 'PHT3.02-CS', name: 'Chỉ đạo phong trào thi đua xây dựng trường học Xanh - Sạch - Đẹp - An toàn - Hạnh phúc', quantity: '33 lớp & khuôn viên', quality: '100% phòng học, khu vệ sinh sạch sẽ', deadline: 'Hằng tuần / Học kỳ', evidence: 'Bảng xếp loại thi đua tuần Đoàn trường', points: 3.0 },
-      { axis: 'T3', code: 'PHT3.03-CS', name: 'Chỉ đạo công tác chủ nhiệm lớp (33 GVCN) và tổ chức Hội thi Giáo viên chủ nhiệm giỏi cấp trường', quantity: '33 GVCN & Hội thi', quality: 'Giao ban GVCN hằng tháng nền nếp', deadline: 'Hằng tháng / HK II', evidence: 'Biên bản giao ban GVCN, QĐ GVCN giỏi', points: 3.0 },
-      { axis: 'T4', code: 'PHT4.01-CS', name: 'Quản lý bảo dưỡng định kỳ hệ thống điện, nước, máy tính và CSVC 33 phòng học', quantity: '33 phòng học & khu chức năng', quality: 'Khắc phục sự cố điện nước trong 24h', deadline: 'Trước khai giảng & giữa kỳ', evidence: 'Nhật ký sửa chữa, Biên bản nghiệm thu', points: 4.0 },
-      { axis: 'T4', code: 'PHT4.02-CS', name: 'Quản trị và phát triển hoạt động Thư viện trường học đạt chuẩn mức độ 1, phát triển văn hóa đọc', quantity: 'Thư viện chuẩn MĐ1', quality: 'Phục vụ kịp thời SGK, sách tham khảo GV/HS', deadline: 'Hằng tuần', evidence: 'Sổ bạn đọc, Biên bản kiểm kê sách', points: 3.0 },
-      { axis: 'T4', code: 'PHT4.03-CS', name: 'Tham mưu bồi dưỡng nâng cao chất lượng phục vụ cho nhân viên văn phòng, y tế, thư viện, bảo vệ', quantity: 'Tổ Văn phòng (8 người)', quality: '100% nhân viên chấp hành giờ giấc, chuẩn mực', deadline: 'Hằng quý / Năm học', evidence: 'Phiếu đánh giá nhân viên phục vụ', points: 3.0 },
-      { axis: 'T5', code: 'PHT5.01-CS', name: 'Ứng dụng công nghệ số quản lý nền nếp học sinh và kết nối trực tuyến cha mẹ học sinh (vnEdu/Website)', quantity: '100% phụ huynh kết nối', quality: 'Thông báo chuyên cần, rèn luyện kịp thời', deadline: 'Hằng ngày / Tuần', evidence: 'Báo cáo tương tác vnEdu, Cổng TTĐT', points: 4.0 },
-      { axis: 'T5', code: 'PHT5.02-CS', name: 'Nghiên cứu giải pháp đổi mới giáo dục kỹ năng sống, phòng ngừa bạo lực học đường (SKKN/Chuyên đề)', quantity: '01 Chuyên đề / SKKN', quality: 'Hội đồng trường nghiệm thu, hiệu quả rõ nét', deadline: 'Trước 20/5/2027', evidence: 'Báo cáo chuyên đề Kỹ năng sống / SKKN', points: 4.0 },
-      { axis: 'T6', code: 'PHT6.01-CS', name: 'Kiểm tra vệ sinh môi trường, an toàn PCCC, nền nếp HS & thẩm định 03 Tổ phụ trách (Văn, Anh, VP)', quantity: '03 Tổ phụ trách & trực tuần', quality: 'Phát hiện, xử lý kịp thời nguy cơ mất an toàn', deadline: 'Hằng tuần / Quý', evidence: 'Sổ trực tuần BGH, Biên bản kiểm tra PCCC', points: 2.5 },
-      { axis: 'T6', code: 'PHT6.02-CS', name: 'Tổng hợp báo cáo công tác học sinh, an ninh trật tự, y tế học đường & văn thư gửi Sở GD&ĐT', quantity: 'Báo cáo tháng / quý', quality: 'Trung thực, đột xuất báo cáo trong 02 giờ', deadline: 'Hằng tháng / Quý', evidence: 'Văn bản báo cáo gửi Sở & Công an xã', points: 2.5 },
-      { axis: 'T6', code: 'PHT6.03-CS', name: 'Thực hiện các nhiệm vụ đột xuất khác do Hiệu trưởng và cấp có thẩm quyền giao', quantity: 'Theo vụ việc', quality: 'Bảo đảm an toàn tuyệt đối cho học sinh', deadline: 'Đột xuất', evidence: 'Phiếu giao việc, Báo cáo kết quả', points: 2.0 },
-    ],
-  },
-  {
-    id: 'VT03_TTCM',
-    code: 'VCQL 03/GD-THPT',
-    title: 'Tổ trưởng Tổ chuyên môn (Định mức 15 tiết/tuần — TT 99/2026)',
-    tasks: [
-      { axis: 'T1', code: 'TT1.01-CM', name: 'Trực tiếp giảng dạy bộ môn theo định mức chuẩn Thông tư 99 (15 tiết/tuần hoặc sau giảm trừ kiêm nhiệm)', quantity: '100% số tiết PPCT', quality: 'Đúng tiến độ, phổ điểm đạt chỉ tiêu trường', deadline: '35 tuần thực học', evidence: 'Sổ đầu bài điện tử vnEdu, Bảng điểm', points: 10.0 },
-      { axis: 'T1', code: 'TT1.02-CM', name: 'Xây dựng Kế hoạch bài dạy (giáo án) số hóa cá nhân theo tiến trình 4 hoạt động', quantity: '100% tiết dạy', quality: 'Ký số trước khi lên lớp 01 tuần', deadline: 'Trước 01 tuần', evidence: 'Giáo án ký số trên vnEdu / OneDrive', points: 8.0 },
-      { axis: 'T1', code: 'TT1.03-CM', name: 'Kiểm tra, đánh giá thường xuyên, định kỳ và cập nhật điểm vnEdu các lớp giảng dạy', quantity: '100% đầu điểm', quality: 'Chấm công bằng, nhập điểm đúng hạn', deadline: 'Hằng tuần / Đợt KTĐK', evidence: 'Sổ điểm vnEdu, Bài kiểm tra', points: 7.0 },
-      { axis: 'T2', code: 'TT2.01-CM', name: 'Xây dựng Kế hoạch giáo dục của tổ chuyên môn và kế hoạch dạy học môn học 35 tuần', quantity: '01 KHGD tổ', quality: 'Bám sát CT GDPT 2018 & KHGD 229', deadline: 'Trước 15/9/2026', evidence: 'KHGD tổ đã ký phê duyệt', points: 2.5 },
-      { axis: 'T2', code: 'TT2.02-CM', name: 'Tham mưu phương án phân công chuyên môn, giảng dạy, kiêm nhiệm và TKB của tổ', quantity: '100% GV trong tổ', quality: 'Công bằng, đúng định mức Thông tư 99', deadline: 'Tháng 8 & đầu HK II', evidence: 'Bảng phân công nhiệm vụ tổ', points: 2.5 },
-      { axis: 'T2', code: 'TT2.03-CM', name: 'Theo dõi tiến độ thực hiện chương trình 35 tuần; điều hành dạy bù, dạy thay trong tổ', quantity: '100% tiết trống', quality: 'Không cắt xén chương trình', deadline: 'Hằng tuần / Tháng', evidence: 'Sổ báo giảng, Sổ dạy thay dạy bù', points: 2.5 },
-      { axis: 'T2', code: 'TT2.04-CM', name: 'Đề xuất danh mục SGK tham khảo, học liệu số và thiết bị dạy học bộ môn của tổ', quantity: 'Danh mục đề xuất', quality: 'Đúng nhu cầu thực tế dạy học', deadline: 'Đầu năm / Học kỳ', evidence: 'Tờ trình đề xuất TBDH của tổ', points: 2.5 },
-      { axis: 'T3', code: 'TT3.01-CM', name: 'Thẩm định, kiểm duyệt Kế hoạch bài dạy (giáo án) của giáo viên trong tổ định kỳ 2 tuần/lần', quantity: '100% giáo án tổ', quality: 'Nhận xét cụ thể, ký duyệt đúng tiến độ', deadline: '2 tuần / lần', evidence: 'Lịch sử ký duyệt giáo án vnEdu', points: 2.5 },
-      { axis: 'T3', code: 'TT3.02-CM', name: 'Chủ trì xây dựng ma trận, đặc tả và ngân hàng đề kiểm tra định kỳ chung của trường', quantity: 'Đề GK, CK các khối', quality: 'Đúng ma trận, phân hóa cao, bảo mật', deadline: 'Giữa & Cuối mỗi HK', evidence: 'Bộ đề gốc, bản đặc tả có chữ ký', points: 2.5 },
-      { axis: 'T3', code: 'TT3.03-CM', name: 'Chủ trì chấm chéo tập trung, phân tích phổ điểm và đề xuất giải pháp cải thiện chất lượng', quantity: 'Báo cáo phổ điểm', quality: 'Chỉ rõ nguyên nhân & danh sách phụ đạo', deadline: 'Sau mỗi đợt KTĐK', evidence: 'Báo cáo phổ điểm, Biên bản họp tổ', points: 2.5 },
-      { axis: 'T3', code: 'TT3.04-CM', name: 'Chỉ đạo kế hoạch phụ đạo học sinh chưa đạt và kế hoạch ôn thi tốt nghiệp THPT Khối 12', quantity: 'KH phụ đạo & ôn 12', quality: 'HS yếu tiến bộ, thi thử K12 đạt chỉ tiêu', deadline: 'Hằng tháng / Học kỳ', evidence: 'Danh sách phụ đạo, Lớp ôn Buổi 2', points: 2.5 },
-      { axis: 'T4', code: 'TT4.01-CM', name: 'Điều hành sinh hoạt tổ chuyên môn định kỳ (ít nhất 2 tuần/lần; tối thiểu 18 buổi/năm)', quantity: '≥ 18 buổi/năm', quality: 'Sinh hoạt đúng lịch, có trọng tâm học thuật', deadline: '2 tuần / lần', evidence: 'Sổ biên bản sinh hoạt tổ CM', points: 3.0 },
-      { axis: 'T4', code: 'TT4.02-CM', name: 'Tổ chức dự giờ, hội giảng và hỗ trợ bồi dưỡng nâng cao năng lực sư phạm cho tổ viên', quantity: '≥ 2 tiết/GV/kỳ', quality: 'Đánh giá công tâm, hỗ trợ GV trẻ', deadline: 'Thường xuyên trong kỳ', evidence: 'Kế hoạch & Phiếu dự giờ của tổ', points: 2.5 },
-      { axis: 'T4', code: 'TT4.03-CM', name: 'Đôn đốc hoàn thành Bồi dưỡng thường xuyên (TEMIS) và đánh giá Chuẩn nghề nghiệp giáo viên', quantity: '100% thành viên tổ', quality: 'Đánh giá thực chất, đúng hạn TEMIS', deadline: 'Cuối HK / Năm học', evidence: 'Biên bản đánh giá chuẩn NN, TEMIS', points: 2.5 },
-      { axis: 'T4', code: 'TT4.04-CM', name: 'Quản lý việc khai thác, sử dụng thiết bị dạy học và an toàn tại các phòng học bộ môn', quantity: '100% tiết thực hành', quality: 'An toàn, không thất thoát thiết bị', deadline: 'Hằng tuần / Tháng', evidence: 'Sổ mượn TBDH, Sổ phòng bộ môn', points: 2.0 },
-      { axis: 'T5', code: 'TT5.01-CM', name: 'Chủ trì tổ chức sinh hoạt chuyên môn theo Nghiên cứu bài học (≥ 02 chuyên đề/kỳ)', quantity: '04 chuyên đề NCBH/năm', quality: 'Đúng quy trình 4 bước của Bộ GD&ĐT', deadline: 'HK I & HK II', evidence: 'Hồ sơ chuyên đề NCBH của tổ', points: 3.0 },
-      { axis: 'T5', code: 'TT5.02-CM', name: 'Xây dựng kho học liệu số dùng chung của tổ và chỉ đạo ứng dụng công nghệ/AI trong dạy học', quantity: 'Kho học liệu OneDrive', quality: '100% GV tổ khai thác, đóng góp học liệu', deadline: 'Hằng quý / Năm học', evidence: 'Kho học liệu số của tổ trên OneDrive', points: 2.5 },
-      { axis: 'T5', code: 'TT5.03-CM', name: 'Nghiên cứu, tổ chức thẩm định SKKN và hướng dẫn học sinh thi KHKT/STEM', quantity: '01 SKKN & dự án STEM', quality: 'SKKN đạt cấp cơ sở trở lên', deadline: 'Tháng 4/2027', evidence: 'Báo cáo SKKN, Biên bản thẩm định tổ', points: 2.5 },
-      { axis: 'T6', code: 'TT6.01-CM', name: 'Trực tiếp thực hiện công tác kiểm tra chuyên môn nội bộ theo kế hoạch của nhà trường', quantity: '≥ 2 đợt/năm học', quality: 'Đánh giá khách quan, đôn đốc khắc phục', deadline: 'Theo KH KTNB', evidence: 'Biên bản kiểm tra hồ sơ CM tổ', points: 2.0 },
-      { axis: 'T6', code: 'TT6.02-CM', name: 'Thực hiện chế độ thông tin, báo cáo định kỳ của tổ gửi BGH và phục vụ công tác khảo thí', quantity: '100% báo cáo tháng/kỳ', quality: 'Số liệu chính xác, nộp đúng hạn', deadline: 'Tháng, Quý, Học kỳ', evidence: 'Văn bản báo cáo tổ trên iOffice', points: 2.5 },
-      { axis: 'T6', code: 'TT6.03-CM', name: 'Theo dõi, chấm điểm KPI quý cho tổ viên (BM 03), đánh giá tổ (TC-02..06) và việc đột xuất', quantity: 'Quý I, II, III & Năm', quality: 'Chấm công tâm, bám sát minh chứng', deadline: '25/12, 19/3, 08/6', evidence: 'Bảng chấm KPI tổ, Hồ sơ tự ĐG tổ', points: 2.5 },
-    ],
-  },
-  {
-    id: 'VT04_TTVP',
-    code: 'VCQL 03/GD-THPT',
-    title: 'Tổ trưởng Tổ Văn phòng / Kế toán (Lê Thị Thịnh — 40 giờ/tuần)',
-    tasks: [
-      { axis: 'T1', code: 'TTVP1.01', name: 'Trực tiếp thực thi nhiệm vụ chuyên môn Kế toán ngân sách, quyết toán & hồ sơ tài chính', quantity: '100% chứng từ, sổ sách', quality: 'Đúng Luật Ngân sách, Luật Kế toán', deadline: 'Hằng ngày / Tháng', evidence: 'Sổ sách kế toán, Báo cáo tài chính', points: 10.0 },
-      { axis: 'T1', code: 'TTVP1.02', name: 'Quản trị, điều hành thông suốt các hoạt động hành chính, phục vụ giảng dạy cho 33 lớp', quantity: '33 lớp & khu hiệu bộ', quality: 'Xử lý sự cố phục vụ trong 24 giờ', deadline: 'Hằng ngày / Tuần', evidence: 'Nhật ký vận hành công sở', points: 8.0 },
-      { axis: 'T1', code: 'TTVP1.03', name: 'Kiểm soát tính pháp lý và độ chính xác của văn bản hành chính, hợp đồng trình Hiệu trưởng ký', quantity: '100% văn bản trình ký', quality: 'Chuẩn thể thức Nghị định 30/2020/NĐ-CP', deadline: 'Thường xuyên', evidence: 'Văn bản đi phát hành, Phiếu trình', points: 7.0 },
-      { axis: 'T2', code: 'TTVP2.01', name: 'Xây dựng Kế hoạch hoạt động Tổ Văn phòng năm học 2026 - 2027 (12 đầu việc VP01–VP12)', quantity: '01 KH năm & KH kỳ/tháng', quality: 'Rõ tiến độ, đầu mối từng nhân viên', deadline: 'Trước 15/9/2026', evidence: 'KH Tổ Văn phòng được duyệt', points: 2.5 },
-      { axis: 'T2', code: 'TTVP2.02', name: 'Tham mưu phân công nhiệm vụ, ca trực bảo vệ, phục vụ 24/24h, trực lễ tết cho nhân viên tổ', quantity: '08 nhân sự Tổ VP', quality: 'Bố trí hợp lý, trực gác an toàn tuyệt đối', deadline: 'Tháng 8 & đầu các kỳ', evidence: 'Bảng phân công & Lịch trực Tổ VP', points: 2.5 },
-      { axis: 'T2', code: 'TTVP2.03', name: 'Đôn đốc, kiểm tra quản lý hồ sơ học bạ, sổ đăng bộ, hồ sơ tuyển sinh 33 lớp (1.448 HS)', quantity: '33 lớp / 1.448 HS', quality: 'Khớp 100% hồ sơ gốc và CSDL ngành', deadline: 'Hằng tháng / Học kỳ', evidence: 'Sổ đăng bộ, Hồ sơ tuyển sinh 10', points: 2.5 },
-      { axis: 'T2', code: 'TTVP2.04', name: 'Chỉ đạo công tác kiểm kê tài sản, CSVC, thiết bị dạy học định kỳ (2 lần/năm)', quantity: '02 đợt kiểm kê/năm', quality: 'Khớp thực tế và sổ sách kế toán', deadline: '12/2026 & 5/2027', evidence: 'Biên bản kiểm kê tài sản toàn trường', points: 2.5 },
-      { axis: 'T3', code: 'TTVP3.01', name: 'Đôn đốc, kiểm tra công tác Văn thư - Lưu trữ, bảo quản an toàn con dấu và chứng thư số', quantity: '100% văn bản đi/đến', quality: 'Chuyển giao trong ngày, đóng dấu đúng thẩm quyền', deadline: 'Hằng ngày', evidence: 'Sổ văn bản đi/đến, Sổ con dấu', points: 2.5 },
-      { axis: 'T3', code: 'TTVP3.02', name: 'Điều hành công tác phục vụ hậu cần cho các kỳ thi tuyển sinh 10, tốt nghiệp THPT và hội nghị', quantity: 'Các đợt thi & hội nghị', quality: 'Hoàn thành CSVC trước ngày thi 01 ngày', deadline: 'Theo đợt thi', evidence: 'Biên bản bàn giao CSVC hội đồng thi', points: 2.5 },
-      { axis: 'T3', code: 'TTVP3.03', name: 'Giám sát công tác vệ sinh môi trường, an toàn trường học, PCCC và trật tự cổng trường', quantity: 'Khuôn viên & 33 lớp', quality: 'Trường lớp xanh-sạch-đẹp, an toàn PCCC', deadline: 'Hằng ngày / Tuần', evidence: 'Nhật ký kiểm tra vệ sinh & PCCC', points: 2.5 },
-      { axis: 'T3', code: 'TTVP3.04', name: 'Phối hợp giám sát công tác Y tế trường học, Thư viện chuẩn MĐ1 và Thiết bị thí nghiệm', quantity: 'Y tế, Thư viện, TBDH', quality: 'Tủ thuốc đủ cơ số, kho sách & TBDH nền nếp', deadline: 'Thường xuyên trong kỳ', evidence: 'Sổ Y tế, Thư viện, Thiết bị TN', points: 2.5 },
-      { axis: 'T4', code: 'TTVP4.01', name: 'Tổ chức sinh hoạt Tổ Văn phòng định kỳ (ít nhất 01 lần/tháng theo Điều lệ trường phổ thông)', quantity: '≥ 10 buổi/năm', quality: 'Kiểm điểm rõ tiến độ từng vị trí VP01–VP12', deadline: 'Hằng tháng', evidence: 'Sổ biên bản họp Tổ Văn phòng', points: 3.5 },
-      { axis: 'T4', code: 'TTVP4.02', name: 'Đôn đốc nhân viên tổ tự học, bồi dưỡng nghiệp vụ và thực hiện văn hóa công sở', quantity: '100% nhân viên tổ', quality: 'Thái độ phục vụ tận tình, lịch sự, văn minh', deadline: 'Thường xuyên trong năm', evidence: 'Chứng nhận tập huấn, Phiếu hài lòng', points: 3.5 },
-      { axis: 'T4', code: 'TTVP4.03', name: 'Giám sát ngày công, giờ công và kỷ luật lao động của viên chức, nhân viên hợp đồng', quantity: 'Bảng chấm công tháng', quality: 'Chấm công chính xác, đúng định mức 40h/tuần', deadline: 'Hằng tháng', evidence: 'Bảng chấm công Tổ Văn phòng', points: 3.0 },
-      { axis: 'T5', code: 'TTVP5.01', name: 'Chủ trì chuẩn hóa hệ thống biểu mẫu hành chính, đơn từ và quy trình nghiệp vụ nội bộ trường', quantity: 'Bộ biểu mẫu chuẩn', quality: 'Rút ngắn thời gian giải quyết thủ tục', deadline: 'Trước 30/11/2026', evidence: 'Bộ biểu mẫu hành chính điện tử', points: 3.0 },
-      { axis: 'T5', code: 'TTVP5.02', name: 'Đôn đốc số hóa hồ sơ lưu trữ và vận hành hiệu quả các phần mềm quản lý, CSDL ngành', quantity: '100% văn bản số hóa', quality: 'Tra cứu nhanh, dữ liệu CSDL ngành đồng bộ', deadline: 'Hằng ngày', evidence: 'Kho lưu trữ số iOffice, CSDL ngành', points: 2.5 },
-      { axis: 'T5', code: 'TTVP5.03', name: 'Nghiên cứu, đề xuất sáng kiến cải tiến công tác quản trị văn phòng hoặc tài chính công sở', quantity: '01 SKKN/Giải pháp', quality: 'Tiết kiệm thời gian, chi phí vận hành', deadline: 'Tháng 4/2027', evidence: 'Báo cáo SKKN, QĐ công nhận', points: 2.5 },
-      { axis: 'T6', code: 'TTVP6.01', name: 'Chủ trì theo dõi, chấm điểm KPI quý cho 07 nhân viên thuộc Tổ Văn phòng (Biểu mẫu 03)', quantity: 'Quý I, II, III', quality: 'Đánh giá công tâm, bám sát minh chứng', deadline: '25/12, 19/3, 08/6', evidence: 'Bảng chấm điểm KPI Tổ Văn phòng', points: 2.5 },
-      { axis: 'T6', code: 'TTVP6.02', name: 'Hoàn thiện hồ sơ tự đánh giá Tổ Văn phòng (TC-02..06) và nộp báo cáo định kỳ cho BGH', quantity: 'Hồ sơ TĐG Tổ VP', quality: 'Đầy đủ minh chứng mã VP-..., đúng hạn', deadline: 'Chậm nhất 05/6/2027', evidence: 'Bộ hồ sơ TĐG Tổ Văn phòng', points: 2.5 },
-      { axis: 'T6', code: 'TTVP6.03', name: 'Giúp Hiệu trưởng tổng hợp hồ sơ xếp loại toàn trường (BM 06, TC-05) & đồng bộ CSDL quốc gia', quantity: 'Toàn trường (84 người)', quality: 'Chuẩn tỷ lệ trần HTXS, đồng bộ trong 5 ngày', deadline: 'Tháng 6/2027', evidence: 'BM 06, TC-05, Dữ liệu CSDL quốc gia', points: 2.0 },
-    ],
-  },
-  {
-    id: 'VT05_TPCM',
-    code: 'VCQL 04/GD-THPT',
-    title: 'Phó Tổ trưởng Tổ chuyên môn (Định mức 17 tiết/tuần — TT 99/2026)',
-    tasks: [
-      { axis: 'T1', code: 'TP1.01-CM', name: 'Trực tiếp giảng dạy bộ môn theo định mức chuẩn Thông tư 99 (17 tiết/tuần hoặc sau giảm trừ kiêm nhiệm)', quantity: '100% tiết dạy PPCT', quality: 'Dạy đủ tiết, học sinh đạt chuẩn cần đạt', deadline: '35 tuần thực học', evidence: 'Sổ đầu bài vnEdu, Lịch báo giảng', points: 11.0 },
-      { axis: 'T1', code: 'TP1.02-CM', name: 'Xây dựng Kế hoạch bài dạy (giáo án) số hóa cá nhân theo tiến trình 4 hoạt động', quantity: '100% giáo án số', quality: 'Ký số duyệt đúng hạn trước 01 tuần', deadline: 'Trước 01 tuần', evidence: 'Giáo án ký số trên vnEdu', points: 7.5 },
-      { axis: 'T1', code: 'TP1.03-CM', name: 'Kiểm tra, đánh giá học sinh; cập nhật điểm số vnEdu các lớp giảng dạy đúng quy chế', quantity: '100% đầu điểm', quality: 'Chấm khách quan, khớp số liệu vnEdu', deadline: 'Hằng tuần / Đợt thi', evidence: 'Sổ điểm vnEdu, Bài kiểm tra', points: 6.5 },
-      { axis: 'T2', code: 'TP2.01-CM', name: 'Giúp Tổ trưởng xây dựng kế hoạch dạy học nhóm phân môn/chuyên đề được phân công phụ trách', quantity: 'KH nhóm phân môn', quality: 'Khớp khung thời gian năm học', deadline: 'Trước 15/9/2026', evidence: 'Bản kế hoạch nhóm môn đã duyệt', points: 3.5 },
-      { axis: 'T2', code: 'TP2.02-CM', name: 'Theo dõi nền nếp chuyên môn, đôn đốc thực hiện tiến độ chương trình của nhóm môn', quantity: 'Nhật ký theo dõi tuần', quality: '100% tiết dạy thực hiện nghiêm túc', deadline: 'Hằng tuần / Tháng', evidence: 'Sổ theo dõi nền nếp nhóm môn', points: 3.5 },
-      { axis: 'T2', code: 'TP2.03-CM', name: 'Phối hợp rà soát, đề xuất trang thiết bị dạy học và bảo quản học liệu nhóm phân môn', quantity: 'Danh mục đề xuất TBDH', quality: 'Sát nội dung bài học thực hành', deadline: 'Đầu năm / Học kỳ', evidence: 'Phiếu đề xuất thiết bị nhóm môn', points: 3.0 },
-      { axis: 'T3', code: 'TP3.01-CM', name: 'Giúp Tổ trưởng kiểm tra Kế hoạch bài dạy (giáo án) của giáo viên trong nhóm môn 2 tuần/lần', quantity: '100% giáo án nhóm môn', quality: 'Nhận xét chi tiết, nhắc nhở kịp thời', deadline: '2 tuần / lần', evidence: 'Nhật ký kiểm tra giáo án vnEdu', points: 2.5 },
-      { axis: 'T3', code: 'TP3.02-CM', name: 'Tham gia rà soát ma trận, đặc tả và thẩm định đề kiểm tra định kỳ của nhóm môn', quantity: 'Đề GK, CK nhóm môn', quality: 'Đúng chuẩn kiến thức, bảo mật tuyệt đối', deadline: 'Trước mỗi đợt KTĐK', evidence: 'Biên bản rà soát đề thi nhóm môn', points: 2.5 },
-      { axis: 'T3', code: 'TP3.03-CM', name: 'Trực tiếp tham gia phụ đạo học sinh yếu hoặc bồi dưỡng HSG / ôn thi tốt nghiệp THPT', quantity: 'Đủ số buổi phân công', quality: 'Nâng cao chất lượng đại trà & mũi nhọn', deadline: 'Hằng tuần / Học kỳ', evidence: 'Sổ theo dõi phụ đạo / ôn thi', points: 2.5 },
-      { axis: 'T3', code: 'TP3.04-CM', name: 'Kiểm tra việc khai thác thiết bị và an toàn phòng học bộ môn thuộc nhóm phân môn', quantity: 'Kiểm tra hằng tháng', quality: '100% tiết thực hành tuân thủ an toàn', deadline: 'Định kỳ hằng tháng', evidence: 'Sổ mượn TBDH, Nhật ký phòng BM', points: 2.5 },
-      { axis: 'T4', code: 'TP4.01-CM', name: 'Tham gia tổ chức và duy trì nền nếp các buổi sinh hoạt tổ chuyên môn định kỳ', quantity: '2 tuần / lần', quality: 'Chuẩn bị tốt nội dung thảo luận nhóm môn', deadline: '2 tuần / lần', evidence: 'Biên bản họp tổ chuyên môn', points: 3.5 },
-      { axis: 'T4', code: 'TP4.02-CM', name: 'Thực hiện dự giờ đồng nghiệp (≥ 10 tiết/năm), hỗ trợ GV mới và hoàn thành BDTX trên TEMIS', quantity: '≥ 10 tiết dự giờ; 100% TEMIS', quality: 'Góp ý xây dựng, hoàn thành BDTX đúng hạn', deadline: 'Hằng tháng / Học kỳ', evidence: 'Sổ dự giờ cá nhân, Chứng nhận TEMIS', points: 3.5 },
-      { axis: 'T4', code: 'TP4.03-CM', name: 'Theo dõi ngày công, giờ công và phối hợp điều hành lịch dạy thay trong nhóm môn', quantity: 'Hằng tuần', quality: 'Không để lớp học bị trống tiết', deadline: 'Hằng tuần', evidence: 'Bảng theo dõi nề nếp & dạy thay', points: 3.0 },
-      { axis: 'T5', code: 'TP5.01-CM', name: 'Chủ trì hoặc trực tiếp dạy thể nghiệm ít nhất 01 chuyên đề Nghiên cứu bài học/năm', quantity: '01 chuyên đề NCBH', quality: 'Áp dụng phương pháp mới hiệu quả', deadline: 'Trong năm học', evidence: 'KHBD thể nghiệm, Biên bản NCBH', points: 3.0 },
-      { axis: 'T5', code: 'TP5.02-CM', name: 'Tham gia xây dựng học liệu số, ngân hàng câu hỏi trắc nghiệm trực tuyến cho tổ', quantity: '≥ 50 câu hỏi / 2 bài số', quality: 'Bám sát định dạng đề thi Bộ GD&ĐT', deadline: 'Hằng quý / Học kỳ', evidence: 'Kho học liệu số OneDrive của tổ', points: 2.5 },
-      { axis: 'T5', code: 'TP5.03-CM', name: 'Nghiên cứu, áp dụng sáng kiến kinh nghiệm hoặc hướng dẫn học sinh nghiên cứu KHKT/STEM', quantity: '01 SKKN hoặc dự án STEM', quality: 'Hội đồng trường đánh giá Đạt trở lên', deadline: 'Tháng 4/2027', evidence: 'Báo cáo SKKN / Dự án STEM', points: 2.5 },
-      { axis: 'T6', code: 'TP6.01-CM', name: 'Giúp Tổ trưởng kiểm tra minh chứng, rà soát kết quả thực hiện nhiệm vụ của thành viên nhóm môn', quantity: 'Cuối Quý I, II, III', quality: 'Đối chiếu minh chứng trung thực, chính xác', deadline: 'Cuối mỗi Quý', evidence: 'Bảng tổng hợp minh chứng nhóm môn', points: 2.0 },
-      { axis: 'T6', code: 'TP6.02-CM', name: 'Tham gia công tác coi thi, chấm thi các kỳ thi tuyển sinh 10, tốt nghiệp THPT, khảo sát', quantity: '100% lượt điều động', quality: 'Đúng quy chế thi, an toàn, bảo mật', deadline: 'Theo các đợt thi', evidence: 'QĐ điều động coi/chấm thi', points: 2.5 },
-      { axis: 'T6', code: 'TP6.03-CM', name: 'Báo cáo tiến độ chuyên môn nhóm phụ trách và thực hiện nhiệm vụ phát sinh BGH giao', quantity: 'Báo cáo tháng / đột xuất', quality: 'Nộp đúng hẹn, tinh thần trách nhiệm cao', deadline: 'Tháng / Đột xuất', evidence: 'Báo cáo nhóm môn, Phiếu giao việc', points: 2.5 },
-    ],
-  },
-  {
-    id: 'VT06_GV',
-    code: 'CMNV 01/GD-THPT',
-    title: 'Giáo viên Trung học phổ thông (Thống nhất 1 khung chuẩn — TT 99/2026)',
-    tasks: [
-      { axis: 'T1', code: 'GV1.01', name: 'Xây dựng Kế hoạch dạy học bộ môn 35 tuần bám sát CT GDPT 2018 và PPCT của tổ', quantity: '01 KHDH môn học', quality: 'Phù hợp đặc điểm học sinh, Tổ trưởng duyệt', deadline: 'Trước 15/9/2026', evidence: 'KHDH môn học đã ký duyệt', points: 5.0 },
-      { axis: 'T1', code: 'GV1.02', name: 'Soạn Kế hoạch bài dạy (giáo án) số hóa đầy đủ 4 hoạt động và chuẩn bị thiết bị dạy học', quantity: '100% bài dạy', quality: 'Ký số đúng hạn trước 01 tuần lên lớp', deadline: 'Trước 01 tuần', evidence: 'Giáo án ký số vnEdu, Sổ mượn TBDH', points: 6.0 },
-      { axis: 'T1', code: 'GV1.03', name: 'Trực tiếp giảng dạy chính khóa theo định mức Thông tư 99 (18t/tuần; GVCN 14t/tuần) & quản lý lớp', quantity: '100% số tiết TKB', quality: 'Đúng tiến độ PPCT, học sinh đạt chuẩn', deadline: '35 tuần thực học', evidence: 'Sổ đầu bài điện tử vnEdu', points: 11.0 },
-      { axis: 'T1', code: 'GV1.04', name: 'Giảng dạy Hoạt động trải nghiệm - hướng nghiệp, Giáo dục địa phương hoặc chuyên đề tự chọn', quantity: '100% số tiết phân công', quality: 'Tổ chức sinh động, đánh giá khách quan', deadline: 'Theo lịch phân công', evidence: 'Sổ đầu bài vnEdu, KHBD HĐTN/GDĐP', points: 3.0 },
-      { axis: 'T2', code: 'GV2.01', name: 'Xây dựng câu hỏi, đề kiểm tra thường xuyên và đóng góp ma trận, đặc tả đề định kỳ của nhóm môn', quantity: 'Đủ đầu điểm & đề phân công', quality: 'Đúng chuẩn kiến thức, phân hóa mức độ', deadline: 'Theo từng đợt KT', evidence: 'Đề kiểm tra, Ma trận đặc tả', points: 2.0 },
-      { axis: 'T2', code: 'GV2.02', name: 'Tổ chức kiểm tra thường xuyên và tham gia tổ chức kiểm tra định kỳ nghiêm túc theo quy chế', quantity: 'Đủ đầu điểm ĐGTX & 4 đợt KTĐK', quality: 'Công bằng, nghiêm túc, đúng lịch', deadline: 'Hằng tuần / Định kỳ', evidence: 'Lịch kiểm tra, Bài kiểm tra HS', points: 2.0 },
-      { axis: 'T2', code: 'GV2.03', name: 'Chấm bài kiểm tra, chữa bài chi tiết và cập nhật điểm số, học bạ điện tử trên vnEdu đúng hạn', quantity: '100% bài kiểm tra', quality: 'Trả bài & vào điểm chậm nhất 07 ngày sau thi', deadline: 'Chậm nhất 07 ngày', evidence: 'Sổ điểm điện tử vnEdu, Học bạ số', points: 2.0 },
-      { axis: 'T2', code: 'GV2.04', name: 'Thống kê, phân tích kết quả học tập bộ môn và phối hợp GVCN đề xuất giải pháp cải thiện', quantity: 'Sau mỗi đợt KTĐK', quality: 'Xác định rõ danh sách HS cần hỗ trợ', deadline: 'Sau mỗi đợt KTĐK', evidence: 'Bảng thống kê điểm nộp Tổ trưởng', points: 2.0 },
-      { axis: 'T2', code: 'GV2.05', name: 'Tham gia rà soát, góp ý ma trận và đề kiểm tra định kỳ dùng chung của nhóm chuyên môn', quantity: 'Trước các đợt thi', quality: 'Phát hiện kịp thời sai sót kỹ thuật đề', deadline: 'Trước các đợt thi', evidence: 'Biên bản họp nhóm rà soát đề', points: 2.0 },
-      { axis: 'T3', code: 'GV3.01', name: 'Công tác Giáo viên chủ nhiệm lớp (hoặc phối hợp quản lý nề nếp, sĩ số, họp CMHS nếu không CN)', quantity: 'Sĩ số 100%, 3 kỳ họp CMHS', quality: 'Bao quát lớp, không để HS bỏ học', deadline: 'Hằng tuần / Học kỳ', evidence: 'Sổ chủ nhiệm vnEdu, Biên bản CMHS', points: 3.5 },
-      { axis: 'T3', code: 'GV3.02', name: 'Giảng dạy phụ đạo học sinh chưa đạt chuẩn và ôn thi tốt nghiệp THPT Khối 12 theo phân công', quantity: 'Đủ số buổi phân công', quality: 'Học sinh yếu tiến bộ, điểm thi thử đạt mục tiêu', deadline: 'Thường xuyên / HK II', evidence: 'KH phụ đạo, Sổ theo dõi buổi ôn 12', points: 3.0 },
-      { axis: 'T3', code: 'GV3.03', name: 'Tư vấn học tập, định hướng nghề nghiệp, hỗ trợ tâm lý & hỗ trợ học sinh hòa nhập (11A9)', quantity: 'Thường xuyên trong kỳ', quality: 'Tận tâm, bảo mật thông tin học sinh', deadline: 'Thường xuyên', evidence: 'Sổ nhật ký tư vấn, Phiếu phối hợp', points: 2.0 },
-      { axis: 'T3', code: 'GV3.04', name: 'Bồi dưỡng đội tuyển HSG/IELTS hoặc tổ chức CLB học thuật, phong trào học sinh theo phân công', quantity: 'Theo đợt / Học kỳ', quality: 'Nhiệt tình, đạt chỉ tiêu giải/sản phẩm', deadline: 'Theo KH năm học', evidence: 'Hồ sơ bồi dưỡng HSG / Sinh hoạt CLB', points: 1.5 },
-      { axis: 'T4', code: 'GV4.01', name: 'Tham gia đầy đủ sinh hoạt tổ chuyên môn (≥ 2 tuần/lần) và dự giờ đồng nghiệp (≥ 10 tiết/năm)', quantity: '100% họp tổ; ≥ 10 tiết dự giờ', quality: 'Góp ý xây dựng, ghi chép phiếu đầy đủ', deadline: '2 tuần/lần & năm học', evidence: 'Sổ dự giờ cá nhân, Biên bản họp tổ', points: 3.5 },
-      { axis: 'T4', code: 'GV4.02', name: 'Tự học, tự bồi dưỡng thường xuyên (BDTX) nâng cao năng lực nghề nghiệp trên hệ thống TEMIS', quantity: '100% mô-đun BDTX', quality: 'Hoàn thành đúng tiến độ Sở GD&ĐT', deadline: 'Theo lịch Sở GD&ĐT', evidence: 'Chứng nhận hoàn thành trên TEMIS', points: 3.5 },
-      { axis: 'T4', code: 'GV4.03', name: 'Khai thác, sử dụng trang thiết bị dạy học hiện có và tham gia đóng góp học liệu chuyên môn', quantity: '100% tiết thực hành', quality: 'Sử dụng an toàn, bảo quản tốt thiết bị', deadline: 'Hằng tuần / Tháng', evidence: 'Sổ mượn thiết bị dạy học', points: 3.0 },
-      { axis: 'T5', code: 'GV5.01', name: 'Áp dụng phương pháp dạy học tích cực, đổi mới kiểm tra đánh giá phát triển năng lực học sinh', quantity: 'Thường xuyên trong năm', quality: 'Giờ dạy sinh động, phát huy tính chủ động', deadline: 'Thường xuyên', evidence: 'KHBD đổi mới, Phiếu dự giờ', points: 3.0 },
-      { axis: 'T5', code: 'GV5.02', name: 'Viết sáng kiến kinh nghiệm (SKKN), làm đồ dùng dạy học tự làm hoặc hướng dẫn học sinh thi STEM/KHKT', quantity: '01 SKKN hoặc sản phẩm STEM', quality: 'Hội đồng trường nghiệm thu Đạt trở lên', deadline: 'Tháng 4/2027', evidence: 'Bản thuyết minh SKKN / Đồ dùng dạy học', points: 2.5 },
-      { axis: 'T5', code: 'GV5.03', name: 'Ứng dụng CNTT, AI, khai thác phần mềm dạy học và chia sẻ học liệu số trong nhóm bộ môn', quantity: '100% tiết dạy ứng dụng CNTT', quality: 'Đóng góp học liệu số lên OneDrive tổ', deadline: 'Hằng quý / Năm học', evidence: 'Bài giảng điện tử, Kho học liệu OneDrive', points: 2.5 },
-      { axis: 'T6', code: 'GV6.01', name: 'Tham gia nghiêm túc công tác coi thi, chấm thi tuyển sinh 10, tốt nghiệp THPT, khảo sát chất lượng', quantity: '100% lượt điều động', quality: 'Chấp hành nghiêm quy chế thi, bảo mật', deadline: 'Theo các đợt thi', evidence: 'QĐ điều động làm thi, Biên bản bàn giao', points: 3.0 },
-      { axis: 'T6', code: 'GV6.02', name: 'Thực hiện quy chế chuyên môn, ngày công, giờ công, báo cáo định kỳ và nhiệm vụ đột xuất BGH giao', quantity: 'Báo cáo & minh chứng KPI', quality: 'Nộp minh chứng KPI quý đúng hạn', deadline: 'Tháng / Quý / Đột xuất', evidence: 'Bảng chấm công, Hồ sơ KPI quý', points: 4.0 },
-    ],
-  },
-  {
-    id: 'VT07_BI_THU_DOAN',
-    code: 'CMNV 01/GD-THPT (KN)',
-    title: 'GV kiêm Bí thư Đoàn trường (Đoàn Văn Ngư)',
-    tasks: [
-      { axis: 'T1', code: 'BT1.01', name: 'Giảng dạy bộ môn Công nghệ theo định mức giảm trừ kiêm nhiệm; soạn giáo án số & cập nhật vnEdu', quantity: '100% tiết phân công', quality: 'Đúng CT GDPT 2018, vào điểm chính xác', deadline: 'Tuần / Học kỳ / Năm', evidence: 'TKB, Giáo án số, Sổ điểm vnEdu', points: 8.5 },
-      { axis: 'T1', code: 'BT1.02', name: 'Xây dựng chương trình, kế hoạch công tác Đoàn & phong trào thanh niên trình Hiệu trưởng duyệt; chỉ đạo toàn diện Đoàn trường', quantity: 'KH Đoàn năm học/kỳ', quality: 'Hoàn thành 100% chỉ tiêu công tác Đoàn', deadline: 'Năm học / Tháng', evidence: 'KH năm học đã duyệt, Nghị quyết BCH', points: 8.5 },
-      { axis: 'T1', code: 'BT1.03', name: 'Chủ trì xây dựng quy chế thi đua 33 lớp, quản lý nề nếp học sinh, thẩm định kết quả thi đua định kỳ', quantity: '33 chi đoàn / tuần', quality: 'Công bằng, minh bạch, xử lý dứt điểm phản ánh', deadline: 'Tuần / Tháng / Học kỳ', evidence: 'Quy chế thi đua, Bảng tổng hợp thi đua', points: 8.0 },
-      { axis: 'T2', code: 'BT2.01', name: 'Phát động phong trào thi đua; chỉ đạo tổ chức các ngày kỷ niệm, tháng hành động, hoạt động ngoại khóa', quantity: 'Các đợt kỷ niệm/năm', quality: 'Trang trọng, sáng tạo, an toàn tuyệt đối', deadline: 'Đợt / Tháng', evidence: 'Kế hoạch, kịch bản & báo cáo sự kiện', points: 5.0 },
-      { axis: 'T2', code: 'BT2.02', name: 'Quản lý, định hướng hoạt động toàn bộ 09 CLB học sinh; tổ chức Đại hội Đoàn trường & bình xét khen thưởng', quantity: '09 CLB & Đại hội Đoàn', quality: 'Các CLB hoạt động đều đặn, đúng điều lệ', deadline: 'Học kỳ / Năm', evidence: 'Hồ sơ Đại hội Đoàn, Báo cáo 09 CLB', points: 5.0 },
-      { axis: 'T3', code: 'BT3.01', name: 'Chỉ đạo phát triển đoàn viên, bồi dưỡng cảm tình Đoàn, đánh giá đoàn viên & giới thiệu nguồn phát triển Đảng', quantity: 'Các đợt kết nạp Đoàn', quality: 'Đúng Điều lệ Đoàn & quy trình phát triển Đảng', deadline: 'Đợt / Năm', evidence: 'Sổ đoàn viên, Nghị quyết kết nạp', points: 3.5 },
-      { axis: 'T3', code: 'BT3.02', name: 'Tập huấn nghiệp vụ BCH Đoàn trường, Bí thư 33 chi đoàn; phối hợp GVCN và phụ huynh giáo dục đạo đức HS', quantity: 'BCH & 33 Bí thư chi đoàn', quality: 'Phối hợp thông suốt trong giáo dục học sinh', deadline: 'Quý / Học kỳ', evidence: 'Tài liệu tập huấn, Biên bản phối hợp', points: 3.5 },
-      { axis: 'T3', code: 'BT3.03', name: 'Tham gia sinh hoạt tổ chuyên môn Vật lý - CN, bồi dưỡng BDTX và tập huấn công tác Đoàn cấp trên', quantity: '100% chương trình', quality: 'Gương mẫu phẩm chất nhà giáo & cán bộ Đoàn', deadline: 'Năm học / Đợt', evidence: 'Sổ SHCM, Chứng nhận tập huấn Đoàn', points: 3.0 },
-      { axis: 'T4', code: 'BT4.01', name: 'Tham gia chứng kiến công khai trong nhà trường và tham gia Hội đồng thi đua, khen thưởng, kỷ luật HS', quantity: 'Các phiên họp Hội đồng', quality: 'Khách quan, bảo vệ quyền lợi chính đáng HS', deadline: 'Quý / Đợt / Năm', evidence: 'Biên bản công khai & họp Hội đồng', points: 3.5 },
-      { axis: 'T4', code: 'BT4.02', name: 'Quản lý hệ thống hồ sơ, sổ sách Đoàn trường, con dấu Đoàn, đoàn phí và trang thiết bị phong trào', quantity: 'Hồ sơ & quỹ đoàn phí', quality: 'Thu chi minh bạch, không thất thoát tài sản', deadline: 'Học kỳ / Năm', evidence: 'Tủ hồ sơ Đoàn, Sổ quỹ đoàn phí', points: 3.5 },
-      { axis: 'T4', code: 'BT4.03', name: 'Tham mưu biện pháp bảo đảm an ninh học đường, phòng chống bạo lực học đường, ATGT, PCCC trong sự kiện', quantity: '100% hoạt động tập thể', quality: 'An toàn tuyệt đối, không phát sinh sự cố', deadline: 'Đợt / Học kỳ', evidence: 'Phương án an toàn sự kiện, Nhật ký ATGT', points: 3.0 },
-      { axis: 'T5', code: 'BT5.01', name: 'Ứng dụng CNTT & chuyển đổi số trong phần mềm Quản lý đoàn viên, chấm điểm thi đua số và giảng dạy', quantity: '100% đoàn viên lên PM', quality: 'Số hóa quy trình chấm thi đua minh bạch', deadline: 'Tháng / Học kỳ', evidence: 'Dữ liệu PM Quản lý đoàn viên', points: 4.0 },
-      { axis: 'T5', code: 'BT5.02', name: 'Đổi mới truyền thông Đoàn trường trên nền tảng số; nghiên cứu SKKN/giải pháp giáo dục học sinh', quantity: '01 SKKN & kênh truyền thông', quality: 'Lan tỏa tích cực, SKKN xếp loại Đạt trở lên', deadline: 'Năm học', evidence: 'Kênh truyền thông Đoàn, Hồ sơ SKKN', points: 4.0 },
-      { axis: 'T6', code: 'BT6.01', name: 'Kiểm tra, giám sát hoạt động chi đoàn, CLB và hoàn thiện hồ sơ minh chứng phục vụ kiểm định chất lượng', quantity: '33 chi đoàn & minh chứng', quality: 'Khắc phục kịp thời tồn tại nề nếp', deadline: 'Quý / Năm', evidence: 'Biên bản kiểm tra chi đoàn, Minh chứng KĐCL', points: 2.0 },
-      { axis: 'T6', code: 'BT6.02', name: 'Phối hợp Đoàn cấp trên, Công an xã và địa phương tổ chức tuyên truyền pháp luật, tình nguyện, khuyến học', quantity: 'Các đợt phối hợp', quality: 'Hiệu quả giáo dục thiết thực, nâng uy tín trường', deadline: 'Đợt / Quý', evidence: 'Biên bản phối hợp, Báo cáo hoạt động', points: 2.0 },
-      { axis: 'T6', code: 'BT6.03', name: 'Thực hiện chế độ báo cáo định kỳ, đột xuất về công tác Đoàn gửi Ban Giám hiệu và Đoàn cấp trên', quantity: 'Báo cáo tháng / kỳ / năm', quality: 'Số liệu chính xác, nộp đúng hạn', deadline: 'Tháng / Học kỳ / Đột xuất', evidence: 'Các bản báo cáo đã gửi BGH & Đoàn cấp trên', points: 1.5 },
-      { axis: 'T6', code: 'BT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác do Hiệu trưởng và Phó Hiệu trưởng phụ trách phân công', quantity: 'Theo nhiệm vụ giao', quality: 'Hoàn thành đúng tiến độ, chất lượng', deadline: 'Theo nhiệm vụ', evidence: 'Phiếu giao việc, Xác nhận kết quả', points: 1.5 },
-    ],
-  },
-  {
-    id: 'VT08_PHO_BI_THU',
-    code: 'CMNV 01/GD-THPT (KN)',
-    title: 'GV kiêm Phó Bí thư Đoàn trường (Trần Thị Thanh Thúy)',
-    tasks: [
-      { axis: 'T1', code: 'PBT1.01', name: 'Giảng dạy bộ môn GDTC - GDQPAN theo định mức giảm trừ kiêm nhiệm; soạn giáo án & cập nhật vnEdu', quantity: '100% tiết phân công', quality: 'Đúng CT GDPT 2018, vào điểm chính xác', deadline: 'Tuần / Học kỳ / Năm', evidence: 'TKB, Giáo án, Sổ điểm vnEdu', points: 8.5 },
-      { axis: 'T1', code: 'PBT1.02', name: 'Trực tiếp điều hành đội cờ đỏ/xung kích kiểm tra nề nếp hằng ngày; tổng hợp điểm thi đua 33 lớp tuần/tháng/kỳ', quantity: '33 lớp / hằng tuần', quality: 'Khách quan, công bằng, đúng lịch chào cờ thứ Hai', deadline: 'Hằng ngày / Tuần / Tháng', evidence: 'Sổ trực cờ đỏ, Bảng điểm thi đua tuần', points: 8.5 },
-      { axis: 'T1', code: 'PBT1.03', name: 'Giúp việc Bí thư Đoàn xây dựng & trực tiếp triển khai các hoạt động phong trào, văn nghệ, TDTT, ngày kỷ niệm', quantity: 'Các đợt phong trào', quality: 'Chu đáo, sôi nổi, tiết kiệm và an toàn', deadline: 'Đợt / Tháng', evidence: 'Kế hoạch/kịch bản chương trình', points: 8.0 },
-      { axis: 'T2', code: 'PBT2.01', name: 'Trực tiếp theo dõi, đôn đốc lịch sinh hoạt và hiệu quả sản phẩm của 09 Câu lạc bộ học sinh', quantity: '09 CLB học sinh', quality: 'Duy trì sinh hoạt đều đặn, đúng kế hoạch', deadline: 'Tháng / Học kỳ', evidence: 'Sổ theo dõi CLB, Báo cáo Chủ nhiệm CLB', points: 5.0 },
-      { axis: 'T2', code: 'PBT2.02', name: 'Trực tiếp triển khai các hoạt động ngoại khóa, ngoài giờ lên lớp và các cuộc thi ngoài chuyên môn của HS', quantity: 'Các cuộc thi cấp trường/tỉnh', quality: 'Đôn đốc chất lượng bài dự thi và tỷ lệ tham gia', deadline: 'Đợt / Học kỳ', evidence: 'Danh sách tham gia, Kết quả cuộc thi', points: 5.0 },
-      { axis: 'T3', code: 'PBT3.01', name: 'Trực tiếp phụ trách hồ sơ đoàn vụ: lớp cảm tình Đoàn, hồ sơ kết nạp, cấp phát & chuyển sinh hoạt sổ đoàn', quantity: '100% hồ sơ đoàn vụ', quality: 'Đúng quy trình, không thất lạc sổ đoàn viên', deadline: 'Đợt / Học kỳ', evidence: 'Sổ quản lý đoàn viên, Sổ chuyển SH Đoàn', points: 3.5 },
-      { axis: 'T3', code: 'PBT3.02', name: 'Phối hợp GVCN, y tế, bảo vệ và Ban cán sự 33 lớp nhắc nhở, uốn nắn học sinh vi phạm nội quy, vệ sinh, ATGT', quantity: 'Hằng tuần / Tháng', quality: 'Ứng xử sư phạm chuẩn mực, giảm tỷ lệ vi phạm', deadline: 'Tuần / Tháng', evidence: 'Sổ theo dõi nề nếp, Biên bản làm việc HS', points: 3.5 },
-      { axis: 'T3', code: 'PBT3.03', name: 'Tham gia sinh hoạt tổ chuyên môn, bồi dưỡng BDTX và tham gia đầy đủ lớp tập huấn nghiệp vụ công tác Đoàn', quantity: '100% chương trình', quality: 'Vận dụng hiệu quả kỹ năng tổ chức sự kiện', deadline: 'Năm học / Đợt', evidence: 'Sổ SHCM, Chứng nhận tập huấn Đoàn', points: 3.0 },
-      { axis: 'T4', code: 'PBT4.01', name: 'Tham gia theo dõi, chứng kiến công khai trong nhà trường; phối hợp đối chiếu số liệu thi đua, khen thưởng, kỷ luật', quantity: 'Quý / Đợt', quality: 'Khách quan, chính xác, minh bạch', deadline: 'Quý / Đợt', evidence: 'Biên bản công khai, Bảng đối chiếu số liệu', points: 3.5 },
-      { axis: 'T4', code: 'PBT4.02', name: 'Ghi chép sổ biên bản họp BCH, sổ trực tuần, hồ sơ phong trào và bảo quản thiết bị âm thanh, khánh tiết Đoàn', quantity: 'Hồ sơ & dụng cụ Đoàn', quality: 'Lưu trữ khoa học, bàn giao thu hồi đủ dụng cụ', deadline: 'Tháng / Năm', evidence: 'Sổ biên bản BCH, Sổ mượn trả dụng cụ', points: 3.5 },
-      { axis: 'T4', code: 'PBT4.03', name: 'Giám sát an toàn cho học sinh khi tập luyện văn nghệ, thi đấu TDTT và trực cổng ATGT đầu/cuối buổi học', quantity: 'Tuần / Đợt tập luyện', quality: 'Phân công trực rõ người, phòng ngừa tai nạn', deadline: 'Tuần / Đợt', evidence: 'Lịch trực ATGT, Nhật ký giám sát an toàn', points: 3.0 },
-      { axis: 'T5', code: 'PBT5.01', name: 'Vận hành công cụ số hóa chấm điểm thi đua lớp trực tuyến, cập nhật dữ liệu đoàn viên số & CNTT dạy học', quantity: 'Bảng điểm thi đua số', quality: 'Công khai kết quả nhanh, chính xác cho 33 lớp', deadline: 'Tuần / Tháng', evidence: 'File/hệ thống chấm điểm thi đua số', points: 4.0 },
-      { axis: 'T5', code: 'PBT5.02', name: 'Triển khai truyền thông trực quan (ảnh, tin bài, poster, video) hoạt động CLB/ngoại khóa; viết SKKN', quantity: 'Tin bài & 01 SKKN', quality: 'Nội dung lành mạnh, SKKN xếp loại Đạt trở lên', deadline: 'Quý / Năm học', evidence: 'Tin bài truyền thông, Hồ sơ SKKN', points: 4.0 },
-      { axis: 'T6', code: 'PBT6.01', name: 'Phối hợp Bí thư Đoàn kiểm tra nề nếp, sinh hoạt chi đoàn và chuẩn bị hồ sơ minh chứng kiểm định chất lượng', quantity: '33 chi đoàn', quality: 'Kiểm tra nghiêm túc, khắc phục kịp thời tồn tại', deadline: 'Quý / Năm', evidence: 'Biên bản kiểm tra chi đoàn, Minh chứng KĐCL', points: 2.0 },
-      { axis: 'T6', code: 'PBT6.02', name: 'Phối hợp tổ chức hoạt động tình nguyện, vệ sinh môi trường, đền ơn đáp nghĩa cùng Đoàn địa phương', quantity: 'Các đợt tình nguyện', quality: 'Tổ chức nền nếp, an toàn, đúng mục đích', deadline: 'Đợt / Học kỳ', evidence: 'Kế hoạch & danh sách tình nguyện viên', points: 2.0 },
-      { axis: 'T6', code: 'PBT6.03', name: 'Tổng hợp số liệu, hỗ trợ Bí thư Đoàn lập các báo cáo định kỳ, chuyên đề, đột xuất gửi BGH & Đoàn cấp trên', quantity: 'Báo cáo tháng / kỳ / năm', quality: 'Số liệu khớp sổ sách, hoàn thành trước hạn', deadline: 'Tháng / Học kỳ / Đột xuất', evidence: 'Bảng tổng hợp số liệu & dự thảo báo cáo', points: 1.5 },
-      { axis: 'T6', code: 'PBT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo sự phân công của Ban Giám hiệu và Bí thư Đoàn trường', quantity: 'Theo nhiệm vụ giao', quality: 'Hoàn thành đúng tiến độ và chất lượng', deadline: 'Theo nhiệm vụ', evidence: 'Phiếu giao việc, Xác nhận kết quả', points: 1.5 },
-    ],
-  },
-  {
-    id: 'VT09_CNTT',
-    code: 'VCQL 04/GD-THPT + CNTT',
-    title: 'Phó TTCM kiêm nhiệm CNTT & CĐS toàn Trường (Duy nhất Đ/c Hoàng Quốc Việt)',
-    tasks: [
-      { axis: 'T1', code: 'CNTT1.01', name: 'Giảng dạy môn Tin học (10A1, 11A1, 12A1, 12A2 — 8t), bồi dưỡng HSG Tin (2t) & điều hành nhóm Tin học', quantity: '10 tiết/tuần + TPCM', quality: 'Đúng CT GDPT 2018, cập nhật vnEdu 100%', deadline: 'Tuần / Học kỳ / Năm', evidence: 'TKB, Giáo án số, Sổ điểm vnEdu', points: 8.5 },
-      { axis: 'T1', code: 'CNTT1.02', name: 'Quản lý, vận hành ổn định hạ tầng kỹ thuật CNTT, mạng LAN/Internet, Website, email & phần mềm vnEdu, CSDL ngành', quantity: 'Hệ thống CNTT toàn trường', quality: 'Vận hành thông suốt, xử lý sự cố kịp thời', deadline: 'Hằng ngày / Tháng', evidence: 'Nhật ký vận hành hệ thống, Website trường', points: 8.5 },
-      { axis: 'T1', code: 'CNTT1.03', name: 'Tham mưu kế hoạch chuyển đổi số; cập nhật, rà soát đồng bộ dữ liệu 84 CBGVNV & 1.448 HS trên CSDL ngành', quantity: '84 CBGVNV & 1.448 HS', quality: 'Dữ liệu khớp 100% giữa CSDL ngành & vnEdu', deadline: 'Học kỳ / Năm', evidence: 'KH CĐS được duyệt, Báo cáo đối soát CSDL', points: 8.0 },
-      { axis: 'T2', code: 'CNTT2.01', name: 'Hỗ trợ kỹ thuật các kỳ thi, kiểm tra định kỳ, tuyển sinh lớp 10, thi tốt nghiệp THPT; xuất in học bạ số, sổ điểm', quantity: 'Các kỳ thi & học bạ số', quality: 'Dữ liệu thi chính xác tuyệt đối, bảo mật', deadline: 'Đợt / Học kỳ / Năm', evidence: 'Hồ sơ dữ liệu thi, Biên bản bàn giao học bạ', points: 5.0 },
-      { axis: 'T2', code: 'CNTT2.02', name: 'Hỗ trợ giáo viên và học sinh ứng dụng CNTT, học liệu số, AI trong dạy học & các cuộc thi CNTT, STEM, KHKT', quantity: 'GV & HS toàn trường', quality: 'Hỗ trợ kịp thời, dễ áp dụng thực tế', deadline: 'Học kỳ / Đợt', evidence: 'Tài liệu hướng dẫn CNTT/AI, Sản phẩm dự thi', points: 5.0 },
-      { axis: 'T3', code: 'CNTT3.01', name: 'Xây dựng quy trình kỹ thuật; tổ chức tập huấn kỹ năng số, ký số, học bạ số & DVC trực tuyến cho CBGVNV, HS', quantity: 'Các buổi tập huấn số', quality: 'CBGVNV thành thạo ký số, nhập điểm, học bạ số', deadline: 'Học kỳ / Năm', evidence: 'Tài liệu hướng dẫn, Biên bản tập huấn CNTT', points: 3.5 },
-      { axis: 'T3', code: 'CNTT3.02', name: 'Phối hợp PHT phụ trách, 07 Tổ, văn thư, kế toán và thiết bị trong đồng bộ dữ liệu, vận hành truyền thông số', quantity: 'Liên bộ phận toàn trường', quality: 'Xử lý nhanh yêu cầu kỹ thuật của đồng nghiệp', deadline: 'Tuần / Tháng', evidence: 'Nhật ký hỗ trợ kỹ thuật', points: 3.5 },
-      { axis: 'T3', code: 'CNTT3.03', name: 'Tham gia sinh hoạt tổ Toán - Tin; tự bồi dưỡng nâng cao trình độ giảng dạy và cập nhật an toàn thông tin mới', quantity: '100% chương trình', quality: 'Làm chủ tính năng mới của Bộ/Sở GD&ĐT', deadline: 'Năm học / Đợt', evidence: 'Sổ SHCM, Chứng nhận tập huấn CĐS/ATTT', points: 3.0 },
-      { axis: 'T4', code: 'CNTT4.01', name: 'Kiểm tra tuân thủ an toàn thông tin; quản trị phân quyền tài khoản và sao lưu định kỳ dữ liệu nhà trường', quantity: 'Sao lưu định kỳ hàng tháng', quality: 'Không để mất dữ liệu hoặc lộ lọt thông tin', deadline: 'Tháng / Quý', evidence: 'Nhật ký sao lưu dữ liệu, Bảng phân quyền', points: 4.0 },
-      { axis: 'T4', code: 'CNTT4.02', name: 'Theo dõi hiện trạng thiết bị CNTT (máy chủ, mạng, phòng máy tính, tivi thông minh); tham mưu bảo trì, sửa chữa', quantity: 'Phòng máy & 33 lớp', quality: 'Đề xuất sửa chữa kịp thời, không gián đoạn học', deadline: 'Quý / Năm', evidence: 'Sổ theo dõi thiết bị CNTT, Phiếu đề xuất', points: 3.0 },
-      { axis: 'T4', code: 'CNTT4.03', name: 'Quản lý lưu trữ bảo mật hồ sơ kỹ thuật hệ thống, tên miền, tài khoản quản trị, chữ ký số tập trung', quantity: 'Hồ sơ kỹ thuật hệ thống', quality: 'Bảo mật tuyệt đối tài khoản quản trị', deadline: 'Quý / Năm', evidence: 'Hồ sơ quản trị kỹ thuật & tài khoản', points: 3.0 },
-      { axis: 'T5', code: 'CNTT5.01', name: 'Nghiên cứu, đề xuất và triển khai ứng dụng các công cụ tự động hóa, bảng theo dõi số phục vụ quản trị & dạy học', quantity: 'Các công cụ số nội bộ', quality: 'Giảm thao tác lặp lại cho lãnh đạo & GV', deadline: 'Học kỳ / Năm', evidence: 'Sản phẩm/công cụ số đã đưa vào sử dụng', points: 4.0 },
-      { axis: 'T5', code: 'CNTT5.02', name: 'Thực hiện sáng kiến kinh nghiệm hoặc chuyên đề ứng dụng CNTT, chuyển đổi số trong dạy học & quản lý', quantity: '01 SKKN / Chuyên đề', quality: 'Hội đồng chuyên môn xếp loại Đạt trở lên', deadline: 'Năm học', evidence: 'Hồ sơ SKKN / Chuyên đề CNTT & CĐS', points: 4.0 },
-      { axis: 'T6', code: 'CNTT6.01', name: 'Phối hợp kiểm tra nội bộ mảng CNTT - CĐS và hoàn thiện hồ sơ minh chứng tiêu chuẩn CNTT kiểm định chất lượng', quantity: 'Bộ minh chứng CĐS', quality: 'Số liệu khớp hệ thống, khắc phục kịp thời', deadline: 'Học kỳ / Năm', evidence: 'Biên bản KTNB, Minh chứng KĐCL', points: 2.0 },
-      { axis: 'T6', code: 'CNTT6.02', name: 'Phối hợp bảo đảm an ninh mạng theo yêu cầu cơ quan chức năng; bảo đảm kỹ thuật hội nghị trực tuyến của trường', quantity: '100% hội nghị trực tuyến', quality: 'Đường truyền, âm thanh, hình ảnh thông suốt', deadline: 'Đợt / Quý', evidence: 'Nhật ký trực kỹ thuật hội nghị trực tuyến', points: 2.0 },
-      { axis: 'T6', code: 'CNTT6.03', name: 'Thực hiện chế độ báo cáo định kỳ, đột xuất về ứng dụng CNTT, mức độ chuyển đổi số gửi Sở GD&ĐT', quantity: 'Báo cáo quý / kỳ / năm', quality: 'Số liệu chính xác, nộp đúng hạn Sở GD&ĐT', deadline: 'Quý / Học kỳ / Đột xuất', evidence: 'Văn bản báo cáo trên hệ thống ngành', points: 1.5 },
-      { axis: 'T6', code: 'CNTT6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng và Phó Hiệu trưởng phụ trách', quantity: 'Theo nhiệm vụ giao', quality: 'Hoàn thành đúng tiến độ, kỹ thuật chuẩn', deadline: 'Theo nhiệm vụ', evidence: 'Phiếu giao việc, Xác nhận kết quả', points: 1.5 },
-    ],
-  },
-  {
-    id: 'VT10_TU_VAN_HS',
-    code: 'CMNV 01/GD-THPT (KN)',
-    title: 'GV kiêm nhiệm công tác Tư vấn học sinh (Vũ Thị Hiền, Nguyễn Như Quỳnh)',
-    tasks: [
-      { axis: 'T1', code: 'TVHS1.01', name: 'Giảng dạy bộ môn theo định mức giảm trừ kiêm nhiệm; soạn giáo án số & cập nhật học bạ điện tử vnEdu', quantity: '100% tiết phân công', quality: 'Đúng CT GDPT 2018, vào điểm chính xác', deadline: 'Tuần / Học kỳ / Năm', evidence: 'TKB, Giáo án số, Sổ điểm vnEdu', points: 8.5 },
-      { axis: 'T1', code: 'TVHS1.02', name: 'Lập kế hoạch công tác tư vấn học sinh và công tác xã hội trường học năm học trình Hiệu trưởng duyệt', quantity: '01 KH năm học & lịch trực', quality: 'Sát thực tiễn tâm lý HS THPT, đúng tiến độ', deadline: 'Năm học / Học kỳ', evidence: 'KH tư vấn HS được duyệt, Lịch trực phòng TV', points: 8.5 },
-      { axis: 'T1', code: 'TVHS1.03', name: 'Tổ chức thực hiện tư vấn học sinh toàn diện (chủ động theo chuyên đề & tư vấn cá nhân/nhóm)', quantity: '100% đề nghị tư vấn', quality: 'Kịp thời, khoa học, tôn trọng, thấu cảm', deadline: 'Hằng tuần / Đợt', evidence: 'Sổ trực phòng tư vấn, Hồ sơ ca tư vấn', points: 8.0 },
-      { axis: 'T2', code: 'TVHS2.01', name: 'Phối hợp tổ chức tọa đàm, chuyên đề tâm lý lứa tuổi, kỹ năng sống, chọn tổ hợp môn, phòng ngừa bạo lực học đường', quantity: 'Các chuyên đề khối 10–12', quality: 'Nội dung thiết thực, xây dựng trường học hạnh phúc', deadline: 'Học kỳ / Đợt', evidence: 'Kế hoạch, tài liệu & hình ảnh chuyên đề', points: 5.0 },
-      { axis: 'T2', code: 'TVHS2.02', name: 'Sàng lọc, phát hiện sớm và hỗ trợ kịp thời học sinh gặp khó khăn tâm lý, áp lực học tập, hoàn cảnh đặc biệt', quantity: 'Danh sách HS cần hỗ trợ', quality: 'Can thiệp khéo léo, giảm nguy cơ bỏ học/khủng hoảng', deadline: 'Học kỳ / Thường xuyên', evidence: 'Phiếu khảo sát sàng lọc, Hồ sơ hỗ trợ', points: 5.0 },
-      { axis: 'T3', code: 'TVHS3.01', name: 'Phối hợp chặt chẽ với 33 GVCN, giáo viên bộ môn, phụ huynh và BGH thống nhất biện pháp đồng hành hỗ trợ HS', quantity: 'Theo từng trường hợp', quality: 'Giao tiếp chuẩn mực, đồng bộ nhà trường - gia đình', deadline: 'Tháng / Khi phát sinh', evidence: 'Sổ phối hợp GVCN – phụ huynh', points: 3.5 },
-      { axis: 'T3', code: 'TVHS3.02', name: 'Xây dựng tài liệu, chia sẻ chuyên môn ngắn cho GVCN về kỹ năng lắng nghe, nhận diện và hỗ trợ tâm lý HS', quantity: 'Tài liệu hướng dẫn GVCN', quality: 'Ngắn gọn, dễ vận dụng trong công tác chủ nhiệm', deadline: 'Học kỳ / Năm', evidence: 'Tài liệu tập huấn, Biên bản sinh hoạt GVCN', points: 3.5 },
-      { axis: 'T3', code: 'TVHS3.03', name: 'Tham gia sinh hoạt tổ chuyên môn; hoàn thành bồi dưỡng nâng cao năng lực giảng dạy & nghiệp vụ tư vấn HS', quantity: '100% chương trình', quality: 'Cập nhật kiến thức tâm lý học đường & quy định ngành', deadline: 'Năm học / Đợt', evidence: 'Chứng nhận bồi dưỡng tư vấn, Sổ BDTX', points: 3.0 },
-      { axis: 'T4', code: 'TVHS4.01', name: 'Quản lý, theo dõi đầy đủ hệ thống hồ sơ, sổ sách công tác tư vấn học sinh & công tác xã hội trường học', quantity: 'Hệ thống hồ sơ tư vấn', quality: 'Đủ danh mục theo quy định Bộ GD&ĐT', deadline: 'Tháng / Học kỳ', evidence: 'Sổ trực tư vấn, Sổ theo dõi ca', points: 3.5 },
-      { axis: 'T4', code: 'TVHS4.02', name: 'Tuân thủ tuyệt đối bảo mật thông tin cá nhân, đời tư, hồ sơ tâm lý HS; bảo quản phòng tư vấn thân thiện', quantity: '100% hồ sơ bảo mật', quality: 'Không để lộ lọt thông tin ảnh hưởng danh dự HS', deadline: 'Thường xuyên', evidence: 'Tủ hồ sơ có khóa, Nội quy phòng tư vấn', points: 3.5 },
-      { axis: 'T4', code: 'TVHS4.03', name: 'Tham mưu phương án phòng ngừa rủi ro khủng hoảng tâm lý, an toàn mạng; kết nối chuyển gửi chuyên gia khi vượt thẩm quyền', quantity: 'Quy trình ứng phó khẩn cấp', quality: 'Nhận diện đúng giới hạn chuyên môn, kết nối kịp thời', deadline: 'Năm học / Khi phát sinh', evidence: 'Quy trình ứng phó, Danh bạ chuyển gửi', points: 3.0 },
-      { axis: 'T5', code: 'TVHS5.01', name: 'Duy trì kênh tiếp nhận nhu cầu, đặt lịch và tư vấn trực tuyến bảo mật (hòm thư số, biểu mẫu trực tuyến)', quantity: 'Hòm thư & góc tư vấn số', quality: 'Thân thiện, bảo mật danh tính, phản hồi kịp thời', deadline: 'Tháng / Học kỳ', evidence: 'Link biểu mẫu/hòm thư số, Thống kê phản hồi', points: 4.0 },
-      { axis: 'T5', code: 'TVHS5.02', name: 'Ứng dụng CNTT khảo sát nhu cầu tâm lý - hướng nghiệp HS; thực hiện SKKN/giải pháp cải tiến giảng dạy hoặc tư vấn', quantity: 'Báo cáo khảo sát & 01 SKKN', quality: 'Phân tích dữ liệu sát thực tế, SKKN đạt Đạt trở lên', deadline: 'Năm học', evidence: 'Báo cáo khảo sát trực tuyến, Hồ sơ SKKN', points: 4.0 },
-      { axis: 'T6', code: 'TVHS6.01', name: 'Phối hợp kiểm tra nội bộ công tác tư vấn và hoàn thiện bộ hồ sơ minh chứng phục vụ kiểm định chất lượng', quantity: 'Bộ minh chứng TVHS', quality: 'Hồ sơ khoa học, khắc phục kịp thời tồn tại', deadline: 'Học kỳ / Năm', evidence: 'Biên bản KTNB, Minh chứng KĐCL', points: 2.0 },
-      { axis: 'T6', code: 'TVHS6.02', name: 'Phối hợp Công an xã, Trạm Y tế, Hội Phụ nữ và cơ sở chuyên môn trong bảo vệ trẻ em, công tác xã hội', quantity: 'Các đợt phối hợp', quality: 'Huy động nguồn lực hỗ trợ HS hoàn cảnh khó khăn', deadline: 'Đợt / Năm', evidence: 'Biên bản phối hợp địa phương', points: 2.0 },
-      { axis: 'T6', code: 'TVHS6.03', name: 'Thực hiện chế độ báo cáo định kỳ, đột xuất về công tác tư vấn học sinh gửi PHT phụ trách, Hiệu trưởng & Sở GD&ĐT', quantity: 'Báo cáo kỳ / năm / đột xuất', quality: 'Số liệu chính xác, ẩn danh thông tin nhạy cảm', deadline: 'Học kỳ / Năm / Đột xuất', evidence: 'Các bản báo cáo định kỳ đã nộp', points: 1.5 },
-      { axis: 'T6', code: 'TVHS6.04', name: 'Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng và Phó Hiệu trưởng phụ trách', quantity: 'Theo nhiệm vụ giao', quality: 'Hoàn thành 100% đúng tiến độ, chất lượng', deadline: 'Theo nhiệm vụ', evidence: 'Phiếu giao việc, Xác nhận kết quả', points: 1.5 },
-    ],
-  },
-  {
-    id: 'VT11_GIAO_VU',
-    code: 'CMNV 01/GD-THPT + GVU',
-    title: 'GV kiêm nhiệm công tác Giáo vụ / Hồ sơ chuyên môn & Tuyển sinh (Đặng Quang Bốn)',
-    tasks: [
-      { axis: 'T1', code: 'GVU1.01', name: 'Giảng dạy môn Tin học (10A3, 10A4, 11A3, 12A3, 12A5 — 10 tiết/tuần); soạn giáo án số & cập nhật vnEdu', quantity: '10 tiết/tuần (35 tuần)', quality: 'Đúng CT GDPT 2018, cập nhật điểm đúng hạn', deadline: '35 tuần thực học', evidence: 'TKB, Giáo án số, Sổ điểm vnEdu', points: 14.0 },
-      { axis: 'T1', code: 'GVU1.02', name: 'Thực hiện nhiệm vụ Giáo vụ toàn trường (quy đổi 4t): quản lý sổ đăng bộ, học bạ, hồ sơ học vụ 33 lớp (1.448 HS)', quantity: '33 lớp / 1.448 HS', quality: 'Hồ sơ học vụ chính xác 100%, lưu trữ khoa học', deadline: 'Hằng ngày / Học kỳ', evidence: 'Sổ đăng bộ, Tủ hồ sơ học bạ 33 lớp', points: 8.0 },
-      { axis: 'T1', code: 'GVU1.03', name: 'Rà soát hồ sơ tuyển sinh lớp 10 (484 HS), thủ tục chuyển trường, xin học lại, bảo lưu kết quả học tập', quantity: '100% hồ sơ phát sinh', quality: 'Đúng quy chế tuyển sinh & chuyển trường Bộ GD&ĐT', deadline: 'Theo đợt / Thường xuyên', evidence: 'Hồ sơ trúng tuyển 10, Sổ theo dõi chuyển trường', points: 3.0 },
-      { axis: 'T2', code: 'GVU2.01', name: 'Xây dựng kế hoạch công tác giáo vụ năm học và lịch rà soát hồ sơ học bạ, sổ điểm định kỳ', quantity: '01 KH giáo vụ năm học', quality: 'Khớp khung thời gian năm học 229/KH-THPTNT', deadline: 'Trước 15/9/2026', evidence: 'Kế hoạch giáo vụ được BGH duyệt', points: 4.0 },
-      { axis: 'T2', code: 'GVU2.02', name: 'Đối chiếu dữ liệu điểm số vnEdu, học bạ số toàn Trường (33 lớp) và hồ sơ tốt nghiệp THPT 500 HS Khối 12', quantity: '1.448 HS & 500 HS K12', quality: 'Khớp tuyệt đối giữa học bạ giấy, học bạ số và CSDL', deadline: 'Cuối HK I & Cuối năm', evidence: 'Biên bản đối chiếu học bạ & dữ liệu thi TN', points: 4.0 },
-      { axis: 'T2', code: 'GVU2.03', name: 'Chấm bài kiểm tra, cập nhật điểm số cá nhân các lớp Tin học giảng dạy đúng quy chế', quantity: '100% đầu điểm Tin học', quality: 'Chính xác, đúng tiến độ quy định', deadline: 'Theo đợt KTĐK', evidence: 'Sổ điểm điện tử vnEdu', points: 2.0 },
-      { axis: 'T3', code: 'GVU3.01', name: 'Phục vụ nghiệp vụ hồ sơ, danh sách phòng thi cho 04 đợt kiểm tra tập trung, tuyển sinh 10 và thi tốt nghiệp THPT', quantity: 'Các kỳ thi tập trung', quality: 'Danh sách phòng thi chính xác, bảo mật', deadline: 'Theo các đợt thi', evidence: 'Hồ sơ danh sách phòng thi, Bảng ghi tên dự thi', points: 6.0 },
-      { axis: 'T3', code: 'GVU3.02', name: 'Phụ đạo học sinh chưa đạt môn Tin học & giải quyết kịp thời cấp giấy xác nhận học tập, bản sao học bạ cho HS', quantity: '100% yêu cầu của HS', quality: 'Giải quyết nhanh gọn, đúng thủ tục hành chính', deadline: 'Hằng tuần / Thường xuyên', evidence: 'Sổ cấp giấy xác nhận, Sổ phụ đạo', points: 4.0 },
-      { axis: 'T4', code: 'GVU4.01', name: 'Tham gia sinh hoạt tổ chuyên môn Toán - Tin, dự giờ đồng nghiệp và ghi biên bản họp chuyên môn theo phân công', quantity: '100% buổi SHCM', quality: 'Ghi chép đầy đủ, thực hiện đúng quy chế CM', deadline: '2 tuần / lần', evidence: 'Sổ dự giờ, Biên bản sinh hoạt tổ', points: 6.0 },
-      { axis: 'T4', code: 'GVU4.02', name: 'Tham gia tập huấn nghiệp vụ quản lý dữ liệu ngành, phần mềm thi tốt nghiệp THPT và BDTX trên TEMIS', quantity: '100% đợt tập huấn', quality: 'Nắm vững quy trình dữ liệu tuyển sinh & thi TN', deadline: 'Theo lịch Sở GD&ĐT', evidence: 'Chứng nhận TEMIS, Tài liệu tập huấn thi', points: 4.0 },
-      { axis: 'T5', code: 'GVU5.01', name: 'Số hóa kho hồ sơ học vụ, sổ đăng bộ điện tử và ứng dụng CNTT/AI trong giảng dạy môn Tin học', quantity: '100% hồ sơ số hóa', quality: 'Tra cứu nhanh chóng, chính xác dữ liệu HS', deadline: 'Hằng quý / Năm học', evidence: 'Kho dữ liệu học vụ số, Bài giảng Tin học', points: 5.0 },
-      { axis: 'T5', code: 'GVU5.02', name: 'Đề xuất cải tiến quy trình tiếp nhận, đối soát hồ sơ học vụ hoặc viết SKKN giảng dạy Tin học', quantity: '01 Giải pháp / SKKN', quality: 'Giảm sai sót hồ sơ, xếp loại Đạt trở lên', deadline: 'Tháng 4/2027', evidence: 'Báo cáo cải tiến quy trình / SKKN', points: 3.0 },
-      { axis: 'T6', code: 'GVU6.01', name: 'Tổng hợp báo cáo thống kê số lượng học sinh, biến động sĩ số, chất lượng giáo dục định kỳ gửi BGH & Sở GD&ĐT', quantity: 'Báo cáo đầu năm/kỳ/năm', quality: 'Số liệu chính xác 100%, nộp đúng hạn', deadline: 'Tháng / Quý / Học kỳ', evidence: 'Biểu thống kê sĩ số & chất lượng giáo dục', points: 4.0 },
-      { axis: 'T6', code: 'GVU6.02', name: 'Tham gia coi thi, chấm thi các kỳ thi và thực hiện nhiệm vụ đột xuất do Hiệu trưởng phân công', quantity: '100% lượt điều động', quality: 'Nghiêm túc, đúng quy chế, trách nhiệm cao', deadline: 'Theo đợt thi / Đột xuất', evidence: 'QĐ điều động làm thi, Phiếu giao việc', points: 3.0 },
-    ],
-  },
-  {
-    id: 'VT12_THU_VIEN',
-    code: 'VCHT07/GD-THPT',
-    title: 'Nhân viên Thư viện (Vũ Thị Minh Nguyệt — Tổ Văn phòng)',
-    tasks: [
-      { axis: 'T1', code: 'TV1.01', name: 'Tổ chức phục vụ bạn đọc (giáo viên và 1.448 học sinh) mượn, trả sách, báo, tạp chí tại phòng đọc và mượn về nhà', quantity: 'Mở cửa 40 giờ/tuần', quality: 'Phục vụ tận tình, chu đáo, cập nhật sổ mượn trả đầy đủ', deadline: 'Hằng ngày', evidence: 'Sổ theo dõi bạn đọc, Sổ mượn trả sách GV & HS', points: 11.0 },
-      { axis: 'T1', code: 'TV1.02', name: 'Phân loại, sắp xếp, bảo quản kho sách giáo khoa, sách nghiệp vụ, sách tham khảo và giữ vững Thư viện chuẩn mức độ 1', quantity: '100% vốn tài liệu kho', quality: 'Sắp xếp đúng nghiệp vụ thư viện, không ẩm mốc, mối mọt', deadline: 'Hằng tuần / Tháng', evidence: 'Biên bản kiểm tra Thư viện chuẩn MĐ1, Kho sách', points: 8.0 },
-      { axis: 'T1', code: 'TV1.03', name: 'Tham mưu kế hoạch bổ sung SGK, sách tham khảo, tài liệu ôn thi tốt nghiệp THPT & bồi dưỡng HSG kịp thời', quantity: 'Đầu năm học & HK II', quality: 'Đáp ứng đúng nhu cầu dạy học CT GDPT 2018 của 06 Tổ CM', deadline: 'Tháng 8/2026 & HK II', evidence: 'Tờ trình bổ sung xuất bản phẩm, Hóa đơn nhập sách', points: 6.0 },
-      { axis: 'T2', code: 'TV2.01', name: 'Xây dựng Kế hoạch hoạt động Thư viện năm học 2026 - 2027 và cập nhật đầy đủ Sổ đăng ký tổng quát, Sổ đăng ký cá biệt', quantity: '01 KH năm & Hệ thống sổ', quality: 'Ghi chép chính xác 100% số lượng, giá trị tài liệu nhập kho', deadline: 'Trước 15/9/2026', evidence: 'KH Thư viện được duyệt, Sổ ĐK tổng quát & cá biệt', points: 5.0 },
-      { axis: 'T2', code: 'TV2.02', name: 'Thực hiện biên mục mô tả, dán nhãn phân loại, đóng dấu thư viện và cấp thẻ bạn đọc cho học sinh khối 10, giáo viên mới', quantity: '100% sách mới & thẻ K10', quality: 'Đúng quy chuẩn nghiệp vụ thư viện trường học', deadline: 'Tháng 9–10/2026', evidence: 'Mục lục sách, Danh sách cấp thẻ bạn đọc', points: 5.0 },
-      { axis: 'T3', code: 'TV3.01', name: 'Tổ chức Ngày hội đọc sách Việt Nam, trưng bày giới thiệu sách theo chủ điểm và phát triển văn hóa đọc trong 33 lớp', quantity: '≥ 04 đợt trưng bày/năm', quality: 'Thu hút đông đảo học sinh tham gia đọc và viết cảm nhận', deadline: 'Theo các ngày kỷ niệm', evidence: 'Kế hoạch & hình ảnh Ngày hội đọc sách, Bảng tin sách', points: 6.0 },
-      { axis: 'T3', code: 'TV3.02', name: 'Phối hợp với các tổ chuyên môn cung cấp tài liệu phục vụ ôn thi tốt nghiệp Khối 12, bồi dưỡng HSG và giáo viên dự thi GVG', quantity: '06 Tổ CM & Khối 12', quality: 'Cung cấp kịp thời, đầy đủ bộ đề & tài liệu tham khảo', deadline: 'Thường xuyên trong năm', evidence: 'Sổ mượn tài liệu chuyên đề của GV và HS đội tuyển', points: 4.0 },
-      { axis: 'T4', code: 'TV4.01', name: 'Tham gia đầy đủ sinh hoạt Tổ Văn phòng (≥ 1 lần/tháng) và phối hợp các thành viên trong tổ thực hiện nhiệm vụ chung', quantity: '100% buổi họp Tổ VP', quality: 'Đoàn kết, tích cực hỗ trợ công việc hành chính chung', deadline: 'Hằng tháng', evidence: 'Biên bản họp Tổ Văn phòng', points: 6.0 },
-      { axis: 'T4', code: 'TV4.02', name: 'Tự học, tham gia tập huấn bồi dưỡng nghiệp vụ thư viện trường học và văn hóa giao tiếp công sở', quantity: '100% đợt tập huấn', quality: 'Nâng cao kỹ năng nghiệp vụ thư viện hiện đại', deadline: 'Theo kế hoạch năm học', evidence: 'Chứng nhận tập huấn nghiệp vụ thư viện', points: 4.0 },
-      { axis: 'T5', code: 'TV5.01', name: 'Vận hành phần mềm quản lý thư viện, cập nhật cơ sở dữ liệu sách số và giới thiệu sách mới trên Website/bảng tin điện tử', quantity: '100% đầu sách lên PM', quality: 'Tra cứu nhanh đầu sách, cập nhật bài giới thiệu sách định kỳ', deadline: 'Hằng quý / Năm học', evidence: 'Dữ liệu phần mềm thư viện, Tin bài giới thiệu sách', points: 5.0 },
-      { axis: 'T5', code: 'TV5.02', name: 'Đề xuất sáng kiến/giải pháp cải tiến không gian đọc thân thiện, thu hút học sinh đến thư viện hiệu quả', quantity: '01 Giải pháp / SKKN', quality: 'Tăng rõ rệt lượt bạn đọc và lượt mượn sách hằng quý', deadline: 'Tháng 4/2027', evidence: 'Báo cáo giải pháp / SKKN thư viện', points: 3.0 },
-      { axis: 'T6', code: 'TV6.01', name: 'Thực hiện kiểm kê kho sách, tài sản thư viện định kỳ (2 lần/năm) và nộp báo cáo thống kê hoạt động thư viện đúng hạn', quantity: '02 đợt kiểm kê & báo cáo', quality: 'Số liệu kiểm kê khớp đúng 100% giữa sổ sách và thực tế', deadline: '12/2026 & 5/2027', evidence: 'Biên bản kiểm kê kho sách, Báo cáo tổng kết thư viện', points: 4.0 },
-      { axis: 'T6', code: 'TV6.02', name: 'Chấp hành kỷ luật lao động 40 giờ/tuần, trực phục vụ các kỳ thi/hội nghị tại trường và nhiệm vụ đột xuất BGH giao', quantity: '40 giờ/tuần & trực thi', quality: 'Đúng giờ giấc, tinh thần trách nhiệm cao', deadline: 'Hằng ngày / Đột xuất', evidence: 'Bảng chấm công Tổ Văn phòng, Phân công trực thi', points: 3.0 },
-    ],
-  },
-  {
-    id: 'VT13_THIET_BI',
-    code: 'VCHT04/GD-THPT',
-    title: 'Nhân viên Thiết bị, thí nghiệm (Bùi Thu Hà — Tổ Văn phòng)',
-    tasks: [
-      { axis: 'T1', code: 'TBT1.01', name: 'Chuẩn bị, lắp đặt và bàn giao đầy đủ thiết bị, dụng cụ, hóa chất phục vụ 100% tiết thực hành Lý, Hóa, Sinh, Công nghệ', quantity: '100% tiết thực hành TKB', quality: 'Chuẩn bị trước tiết dạy, thiết bị vận hành chính xác', deadline: 'Hằng ngày theo TKB', evidence: 'Sổ mượn trả thiết bị dạy học', points: 11.0 },
-      { axis: 'T1', code: 'TBT1.02', name: 'Quản lý, vệ sinh, bảo dưỡng 09 phòng học bộ môn KHTN, phòng chuẩn bị và bảo đảm an toàn phòng thí nghiệm, hóa chất', quantity: '09 phòng học bộ môn', quality: 'An toàn tuyệt đối về điện, hóa chất, cháy nổ', deadline: 'Hằng ngày / Tuần', evidence: 'Sổ nhật ký sử dụng phòng bộ môn', points: 8.0 },
-      { axis: 'T1', code: 'TBT1.03', name: 'Sắp xếp, phân loại, bảo quản thiết bị dạy học theo từng môn/khối lớp; kịp thời sửa chữa hỏng hóc nhỏ', quantity: 'Toàn bộ kho TBDH', quality: 'Ngăn nắp, dễ tìm, hạn chế tối đa hư hỏng', deadline: 'Hằng tuần / Tháng', evidence: 'Sổ theo dõi hiện trạng thiết bị', points: 6.0 },
-      { axis: 'T2', code: 'TBT2.01', name: 'Xây dựng Kế hoạch công tác thiết bị thí nghiệm năm học và lịch đăng ký sử dụng phòng học bộ môn hằng tuần', quantity: '01 KH năm & Lịch tuần', quality: 'Điều phối khoa học, không chồng chéo giữa các lớp', deadline: 'Trước 15/9/2026 & tuần', evidence: 'KH công tác TBDH, Lịch sử dụng phòng BM', points: 5.0 },
-      { axis: 'T2', code: 'TBT2.02', name: 'Ghi chép, cập nhật đầy đủ Sổ tài sản thiết bị, Sổ theo dõi hóa chất và lập danh mục đề xuất mua sắm bổ sung đầu kỳ', quantity: 'Đầy đủ hồ sơ TBDH', quality: 'Số liệu khớp với sổ tài sản kế toán nhà trường', deadline: 'Đầu HK I, HK II', evidence: 'Sổ quản lý TBDH, Tờ trình đề xuất mua sắm', points: 5.0 },
-      { axis: 'T3', code: 'TBT3.01', name: 'Hỗ trợ giáo viên và học sinh chuẩn bị thí nghiệm thực hành cho các giờ hội giảng, chuyên đề NCBH và cuộc thi KHKT/STEM', quantity: 'Các đợt hội giảng & STEM', quality: 'Hỗ trợ nhiệt tình, bảo đảm thí nghiệm thành công', deadline: 'Theo đợt chuyên đề', evidence: 'Xác nhận của các Tổ CM Lý, Hóa, Sinh', points: 6.0 },
-      { axis: 'T3', code: 'TBT3.02', name: 'Hướng dẫn giáo viên mới và học sinh thực hiện đúng nội quy an toàn phòng thí nghiệm, thu gom xử lý chất thải thí nghiệm', quantity: '100% lớp thực hành', quality: 'Không để xảy ra sự cố mất an toàn thực hành', deadline: 'Thường xuyên trong năm', evidence: 'Nội quy phòng TN, Nhật ký phòng thực hành', points: 4.0 },
-      { axis: 'T4', code: 'TBT4.01', name: 'Tham gia đầy đủ sinh hoạt Tổ Văn phòng (≥ 1 lần/tháng) và phối hợp chặt chẽ với các tổ chuyên môn KHTN', quantity: '100% buổi họp Tổ VP', quality: 'Phối hợp nhịp nhàng, tinh thần trách nhiệm cao', deadline: 'Hằng tháng', evidence: 'Biên bản họp Tổ Văn phòng', points: 6.0 },
-      { axis: 'T4', code: 'TBT4.02', name: 'Tự học, tham gia tập huấn nghiệp vụ quản lý thiết bị thí nghiệm CT GDPT 2018 và an toàn hóa chất', quantity: '100% đợt tập huấn', quality: 'Nắm vững cách vận hành thiết bị mới hiện đại', deadline: 'Theo kế hoạch năm học', evidence: 'Chứng nhận tập huấn nghiệp vụ TBDH', points: 4.0 },
-      { axis: 'T5', code: 'TBT5.01', name: 'Ứng dụng phần mềm quản lý thiết bị dạy học, lập bảng đăng ký mượn thiết bị/phòng bộ môn trực tuyến cho giáo viên', quantity: '100% danh mục trên PM', quality: 'Đăng ký & theo dõi mượn trả thuận tiện, minh bạch', deadline: 'Hằng quý / Năm học', evidence: 'Dữ liệu phần mềm TBDH / Bảng đăng ký online', points: 5.0 },
-      { axis: 'T5', code: 'TBT5.02', name: 'Tham gia làm đồ dùng dạy học tự làm, phục chế thiết bị hoặc đề xuất sáng kiến cải tiến bảo quản TBDH', quantity: '01 Sản phẩm / Giải pháp', quality: 'Thiết thực, tiết kiệm chi phí mua sắm cho trường', deadline: 'Tháng 4/2027', evidence: 'Sản phẩm ĐDDH tự làm / Báo cáo giải pháp', points: 3.0 },
-      { axis: 'T6', code: 'TBT6.01', name: 'Thực hiện kiểm kê thiết bị dạy học, hóa chất định kỳ (2 lần/năm) và lập biên bản đề xuất thanh lý thiết bị hỏng', quantity: '02 đợt kiểm kê/năm', quality: 'Chính xác 100%, đúng quy trình kiểm kê tài sản', deadline: '12/2026 & 5/2027', evidence: 'Biên bản kiểm kê TBDH, Danh mục thanh lý', points: 4.0 },
-      { axis: 'T6', code: 'TBT6.02', name: 'Chấp hành kỷ luật lao động 40 giờ/tuần, trực phục vụ các kỳ thi/hội nghị và nhiệm vụ đột xuất BGH giao', quantity: '40 giờ/tuần & trực thi', quality: 'Đúng giờ giấc, hoàn thành tốt việc phát sinh', deadline: 'Hằng ngày / Đột xuất', evidence: 'Bảng chấm công Tổ Văn phòng, Phân công trực', points: 3.0 },
-    ],
-  },
-  {
-    id: 'VT14_Y_TE',
-    code: 'VCHT06/GD-THPT',
-    title: 'Nhân viên Y tế trường học (Vũ Thị Phượng — Tổ Văn phòng)',
-    tasks: [
-      { axis: 'T1', code: 'YT1.01', name: 'Thường trực phòng Y tế, khám sơ cấp cứu, chăm sóc sức khỏe ban đầu kịp thời cho 1.448 học sinh và 84 CBGVNV', quantity: 'Trực 40 giờ/tuần', quality: 'Xử lý đúng phác đồ, kịp thời mọi ca ốm đau, chấn thương', deadline: 'Hằng ngày', evidence: 'Sổ theo dõi khám sơ cấp cứu phòng Y tế', points: 11.0 },
-      { axis: 'T1', code: 'YT1.02', name: 'Quản lý tủ thuốc thiết yếu, trang thiết bị y tế phòng học đường; kiểm tra vệ sinh môi trường, nước uống, phòng dịch', quantity: 'Tủ thuốc & 33 lớp', quality: 'Đủ cơ số thuốc không hết hạn, không để bùng phát dịch bệnh', deadline: 'Hằng tuần / Tháng', evidence: 'Sổ xuất nhập thuốc, Nhật ký kiểm tra vệ sinh', points: 8.0 },
-      { axis: 'T1', code: 'YT1.03', name: 'Tham mưu triển khai công tác Bảo hiểm y tế (BHYT) học sinh đạt tỷ lệ bao phủ 100% (1.448/1.448 HS)', quantity: '1.448 HS (100% BHYT)', quality: 'Thu nộp, lập danh sách cấp thẻ BHYT đúng hạn, không sai sót', deadline: 'Đầu năm học & các đợt', evidence: 'Danh sách HS tham gia BHYT, Đối chiếu BHXH', points: 6.0 },
-      { axis: 'T2', code: 'YT2.01', name: 'Xây dựng Kế hoạch công tác Y tế trường học năm học 2026 - 2027 và phương án phòng chống dịch bệnh, tai nạn thương tích', quantity: '01 KH Y tế năm học', quality: 'Bám sát hướng dẫn của Bộ Y tế & Sở GD&ĐT', deadline: 'Trước 15/9/2026', evidence: 'KH Y tế trường học được BGH duyệt', points: 5.0 },
-      { axis: 'T2', code: 'YT2.02', name: 'Quản lý sổ theo dõi sức khỏe học sinh toàn trường, hồ sơ khám sức khỏe định kỳ và hồ sơ hỗ trợ HS khuyết tật 11A9', quantity: '1.448 hồ sơ sức khỏe', quality: 'Ghi chép khoa học, đầy đủ chỉ số theo dõi', deadline: 'Học kỳ / Năm học', evidence: 'Sổ theo dõi sức khỏe HS, Hồ sơ y tế', points: 5.0 },
-      { axis: 'T3', code: 'YT3.01', name: 'Tổ chức tuyên truyền giáo dục sức khỏe học đường, phòng chống dịch bệnh theo mùa, an toàn thực phẩm, sức khỏe sinh sản vị thành niên', quantity: '≥ 04 buổi/bài tuyên truyền', quality: 'Nội dung thiết thực, dễ hiểu với học sinh THPT', deadline: 'Theo chủ điểm tháng', evidence: 'Bài tuyên truyền phát thanh / ngoại khóa', points: 6.0 },
-      { axis: 'T3', code: 'YT3.02', name: 'Phối hợp Trạm Y tế xã, GVCN và cha mẹ học sinh theo dõi, thông báo kịp thời tình hình sức khỏe học sinh có bệnh lý nền', quantity: '100% trường hợp phát sinh', quality: 'Phối hợp tận tâm, bảo đảm an toàn cho học sinh', deadline: 'Thường xuyên trong năm', evidence: 'Sổ phối hợp Trạm Y tế & GVCN', points: 4.0 },
-      { axis: 'T4', code: 'YT4.01', name: 'Tham gia đầy đủ sinh hoạt Tổ Văn phòng (≥ 1 lần/tháng) và hỗ trợ các hoạt động chung của nhà trường', quantity: '100% buổi họp Tổ VP', quality: 'Đoàn kết, trách nhiệm trong công việc tập thể', deadline: 'Hằng tháng', evidence: 'Biên bản họp Tổ Văn phòng', points: 6.0 },
-      { axis: 'T4', code: 'YT4.02', name: 'Tham gia tập huấn bồi dưỡng chuyên môn y tế học đường, cập nhật kiến thức sơ cấp cứu & y tế dự phòng', quantity: '100% đợt tập huấn', quality: 'Nâng cao năng lực xử lý tình huống y tế khẩn cấp', deadline: 'Theo lịch ngành Y tế/GD', evidence: 'Chứng nhận tập huấn y tế học đường', points: 4.0 },
-      { axis: 'T5', code: 'TV5.01', name: 'Số hóa danh sách theo dõi sức khỏe, dữ liệu BHYT học sinh trên phần mềm và đăng bài truyền thông sức khỏe trên Cổng TTĐT', quantity: 'Dữ liệu BHYT & sức khỏe số', quality: 'Tra cứu nhanh thông tin y tế học sinh khi cần', deadline: 'Hằng quý / Năm học', evidence: 'File quản lý BHYT/sức khỏe số, Tin bài y tế', points: 5.0 },
-      { axis: 'T5', code: 'TV5.02', name: 'Đề xuất giải pháp cải tiến công tác chăm sóc sức khỏe ban đầu, phòng chống tai nạn thương tích học đường', quantity: '01 Giải pháp / SKKN', quality: 'Áp dụng hiệu quả thực tế tại trường', deadline: 'Tháng 4/2027', evidence: 'Báo cáo giải pháp y tế học đường', points: 3.0 },
-      { axis: 'T6', code: 'YT6.01', name: 'Thực hiện chế độ báo cáo định kỳ, đột xuất về y tế trường học, BHYT, phòng dịch gửi BGH, Trung tâm Y tế & Sở GD&ĐT', quantity: 'Báo cáo tháng / kỳ / năm', quality: 'Số liệu chính xác, báo cáo dịch bệnh kịp thời', deadline: 'Tháng / Học kỳ / Đột xuất', evidence: 'Các bản báo cáo y tế học đường đã nộp', points: 4.0 },
-      { axis: 'T6', code: 'YT6.02', name: 'Trực y tế phục vụ các kỳ thi tuyển sinh 10, tốt nghiệp THPT, giải thể thao HKPĐ, hội thao GDQPAN và nhiệm vụ đột xuất', quantity: '100% sự kiện & kỳ thi', quality: 'Sẵn sàng trực cấp cứu suốt thời gian diễn ra sự kiện', deadline: 'Theo các đợt thi / Sự kiện', evidence: 'QĐ trực y tế kỳ thi, Bảng chấm công Tổ VP', points: 3.0 },
-    ],
-  },
-  {
-    id: 'VT15_VAN_THU',
-    code: 'VCHT14/GD-THPT',
-    title: 'Nhân viên Văn thư - Thủ quỹ (Nguyễn Thị Mai — Tổ Văn phòng)',
-    tasks: [
-      { axis: 'T1', code: 'VT1.01', name: 'Tiếp nhận, đăng ký, trình chuyển giao văn bản đến trong ngày và kiểm tra thể thức, phát hành văn bản đi trên iOffice', quantity: '100% văn bản đi/đến', quality: 'Chuẩn Nghị định 30/2020/NĐ-CP, chuyển giao kịp thời', deadline: 'Hằng ngày', evidence: 'Phần mềm iOffice, Sổ đăng ký văn bản đi/đến', points: 11.0 },
-      { axis: 'T1', code: 'VT1.02', name: 'Quản lý, sử dụng con dấu nhà trường, con dấu các Hội đồng và thiết bị ký số cơ quan tuyệt đối an toàn, đúng thẩm quyền', quantity: 'Con dấu & Chứng thư số', quality: 'Chỉ đóng dấu khi có chữ ký người có thẩm quyền', deadline: 'Hằng ngày', evidence: 'Sổ theo dõi sử dụng con dấu, Nhật ký ký số', points: 8.0 },
-      { axis: 'T1', code: 'VT1.03', name: 'Thực hiện nghiệp vụ Thủ quỹ: thu, chi tiền mặt đúng chứng từ kế toán, đối chiếu tồn quỹ hằng ngày và kiểm kê định kỳ', quantity: '100% phiếu thu/chi', quality: 'Khớp tuyệt đối giữa tiền mặt thực tế và sổ quỹ kế toán', deadline: 'Hằng ngày / Tháng', evidence: 'Sổ quỹ tiền mặt, Biên bản kiểm kê quỹ', points: 6.0 },
-      { axis: 'T2', code: 'VT2.01', name: 'Lập Danh mục hồ sơ cơ quan năm học 2026 - 2027; hướng dẫn thu nhận, chỉnh lý, sắp xếp và bảo quản hồ sơ lưu trữ', quantity: '01 Danh mục hồ sơ năm', quality: 'Khoa học, dễ tra cứu, không để ẩm mốc, thất lạc', deadline: 'Đầu năm & cuối năm học', evidence: 'Danh mục hồ sơ cơ quan, Kho lưu trữ văn thư', points: 5.0 },
-      { axis: 'T2', code: 'VT2.02', name: 'Quản lý sổ cấp phát bằng tốt nghiệp THPT, giấy chứng nhận tốt nghiệp tạm thời và cấp bản sao văn bằng chứng chỉ', quantity: '100% văn bằng, chứng chỉ', quality: 'Ghi chép chính xác tuyệt đối, đầy đủ chữ ký nhận', deadline: 'Theo đợt / Thường xuyên', evidence: 'Sổ gốc cấp phát văn bằng, chứng chỉ', points: 5.0 },
-      { axis: 'T3', code: 'VT3.01', name: 'Chuẩn bị ấn phẩm, giấy tờ, niêm phong, văn phòng phẩm phục vụ các kỳ thi tuyển sinh 10, tốt nghiệp THPT và hội nghị trường', quantity: 'Các kỳ thi & hội nghị', quality: 'Chu đáo, bảo mật tuyệt đối hồ sơ thi cử', deadline: 'Theo các đợt thi', evidence: 'Biên bản bàn giao ấn phẩm, hồ sơ kỳ thi', points: 6.0 },
-      { axis: 'T3', code: 'VT3.02', name: 'Tiếp đón khách, hướng dẫn phụ huynh, học sinh và người dân đến liên hệ công tác hành chính tại Văn phòng', quantity: 'Hằng ngày', quality: 'Thái độ niềm nở, lịch sự, hướng dẫn đúng bộ phận', deadline: 'Hằng ngày', evidence: 'Sổ trực văn phòng, Phản hồi của khách/PHHS', points: 4.0 },
-      { axis: 'T4', code: 'VT4.01', name: 'Tham gia đầy đủ sinh hoạt Tổ Văn phòng (≥ 1 lần/tháng) và ghi biên bản họp Tổ Văn phòng, họp Hội đồng trường', quantity: '100% buổi họp Tổ & HĐ', quality: 'Ghi biên bản đầy đủ, trung thực, lưu trữ đúng quy định', deadline: 'Hằng tháng / Kỳ', evidence: 'Sổ biên bản họp Tổ Văn phòng & Hội đồng', points: 6.0 },
-      { axis: 'T4', code: 'VT4.02', name: 'Tham gia tập huấn bồi dưỡng nghiệp vụ văn thư - lưu trữ điện tử, ký số và nghiệp vụ thủ quỹ', quantity: '100% đợt tập huấn', quality: 'Cập nhật quy định mới về lưu trữ & giao dịch điện tử', deadline: 'Theo kế hoạch năm học', evidence: 'Chứng nhận tập huấn văn thư / thủ quỹ', points: 4.0 },
-      { axis: 'T5', code: 'VT5.01', name: 'Số hóa 100% văn bản đi/đến, quyết định, hồ sơ lưu trữ lên hệ thống quản lý văn bản điện tử iOffice và kho số cơ quan', quantity: '100% văn bản số hóa', quality: 'File scan rõ nét, đặt tên chuẩn mã hồ sơ', deadline: 'Hằng ngày', evidence: 'Kho lưu trữ văn bản số trên iOffice', points: 5.0 },
-      { axis: 'T5', code: 'VT5.02', name: 'Đề xuất cải tiến quy trình xử lý văn bản, thủ tục hành chính hoặc sổ theo dõi quỹ điện tử', quantity: '01 Giải pháp / SKKN', quality: 'Nâng cao hiệu quả tra cứu và quản trị văn phòng', deadline: 'Tháng 4/2027', evidence: 'Báo cáo giải pháp cải tiến văn thư', points: 3.0 },
-      { axis: 'T6', code: 'VT6.01', name: 'Thống kê tình hình xử lý văn bản đi/đến, báo cáo công tác văn thư - lưu trữ và đối chiếu sổ quỹ định kỳ', quantity: 'Báo cáo quý / năm', quality: 'Số liệu chính xác, nộp đúng hạn cho PHT & Tổ trưởng VP', deadline: 'Quý / Học kỳ / Năm', evidence: 'Báo cáo công tác văn thư, Biên bản đối chiếu quỹ', points: 4.0 },
-      { axis: 'T6', code: 'VT6.02', name: 'Chấp hành kỷ luật lao động 40 giờ/tuần và thực hiện các nhiệm vụ đột xuất do Hiệu trưởng, PHT & Tổ trưởng VP giao', quantity: '40 giờ/tuần & việc đột xuất', quality: 'Bảo mật thông tin cơ quan, hoàn thành tốt việc giao', deadline: 'Hằng ngày / Đột xuất', evidence: 'Bảng chấm công Tổ Văn phòng, Phiếu giao việc', points: 3.0 },
-    ],
-  },
-  {
-    id: 'VT16_HDLD',
-    code: 'HĐLĐ (NĐ 235/2026)',
-    title: 'Người lao động hợp đồng — Bảo vệ, Phục vụ (Trần Văn Năm, Lê Anh Vũ, Đặng Tất Thắng)',
-    tasks: [
-      { axis: 'T1', code: 'HD1.01', name: 'Thực hiện nhiệm vụ trọng tâm theo hợp đồng: Trực bảo vệ 24/24h (Bảo vệ) hoặc Phục vụ hội họp, khánh tiết, điện nước (Phục vụ)', quantity: '100% ca trực / công việc', quality: 'Không bỏ vị trí trực, bảo đảm an toàn & phục vụ chu đáo', deadline: 'Hằng ngày theo ca trực', evidence: 'Sổ trực bảo vệ 24/24h / Nhật ký phục vụ', points: 15.0 },
-      { axis: 'T1', code: 'HD1.02', name: 'Kiểm tra đóng/mở cổng trường đúng giờ, kiểm soát khách ra vào và tuần tra bảo vệ tài sản toàn bộ 33 phòng học, phòng chức năng', quantity: 'Hằng ngày / Đêm', quality: 'Không để xảy ra mất cắp tài sản, xâm nhập trái phép', deadline: 'Hằng ngày / Đêm', evidence: 'Sổ giao nhận ca trực bảo vệ', points: 10.0 },
-      { axis: 'T2', code: 'HD2.01', name: 'Ghi chép đầy đủ Sổ trực bảo vệ, Sổ theo dõi khách đến liên hệ công tác và bàn giao ca trực rõ ràng', quantity: '100% ca trực', quality: 'Ghi chép trung thực, bàn giao chặt chẽ giữa các ca', deadline: 'Hằng ngày', evidence: 'Sổ trực bảo vệ & Sổ đăng ký khách', points: 10.0 },
-      { axis: 'T3', code: 'HD3.01', name: 'Phối hợp Đoàn Thanh niên, đội xung kích duy trì trật tự khu vực cổng trường đầu giờ và tan học (Cổng trường ATGT)', quantity: 'Các buổi học chính khóa', quality: 'Giải tỏa ùn tắc cổng trường, nhắc nhở HS xếp xe đúng nơi', deadline: 'Hằng ngày', evidence: 'Nhật ký Cổng trường ATGT', points: 6.0 },
-      { axis: 'T3', code: 'HD3.02', name: 'Phục vụ hậu cần, âm thanh, nước uống, vệ sinh cảnh quan cho các buổi lễ, hội nghị, đại hội và các kỳ thi tại trường', quantity: '100% sự kiện & kỳ thi', quality: 'Chuẩn bị kịp thời, sạch sẽ, gọn gàng, lịch sự', deadline: 'Theo sự kiện / Kỳ thi', evidence: 'Phân công phục vụ sự kiện / kỳ thi', points: 4.0 },
-      { axis: 'T4', code: 'HD4.01', name: 'Kiểm tra hệ thống PCCC, bình chữa cháy, khóa điện nước các dãy nhà sau giờ học; chăm sóc cây xanh, cảnh quan khuôn viên', quantity: 'Hằng ngày / Tuần', quality: 'Phòng ngừa cháy nổ, tiết kiệm điện nước, khuôn viên sạch đẹp', deadline: 'Hằng ngày / Tuần', evidence: 'Nhật ký kiểm tra PCCC & điện nước', points: 10.0 },
-      { axis: 'T5', code: 'HD5.01', name: 'Chủ động phát hiện, đề xuất sửa chữa kịp thời các hư hỏng cơ sở vật chất, khóa cửa, bóng đèn, vòi nước, hàng rào', quantity: 'Thường xuyên', quality: 'Báo cáo ngay cho Tổ trưởng VP khi phát hiện hư hỏng', deadline: 'Thường xuyên', evidence: 'Sổ ghi nhận báo hỏng CSVC', points: 8.0 },
-      { axis: 'T6', code: 'HD6.01', name: 'Tham gia đầy đủ sinh hoạt Tổ Văn phòng, chấp hành nghiêm nội quy cơ quan, thái độ giao tiếp văn minh và nhiệm vụ đột xuất', quantity: '100% họp Tổ VP & trực lễ', quality: 'Đoàn kết, lễ phép với CBGVNV, học sinh và phụ huynh', deadline: 'Hằng tháng / Đột xuất', evidence: 'Bảng chấm công Tổ Văn phòng, Biên bản họp', points: 7.0 },
-    ],
-  },
+  buildManagerOrSupportCatalog('VT01_HT', 'Hiệu trưởng (VCQL 01/GD-THPT)', 'VCQL 01/GD-THPT', 'HT', [
+    mkTask('T1', 'HT1.01', 'Chỉ đạo xây dựng và tổ chức thực hiện Chiến lược, Kế hoạch giáo dục năm học toàn Trường', '01 KH năm học & chỉ đạo quý', 'Đúng định hướng Sở GD&ĐT, khả thi cao', 'Đầu năm/quý', 'Kế hoạch năm học, Nghị quyết hội nghị', 10),
+    mkTask('T1', 'HT1.02', 'Quản lý tổ chức bộ máy, nhân sự 84 CBGVNV, tài chính, tài sản và cơ sở vật chất 33 lớp', '100% mảng quản trị trường', 'Công khai, minh bạch, đúng quy định pháp luật', 'Thường xuyên', 'Quyết định phân công, báo cáo tài chính', 9),
+    mkTask('T1', 'HT1.03', 'Giảng dạy định mức 02 tiết/tuần và trực tiếp phụ trách, thẩm định Tổ Vật lý - CN', '100% số tiết định mức', 'Bảo đảm chất lượng giảng dạy và quản lý tổ', 'Hằng tuần/quý', 'Sổ đầu bài vnEdu, hồ sơ thẩm định tổ', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT02_PHT_CM', 'Phó Hiệu trưởng phụ trách Chuyên môn', 'VCQL 02/GD-THPT', 'PHT', [
+    mkTask('T1', 'PHT1.01', 'Tham mưu xây dựng và điều hành kế hoạch dạy học, thời khóa biểu, thi khảo sát & tốt nghiệp THPT', '100% kế hoạch chuyên môn', 'Khoa học, kịp thời, nâng cao chất lượng giáo dục', 'Hằng tháng/quý', 'Kế hoạch chuyên môn, TKB, báo cáo thi', 10),
+    mkTask('T1', 'PHT1.02', 'Phụ trách, kiểm tra và thẩm định hoạt động 03 Tổ chuyên môn được phân công', '03 Tổ phụ trách', 'Đánh giá khách quan, nâng cao chất lượng sinh hoạt tổ', 'Hằng tháng/quý', 'Biên bản kiểm tra, hồ sơ thẩm định tổ', 9),
+    mkTask('T1', 'PHT1.03', 'Giảng dạy định mức 04 tiết/tuần theo phân công chuyên môn', '100% tiết định mức', 'Gương mẫu đổi mới phương pháp dạy học', 'Hằng tuần', 'Sổ đầu bài điện tử vnEdu, giáo án', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT02_PHT_CS', 'Phó Hiệu trưởng phụ trách CSVC, Văn phòng & ĐG', 'VCQL 02/GD-THPT', 'PHT', [
+    mkTask('T1', 'PHT1.01', 'Tham mưu quản lý cơ sở vật chất, thiết bị dạy học, chuyển đổi số và công tác hành chính', '100% hạng mục phụ trách', 'Đảm bảo đầy đủ điều kiện dạy học an toàn, hiện đại', 'Thường xuyên', 'Kế hoạch CSVC, biên bản kiểm kê', 10),
+    mkTask('T1', 'PHT1.02', 'Phụ trách, kiểm tra và thẩm định 03 Tổ (Ngữ văn, Tiếng Anh, Tổ Văn phòng)', '03 Tổ phụ trách', 'Nâng cao kỷ cương hành chính và chất lượng chuyên môn', 'Hằng tháng/quý', 'Biên bản thẩm định, sổ theo dõi', 9),
+    mkTask('T1', 'PHT1.03', 'Giảng dạy định mức 04 tiết/tuần theo phân công chuyên môn', '100% tiết định mức', 'Đạt chuẩn chất lượng giảng dạy bộ môn', 'Hằng tuần', 'Sổ đầu bài điện tử vnEdu, giáo án', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT03_TTCM', 'Tổ trưởng chuyên môn (VCQL 03/GD-THPT)', 'VCQL 03/GD-THPT', 'TT', [
+    mkTask('T1', 'TT1.01', 'Giảng dạy bộ môn chính khóa theo phân công chuyên môn', '100% số tiết phân công', 'Đảm bảo chất lượng dạy học, gương mẫu trong tổ', 'Hằng tuần', 'Sổ đầu bài vnEdu, lịch báo giảng', 9),
+    mkTask('T1', 'TT1.02', 'Xây dựng kế hoạch giáo dục tổ, phân công chuyên môn và điều hành sinh hoạt tổ', '≥ 01 buổi SHCM/02 tuần', 'Điều hành khoa học, đoàn kết, phát huy nội lực tổ', 'Định kỳ 02 tuần', 'Kế hoạch tổ, biên bản SHCM', 9),
+    mkTask('T1', 'TT1.03', 'Giao nhiệm vụ, kiểm tra minh chứng và chấm điểm KPI quý cho thành viên trong tổ', '100% thành viên tổ', 'Khách quan, công bằng, đúng tiến độ Quy chế 243', 'Cuối mỗi quý', 'BM 02, BM 03, Biên bản họp tổ', 7),
+  ]),
+  buildManagerOrSupportCatalog('VT04_TTVP', 'Tổ trưởng Tổ Văn phòng kiêm Kế toán', 'VCQL 03/GD-THPT', 'VP', [
+    mkTask('T1', 'VP1.01', 'Thực hiện nghiệp vụ kế toán, lập dự toán, thanh quyết toán và báo cáo tài chính công khai', '100% chứng từ, báo cáo', 'Chính xác, kịp thời, đúng quy định tài chính công', 'Hằng tháng/quý', 'Sổ kế toán, báo cáo tài chính, kho bạc', 11),
+    mkTask('T1', 'VP1.02', 'Điều hành Tổ Văn phòng, tổ chức sinh hoạt định kỳ và chấm điểm KPI thành viên tổ', '≥ 01 buổi/tháng & 100% TV', 'Kỷ cương, phục vụ hiệu quả hoạt động dạy học', 'Hằng tháng/quý', 'Biên bản họp tổ, BM 03, TC-03', 8),
+    mkTask('T1', 'VP1.03', 'Tổng hợp kết quả xếp loại toàn Trường (BM 06, TC-05) và lưu trữ hồ sơ viên chức', '100% hồ sơ 84 CBGVNV', 'Đầy đủ, chính xác, cập nhật CSDL ngành đúng hạn', 'Cuối kỳ/năm', 'BM 06, TC-05, hồ sơ lưu trữ', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT05_TPCM', 'Phó Tổ trưởng chuyên môn (VCQL 04/GD-THPT)', 'VCQL 04/GD-THPT', 'TP', [
+    mkTask('T1', 'TP1.01', 'Giảng dạy bộ môn chính khóa theo phân công chuyên môn', '100% số tiết phân công', 'Chất lượng giảng dạy tốt, đúng tiến độ chương trình', 'Hằng tuần', 'Sổ đầu bài vnEdu, lịch báo giảng', 10),
+    mkTask('T1', 'TP1.02', 'Thực hiện công tác chủ nhiệm lớp hoặc quản lý chuyên đề, đội tuyển được phân công', '100% nhiệm vụ giao', 'Duy trì nền nếp, nâng cao kết quả học tập của lớp', 'Hằng tuần/tháng', 'Sổ chủ nhiệm, sổ điểm vnEdu', 8),
+    mkTask('T1', 'TP1.03', 'Phối hợp Tổ trưởng quản lý hồ sơ chuyên môn, kiểm tra tiến độ và rà soát minh chứng tổ', '100% phần việc phối hợp', 'Hỗ trợ hiệu quả công tác điều hành tổ chuyên môn', 'Hằng tháng/quý', 'Biên bản kiểm tra hồ sơ, SHCM', 7),
+  ]),
+  { id: 'VT06_GV', title: 'Giáo viên THPT (CMNV 01/GD-THPT)', code: 'CMNV 01/GD-THPT', tasks: GV_21_TASKS },
+  buildManagerOrSupportCatalog('VT07_BI_THU', 'Giáo viên kiêm Bí thư Đoàn trường', 'CMNV 01/GD-THPT', 'DTN', [
+    mkTask('T1', 'DTN1.01', 'Giảng dạy bộ môn chính khóa theo phân công chuyên môn', '100% số tiết phân công', 'Đảm bảo chất lượng dạy học đúng chương trình', 'Hằng tuần', 'Sổ đầu bài vnEdu, giáo án', 9),
+    mkTask('T1', 'DTN1.02', 'Lãnh đạo công tác Đoàn và phong trào thanh niên, giáo dục nền nếp 33 chi đoàn', '100% kế hoạch Đoàn', 'Sôi nổi, thiết thực, duy trì kỷ cương nề nếp HS', 'Hằng tuần/tháng', 'Sổ cờ đỏ, kế hoạch & báo cáo Đoàn', 10),
+    mkTask('T1', 'DTN1.03', 'Tổ chức hoạt động ngoại khóa, tình nguyện, văn nghệ, thể thao và phát triển đoàn viên', 'Đầy đủ sự kiện theo quý', 'An toàn, lan tỏa giá trị tích cực trong học sinh', 'Theo lịch năm học', 'Kế hoạch, hình ảnh, quyết định kết nạp', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT08_PBT_DOAN', 'Giáo viên kiêm Phó Bí thư Đoàn trường', 'CMNV 01/GD-THPT', 'PBT', [
+    mkTask('T1', 'PBT1.01', 'Giảng dạy bộ môn chính khóa theo phân công chuyên môn', '100% số tiết phân công', 'Đảm bảo chất lượng và tiến độ giảng dạy', 'Hằng tuần', 'Sổ đầu bài vnEdu, giáo án', 10),
+    mkTask('T1', 'PBT1.02', 'Phối hợp điều hành công tác thi đua cờ đỏ, theo dõi nền nếp và phong trào 33 chi đoàn', '100% tuần học trong quý', 'Tổng hợp điểm thi đua lớp công bằng, kịp thời', 'Hằng tuần', 'Bảng tổng hợp thi đua tuần/tháng', 9),
+    mkTask('T1', 'PBT1.03', 'Tổ chức các hoạt động trải nghiệm, CLB thanh niên và truyền thông học đường', 'Đầy đủ lượt hoạt động', 'Hiệu quả, thu hút đông đảo đoàn viên tham gia', 'Theo KH quý', 'Minh chứng hoạt động, bài đăng truyền thông', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT09_CNTT', 'Phó TTCM Tin học kiêm CNTT & Chuyển đổi số', 'VCQL 04/GD-THPT', 'CNTT', [
+    mkTask('T1', 'CNTT1.01', 'Giảng dạy môn Tin học và ôn luyện theo phân công chuyên môn', '100% số tiết phân công', 'Phát triển năng lực số cho HS, đúng tiến độ', 'Hằng tuần', 'Sổ đầu bài vnEdu, giáo án', 9),
+    mkTask('T1', 'CNTT1.02', 'Quản trị hạ tầng CNTT, mạng nội bộ, phần mềm vnEdu, CSDL ngành & hệ thống KPI Trường', '100% hệ thống vận hành ổn định', 'Hỗ trợ kỹ thuật kịp thời, đảm bảo an toàn dữ liệu', 'Thường xuyên', 'Nhật ký kỹ thuật, báo cáo CĐS', 10),
+    mkTask('T1', 'CNTT1.03', 'Phối hợp điều hành Tổ Toán - Tin và tập huấn ứng dụng CNTT, AI cho CBGVNV', '≥ 01 chuyên đề/học kỳ', 'Thiết thực, nâng cao năng lực số toàn Trường', 'Theo KH năm học', 'Tài liệu tập huấn, biên bản SHCM', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT10_TU_VAN_HS', 'Giáo viên kiêm Tư vấn tâm lý học sinh', 'CMNV 01/GD-THPT', 'TVHS', [
+    mkTask('T1', 'TVHS1.01', 'Giảng dạy bộ môn chính khóa theo phân công chuyên môn', '100% số tiết phân công', 'Đảm bảo chất lượng dạy học và đánh giá HS', 'Hằng tuần', 'Sổ đầu bài vnEdu, sổ điểm', 10),
+    mkTask('T1', 'TVHS1.02', 'Thực hiện công tác chủ nhiệm lớp / quản lý học sinh theo phân công', '100% nhiệm vụ lớp', 'Theo sát diễn biến tâm lý và học tập của HS', 'Hằng tuần', 'Sổ chủ nhiệm, biên bản CMHS', 7),
+    mkTask('T1', 'TVHS1.03', 'Tổ chức tư vấn tâm lý học đường, hỗ trợ HS có khó khăn tâm lý và giáo dục kỹ năng sống', '100% trường hợp tiếp nhận', 'Bảo mật, chuyên nghiệp, phối hợp gia đình hiệu quả', 'Thường xuyên', 'Sổ nhật ký tư vấn (bảo mật), chuyên đề', 8),
+  ]),
+  buildManagerOrSupportCatalog('VT11_GIAO_VU', 'Giáo viên kiêm Giáo vụ học sinh', 'CMNV 01/GD-THPT', 'GVU', [
+    mkTask('T1', 'GVU1.01', 'Giảng dạy bộ môn Tin học theo phân công chuyên môn', '100% số tiết phân công', 'Đảm bảo chất lượng và tiến độ bài dạy', 'Hằng tuần', 'Sổ đầu bài vnEdu, giáo án', 10),
+    mkTask('T1', 'GVU1.02', 'Quản lý hồ sơ học sinh, học bạ điện tử, chuyển trường, xác nhận học tập và thống kê sĩ số', '100% hồ sơ 1.448 HS', 'Chính xác tuyệt đối, giải quyết đúng quy trình', 'Thường xuyên', 'Sổ đăng bộ, hồ sơ học bạ, vnEdu', 9),
+    mkTask('T1', 'GVU1.03', 'Phối hợp tổ chức các kỳ kiểm tra chung, thi khảo sát, tốt nghiệp THPT và tuyển sinh lớp 10', '100% kỳ thi trong quý', 'Danh sách phòng thi, biểu mẫu đầy đủ không sai sót', 'Theo lịch thi', 'Hồ sơ kỳ thi, danh sách phòng thi', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT12_THU_VIEN', 'Nhân viên Thư viện (VCHT07/GD-THPT)', 'VCHT07/GD-THPT', 'TV', [
+    mkTask('T1', 'TV1.01', 'Tổ chức phục vụ bạn đọc (giáo viên, học sinh), quản lý mượn trả sách giáo khoa, sách tham khảo', '100% ngày làm việc/quý', 'Phục vụ tận tình, sổ mượn trả rõ ràng, đúng giờ', 'Hằng ngày', 'Sổ mượn trả sách, thống kê lượt bạn đọc', 10),
+    mkTask('T1', 'TV1.02', 'Xử lý kỹ thuật nghiệp vụ thư viện, biên mục, bảo quản kho sách và kiểm kê tài sản thư viện', '100% đầu sách nhập mới', 'Phân loại khoa học, không thất thoát tài liệu', 'Hằng tháng/quý', 'Sổ đăng ký tổng quát, biên bản kiểm kê', 8),
+    mkTask('T1', 'TV1.03', 'Xây dựng thư viện số, giới thiệu sách mới và tổ chức phong trào phát triển văn hóa đọc', '≥ 01 hoạt động/quý', 'Thu hút đông đảo học sinh, đạt chuẩn thư viện', 'Theo KH quý', 'Danh mục sách mới, ảnh hoạt động đọc', 7),
+  ]),
+  buildManagerOrSupportCatalog('VT13_THIET_BI', 'Nhân viên Thiết bị, Thí nghiệm (VCHT04/GD-THPT)', 'VCHT04/GD-THPT', 'TB', [
+    mkTask('T1', 'TB1.01', 'Chuẩn bị, bàn giao thiết bị dạy học, hóa chất, dụng cụ thực hành cho các tiết học thí nghiệm', '100% phiếu báo mượn', 'Đầy đủ, đúng giờ, đảm bảo an toàn thí nghiệm', 'Hằng ngày', 'Sổ đăng ký & mượn trả thiết bị dạy học', 10),
+    mkTask('T1', 'TB1.02', 'Quản lý, bảo dưỡng, vệ sinh phòng học bộ môn, sắp xếp thiết bị khoa học và kiểm kê định kỳ', '100% phòng bộ môn', 'Thiết bị luôn sẵn sàng sử dụng, không thất thoát', 'Hằng tuần/quý', 'Sổ theo dõi tài sản, biên bản kiểm kê', 9),
+    mkTask('T1', 'TB1.03', 'Đề xuất mua sắm, bổ sung, sửa chữa thiết bị hư hỏng và lập danh mục thiết bị tối thiểu', 'Đầy đủ tờ trình theo kỳ', 'Sát nhu cầu thực tế các tổ chuyên môn', 'Đầu kỳ/quý', 'Tờ trình đề xuất, sổ theo dõi bảo trì', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT14_Y_TE', 'Nhân viên Y tế trường học (VCHT06/GD-THPT)', 'VCHT06/GD-THPT', 'YT', [
+    mkTask('T1', 'YT1.01', 'Trực phòng y tế, sơ cấp cứu ban đầu, chăm sóc sức khỏe cho học sinh và CBGVNV hằng ngày', '100% ca trực & ca xử lý', 'Kịp thời, đúng phác đồ, đảm bảo an toàn tính mạng', 'Hằng ngày', 'Sổ theo dõi khám sơ cứu, tủ thuốc y tế', 10),
+    mkTask('T1', 'YT1.02', 'Triển khai công tác BHYT học sinh, khám sức khỏe định kỳ và phòng chống dịch bệnh học đường', '100% HS tham gia BHYT', 'Hồ sơ BHYT chuẩn xác, tuyên truyền phòng dịch kịp thời', 'Theo KH năm/quý', 'Danh sách BHYT, báo cáo y tế trường học', 9),
+    mkTask('T1', 'YT1.03', 'Kiểm tra vệ sinh môi trường, an toàn thực phẩm, nguồn nước uống và báo cáo y tế định kỳ', '≥ 01 lần/tuần', 'Giữ môi trường học đường xanh, sạch, an toàn', 'Hằng tuần/tháng', 'Sổ kiểm tra vệ sinh, báo cáo định kỳ', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT15_VAN_THU', 'Nhân viên Văn thư - Thủ quỹ (VCHT14/GD-THPT)', 'VCHT14/GD-THPT', 'VT', [
+    mkTask('T1', 'VT1.01', 'Tiếp nhận, đăng ký, chuyển giao văn bản đến; kiểm tra thể thức, phát hành văn bản đi & quản lý dấu', '100% văn bản đi/đến', 'Nhanh chóng, đúng thể thức NĐ 30, bảo mật con dấu', 'Hằng ngày', 'Hệ thống iOffice, sổ văn bản đi/đến', 10),
+    mkTask('T1', 'VT1.02', 'Thực hiện nghiệp vụ thủ quỹ: thu, chi tiền mặt theo phiếu, quản lý quỹ và đối chiếu kế toán', '100% chứng từ thu/chi', 'Chính xác tuyệt đối, không chênh lệch sổ quỹ', 'Hằng tháng', 'Sổ quỹ tiền mặt, biên bản kiểm kê quỹ', 9),
+    mkTask('T1', 'VT1.03', 'Lập danh mục, thu nhận, sắp xếp và bảo quản hồ sơ lưu trữ cơ quan theo quy định', '100% hồ sơ lưu trữ', 'Khoa học, dễ tra cứu phục vụ thanh tra, kiểm tra', 'Theo quý/năm', 'Mục lục hồ sơ lưu trữ, tủ hồ sơ', 6),
+  ]),
+  buildManagerOrSupportCatalog('VT16_HDLD', 'Nhân viên Bảo vệ / Phục vụ (HĐLĐ)', 'HĐLĐ', 'HD', [
+    mkTask('T1', 'HD1.01', 'Trực bảo vệ 24/24h hoặc phục vụ hội họp, tổng vệ sinh trường lớp theo phân công', '100% ca trực/ngày công', 'Đảm bảo tuyệt đối an ninh trật tự, PCCC hoặc vệ sinh sạch sẽ', 'Hằng ngày', 'Sổ giao ca trực, kiểm tra thực tế', 11),
+    mkTask('T1', 'HD1.02', 'Kiểm soát người/phương tiện ra vào cổng, đóng mở phòng học hoặc chuẩn bị điều kiện hội họp', '100% lượt hoạt động', 'Đúng giờ quy định, ứng xử văn minh, lịch sự', 'Hằng ngày', 'Sổ theo dõi khách, lịch hội họp', 8),
+    mkTask('T1', 'HD1.03', 'Phát hiện, báo cáo kịp thời các sự cố điện nước, cơ sở vật chất, an toàn trường học', '100% sự cố phát sinh', 'Xử lý ban đầu an toàn, báo cáo ngay Tổ VP/BGH', 'Ngay khi phát sinh', 'Sổ ghi nhận sự việc, bàn giao', 6),
+  ]),
 ];
 
 // ============================================================================
-// 5. DANH SÁCH 84 CBGVNV TRƯỜNG THPT NAM TRỰC (CHUẨN QĐ 158 & PHỤ LỤC VII)
-//    Sắp xếp mỗi tổ: Tổ trưởng -> Tổ phó -> Thứ tự ABC của Tên
+// 5. DANH SÁCH CHUẨN 84 CBGVNV TRƯỜNG THPT NAM TRỰC (QĐ 158 & PHỤ LỤC VII)
 // ============================================================================
 const INITIAL_STAFF_LIST = [
-  // 1. TỔ TOÁN - TIN (13 người — TTCM: Đỗ Hải Thu, TPCM: Bùi Thị Thủy, Hoàng Quốc Việt)
-  { id: 1, name: 'Đỗ Hải Thu', dept: 'TOAN_TIN', role: 'Tổ trưởng CM Toán - Tin', code: 'VCQL 03/GD-THPT', group: 1, isHead: true, isParty: true, homeroom: '', teachingLoad: 'Toán 11A8, 12A3, 12A4 (12t) + TTCM (3t) = 15t', specialTask: 'Tổ trưởng chuyên môn Toán - Tin, chỉ đạo ôn thi TN Toán 12', catalogId: 'VT03_TTCM' },
-  { id: 2, name: 'Bùi Thị Thủy', dept: 'TOAN_TIN', role: 'Phó Tổ trưởng CM Toán - Tin', code: 'VCQL 04/GD-THPT', group: 1, isViceHead: true, isParty: true, homeroom: '10A1', teachingLoad: 'Toán 10A1, 10A4, 11A2 (12t) + GVCN 10A1 (4t) + TPCM (1t) = 17t', specialTask: 'Phó Tổ trưởng chuyên môn nhóm Toán, GVCN lớp 10A1', catalogId: 'VT05_TPCM' },
-  { id: 3, name: 'Hoàng Quốc Việt', dept: 'TOAN_TIN', role: 'Phó Tổ trưởng CM Toán - Tin', code: 'VCQL 04/GD-THPT', group: 1, isViceHead: true, isParty: true, homeroom: '', teachingLoad: 'Tin 10A1, 11A1, 12A1, 12A2 (8t) + HSG Tin (2t) + CNTT (3t) + TPCM (1t) = 14t', specialTask: 'Phó Tổ trưởng CM nhóm Tin học, bồi dưỡng HSG Tin, duy nhất kiêm nhiệm CNTT & CĐS toàn Trường', catalogId: 'VT09_CNTT' },
-  { id: 4, name: 'Đặng Quang Bốn', dept: 'TOAN_TIN', role: 'Giáo viên Tin học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Tin 10A3, 10A4, 11A3, 12A3, 12A5 (10t) + Giáo vụ (4t) = 14t', specialTask: 'Giảng dạy Tin học & kiêm nhiệm công tác Giáo vụ toàn trường', catalogId: 'VT11_GIAO_VU' },
-  { id: 5, name: 'Vũ Đức Đoàn', dept: 'TOAN_TIN', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '12A4', teachingLoad: 'Toán 10A2, 11A4, 12A4 (12t) + GVCN 12A4 (4t) + HSG Toán (2t) = 18t', specialTask: 'GVCN lớp 12A4, bồi dưỡng đội tuyển HSG Toán 12', catalogId: 'VT06_GV' },
-  { id: 6, name: 'Đoàn Thị Hậu', dept: 'TOAN_TIN', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Toán 10A5, 10A8, 11A9, 12A9 (16t) + Ôn thi TN 12 (2t) = 18t', specialTask: 'Giảng dạy Toán & ôn thi tốt nghiệp THPT lớp 12A9', catalogId: 'VT06_GV' },
-  { id: 7, name: 'Tô Thị Huệ', dept: 'TOAN_TIN', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '11A3', teachingLoad: 'Toán 10A7, 11A3, 11A10, 12A7 (16t) + GVCN 11A3 (4t) = 20t', specialTask: 'GVCN lớp 11A3, ôn thi tốt nghiệp THPT lớp 12A7', catalogId: 'VT06_GV' },
-  { id: 8, name: 'Nguyễn Thị Ngọc', dept: 'TOAN_TIN', role: 'Giáo viên Tin học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Tin 10A5, 10A11, 11A11, 12A10 (8t) + Con nhỏ (3t) + CLB (1t) + HSCM (0.5t) + HĐTN (3t) = 15.5t', specialTask: 'Giảng dạy Tin học, HĐTN-HN, phụ trách CLB & hồ sơ chuyên môn', catalogId: 'VT06_GV' },
-  { id: 9, name: 'Trần Thị Minh Ngọc', dept: 'TOAN_TIN', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Toán 10A9, 11A5, 11A11, 12A2 (16t) + Phụ đạo & Ôn thi 12 (2t) = 18t', specialTask: 'Giảng dạy Toán, phụ đạo học sinh chưa đạt & ôn thi 12A2', catalogId: 'VT06_GV' },
-  { id: 10, name: 'Cao Thị Thắm', dept: 'TOAN_TIN', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Toán 11A1, 11A6, 12A6, 12A11 (15t) + Rà soát HSCM (0.5t) = 15.5t', specialTask: 'Giảng dạy Toán, ôn thi TN 12 & rà soát hồ sơ chuyên môn', catalogId: 'VT06_GV' },
-  { id: 11, name: 'Nguyễn Thị Thanh', dept: 'TOAN_TIN', role: 'Giáo viên Tin học', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Tin 10A2, 10A6, 11A4, 12A7, 12A11 (10t) + HĐTN 2 lớp (6t) + GDĐP 6 lớp (1t) = 17t', specialTask: 'Giảng dạy Tin học, HĐTN-HN và Giáo dục địa phương', catalogId: 'VT06_GV' },
-  { id: 12, name: 'Trần Thanh Tùng', dept: 'TOAN_TIN', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Toán 10A3, 10A6, 12A1, 12A5 (16t) + HSG Toán (2t) = 18t', specialTask: 'Bồi dưỡng đội tuyển HSG Toán & ôn thi tốt nghiệp THPT 12A1, 12A5', catalogId: 'VT06_GV' },
-  { id: 13, name: 'Đàm Thuý Vinh', dept: 'TOAN_TIN', role: 'Giáo viên Tin học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '10A10', teachingLoad: 'Tin 10A10, 11A2, 12A4, 12A6 (8t) + GVCN 10A10 (4t) + HĐTN (3t) + GDĐP (1t) = 16t', specialTask: 'GVCN lớp 10A10, giảng dạy Tin học, HĐTN-HN, GDĐP & hướng dẫn STEM', catalogId: 'VT06_GV' },
+  // HIỆU TRƯỞNG (1)
+  { id: 101, name: 'Đào Văn Duẩn', role: 'Hiệu trưởng', code: 'VCQL 01/GD-THPT', dept: 'VAT_LY_CN', group: 0, catalogId: 'VT01_HT', isPrincipal: true, isParty: true, teachingLoad: 'Quản lý toàn Trường + Dạy Vật lý (2t)', specialTask: 'Chỉ đạo chung toàn Trường; trực tiếp phụ trách Tổ Vật lý - CN' },
 
-  // 2. TỔ NGỮ VĂN (12 người — TTCM: Trần Thị Thìn)
-  { id: 20, name: 'Trần Thị Thìn', dept: 'NGU_VAN', role: 'Tổ trưởng CM Ngữ văn', code: 'VCQL 03/GD-THPT', group: 1, isHead: true, isParty: true, homeroom: '12A6', teachingLoad: 'Ngữ văn 11A4, 12A6 (9t) + GVCN 12A6 (4t) + TTCM (3t) + KHKT (2t) + GDĐP (0.2t) = 18.2t', specialTask: 'Tổ trưởng CM Ngữ văn, GVCN 12A6, hướng dẫn dự án KHKT cấp Tỉnh', catalogId: 'VT03_TTCM' },
-  { id: 21, name: 'Mai Thu Đông', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Ngữ văn 10A4, 10A5, 11A8 (9t) + HĐTN 10A4, 10A5 (6t) = 15t', specialTask: 'Giảng dạy Ngữ văn & HĐTN-HN khối 10', catalogId: 'VT06_GV' },
-  { id: 22, name: 'Vũ Thị Hiền', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '10A11', teachingLoad: 'Ngữ văn 10A11, 11A6, 12A11 (10t) + GVCN 10A11 (4t) + TVTL (2t) + GDĐP (0.5t) = 16.5t', specialTask: 'GVCN lớp 10A11, kiêm nhiệm công tác Tư vấn học sinh & GDĐP', catalogId: 'VT10_TU_VAN_HS' },
-  { id: 23, name: 'Nguyễn Thị Hoa', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A10', teachingLoad: 'Ngữ văn 10A2, 11A10, 12A4 (9t) + GVCN 11A10 (4t) + HĐTN 10A2 (3t) + HSCM (0.5t) = 16.5t', specialTask: 'GVCN lớp 11A10, giảng dạy HĐTN-HN & phụ trách hồ sơ chuyên môn', catalogId: 'VT06_GV' },
-  { id: 24, name: 'Vũ Thị Hoài', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '10A9', teachingLoad: 'Ngữ văn 10A9, 11A5, 12A2 (10t) + GVCN 10A9 (4t) + GDĐP 6 lớp (1.5t) = 15.5t', specialTask: 'GVCN lớp 10A9, giảng dạy Ngữ văn & Giáo dục địa phương', catalogId: 'VT06_GV' },
-  { id: 25, name: 'Lê Kiêm Huyền', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '11A11', teachingLoad: 'Ngữ văn 10A8, 11A11, 12A9 (10t) + GVCN 11A11 (4t) + HSTS (1t) + GDĐP (0.8t) = 15.8t', specialTask: 'GVCN lớp 11A11, hồ sơ tuyển sinh & Giáo dục địa phương', catalogId: 'VT06_GV' },
-  { id: 26, name: 'Trần Thị Khánh Linh', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Ngữ văn 10A6, 11A1, 12A3 (12t) + HSG Ngữ văn (2t) + Ôn thi 12 (2t) = 16t', specialTask: 'Bồi dưỡng đội tuyển HSG Ngữ văn & ôn thi tốt nghiệp THPT 12A3', catalogId: 'VT06_GV' },
-  { id: 103, name: 'Nguyễn Thị Nhàn', dept: 'NGU_VAN', role: 'Phó Hiệu trưởng Trường THPT', code: 'VCQL 02/GD-THPT', group: 1, isVicePrincipal: true, isParty: true, homeroom: '', teachingLoad: 'HĐTN-HN Khối 11 (3t) + Tư vấn tâm lý (2t) + Quản lý (13t) = 18t', specialTask: 'Phó Hiệu trưởng phụ trách CSVC, Học sinh, HĐGD, Văn thư - Lưu trữ & 03 Tổ (Văn, Anh, VP)', catalogId: 'VT02_PHT_CS' },
-  { id: 27, name: 'Trần Thị Xuân Nhiệm', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '12A7', teachingLoad: 'Ngữ văn 10A7, 11A9, 12A7 (9t) + GVCN 12A7 (4t) + CLB (1t) + GDĐP 7 lớp (1.8t) = 15.8t', specialTask: 'GVCN lớp 12A7, phụ trách CLB Văn học & Giáo dục địa phương', catalogId: 'VT06_GV' },
-  { id: 28, name: 'Lương Thị Phương', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Ngữ văn 10A1, 10A3, 12A1 (9t) + HĐTN 10A1, 10A3 (6t) + HSTS (1t) + HSCM (0.5t) = 16.5t', specialTask: 'Giảng dạy Ngữ văn, HĐTN-HN & hồ sơ tuyển sinh, chuyên môn', catalogId: 'VT06_GV' },
-  { id: 29, name: 'Lê Thị Ánh Tuyết', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Ngữ văn 11A2, 11A7, 12A5, 12A8 (15t) + HSG Ngữ văn (2t) = 17t', specialTask: 'Bồi dưỡng đội tuyển HSG Ngữ văn & ôn thi tốt nghiệp THPT', catalogId: 'VT06_GV' },
-  { id: 30, name: 'Nguyễn Thị Vân', dept: 'NGU_VAN', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '12A11', teachingLoad: 'Ngữ văn 10A10, 11A3, 12A10, 12A11 (12t) + GVCN 12A11 (4t) = 16t', specialTask: 'GVCN lớp 12A11, giảng dạy & ôn thi tốt nghiệp THPT Ngữ văn', catalogId: 'VT06_GV' },
+  // TỔ TOÁN - TIN (13)
+  { id: 1, name: 'Đỗ Hải Thu', role: 'Tổ trưởng CM Toán - Tin', code: 'VCQL 03/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, teachingLoad: 'Toán 10A6, 12A7, 12A10; 11A5 (HKI) (14t) + TTCM (3t) = 17t', specialTask: 'Tổ trưởng CM Toán - Tin; Ôn thi tốt nghiệp 12A7, 12A10' },
+  { id: 2, name: 'Bùi Thị Thủy', role: 'Phó Tổ trưởng CM Toán - Tin', code: 'VCQL 04/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '10A1', teachingLoad: 'Toán 10A1, 11A1, 11A2 (12t) + GVCN 10A1 (4t) + TPCM (1t) = 17t', specialTask: 'Phó TTCM Toán - Tin; GVCN lớp 10A1' },
+  { id: 3, name: 'Hoàng Quốc Việt', role: 'Phó TTCM Tin học (CNTT & CĐS)', code: 'VCQL 04/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT09_CNTT', isDeputy: true, isParty: true, teachingLoad: 'Tin học các lớp (12t) + TPCM (1t) + CNTT & CĐS (4t) = 17t', specialTask: 'Phó TTCM; Duy nhất kiêm nhiệm CNTT, Chuyển đổi số & HSG Tin học' },
+  { id: 4, name: 'Đặng Quang Bốn', role: 'Giáo viên Tin học (kiêm Giáo vụ)', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT11_GIAO_VU', isParty: false, teachingLoad: 'Tin học các lớp (14t) + Giáo vụ (3t) = 17t', specialTask: 'Giảng dạy Tin học & kiêm nhiệm công tác Giáo vụ học sinh' },
+  { id: 5, name: 'Vũ Đức Đoàn', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Toán 10A8, 10A9, 11A4, 11A7 (16t)', specialTask: 'Giảng dạy Toán khối 10, 11; phụ đạo HS yếu kém' },
+  { id: 6, name: 'Đoàn Thị Hậu', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Toán 11A3, 11A9, 12A4, 12A5 (16t)', specialTask: 'Giảng dạy Toán & Ôn thi tốt nghiệp THPT 12A4, 12A5' },
+  { id: 7, name: 'Tô Thị Huệ', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A2', teachingLoad: 'Toán 10A2, 12A2, 12A8 (12t) + GVCN 12A2 (4t) = 16t', specialTask: 'GVCN lớp 12A2; Ôn thi tốt nghiệp THPT 12A2, 12A8' },
+  { id: 8, name: 'Đàm Thuý Vinh', role: 'Giáo viên Tin học', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A3', teachingLoad: 'Tin học các lớp (13t) + GVCN 10A3 (4t) = 17t', specialTask: 'GVCN lớp 10A3; Giảng dạy Tin học & STEM' },
+  { id: 9, name: 'Trần Thị Minh Ngọc', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Toán 11A10, 12A1, 12A3 (12t) + Bồi dưỡng HSG (2t) = 14t', specialTask: 'Bồi dưỡng đội tuyển HSG Toán cấp Tỉnh & Ôn thi TN 12A1, 12A3' },
+  { id: 10, name: 'Cao Thị Thắm', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A3', teachingLoad: 'Toán 10A4, 11A6, 11A8 (12t) + GVCN 11A3 (4t) = 16t', specialTask: 'GVCN lớp 11A3; Giảng dạy Toán khối 10, 11' },
+  { id: 11, name: 'Nguyễn Thị Ngọc', role: 'Giáo viên Tin học', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Tin học các lớp khối 10, 11, 12 (17t)', specialTask: 'Giảng dạy Tin học & hỗ trợ học liệu số của tổ' },
+  { id: 12, name: 'Trần Thanh Tùng', role: 'Giáo viên Toán', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Toán 10A3, 10A5, 10A7, 12A9 (16t)', specialTask: 'Giảng dạy Toán khối 10 & Ôn thi tốt nghiệp THPT 12A9' },
+  { id: 13, name: 'Nguyễn Thị Thanh', role: 'Giáo viên Tin học', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A7', teachingLoad: 'Tin học các lớp (13t) + GVCN 10A7 (4t) = 17t', specialTask: 'GVCN lớp 10A7; Giảng dạy Tin học' },
 
-  // 3. TỔ TIẾNG ANH (08 người — TTCM: Trần Thị Hạnh)
-  { id: 35, name: 'Trần Thị Hạnh', dept: 'TIENG_ANH', role: 'Tổ trưởng CM Tiếng Anh', code: 'VCQL 03/GD-THPT', group: 1, isHead: true, isParty: true, homeroom: '', teachingLoad: 'Tiếng Anh 11A1, 12A1, 12A2 (9t) + TTCM (3t) + Bồi dưỡng IELTS (2t) = 14t', specialTask: 'Tổ trưởng CM Tiếng Anh, phụ trách bồi dưỡng đội tuyển IELTS cấp Tỉnh', catalogId: 'VT03_TTCM' },
-  { id: 36, name: 'Nguyễn Ngọc Hà', dept: 'TIENG_ANH', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Tiếng Anh 10A3, 10A4, 11A4, 12A4 (12t) + Bồi dưỡng IELTS (2t) = 14t', specialTask: 'Trực tiếp bồi dưỡng đội tuyển IELTS cấp Tỉnh & ôn thi 12A4', catalogId: 'VT06_GV' },
-  { id: 37, name: 'Trần Thị Hải Ly', dept: 'TIENG_ANH', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Tiếng Anh 10A5, 10A6, 11A5, 12A5 (12t) + HSCM & Tuyển sinh (1t) = 13t', specialTask: 'Giảng dạy Tiếng Anh & phụ trách hồ sơ chuyên môn, tuyển sinh', catalogId: 'VT06_GV' },
-  { id: 38, name: 'Trần Thanh Mai', dept: 'TIENG_ANH', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Tiếng Anh 10A1, 10A2, 11A2, 12A3 (12t) + Bồi dưỡng IELTS (2t) = 14t', specialTask: 'Trực tiếp bồi dưỡng đội tuyển IELTS cấp Tỉnh & ôn thi 12A3', catalogId: 'VT06_GV' },
-  { id: 39, name: 'Trần Thị Nhung', dept: 'TIENG_ANH', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A6', teachingLoad: 'Tiếng Anh 10A7, 11A6, 12A6 (9t) + GVCN 11A6 (4t) = 13t', specialTask: 'GVCN lớp 11A6, giảng dạy & ôn thi tốt nghiệp THPT 12A6', catalogId: 'VT06_GV' },
-  { id: 40, name: 'Nguyễn Thị Mai Thu', dept: 'TIENG_ANH', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Tiếng Anh 10A8, 11A7, 11A8, 12A7, 12A9 (15t) + Ôn thi TN 12 (2t) = 17t', specialTask: 'Giảng dạy Tiếng Anh & ôn thi tốt nghiệp THPT lớp 12A7, 12A9', catalogId: 'VT06_GV' },
-  { id: 41, name: 'Nguyễn Thị Thư', dept: 'TIENG_ANH', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Tiếng Anh 10A9, 10A10, 11A9, 11A10, 12A10 (15t) + Phụ đạo (2t) = 17t', specialTask: 'Giảng dạy Tiếng Anh & phụ đạo học sinh chưa đạt chuẩn', catalogId: 'VT06_GV' },
-  { id: 42, name: 'Vũ Thị Thúy', dept: 'TIENG_ANH', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '12A8', teachingLoad: 'Tiếng Anh 10A11, 11A11, 12A8, 12A11 (12t) + GVCN 12A8 (4t) = 16t', specialTask: 'GVCN lớp 12A8, ôn thi tốt nghiệp THPT 12A8, 12A11', catalogId: 'VT06_GV' },
+  // TỔ NGỮ VĂN (12)
+  { id: 20, name: 'Trần Thị Thìn', role: 'Tổ trưởng CM Ngữ văn', code: 'VCQL 03/GD-THPT', dept: 'NGU_VAN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, teachingLoad: 'Ngữ văn 12A1, 12A4, 12A7 (12t) + TTCM (3t) + HSG (2t) = 17t', specialTask: 'Tổ trưởng CM Ngữ văn; Bồi dưỡng HSG & Ôn thi TN khối 12' },
+  { id: 21, name: 'Nguyễn Thị Nhàn', role: 'Phó Hiệu trưởng', code: 'VCQL 02/GD-THPT', dept: 'NGU_VAN', group: 1, catalogId: 'VT02_PHT_CS', isVicePrincipal: true, isParty: true, teachingLoad: 'Quản lý CSVC, Văn phòng + Dạy Ngữ văn (4t)', specialTask: 'Phó Hiệu trưởng phụ trách Tổ Ngữ văn, Tiếng Anh, Văn phòng' },
+  { id: 22, name: 'Mai Thu Đông', role: 'Phó Tổ trưởng CM Ngữ văn', code: 'VCQL 04/GD-THPT', dept: 'NGU_VAN', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '12A6', teachingLoad: 'Ngữ văn 11A2, 12A6, 12A10 (12t) + GVCN 12A6 (4t) + TPCM (1t) = 17t', specialTask: 'Phó TTCM Ngữ văn; GVCN 12A6; Ôn thi TN THPT' },
+  { id: 23, name: 'Vũ Thị Hiền', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A8', teachingLoad: 'Ngữ văn 10A8, 10A9, 11A7 (12t) + GVCN 10A8 (4t) = 16t', specialTask: 'GVCN lớp 10A8; Giảng dạy Ngữ văn & CLB Văn học' },
+  { id: 24, name: 'Nguyễn Thị Hoa', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A10', teachingLoad: 'Ngữ văn 10A1, 11A10, 12A2 (12t) + GVCN 11A10 (4t) = 16t', specialTask: 'GVCN lớp 11A10; Ôn thi tốt nghiệp 12A2' },
+  { id: 25, name: 'Vũ Thị Hoài', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A4', teachingLoad: 'Ngữ văn 11A4, 12A4, 12A8 (12t) + GVCN 12A4 (4t) = 16t', specialTask: 'GVCN lớp 12A4; Ôn thi tốt nghiệp THPT' },
+  { id: 26, name: 'Lê Kiêm Huyền', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A10', teachingLoad: 'Ngữ văn 10A10, 10A11, 11A9 (12t) + GVCN 10A10 (4t) = 16t', specialTask: 'GVCN lớp 10A10; Giảng dạy Ngữ văn' },
+  { id: 27, name: 'Trần Thị Khánh Linh', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A11', teachingLoad: 'Ngữ văn 10A5, 10A11, 11A1 (12t) + GVCN 10A11 (4t) = 16t', specialTask: 'GVCN lớp 10A11; Giảng dạy Ngữ văn & HĐTN' },
+  { id: 28, name: 'Trần Thị Xuân Nhiệm', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Ngữ văn 11A5, 12A3, 12A5, 12A9 (16t)', specialTask: 'Ôn thi tốt nghiệp THPT các lớp 12A3, 12A5, 12A9' },
+  { id: 29, name: 'Lương Thị Phương', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A7', teachingLoad: 'Ngữ văn 10A2, 11A6, 11A7 (12t) + GVCN 11A7 (4t) = 16t', specialTask: 'GVCN lớp 11A7; Giảng dạy Ngữ văn' },
+  { id: 30, name: 'Lê Thị Ánh Tuyết', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Ngữ văn 10A3, 10A6, 11A3, 12A11 (16t)', specialTask: 'Giảng dạy Ngữ văn & Bồi dưỡng HSG Ngữ văn' },
+  { id: 31, name: 'Nguyễn Thị Vân', role: 'Giáo viên Ngữ văn', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A7', teachingLoad: 'Ngữ văn 10A4, 11A8, 12A7 (12t) + GVCN 12A7 (4t) = 16t', specialTask: 'GVCN lớp 12A7; Ôn thi tốt nghiệp THPT' },
 
-  // 4. TỔ VẬT LÝ - CN (13 người gồm Hiệu trưởng Đào Văn Duẩn — TTCM: Đoàn Văn Doanh)
-  { id: 45, name: 'Đoàn Văn Doanh', dept: 'VAT_LY_CN', role: 'Tổ trưởng CM Vật lý - CN', code: 'VCQL 03/GD-THPT', group: 1, isHead: true, isParty: true, homeroom: '10A6', teachingLoad: 'Vật lý 10A6, 12A3, 12A4 (9t) + GVCN 10A6 (4t) + TTCM (3t) = 16t', specialTask: 'Tổ trưởng CM Vật lý - CN, GVCN lớp 10A6, ôn thi TN 12A3, 12A4', catalogId: 'VT03_TTCM' },
-  { id: 46, name: 'Nguyễn Thị Bích', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A4', teachingLoad: 'Vật lý 10A4, 11A4, 12A6 (9t) + GVCN 11A4 (4t) + HSCM & TS (1.5t) + CLB (1t) = 15.5t', specialTask: 'GVCN lớp 11A4, hồ sơ chuyên môn, tuyển sinh & phụ trách CLB', catalogId: 'VT06_GV' },
-  { id: 101, name: 'Đào Văn Duẩn', dept: 'VAT_LY_CN', role: 'Hiệu trưởng Trường THPT', code: 'VCQL 01/GD-THPT', group: 0, isPrincipal: true, isParty: true, homeroom: '', teachingLoad: 'HĐTN-HN 01 lớp Khối 11 (3t/tuần) + Quản trị (15t/tuần) = 18t', specialTask: 'Hiệu trưởng Trường THPT Nam Trực, lãnh đạo toàn diện 33 lớp (1.448 HS), trực tiếp phụ trách Tổ Vật lý - CN', catalogId: 'VT01_HT' },
-  { id: 47, name: 'Vũ Hữu Ích', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '12A5', teachingLoad: 'Vật lý 10A7, 11A5, 12A5 (9t) + GVCN 12A5 (4t) + HSCM & TS (1.5t) + HĐTN (3t) = 17.5t', specialTask: 'GVCN lớp 12A5, giảng dạy HĐTN-HN & hồ sơ chuyên môn, tuyển sinh', catalogId: 'VT06_GV' },
-  { id: 48, name: 'Đoàn Thị Mơ', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Vật lý 10A1, 10A8, 11A6, 11A7, 12A7 (15t) + Ôn thi 12 (2t) = 17t', specialTask: 'Giảng dạy Vật lý & ôn thi tốt nghiệp THPT 12A7', catalogId: 'VT06_GV' },
-  { id: 49, name: 'Trần Thị Ngân', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A9', teachingLoad: 'Vật lý 10A9, 11A9, 12A8 (9t) + GVCN 11A9 (4t) + Hòa nhập HS 11A9 (1t) = 14t', specialTask: 'GVCN lớp 11A9, trực tiếp hỗ trợ giáo dục hòa nhập học sinh khuyết tật lớp 11A9', catalogId: 'VT06_GV' },
-  { id: 50, name: 'Vũ Thị Minh Ngọc', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '10A5', teachingLoad: 'Vật lý 10A5, 11A8, 11A10 (9t) + GVCN 10A5 (4t) + Phụ đạo (2t) = 15t', specialTask: 'GVCN lớp 10A5, giảng dạy Vật lý & phụ đạo học sinh chưa đạt', catalogId: 'VT06_GV' },
-  { id: 51, name: 'Đoàn Văn Ngư', dept: 'VAT_LY_CN', role: 'GV Công nghệ (KTCN) kiêm Bí thư Đoàn', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Công nghệ KTCN các lớp + Bí thư Đoàn TNCS Hồ Chí Minh Trường THPT Nam Trực', specialTask: 'Bí thư Đoàn trường, điều hành phong trào thanh niên, thi đua 33 lớp & 09 CLB', catalogId: 'VT07_BI_THU_DOAN' },
-  { id: 52, name: 'Đoàn Thị Phương', dept: 'VAT_LY_CN', role: 'GV Công nghệ (KTCN)', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Công nghệ KTCN Khối 10, 11, 12 (15t) + Hướng dẫn STEM/KHKT (2t) = 17t', specialTask: 'Giảng dạy Công nghệ KTCN & hướng dẫn dự án STEM/KHKT học sinh', catalogId: 'VT06_GV' },
-  { id: 53, name: 'Nguyễn Thị Phượng', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '12A9', teachingLoad: 'Vật lý 10A10, 11A11, 12A9 (9t) + GVCN 12A9 (4t) + Ôn thi 12 (2t) = 15t', specialTask: 'GVCN lớp 12A9, giảng dạy & ôn thi tốt nghiệp THPT Vật lý', catalogId: 'VT06_GV' },
-  { id: 54, name: 'Nguyễn Lệ Thủy', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A1', teachingLoad: 'Vật lý 10A2, 11A1, 12A10 (9t) + GVCN 11A1 (4t) = 13t', specialTask: 'GVCN lớp 11A1, giảng dạy Vật lý khối 10, 11, 12', catalogId: 'VT06_GV' },
-  { id: 55, name: 'Trần Văn Toan', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '12A1', teachingLoad: 'Vật lý 10A3, 11A2, 12A1 (9t) + GVCN 12A1 (4t) + HSG Vật lý (2t) = 15t', specialTask: 'GVCN lớp 12A1, bồi dưỡng đội tuyển HSG Vật lý 12', catalogId: 'VT06_GV' },
-  { id: 56, name: 'Trần Thị Xuyến', dept: 'VAT_LY_CN', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '12A2', teachingLoad: 'Vật lý 10A11, 11A3, 12A2, 12A11 (12t) + GVCN 12A2 (4t) = 16t', specialTask: 'GVCN lớp 12A2, ôn thi tốt nghiệp THPT lớp 12A2, 12A11', catalogId: 'VT06_GV' },
+  // TỔ TIẾNG ANH (8)
+  { id: 32, name: 'Trần Thị Hạnh', role: 'Tổ trưởng CM Tiếng Anh', code: 'VCQL 03/GD-THPT', dept: 'TIENG_ANH', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, teachingLoad: 'Tiếng Anh 12A1, 12A2, 12A3, 12A5 (12t) + TTCM (3t) + HSG (2t) = 17t', specialTask: 'Tổ trưởng CM Tiếng Anh; Bồi dưỡng HSG & Ôn thi TN' },
+  { id: 33, name: 'Nguyễn Ngọc Hà', role: 'Phó Tổ trưởng CM Tiếng Anh', code: 'VCQL 04/GD-THPT', dept: 'TIENG_ANH', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, teachingLoad: 'Tiếng Anh 10A1, 11A1, 12A4, 12A6 (14t) + IELTS (2t) + TPCM (1t) = 17t', specialTask: 'Phó TTCM Tiếng Anh; Bồi dưỡng đội tuyển IELTS' },
+  { id: 34, name: 'Trần Thị Hải Ly', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Tiếng Anh 10A2, 10A3, 11A2, 11A3, 12A7 (16t)', specialTask: 'Giảng dạy Tiếng Anh & Hỗ trợ HSCM, Tuyển sinh' },
+  { id: 35, name: 'Trần Thanh Mai', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Tiếng Anh 10A4, 11A4, 12A9, 12A10 (14t) + IELTS (2t) = 16t', specialTask: 'Bồi dưỡng IELTS & Ôn thi tốt nghiệp THPT' },
+  { id: 36, name: 'Trần Thị Nhung', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A6', teachingLoad: 'Tiếng Anh 10A5, 11A5, 11A6, 11A7 (12t) + GVCN 11A6 (4t) = 16t', specialTask: 'GVCN lớp 11A6; Giảng dạy Tiếng Anh' },
+  { id: 37, name: 'Nguyễn Thị Mai Thu', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Tiếng Anh 10A6, 10A7, 10A8, 11A8, 11A9 (16t)', specialTask: 'Giảng dạy Tiếng Anh & CLB Tiếng Anh' },
+  { id: 38, name: 'Nguyễn Thị Thư', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Tiếng Anh 10A9, 10A10, 10A11, 11A10, 11A11 (16t)', specialTask: 'Giảng dạy Tiếng Anh khối 10, 11' },
+  { id: 39, name: 'Vũ Thị Thúy', role: 'Giáo viên Tiếng Anh', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A8', teachingLoad: 'Tiếng Anh 12A8, 12A11, 11A1, 10A1 (12t) + GVCN 12A8 (4t) = 16t', specialTask: 'GVCN lớp 12A8; Ôn thi tốt nghiệp THPT' },
 
-  // 5. TỔ HÓA - SINH (13 người — TTCM: Trần Thị Dừa, TPCM: Trần Văn Chiêm)
-  { id: 60, name: 'Trần Thị Dừa', dept: 'HOA_SINH', role: 'Tổ trưởng CM Hóa - Sinh', code: 'VCQL 03/GD-THPT', group: 1, isHead: true, isParty: true, homeroom: '', teachingLoad: 'Hóa học 10A1, 11A1, 12A1, 12A4 (12t) + TTCM (3t) = 15t', specialTask: 'Tổ trưởng CM Hóa - Sinh, chỉ đạo ôn thi TN Hóa & Sinh 12', catalogId: 'VT03_TTCM' },
-  { id: 61, name: 'Trần Văn Chiêm', dept: 'HOA_SINH', role: 'Phó Tổ trưởng CM Hóa - Sinh', code: 'VCQL 04/GD-THPT', group: 1, isViceHead: true, isParty: true, homeroom: '', teachingLoad: 'Sinh học 10A1, 11A1, 12A1, 12A2 (12t) + TPCM (1t) + HSG Sinh (2t) = 15t', specialTask: 'Phó Tổ trưởng CM nhóm Sinh học, bồi dưỡng đội tuyển HSG Sinh 12', catalogId: 'VT05_TPCM' },
-  { id: 62, name: 'Vũ Ngọc Ánh', dept: 'HOA_SINH', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Hóa học 10A5, 10A6, 11A4, 11A6, 12A6 (15t) + Phụ đạo (2t) = 17t', specialTask: 'Giảng dạy Hóa học & phụ đạo học sinh chưa đạt chuẩn', catalogId: 'VT06_GV' },
-  { id: 63, name: 'Hoàng Văn Đoàn', dept: 'HOA_SINH', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Hóa học 10A7, 10A8, 11A7, 12A7, 12A8 (15t) + Ôn thi 12 (2t) = 17t', specialTask: 'Giảng dạy Hóa học & ôn thi tốt nghiệp THPT 12A7, 12A8', catalogId: 'VT06_GV' },
-  { id: 64, name: 'Trần Thị Dung', dept: 'HOA_SINH', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '12A3', teachingLoad: 'Hóa học 10A3, 11A3, 12A3 (9t) + GVCN 12A3 (4t) + Ôn thi 12 (2t) = 15t', specialTask: 'GVCN lớp 12A3, giảng dạy & ôn thi tốt nghiệp THPT Hóa học', catalogId: 'VT06_GV' },
-  { id: 65, name: 'Triệu Thị Hảo', dept: 'HOA_SINH', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A8', teachingLoad: 'Hóa học 10A9, 11A8, 12A9 (9t) + GVCN 11A8 (4t) = 13t', specialTask: 'GVCN lớp 11A8, giảng dạy Hóa học khối 10, 11, 12', catalogId: 'VT06_GV' },
-  { id: 66, name: 'Đặng Thị Huệ', dept: 'HOA_SINH', role: 'Giáo viên Sinh học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '10A4', teachingLoad: 'Sinh học 10A4, 11A4, 12A4 (9t) + GVCN 10A4 (4t) + HSCM (0.5t) = 13.5t', specialTask: 'GVCN lớp 10A4, giảng dạy Sinh học & phụ trách hồ sơ chuyên môn', catalogId: 'VT06_GV' },
-  { id: 102, name: 'Nguyễn Văn Nam', dept: 'HOA_SINH', role: 'Phó Hiệu trưởng Trường THPT', code: 'VCQL 02/GD-THPT', group: 1, isVicePrincipal: true, isParty: true, homeroom: '', teachingLoad: 'Hóa học lớp 12A2 (3t/tuần) + Quản lý (13t/tuần) = 16t', specialTask: 'Phó Hiệu trưởng phụ trách Chuyên môn, Khảo thí, HSG, Ôn thi TN 500 HS K12, GDĐP, Hòa nhập 11A9, Thể thao & 03 Tổ', catalogId: 'VT02_PHT_CM' },
-  { id: 67, name: 'Trương Thị Nga', dept: 'HOA_SINH', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A5', teachingLoad: 'Hóa học 10A10, 11A5, 12A5 (9t) + GVCN 11A5 (4t) + Khởi nghiệp & STEM (2t) = 15t', specialTask: 'GVCN lớp 11A5, hướng dẫn dự án Khởi nghiệp & STEM học sinh', catalogId: 'VT06_GV' },
-  { id: 68, name: 'Trần Văn Ngọc', dept: 'HOA_SINH', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Hóa học 10A2, 10A11, 11A9, 11A10, 12A10 (15t) + HSG Hóa (2t) = 17t', specialTask: 'Bồi dưỡng đội tuyển HSG Hóa học 12 & ôn thi tốt nghiệp THPT', catalogId: 'VT06_GV' },
-  { id: 69, name: 'Vũ Thị Nhàn', dept: 'HOA_SINH', role: 'Giáo viên Sinh học', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Sinh học 10A5, 11A5 (6t) + HĐTN (6t) + GDĐP 10 lớp (1.5t) + HSCM (0.5t) = 14t', specialTask: 'Giảng dạy Sinh học, HĐTN-HN, Giáo dục địa phương & hồ sơ chuyên môn', catalogId: 'VT06_GV' },
-  { id: 70, name: 'Nguyễn Như Quỳnh', dept: 'HOA_SINH', role: 'Giáo viên Sinh học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '10A2', teachingLoad: 'Sinh học 10A2, 11A3, 12A3 (9t) + GVCN 10A2 (4t) + TVTL (2t) + HSTS (1t) = 16t', specialTask: 'GVCN lớp 10A2, kiêm nhiệm công tác Tư vấn học sinh & hồ sơ tuyển sinh', catalogId: 'VT10_TU_VAN_HS' },
-  { id: 71, name: 'Trần Thị Tho', dept: 'HOA_SINH', role: 'Giáo viên Sinh học', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A2', teachingLoad: 'Sinh học 10A3, 11A2, 12A5 (9t) + GVCN 11A2 (4t) + HSG Sinh (2t) = 15t', specialTask: 'GVCN lớp 11A2, bồi dưỡng đội tuyển HSG Sinh học 12', catalogId: 'VT06_GV' },
+  // TỔ VẬT LÝ - CÔNG NGHỆ (12)
+  { id: 40, name: 'Đoàn Văn Doanh', role: 'Tổ trưởng CM Vật lý - CN', code: 'VCQL 03/GD-THPT', dept: 'VAT_LY_CN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, homeroom: '10A6', teachingLoad: 'Vật lý 10A6, 12A1, 12A3 (10t) + GVCN 10A6 (4t) + TTCM (3t) = 17t', specialTask: 'Tổ trưởng CM Vật lý - CN; GVCN 10A6' },
+  { id: 41, name: 'Trần Văn Toan', role: 'Phó Tổ trưởng CM Vật lý - CN', code: 'VCQL 04/GD-THPT', dept: 'VAT_LY_CN', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '12A1', teachingLoad: 'Vật lý 12A1, 12A2, 11A1 (10t) + GVCN 12A1 (4t) + HSG (2t) + TPCM (1t) = 17t', specialTask: 'Phó TTCM; GVCN 12A1; Bồi dưỡng HSG Vật lý' },
+  { id: 42, name: 'Nguyễn Thị Bích', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A4', teachingLoad: 'Vật lý 10A1, 11A4, 11A5, 12A4 (12t) + GVCN 11A4 (4t) = 16t', specialTask: 'GVCN lớp 11A4; Giảng dạy Vật lý' },
+  { id: 43, name: 'Vũ Hữu Ích', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A5', teachingLoad: 'Vật lý 11A2, 12A5, 12A6 (12t) + GVCN 12A5 (4t) = 16t', specialTask: 'GVCN lớp 12A5; Ôn thi tốt nghiệp THPT' },
+  { id: 44, name: 'Đoàn Thị Mơ', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Vật lý 10A2, 10A3, 11A3, 11A6, 12A7 (16t)', specialTask: 'Giảng dạy Vật lý & Hướng dẫn STEM' },
+  { id: 45, name: 'Trần Thị Ngân', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A9', teachingLoad: 'Vật lý 10A4, 11A8, 11A9 (12t) + GVCN 11A9 (4t) = 16t', specialTask: 'GVCN lớp 11A9; Giảng dạy Vật lý' },
+  { id: 46, name: 'Vũ Thị Minh Ngọc', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A5', teachingLoad: 'Vật lý 10A5, 10A7, 11A7 (12t) + GVCN 10A5 (4t) = 16t', specialTask: 'GVCN lớp 10A5; Giảng dạy Vật lý' },
+  { id: 47, name: 'Đoàn Văn Ngư', role: 'GV Công nghệ (Bí thư Đoàn trường)', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT07_BI_THU', isParty: true, teachingLoad: 'Công nghệ KTCN các lớp (10t) + Bí thư Đoàn trường (7t) = 17t', specialTask: 'Bí thư Đoàn trường THPT Nam Trực; Dạy Công nghệ KTCN' },
+  { id: 48, name: 'Đoàn Thị Phương', role: 'GV Công nghệ (KTCN)', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Công nghệ KTCN các lớp khối 10, 11, 12 (17t)', specialTask: 'Giảng dạy Công nghệ KTCN & Hướng dẫn KHKT' },
+  { id: 49, name: 'Nguyễn Thị Phượng', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A9', teachingLoad: 'Vật lý 10A8, 12A8, 12A9 (12t) + GVCN 12A9 (4t) = 16t', specialTask: 'GVCN lớp 12A9; Ôn thi tốt nghiệp THPT' },
+  { id: 50, name: 'Nguyễn Lệ Thủy', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A1', teachingLoad: 'Vật lý 11A1, 10A9, 12A10 (12t) + GVCN 11A1 (4t) = 16t', specialTask: 'GVCN lớp 11A1; Giảng dạy Vật lý' },
+  { id: 51, name: 'Trần Thị Xuyến', role: 'Giáo viên Vật lý', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '12A10', teachingLoad: 'Vật lý 10A10, 12A10, 12A11 (12t) + GVCN 12A10 (4t) = 16t', specialTask: 'GVCN lớp 12A10; Ôn thi tốt nghiệp THPT' },
 
-  // 6. TỔ SỬ - ĐỊA - GDKT&PL - TD - QPAN (17 người — TTCM: Nguyễn Thị Thu Hương, TPCM: Trần Công Đắc, Trần Quang Phụng)
-  { id: 75, name: 'Nguyễn Thị Thu Hương', dept: 'TO_HOP', role: 'Tổ trưởng CM Sử - Địa - KTPL - TD - QPAN', code: 'VCQL 03/GD-THPT', group: 1, isHead: true, isParty: true, homeroom: '', teachingLoad: 'Lịch sử 11A1, 12A1, 12A2 (9t) + TTCM (3t) + HSG Lịch sử (2t) = 14t', specialTask: 'Tổ trưởng CM Tổ hợp, bồi dưỡng đội tuyển HSG Lịch sử 12', catalogId: 'VT03_TTCM' },
-  { id: 76, name: 'Trần Công Đắc', dept: 'TO_HOP', role: 'Phó Tổ trưởng CM (nhóm GDTC - QPAN)', code: 'VCQL 04/GD-THPT', group: 1, isViceHead: true, isParty: true, homeroom: '', teachingLoad: 'GDTC - GDQPAN các lớp (14t) + TPCM (1t) + Đội tuyển Thể thao & HKPĐ (2t) = 17t', specialTask: 'Phó Tổ trưởng CM nhóm GDTC - GDQPAN, huấn luyện đội tuyển Thể thao & HKPĐ', catalogId: 'VT05_TPCM' },
-  { id: 77, name: 'Trần Quang Phụng', dept: 'TO_HOP', role: 'Phó Tổ trưởng CM (nhóm Sử - Địa - KTPL)', code: 'VCQL 04/GD-THPT', group: 1, isViceHead: true, isParty: true, homeroom: '12A10', teachingLoad: 'Địa lý 11A2, 12A10, 12A11 (9t) + GVCN 12A10 (4t) + TPCM (1t) + HSG Địa lý (2t) = 16t', specialTask: 'Phó Tổ trưởng CM nhóm Sử - Địa - KTPL, GVCN 12A10, bồi dưỡng HSG Địa lý', catalogId: 'VT05_TPCM' },
-  { id: 78, name: 'Vũ Thị Hồng Gấm', dept: 'TO_HOP', role: 'Giáo viên GDKT&PL', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'GDKT&PL các lớp (14t) + GDĐP 17 lớp (2t) + HSCM (1t) = 17t', specialTask: 'Giảng dạy GDKT&PL, Giáo dục địa phương & hồ sơ chuyên môn', catalogId: 'VT06_GV' },
-  { id: 79, name: 'Đoàn Văn Hiện', dept: 'TO_HOP', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'GDTC - GDQPAN Khối 10, 11 (16t) + Hội thao GDQPAN (2t) = 18t', specialTask: 'Giảng dạy GDTC - GDQPAN & huấn luyện đội tuyển Hội thao GDQPAN cấp Tỉnh', catalogId: 'VT06_GV' },
-  { id: 80, name: 'Đoàn Thị Hoa', dept: 'TO_HOP', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'GDTC - GDQPAN Khối 10, 12 (16t)', specialTask: 'Giảng dạy GDTC - GDQPAN & tổ chức hoạt động thể dục thể thao học sinh', catalogId: 'VT06_GV' },
-  { id: 81, name: 'Phạm Thị Loan', dept: 'TO_HOP', role: 'Giáo viên GDKT&PL', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '10A8', teachingLoad: 'GDKT&PL 10A8, 11A6, 12A6 (9t) + GVCN 10A8 (4t) + GDĐP 16 lớp (2t) + HSCM (0.5t) = 15.5t', specialTask: 'GVCN lớp 10A8, giảng dạy GDKT&PL, Giáo dục địa phương & hồ sơ CM', catalogId: 'VT06_GV' },
-  { id: 82, name: 'Lê Thị Mây', dept: 'TO_HOP', role: 'Giáo viên Lịch sử', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '10A7', teachingLoad: 'Lịch sử 10A1, 10A2, 10A7, 11A4, 12A5 (15t) + GVCN 10A7 (4t) = 19t', specialTask: 'GVCN lớp 10A7, giảng dạy & ôn thi tốt nghiệp THPT Lịch sử', catalogId: 'VT06_GV' },
-  { id: 83, name: 'Lưu Thị Nga', dept: 'TO_HOP', role: 'Giáo viên Địa lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Địa lý 10A3, 10A4, 11A5, 12A4, 12A7 (15t) + Ôn thi 12 (2t) = 17t', specialTask: 'Giảng dạy Địa lý & ôn thi tốt nghiệp THPT 12A4, 12A7', catalogId: 'VT06_GV' },
-  { id: 84, name: 'Đỗ Văn Ngợi', dept: 'TO_HOP', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'GDTC - GDQPAN Khối 11, 12 (16t) + Huấn luyện Điền kinh/Bóng chuyền (2t) = 18t', specialTask: 'Giảng dạy GDTC - GDQPAN & huấn luyện đội tuyển Điền kinh, Bóng chuyền', catalogId: 'VT06_GV' },
-  { id: 85, name: 'Mai Thị Thanh', dept: 'TO_HOP', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'GDTC - GDQPAN Khối 10, 11 (16t)', specialTask: 'Giảng dạy GDTC - GDQPAN & hỗ trợ tổ chức Hội khỏe Phù Đổng trường', catalogId: 'VT06_GV' },
-  { id: 86, name: 'Trần Thị Phương Thảo', dept: 'TO_HOP', role: 'Giáo viên Lịch sử', code: 'CMNV 01/GD-THPT', group: 2, isParty: false, homeroom: '', teachingLoad: 'Lịch sử 10A5, 10A6, 11A8, 12A8 (12t) + GDĐP 7 lớp (2.1t) + HSCM (0.5t) = 14.6t', specialTask: 'Giảng dạy Lịch sử, Giáo dục địa phương & hồ sơ chuyên môn', catalogId: 'VT06_GV' },
-  { id: 87, name: 'Lê Thị Xuân Thu', dept: 'TO_HOP', role: 'Giáo viên Lịch sử', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '10A3', teachingLoad: 'Lịch sử 10A3, 11A3, 12A3 (9t) + GVCN 10A3 (4t) + GDĐP (0.7t) = 13.7t', specialTask: 'GVCN lớp 10A3, giảng dạy Lịch sử & Giáo dục địa phương', catalogId: 'VT06_GV' },
-  { id: 88, name: 'Trần Thị Thanh Thúy', dept: 'TO_HOP', role: 'GV GDTC - GDQPAN kiêm Phó Bí thư Đoàn', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'GDTC - GDQPAN các lớp + Phó Bí thư Đoàn TNCS Hồ Chí Minh Trường THPT Nam Trực', specialTask: 'Phó Bí thư Đoàn trường, trực tiếp điều hành đội cờ đỏ, chấm thi đua 33 lớp & ngoại khóa', catalogId: 'VT08_PHO_BI_THU' },
-  { id: 89, name: 'Lê Xuân Tiến', dept: 'TO_HOP', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'GDTC - GDQPAN Khối 10, 12 (16t)', specialTask: 'Giảng dạy GDTC - GDQPAN & huấn luyện thể thao học đường', catalogId: 'VT06_GV' },
-  { id: 90, name: 'Nguyễn Thị Trang', dept: 'TO_HOP', role: 'Giáo viên Địa lý', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '', teachingLoad: 'Địa lý 10A1, 10A2, 11A1, 12A1, 12A2 (15t) + HSG Địa lý (2t) = 17t', specialTask: 'Bồi dưỡng đội tuyển HSG Địa lý 12 & ôn thi tốt nghiệp THPT', catalogId: 'VT06_GV' },
-  { id: 91, name: 'Đỗ Thị Yến', dept: 'TO_HOP', role: 'Giáo viên Lịch sử', code: 'CMNV 01/GD-THPT', group: 2, isParty: true, homeroom: '11A7', teachingLoad: 'Lịch sử 10A7, 11A7, 12A9 (9t) + GVCN 11A7 (4t) + GDĐP (0.7t) = 13.7t', specialTask: 'GVCN lớp 11A7, giảng dạy Lịch sử & Giáo dục địa phương', catalogId: 'VT06_GV' },
+  // TỔ HÓA - SINH (13)
+  { id: 52, name: 'Trần Thị Dừa', role: 'Tổ trưởng CM Hóa - Sinh', code: 'VCQL 03/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, teachingLoad: 'Hóa học 12A1, 12A2, 12A5, 11A1 (14t) + TTCM (3t) = 17t', specialTask: 'Tổ trưởng CM Hóa - Sinh; Ôn thi TN khối 12' },
+  { id: 53, name: 'Trần Văn Chiêm', role: 'Phó Tổ trưởng CM Hóa - Sinh', code: 'VCQL 04/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, teachingLoad: 'Sinh học 10A1, 11A1, 12A1, 12A3 (14t) + HSG Sinh (2t) + TPCM (1t) = 17t', specialTask: 'Phó TTCM Hóa - Sinh; Bồi dưỡng HSG Sinh học' },
+  { id: 60, name: 'Nguyễn Văn Nam', role: 'Phó Hiệu trưởng', code: 'VCQL 02/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT02_PHT_CM', isVicePrincipal: true, isParty: true, teachingLoad: 'Quản lý Chuyên môn + Dạy Hóa học (4t)', specialTask: 'Phó Hiệu trưởng phụ trách Tổ Toán - Tin, Hóa - Sinh, Tổ hợp' },
+  { id: 54, name: 'Vũ Ngọc Ánh', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Hóa học 10A2, 10A3, 11A2, 11A3, 12A4 (16t)', specialTask: 'Giảng dạy Hóa học & Ôn thi tốt nghiệp' },
+  { id: 55, name: 'Hoàng Văn Đoàn', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Hóa học 10A4, 10A5, 11A4, 12A6, 12A7 (16t)', specialTask: 'Giảng dạy Hóa học & KHKT cấp Tỉnh' },
+  { id: 56, name: 'Trần Thị Dung', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A3', teachingLoad: 'Hóa học 10A6, 11A5, 12A3 (12t) + GVCN 12A3 (4t) = 16t', specialTask: 'GVCN lớp 12A3; Ôn thi tốt nghiệp THPT' },
+  { id: 57, name: 'Triệu Thị Hảo', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A8', teachingLoad: 'Hóa học 10A7, 11A6, 11A8 (12t) + GVCN 11A8 (4t) = 16t', specialTask: 'GVCN lớp 11A8; Giảng dạy Hóa học' },
+  { id: 58, name: 'Đặng Thị Huệ', role: 'Giáo viên Sinh học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A4', teachingLoad: 'Sinh học 10A4, 10A5, 11A2, 12A2 (12t) + GVCN 10A4 (4t) = 16t', specialTask: 'GVCN lớp 10A4; Giảng dạy Sinh học' },
+  { id: 59, name: 'Trương Thị Nga', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A5', teachingLoad: 'Hóa học 10A8, 11A5, 12A8 (12t) + GVCN 11A5 (4t) = 16t', specialTask: 'GVCN lớp 11A5; Hướng dẫn Khởi nghiệp học sinh' },
+  { id: 61, name: 'Trần Văn Ngọc', role: 'Giáo viên Hóa học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Hóa học 10A9, 11A7, 12A9 (14t) + HSG Hóa (2t) = 16t', specialTask: 'Bồi dưỡng đội tuyển HSG Hóa học cấp Tỉnh' },
+  { id: 62, name: 'Vũ Thị Nhàn', role: 'Giáo viên Sinh học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Sinh học 10A6, 10A7, 11A3, 11A4, 12A4 (16t)', specialTask: 'Giảng dạy Sinh học & Công nghệ NN' },
+  { id: 63, name: 'Nguyễn Như Quỳnh', role: 'GV Sinh học (kiêm Tư vấn HS)', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT10_TU_VAN_HS', isParty: false, homeroom: '10A2', teachingLoad: 'Sinh học 10A2, 10A3, 11A5 (10t) + GVCN 10A2 (4t) + TVTL (2t) = 16t', specialTask: 'GVCN lớp 10A2; Tư vấn tâm lý học đường' },
+  { id: 64, name: 'Trần Thị Tho', role: 'Giáo viên Sinh học', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A2', teachingLoad: 'Sinh học 11A2, 12A5, 12A6 (11t) + GVCN 11A2 (4t) + HSG (2t) = 17t', specialTask: 'GVCN lớp 11A2; Bồi dưỡng HSG Sinh học' },
 
-  // 7. TỔ VĂN PHÒNG (08 người — TT VP: Lê Thị Thịnh; bao gồm Thư viện Nguyệt & Thiết bị Hà)
-  { id: 92, name: 'Lê Thị Thịnh', dept: 'VAN_PHONG', role: 'Tổ trưởng Tổ Văn phòng / Kế toán', code: 'VCQL 03/GD-THPT', group: 1, isHead: true, isParty: true, homeroom: '', teachingLoad: '40 giờ/tuần — Quản lý Tổ Văn phòng (8 người) & Kế toán ngân sách', specialTask: 'Tổ trưởng Tổ Văn phòng, điều hành 12 đầu việc VP01–VP12, quản lý tài chính & tài sản công', catalogId: 'VT04_TTVP' },
-  { id: 93, name: 'Bùi Thu Hà', dept: 'VAN_PHONG', role: 'Nhân viên Thiết bị, thí nghiệm', code: 'VCHT04/GD-THPT', group: 3, isParty: false, homeroom: '', teachingLoad: '40 giờ/tuần — Quản lý 09 phòng học bộ môn KHTN & thiết bị thí nghiệm', specialTask: 'Nhân viên Thiết bị, thí nghiệm thuộc Tổ Văn phòng, chuẩn bị 100% tiết thực hành Lý-Hóa-Sinh-CN', catalogId: 'VT13_THIET_BI' },
-  { id: 94, name: 'Nguyễn Thị Mai', dept: 'VAN_PHONG', role: 'Nhân viên Văn thư - Thủ quỹ', code: 'VCHT14/GD-THPT', group: 3, isParty: true, homeroom: '', teachingLoad: '40 giờ/tuần — Văn thư lưu trữ NĐ 30/2020, ký số iOffice & Thủ quỹ', specialTask: 'Quản lý văn bản đi/đến, con dấu, chứng thư số cơ quan và nghiệp vụ thủ quỹ', catalogId: 'VT15_VAN_THU' },
-  { id: 95, name: 'Vũ Thị Minh Nguyệt', dept: 'VAN_PHONG', role: 'Nhân viên Thư viện', code: 'VCHT07/GD-THPT', group: 3, isParty: true, homeroom: '', teachingLoad: '40 giờ/tuần — Quản lý Thư viện đạt chuẩn mức độ 1 & văn hóa đọc', specialTask: 'Nhân viên Thư viện thuộc Tổ Văn phòng, phục vụ bạn đọc, quản lý kho SGK & sách tham khảo', catalogId: 'VT12_THU_VIEN' },
-  { id: 96, name: 'Vũ Thị Phượng', dept: 'VAN_PHONG', role: 'Nhân viên Y tế trường học', code: 'VCHT06/GD-THPT', group: 3, isParty: false, homeroom: '', teachingLoad: '40 giờ/tuần — Chăm sóc sức khỏe ban đầu 1.448 HS & BHYT 100%', specialTask: 'Thường trực phòng Y tế, sơ cấp cứu, phòng chống dịch bệnh & quản lý BHYT đạt 100%', catalogId: 'VT14_Y_TE' },
-  { id: 97, name: 'Trần Văn Năm', dept: 'VAN_PHONG', role: 'Nhân viên Bảo vệ (HĐLĐ)', code: 'HĐLĐ', group: 4, isParty: false, homeroom: '', teachingLoad: 'Trực bảo vệ 24/24h theo ca — Bảo đảm an ninh trật tự, PCCC & Cổng trường ATGT', specialTask: 'Bảo vệ tài sản 33 phòng học, tuần tra đêm, trực cổng ATGT đầu và cuối buổi học', catalogId: 'VT16_HDLD' },
-  { id: 98, name: 'Đặng Tất Thắng', dept: 'VAN_PHONG', role: 'Nhân viên Phục vụ (HĐLĐ)', code: 'HĐLĐ', group: 4, isParty: false, homeroom: '', teachingLoad: '40 giờ/tuần — Phục vụ hội họp, khánh tiết, điện nước & vệ sinh cảnh quan', specialTask: 'Phục vụ hậu cần hội nghị, kỳ thi, kiểm tra điện nước và vệ sinh môi trường trường học', catalogId: 'VT16_HDLD' },
-  { id: 99, name: 'Lê Anh Vũ', dept: 'VAN_PHONG', role: 'Nhân viên Bảo vệ (HĐLĐ)', code: 'HĐLĐ', group: 4, isParty: false, homeroom: '', teachingLoad: 'Trực bảo vệ 24/24h theo ca — Bảo đảm an ninh trật tự, PCCC & Cổng trường ATGT', specialTask: 'Bảo vệ tài sản cơ quan, kiểm soát khách ra vào, trực lễ tết & phòng chống cháy nổ', catalogId: 'VT16_HDLD' },
+  // TỔ SỬ - ĐỊA - GDKT&PL - TD - QPAN (17)
+  { id: 65, name: 'Nguyễn Thị Thu Hương', role: 'Tổ trưởng CM Tổ hợp', code: 'VCQL 03/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, teachingLoad: 'Lịch sử 12A6, 12A7, 12A8, 12A9 (12t) + TTCM (3t) + HSG (2t) = 17t', specialTask: 'Tổ trưởng CM Tổ hợp; Bồi dưỡng HSG Lịch sử' },
+  { id: 66, name: 'Trần Công Đắc', role: 'Phó Tổ trưởng CM Tổ hợp', code: 'VCQL 04/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, teachingLoad: 'GDTC - GDQPAN các lớp (15t) + TPCM (1t) + Thể thao (1t) = 17t', specialTask: 'Phó TTCM Tổ hợp; Phụ trách đội tuyển TDTT & QPAN' },
+  { id: 67, name: 'Trần Quang Phụng', role: 'Giáo viên Địa lý', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Địa lý 10A7, 11A7, 12A7, 12A8 (14t) + HSG Địa (2t) = 16t', specialTask: 'Bồi dưỡng HSG Địa lý & Ôn thi tốt nghiệp' },
+  { id: 68, name: 'Vũ Thị Hồng Gấm', role: 'Giáo viên GDKT&PL', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A11', teachingLoad: 'GDKT&PL các lớp (12t) + GVCN 11A11 (4t) = 16t', specialTask: 'GVCN lớp 11A11; Giảng dạy GDKT&PL' },
+  { id: 69, name: 'Đoàn Văn Hiện', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'GDTC - GDQPAN các lớp khối 10, 11, 12 (17t)', specialTask: 'Giảng dạy GDTC - GDQPAN & Huấn luyện HKPĐ' },
+  { id: 70, name: 'Đoàn Thị Hoa', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'GDTC - GDQPAN các lớp khối 10, 11, 12 (17t)', specialTask: 'Giảng dạy GDTC - GDQPAN & CLB Thể thao' },
+  { id: 71, name: 'Phạm Thị Loan', role: 'Giáo viên GDKT&PL', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A11', teachingLoad: 'GDKT&PL các lớp (12t) + GVCN 12A11 (4t) = 16t', specialTask: 'GVCN lớp 12A11; Ôn thi tốt nghiệp GDKT&PL' },
+  { id: 72, name: 'Lê Thị Mây', role: 'Giáo viên Lịch sử', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Lịch sử 10A1..10A6, 11A1..11A4 (16t)', specialTask: 'Giảng dạy Lịch sử & GDĐP' },
+  { id: 73, name: 'Lưu Thị Nga', role: 'Giáo viên Địa lý', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A9', teachingLoad: 'Địa lý các lớp (12t) + GVCN 10A9 (4t) = 16t', specialTask: 'GVCN lớp 10A9; Giảng dạy Địa lý' },
+  { id: 74, name: 'Đỗ Văn Ngợi', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'GDTC - GDQPAN các lớp khối 10, 11, 12 (17t)', specialTask: 'Giảng dạy GDTC - GDQPAN & An ninh quốc phòng' },
+  { id: 75, name: 'Mai Thị Thanh', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'GDTC - GDQPAN các lớp khối 10, 11, 12 (17t)', specialTask: 'Giảng dạy GDTC - GDQPAN' },
+  { id: 76, name: 'Trần Thị Phương Thảo', role: 'Giáo viên Lịch sử', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Lịch sử 10A7..10A11, 11A5..11A8 (16t)', specialTask: 'Giảng dạy Lịch sử & HĐTN' },
+  { id: 77, name: 'Lê Thị Xuân Thu', role: 'Giáo viên Lịch sử', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Lịch sử 11A9..11A11, 12A1..12A5 (16t)', specialTask: 'Ôn thi tốt nghiệp THPT môn Lịch sử' },
+  { id: 78, name: 'Trần Thị Thanh Thúy', role: 'GV GDTC (Phó Bí thư Đoàn)', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT08_PBT_DOAN', isParty: true, teachingLoad: 'GDTC - GDQPAN các lớp (12t) + Phó Bí thư Đoàn (5t) = 17t', specialTask: 'Phó Bí thư Đoàn trường; Giảng dạy GDTC' },
+  { id: 79, name: 'Lê Xuân Tiến', role: 'GV GDTC - GDQPAN', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'GDTC - GDQPAN các lớp khối 10, 11, 12 (17t)', specialTask: 'Giảng dạy GDTC - GDQPAN' },
+  { id: 80, name: 'Nguyễn Thị Trang', role: 'Giáo viên Địa lý', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, teachingLoad: 'Địa lý các lớp khối 10, 11, 12 (16t)', specialTask: 'Giảng dạy Địa lý & Ôn thi tốt nghiệp' },
+  { id: 81, name: 'Đỗ Thị Yến', role: 'Giáo viên Lịch sử', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, teachingLoad: 'Lịch sử 12A10, 12A11 và khối 11 (16t)', specialTask: 'Giảng dạy Lịch sử & Ôn thi tốt nghiệp' },
+
+  // TỔ VĂN PHÒNG (8)
+  { id: 92, name: 'Lê Thị Thịnh', role: 'Tổ trưởng Tổ Văn phòng (Kế toán)', code: 'VCQL 03/GD-THPT', dept: 'VAN_PHONG', group: 1, catalogId: 'VT04_TTVP', isHead: true, isParty: true, teachingLoad: 'Kế toán trưởng + Điều hành Tổ Văn phòng', specialTask: 'Tổ trưởng Tổ VP; Kế toán; Tổng hợp hồ sơ xếp loại toàn Trường' },
+  { id: 93, name: 'Bùi Thu Hà', role: 'Nhân viên Thiết bị, thí nghiệm', code: 'VCHT04/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT13_THIET_BI', isParty: false, teachingLoad: 'Quản lý Thiết bị, phòng thí nghiệm bộ môn', specialTask: 'Chuẩn bị thiết bị thí nghiệm Lý - Hóa - Sinh - CN' },
+  { id: 94, name: 'Nguyễn Thị Mai', role: 'Nhân viên Văn thư - Thủ quỹ', code: 'VCHT14/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT15_VAN_THU', isParty: true, teachingLoad: 'Văn thư, lưu trữ, quản lý con dấu & Thủ quỹ', specialTask: 'Quản lý văn bản iOffice, con dấu, sổ quỹ tiền mặt' },
+  { id: 95, name: 'Vũ Thị Minh Nguyệt', role: 'Nhân viên Thư viện', code: 'VCHT07/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT12_THU_VIEN', isParty: false, teachingLoad: 'Quản lý Thư viện & phục vụ bạn đọc toàn Trường', specialTask: 'Quản lý kho sách, thư viện số & phong trào đọc sách' },
+  { id: 96, name: 'Vũ Thị Phượng', role: 'Nhân viên Y tế trường học', code: 'VCHT06/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT14_Y_TE', isParty: false, teachingLoad: 'Chăm sóc sức khỏe học đường, BHYT & phòng dịch', specialTask: 'Trực y tế, sơ cứu, quản lý BHYT 1.448 học sinh' },
+  { id: 97, name: 'Trần Văn Năm', role: 'Bảo vệ (Hợp đồng)', code: 'HĐLĐ', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_HDLD', isParty: false, teachingLoad: 'Trực bảo vệ theo ca 24/24h', specialTask: 'Bảo đảm an ninh trật tự, an toàn tài sản & PCCC' },
+  { id: 98, name: 'Đặng Tất Thắng', role: 'Phục vụ (Hợp đồng)', code: 'HĐLĐ', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_HDLD', isParty: false, teachingLoad: 'Phục vụ hội họp, vệ sinh khu hành chính & sân trường', specialTask: 'Phục vụ điều kiện hội họp, nước uống & vệ sinh' },
+  { id: 99, name: 'Lê Anh Vũ', role: 'Bảo vệ (Hợp đồng)', code: 'HĐLĐ', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_HDLD', isParty: false, teachingLoad: 'Trực bảo vệ theo ca 24/24h', specialTask: 'Kiểm soát cổng trường, an ninh trật tự & PCCC' },
 ];
 
 // ============================================================================
-// 6. CÁC HÀM TÍNH TOÁN & PHÂN QUYỀN CHUẨN QUY CHẾ 243/QĐ-THPTNT
+// 6. CÁC HÀM TÍNH ĐIỂM KPI, XẾP LOẠI, PHÂN QUYỀN & CÁ NHÂN HÓA ĐẦU VIỆC
 // ============================================================================
-const round2 = (num) => Math.round((Number(num) + Number.EPSILON) * 100) / 100;
-const fmtVN = (num) => round2(num).toFixed(2).replace('.', ',');
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
-const calcTaskKPI = (task, mode = 'self') => {
-  const sl = Number(mode === 'self' ? task.selfSL : task.evalSL) || 0;
-  const cl = Number(mode === 'self' ? task.selfCL : task.evalCL) || 0;
-  const td = Number(mode === 'self' ? task.selfTD : task.evalTD) || 0;
+const fmtVN = (n) => round2(n).toFixed(2).replace('.', ',');
+
+const parseNumVN = (val) => {
+  if (val === null || val === undefined) return null;
+  const cleaned = String(val).replace(/%/g, '').replace(/\s+/g, '').replace(',', '.').trim();
+  if (!cleaned || isNaN(Number(cleaned))) return null;
+  return Number(cleaned);
+};
+
+const calcTaskKPI = (t, mode = 'eval') => {
+  const sl = Number(mode === 'self' ? t.selfSL : t.evalSL) || 0;
+  const cl = Number(mode === 'self' ? t.selfCL : t.evalCL) || 0;
+  const td = Number(mode === 'self' ? t.selfTD : t.evalTD) || 0;
   const kpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
-  const pts = round2(((Number(task.assignedPoints) || 0) * kpi) / 100);
+  const pts = round2(((Number(t.assignedPoints) || 0) * kpi) / 100);
   return { kpi, pts };
 };
 
 const calcQuarterTotal = (tasks, mode = 'eval') => {
-  return round2((tasks || []).reduce((sum, t) => sum + calcTaskKPI(t, mode).pts, 0));
+  if (!Array.isArray(tasks)) return 0;
+  return round2(tasks.reduce((sum, t) => sum + calcTaskKPI(t, mode).pts, 0));
+};
+
+const calcGeneralTotal = (generalScores, mode = 'eval') => {
+  if (!generalScores || typeof generalScores !== 'object') return 0;
+  return round2(
+    GENERAL_CRITERIA_30.reduce((sum, g) => sum + (Number(generalScores[g.id]?.[mode]) || 0), 0)
+  );
 };
 
 const getQuarterRankShort = (pts) => {
-  if (pts >= 63) return 'HTXS';
-  if (pts >= 49) return 'HTT';
-  if (pts >= 35) return 'HT';
+  const v = Number(pts) || 0;
+  if (v >= 63) return 'HTXS';
+  if (v >= 49) return 'HTT';
+  if (v >= 35) return 'HT';
   return 'KHT';
 };
 
 const getQuarterRankFull = (pts) => {
-  if (pts >= 63) return 'Hoàn thành xuất sắc NV';
-  if (pts >= 49) return 'Hoàn thành tốt nhiệm vụ';
-  if (pts >= 35) return 'Hoàn thành nhiệm vụ';
-  return 'Không hoàn thành NV';
+  const v = Number(pts) || 0;
+  if (v >= 63) return 'Hoàn thành xuất sắc';
+  if (v >= 49) return 'Hoàn thành tốt';
+  if (v >= 35) return 'Hoàn thành';
+  return 'Không hoàn thành';
 };
 
-const calcGeneralTotal = (generalScores, mode = 'eval') => {
-  return round2(
-    GENERAL_CRITERIA_30.reduce(
-      (sum, g) => sum + (Number(generalScores?.[g.id]?.[mode]) || 0),
-      0
-    )
-  );
-};
-
-const getRankLabel = (totalYear, bYear, aScore, q1Tasks) => {
+const getRankLabel = (totalYear, bYear, aScore, tasks) => {
   if (totalYear < 50) return 'Không hoàn thành NV';
   if (totalYear < 70) return 'Hoàn thành nhiệm vụ';
-  const t1Tasks = (q1Tasks || []).filter((t) => t.axis === 'T1');
-  const allT1Done = t1Tasks.every((t) => calcTaskKPI(t, 'eval').kpi >= 90);
-  const noZeroTask = (q1Tasks || []).every((t) => calcTaskKPI(t, 'eval').kpi > 0);
-  if (totalYear >= 90 && aScore >= 27 && allT1Done && noZeroTask) {
-    return 'Hoàn thành xuất sắc NV';
+  if (totalYear >= 90 && aScore >= 27) {
+    const list = Array.isArray(tasks) ? tasks : [];
+    const exceededCount = list.filter(
+      (t) => Number(t.evalCL) >= 100 || Number(t.evalTD) >= 100
+    ).length;
+    if (list.length === 0 || exceededCount / list.length >= 0.3) {
+      return 'Hoàn thành xuất sắc NV';
+    }
   }
   return 'Hoàn thành tốt nhiệm vụ';
 };
 
-// Kiểm tra quyền chấm điểm trực tiếp Bước 2 (Người đánh giá chấm)
-const canDirectEvaluate = (currentUser, targetStaff) => {
-  if (!currentUser || !targetStaff) return false;
-  if (currentUser.id === 'ADMIN') return true;
-  if (currentUser.id === targetStaff.id) return false;
-
-  // Hiệu trưởng (101) trực tiếp chấm 02 PHT (102, 103) và 07 Tổ trưởng
-  if (currentUser.id === 101) {
-    return Boolean(targetStaff.isVicePrincipal || targetStaff.isHead);
+const canDirectEvaluate = (actor, target) => {
+  if (!actor || !target || actor.id === target.id) return false;
+  if (actor.id === 'ADMIN') return true;
+  if (actor.id === 101) return Boolean(target.isVicePrincipal || target.isHead);
+  if (actor.isVicePrincipal) {
+    const d = DEPARTMENTS.find((x) => x.id === target.dept);
+    return Boolean(d && d.phtId === actor.id && target.isHead);
   }
-  // Phó Hiệu trưởng (102, 103) CHỈ trực tiếp chấm Tổ trưởng của các tổ được phân công phụ trách
-  if (currentUser.isVicePrincipal) {
-    const deptObj = DEPARTMENTS.find((d) => d.id === targetStaff.dept);
-    return Boolean(targetStaff.isHead && deptObj && deptObj.phtId === currentUser.id);
-  }
-  // Tổ trưởng (07 Tổ) trực tiếp chấm toàn bộ Tổ phó, GV, NV hỗ trợ, HĐLĐ thuộc tổ mình (không chấm 02 PHT)
-  if (currentUser.isHead) {
+  if (actor.isHead) {
     return (
-      targetStaff.dept === currentUser.dept &&
-      !targetStaff.isHead &&
-      !targetStaff.isPrincipal &&
-      !targetStaff.isVicePrincipal
+      target.dept === actor.dept &&
+      !target.isPrincipal &&
+      !target.isVicePrincipal
     );
   }
   return false;
 };
 
-// Kiểm tra quyền thẩm định Bước 3 (Lãnh đạo phụ trách tổ)
-const canApproveStep3 = (currentUser, targetStaff) => {
-  if (!currentUser || !targetStaff) return false;
-  if (currentUser.id === 'ADMIN') return true;
-  const deptObj = DEPARTMENTS.find((d) => d.id === targetStaff.dept);
-  if (!deptObj) return false;
-  if (currentUser.id === 101) {
-    return deptObj.phtId === 101 || Boolean(targetStaff.isVicePrincipal);
-  }
-  if (currentUser.isVicePrincipal) {
-    return deptObj.phtId === currentUser.id && !targetStaff.isVicePrincipal;
+const canApproveStep3 = (actor, target) => {
+  if (!actor || !target) return false;
+  if (actor.id === 'ADMIN' || actor.id === 101) return true;
+  if (actor.isVicePrincipal) {
+    const d = DEPARTMENTS.find((x) => x.id === target.dept);
+    return Boolean(d && d.phtId === actor.id);
   }
   return false;
 };
 
+const customizeTaskNameForStaff = (staff, task) => {
+  const load = staff.teachingLoad || '';
+  const special = staff.specialTask || '';
+  const teachPart = load.split('+')[0].trim() || load;
+
+  if (staff.catalogId === 'VT06_GV') {
+    if (task.code === 'GV1.01') {
+      return `Giảng dạy môn học chính khóa theo phân công: ${teachPart}`;
+    }
+    if (task.code === 'GV1.02') {
+      if (/HĐTN|GDĐP/i.test(load)) {
+        const extra = load
+          .split('+')
+          .slice(1)
+          .map((s) => s.trim())
+          .filter((s) => /HĐTN|GDĐP/i.test(s))
+          .join(', ');
+        return `Giảng dạy chương trình ${extra || 'HĐTN-HN / Giáo dục địa phương'} và chuyên đề học tập theo phân công`;
+      }
+      return 'Giảng dạy chuyên đề học tập lựa chọn / tăng cường ôn luyện bộ môn theo kế hoạch của tổ chuyên môn';
+    }
+    if (task.code === 'GV1.03') {
+      if (staff.homeroom) {
+        return `Thực hiện công tác Giáo viên chủ nhiệm lớp ${staff.homeroom} (quản lý sĩ số, nền nếp, hạnh kiểm, sinh hoạt lớp & phối hợp CMHS)`;
+      }
+      return 'Thực hiện nhiệm vụ quản lý học sinh, phối hợp công tác chủ nhiệm và giáo dục nền nếp tại các lớp giảng dạy';
+    }
+    if (task.code === 'GV3.03') {
+      if (/HSG|IELTS|KHKT|Khởi nghiệp|CLB/i.test(special)) {
+        return `Thực hiện nhiệm vụ mũi nhọn / hoạt động học sinh được giao: ${special}`;
+      }
+    }
+  }
+
+  if (
+    (staff.catalogId === 'VT03_TTCM' ||
+      staff.catalogId === 'VT05_TPCM' ||
+      staff.catalogId === 'VT10_TU_VAN_HS') &&
+    (task.code === 'TT1.01' || task.code === 'TP1.01' || task.code === 'TVHS1.01')
+  ) {
+    return `Giảng dạy bộ môn chính khóa theo phân công: ${teachPart}`;
+  }
+
+  if (
+    (staff.catalogId === 'VT03_TTCM' ||
+      staff.catalogId === 'VT05_TPCM' ||
+      staff.catalogId === 'VT10_TU_VAN_HS') &&
+    (task.code === 'TT1.02' || task.code === 'TP1.02' || task.code === 'TVHS1.02') &&
+    staff.homeroom
+  ) {
+    return `Thực hiện công tác Giáo viên chủ nhiệm lớp ${staff.homeroom} (quản lý sĩ số, nền nếp, hạnh kiểm & phối hợp CMHS)`;
+  }
+
+  if (staff.catalogId === 'VT16_HDLD') {
+    const isJanitor = /Phục vụ/i.test(staff.role);
+    if (task.code === 'HD1.01') {
+      return isJanitor
+        ? 'Phục vụ hội họp, khánh tiết, nước uống văn phòng và tổng vệ sinh các khu vực hành chính, sân trường hằng ngày'
+        : 'Trực bảo vệ 24/24h theo ca, tuần tra canh gác bảo đảm an ninh trật tự, an toàn tài sản 33 phòng học và PCCC';
+    }
+    if (task.code === 'HD1.02') {
+      return isJanitor
+        ? 'Mở cửa, kiểm tra vệ sinh phòng họp, hội trường, khu vệ sinh và chuẩn bị điều kiện phục vụ các hoạt động của Trường'
+        : 'Kiểm soát chặt chẽ khách và phương tiện ra vào cổng trường; đóng mở cổng và các dãy phòng học đúng giờ quy định';
+    }
+  }
+
+  return task.name;
+};
+
 const buildDefaultTasksForStaff = (staff) => {
-  // Bảo đảm tuyệt đối cô Vũ Thị Minh Nguyệt dùng danh mục Thư viện & đ/c Hoàng Quốc Việt dùng CNTT
+  // Bảo đảm tuyệt đối cô Vũ Thị Minh Nguyệt dùng danh mục Thư viện (13 đầu việc) & đ/c Hoàng Quốc Việt dùng CNTT (13 đầu việc)
   let catalogId = staff.catalogId;
   if (staff.id === 95) catalogId = 'VT12_THU_VIEN';
   if (staff.id === 93) catalogId = 'VT13_THIET_BI';
@@ -760,7 +758,7 @@ const buildDefaultTasksForStaff = (staff) => {
     id: `${staff.id}_${t.code}_${idx}`,
     axis: t.axis,
     code: t.code,
-    name: t.name,
+    name: customizeTaskNameForStaff(staff, t),
     quantity: t.quantity,
     quality: t.quality,
     deadline: t.deadline,
@@ -845,6 +843,7 @@ const createInitialData = () => {
 
   return {
     cloudUrl: DEFAULT_CLOUD_URL,
+    driveRootFolderId: '',
     schoolExcellent25: false,
     staff: staffMap,
     orgEvaluations,
@@ -856,7 +855,7 @@ const createInitialData = () => {
         userId: 'ADMIN',
         userName: 'Quản trị hệ thống (Admin)',
         dept: 'TOAN_TRUONG',
-        action: 'Khởi tạo dữ liệu gốc 84 CBGVNV & 07 Tổ theo Quy chế 243/QĐ-THPTNT',
+        action: 'Khởi tạo dữ liệu gốc 84 CBGVNV & 17 Danh mục VTVL chi tiết (12-13 đầu việc/vị trí)',
       },
     ],
   };
@@ -871,11 +870,10 @@ const normalizeAppData = (raw) => {
     INITIAL_STAFF_LIST.forEach((s) => {
       const saved = raw.staff[s.id];
       if (!saved) return;
-
-      // Tự động bảo vệ: nếu cô Nguyệt (95) bị dính mã GV cũ thì ép lại danh mục Thư viện;
-      // nếu đ/c Vinh (13), Thanh (11), Ngọc (8) còn sót mã CNTT cũ thì ép lại danh mục GV
-      const needResetTasks = (qTasks) => {
-        if (!Array.isArray(qTasks) || qTasks.length === 0) return true;
+      // Nâng cấp tự động nếu danh sách đầu việc cũ chưa đủ mức chi tiết (GV 21 đầu việc, vị trí khác 16-20 đầu việc) hoặc sai mã vị trí
+      const needUpgradeTasks = (qTasks) => {
+        if (!Array.isArray(qTasks) || qTasks.length < 16) return true;
+        if (s.catalogId === 'VT06_GV' && qTasks.length < 21) return true;
         if (s.id === 95 && qTasks.some((t) => String(t.code).startsWith('GV1'))) return true;
         if (s.id === 93 && qTasks.some((t) => String(t.code).startsWith('GV1'))) return true;
         if ([8, 11, 13].includes(s.id) && qTasks.some((t) => String(t.code).startsWith('CNTT')))
@@ -883,11 +881,35 @@ const normalizeAppData = (raw) => {
         return false;
       };
 
+      const mergeQuarterTasks = (qTasks) => {
+        const freshTasks = buildDefaultTasksForStaff(s);
+        if (!needUpgradeTasks(qTasks)) return qTasks;
+        if (!Array.isArray(qTasks) || qTasks.length === 0) return freshTasks;
+        // Giữ lại điểm và minh chứng cũ theo mã hoặc trục nếu trước đó người dùng đã nhập
+        return freshTasks.map((ft) => {
+          const oldMatch =
+            qTasks.find((ot) => ot.code === ft.code) ||
+            qTasks.find((ot) => ot.axis === ft.axis && (ot.selfSL > 0 || ot.evalSL > 0 || ot.evidenceNote));
+          if (!oldMatch) return ft;
+          return {
+            ...ft,
+            selfSL: Number(oldMatch.selfSL) || 0,
+            selfCL: Number(oldMatch.selfCL) || 0,
+            selfTD: Number(oldMatch.selfTD) || 0,
+            evalSL: Number(oldMatch.evalSL) || 0,
+            evalCL: Number(oldMatch.evalCL) || 0,
+            evalTD: Number(oldMatch.evalTD) || 0,
+            evidenceNote: oldMatch.evidenceNote || '',
+            evidenceFiles: Array.isArray(oldMatch.evidenceFiles) ? oldMatch.evidenceFiles : [],
+          };
+        });
+      };
+
       const quarters = {};
       ['Q1', 'Q2', 'Q3'].forEach((qk) => {
         const sq = saved.quarters?.[qk];
         quarters[qk] = {
-          tasks: needResetTasks(sq?.tasks) ? buildDefaultTasksForStaff(s) : sq.tasks,
+          tasks: mergeQuarterTasks(sq?.tasks),
           approvals: {
             step1: sq?.approvals?.step1 || null,
             step2: sq?.approvals?.step2 || null,
@@ -940,6 +962,7 @@ const normalizeAppData = (raw) => {
 
   return {
     cloudUrl: raw.cloudUrl || DEFAULT_CLOUD_URL,
+    driveRootFolderId: raw.driveRootFolderId || '',
     schoolExcellent25: Boolean(raw.schoolExcellent25),
     staff: mergedStaff,
     orgEvaluations: mergedOrgs,
@@ -1033,26 +1056,71 @@ const getHeaderWordHtml = () => `
   </table>
 `;
 
-// ============================================================================
-// 7B. BỘ ĐỌC BẢNG CHUẨN TỪ TỆP WORD (.DOCX, .DOC HTML, .HTML, .TXT)
-// ============================================================================
-const parseNumVN = (val) => {
-  if (val === null || val === undefined) return null;
-  const cleaned = String(val)
-    .replace(/%/g, '')
-    .replace(/\s+/g, '')
-    .replace(',', '.')
-    .trim();
-  if (!cleaned) return null;
-  const num = Number(cleaned);
-  return Number.isFinite(num) ? num : null;
+const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
+  const fullHtml = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:x="urn:schemas-microsoft-com:office:excel"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="utf-8" />
+      <!--[if gte mso 9]>
+      <xml>
+        <x:ExcelWorkbook>
+          <x:ExcelWorksheets>
+            <x:ExcelWorksheet>
+              <x:Name>${sheetName}</x:Name>
+              <x:WorksheetOptions>
+                <x:DisplayGridlines/>
+              </x:WorksheetOptions>
+            </x:ExcelWorksheet>
+          </x:ExcelWorksheets>
+        </x:ExcelWorkbook>
+      </xml>
+      <![endif]-->
+      <style>
+        body, table, td, th {
+          font-family: "Times New Roman", serif;
+          font-size: 11pt;
+        }
+        table { border-collapse: collapse; }
+        th, td {
+          border: 1px solid #000000;
+          padding: 4px 6px;
+          vertical-align: middle;
+        }
+        th {
+          background-color: #e8eef5;
+          font-weight: bold;
+          text-align: center;
+        }
+        .no-border td, .no-border th { border: none !important; }
+        .center { text-align: center; }
+        .right { text-align: right; }
+        .bold { font-weight: bold; }
+        .num { mso-number-format: "0.00"; text-align: center; }
+        .pct { mso-number-format: "0.0"; text-align: center; }
+      </style>
+    </head>
+    <body>${bodyHtml}</body>
+    </html>
+  `;
+  const blob = new Blob(['\ufeff', fullHtml], {
+    type: 'application/vnd.ms-excel;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 };
 
 const extractRowsFromDocxBuffer = async (arrayBuffer) => {
   const bytes = new Uint8Array(arrayBuffer);
   const view = new DataView(arrayBuffer);
 
-  // Tìm End of Central Directory (0x06054b50) từ cuối tệp ZIP (.docx)
   let eocdOffset = -1;
   const minOffset = Math.max(0, bytes.length - 65557);
   for (let i = bytes.length - 22; i >= minOffset; i--) {
@@ -1141,7 +1209,6 @@ const extractTableRowsFromFile = async (file) => {
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
 
-  // Kiểm tra chữ ký ZIP (.docx): 0x50 0x4B ('PK')
   if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b) {
     const rows = await extractRowsFromDocxBuffer(buffer);
     return {
@@ -1150,7 +1217,6 @@ const extractTableRowsFromFile = async (file) => {
     };
   }
 
-  // Kiểm tra chữ ký Word nhị phân 97-2003 (OLE2: D0 CF 11 E0)
   if (
     bytes.length >= 4 &&
     bytes[0] === 0xd0 &&
@@ -1269,6 +1335,7 @@ function MainApp() {
   const [lastSavedAt, setLastSavedAt] = useState('');
 
   const [evidenceModal, setEvidenceModal] = useState(null);
+  const [uploadingDrive, setUploadingDrive] = useState(false);
   const [bm03ImportModal, setBm03ImportModal] = useState(false);
   const [bm03PasteText, setBm03PasteText] = useState('');
   const [bm03ParsedRows, setBm03ParsedRows] = useState([]);
@@ -1351,11 +1418,9 @@ function MainApp() {
     if (currentUser.isHead) {
       return allStaffArray.filter((s) => s.dept === currentUser.dept);
     }
-    // Thành viên trong tổ: chỉ nhìn thấy hồ sơ đánh giá cá nhân của chính mình
     return allStaffArray.filter((s) => s.id === currentUser.id);
   }, [currentUser, isGlobalViewer, allStaffArray, visibleDepartments]);
 
-  // Đồng bộ tự động bộ lọc Tổ & Hồ sơ đang chọn nằm đúng phạm vi được phép xem
   useEffect(() => {
     if (!currentUser) return;
     if (visibleDepartments.length > 0 && !visibleDepartments.some((d) => d.id === selectedOrgId)) {
@@ -1519,7 +1584,6 @@ function MainApp() {
     return { list: rawList, quotas };
   }, [allStaffArray, appData.schoolExcellent25]);
 
-  // Tính điểm đánh giá 07 Tổ (Mẫu TC-05 & TC-06)
   const calcOrgStats = (deptId) => {
     const deptInfo = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
     const orgEval = appData?.orgEvaluations?.[deptId] || createDefaultOrgEval(deptInfo);
@@ -1558,7 +1622,7 @@ function MainApp() {
 
   // ==========================================================================
   // CÁC HÀM XUẤT BIỂU MẪU WORD (.DOC) ĐẦY ĐỦ THEO PHỤ LỤC 5, PHỤ LỤC 6 & HDSD
-  // ==========================================================================
+  // ============================================================================
   const canExportPersonalForm = (staffObj) => {
     if (!currentUser || !staffObj) return false;
     if (currentUser.id === 'ADMIN' || currentUser.id === 101) return true;
@@ -1591,7 +1655,6 @@ function MainApp() {
     return false;
   };
 
-  // Hiệu trưởng, Admin, 02 Phó Hiệu trưởng và Tổ trưởng Tổ Văn phòng (người lập bảng tổng hợp toàn trường)
   const canExportSchoolSummaryForms = useMemo(() => {
     if (!currentUser) return false;
     return (
@@ -1605,19 +1668,133 @@ function MainApp() {
   const exportUserGuideWord = () => {
     const html = `
       ${getHeaderWordHtml()}
-      <h2>TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM ĐÁNH GIÁ VIÊN CHỨC</h2>
-      <div class="center bold" style="margin-bottom:8pt;">TRƯỜNG THPT NAM TRỰC — NĂM HỌC 2026 - 2027 (QUY CHẾ SỐ 243/QĐ-THPTNT)</div>
-      <h3>1. Quy trình 4 bước đánh giá KPI hằng quý</h3>
-      <p>• <b>Bước 1 (Viên chức tự chấm):</b> Chọn đúng Tổ và Họ tên, cập nhật minh chứng trực tuyến (tải tệp hoặc dán link vnEdu/Drive) cho từng đầu việc thuộc 6 Trục (tổng 70,00 điểm), nhập tỷ lệ SL% / CL% / TĐ% (hoặc nhập từ file Word BM 03), bấm <b>Lưu dữ liệu</b> và xác nhận Bước 1.</p>
-      <p>• <b>Bước 2 (Cấp trên trực tiếp chấm):</b> Tổ trưởng chấm điểm cho Tổ phó, Giáo viên, Nhân viên, HĐLĐ thuộc tổ mình; Phó Hiệu trưởng chấm điểm trực tiếp cho Tổ trưởng của 03 tổ phụ trách; Hiệu trưởng chấm điểm cho 02 Phó Hiệu trưởng và 07 Tổ trưởng.</p>
-      <p>• <b>Bước 3 (Phó Hiệu trưởng thẩm định cả Tổ):</b> Chỉ thực hiện khi 100% thành viên trong tổ đã hoàn thành tự đánh giá (Bước 1) và Tổ trưởng đã chấm điểm xong (Bước 2). PHT kiểm tra xác suất minh chứng và xác nhận thẩm định toàn bộ Tổ.</p>
-      <p>• <b>Bước 4 (Hiệu trưởng phê duyệt &amp; khóa sổ):</b> Hiệu trưởng rà soát và xác nhận khóa sổ điểm quý toàn Trường.</p>
-      <h3>2. Xuất &amp; Nhập ngược biểu mẫu Word (.doc) theo từng giai đoạn</h3>
-      <p>• <b>Giai đoạn giao việc &amp; đánh giá Quý:</b> Xuất Biểu mẫu 02, Biểu mẫu 03 (cá nhân), Bảng tổng hợp KPI Quý của Tổ (A4 ngang) và Biên bản họp đánh giá KPI Quý của Tổ (A4 dọc) tại Phân hệ 2 hoặc Phân hệ 5.</p>
-      <p>• <b>Giai đoạn đánh giá 07 Tổ:</b> Chấm trực tuyến Mẫu TC-06, TC-03 hoặc xuất TC-06 (.doc) điền mức 0–4 rồi nhập ngược lại tại Phân hệ 4.</p>
-      <p>• <b>Giai đoạn xếp loại Cuối năm:</b> Chấm Tiêu chí chung 30 điểm (Biểu mẫu 07 — hỗ trợ nhập ngược từ Word), xuất Phiếu xếp loại (BM 01), Tổng hợp Tổ (BM 04), Biên bản họp Tổ (BM 05) và Tổng hợp toàn Trường (BM 06).</p>
+      <h2>TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM</h2>
+      <div class="center bold" style="font-size:13pt; margin-bottom:2pt;">HỆ THỐNG TIÊU CHÍ &amp; ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC, TỔ CHUYÊN MÔN, TỔ VĂN PHÒNG</div>
+      <div class="center bold" style="margin-bottom:10pt;">TRƯỜNG THPT NAM TRỰC — NĂM HỌC 2026 – 2027 (QUY CHẾ SỐ 243/QĐ-THPTNT)</div>
+
+      <h3>PHẦN I. SƠ ĐỒ TỔNG QUAN LUỒNG THÔNG TIN &amp; QUY TRÌNH VẬN HÀNH HỆ THỐNG</h3>
+      <p>Phần mềm quản lý tập trung toàn bộ quy trình theo dõi, chấm điểm KPI hằng quý, đánh giá 07 Tổ và xếp loại cuối năm cho <b>84 CBGVNV + 01 Quản trị viên (85 tài khoản)</b> của Trường THPT Nam Trực, kết nối đồng bộ với <b>Google Sheets</b> và kho lưu trữ minh chứng <b>Google Drive của Trường</b>.</p>
+
+      <table style="margin:8pt 0;">
+        <thead>
+          <tr>
+            <th style="width:18%; background:#1e3a8a; color:#fff;">GIAI ĐOẠN</th>
+            <th style="width:28%; background:#1e3a8a; color:#fff;">CHỦ THỂ THỰC HIỆN</th>
+            <th style="width:34%; background:#1e3a8a; color:#fff;">LUỒNG DỮ LIỆU &amp; THAO TÁC TRÊN HỆ THỐNG</th>
+            <th style="width:20%; background:#1e3a8a; color:#fff;">SẢN PHẨM / BIỂU MẪU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="center bold" style="background:#eff6ff;">GIAI ĐOẠN 1<br/>Giao nhiệm vụ</td>
+            <td><b>Hiệu trưởng</b> (Đào Văn Duẩn)<br/><b>07 Tổ trưởng</b> (6 TCM + Tổ VP)</td>
+            <td>• Đầu năm / Đầu Quý: Rà soát danh mục 6 Trục (70,00đ/quý) cá nhân hóa theo Phụ lục VII.<br/>• Hiệu trưởng giao nhiệm vụ cho 07 Tổ và phê duyệt Phiếu giao nhiệm vụ quý cho 84 CBGVNV.</td>
+            <td>• <b>Biểu mẫu 02</b> (Cá nhân)<br/>• <b>Mẫu TC-01</b> (07 Tổ)</td>
+          </tr>
+          <tr>
+            <td class="center bold" style="background:#ecfdf5;">GIAI ĐOẠN 2<br/>Thực hiện &amp; Tự chấm (Bước 1)</td>
+            <td><b>84 CBGVNV</b> (Giáo viên, Tổ trưởng, Tổ phó, NV hỗ trợ, HĐLĐ)</td>
+            <td>• Hằng tháng/Cuối quý: Tải tệp minh chứng (≤ 3MB) hoặc dán link vnEdu/iOffice &rarr; Hệ thống tự đẩy lên <b>Google Drive Trường</b>.<br/>• Nhập tỷ lệ <b>SL% / CL% / TĐ%</b> (hoặc nhập từ Excel/Word BM 03) &rarr; Bấm <b>Lưu dữ liệu</b> &rarr; Ký xác nhận <b>Bước 1</b>.</td>
+            <td>• <b>Biểu mẫu 03</b> (Word &amp; Excel có công thức)<br/>• Thư mục minh chứng Drive</td>
+          </tr>
+          <tr>
+            <td class="center bold" style="background:#fefce8;">GIAI ĐOẠN 3<br/>Cấp trên chấm điểm (Bước 2)</td>
+            <td>• <b>07 Tổ trưởng</b> chấm thành viên tổ<br/>• <b>02 PHT</b> chấm Tổ trưởng phụ trách<br/>• <b>Hiệu trưởng</b> chấm 02 PHT &amp; 07 TT</td>
+            <td>• Kiểm tra minh chứng trực tuyến của từng người.<br/>• Nhập điểm đánh giá <b>SL% / CL% / TĐ%</b> (hoặc nạp ngược từ file BM 03) &rarr; Bấm <b>Lưu dữ liệu</b> &rarr; Xác nhận <b>Bước 2</b>.<br/>• Họp tổ nhận xét, xuất Biên bản &amp; Bảng tổng hợp Quý của Tổ.</td>
+            <td>• <b>Biểu mẫu 03</b> (Cột ĐG)<br/>• <b>Bảng tổng hợp Tổ Quý</b><br/>• <b>Biên bản họp Tổ Quý</b></td>
+          </tr>
+          <tr>
+            <td class="center bold" style="background:#eef2ff;">GIAI ĐOẠN 4<br/>PHT Thẩm định &amp; HT Khóa sổ (Bước 3 &amp; 4)</td>
+            <td>• <b>02 Phó Hiệu trưởng</b> (Thẩm định 03 Tổ phụ trách)<br/>• <b>Hiệu trưởng</b> (Thẩm định Tổ Vật lý-CN &amp; Khóa sổ toàn Trường)</td>
+            <td>• Khi <b>100% thành viên tổ</b> hoàn tất Bước 1 &amp; Bước 2, PHT mở khóa <b>Thẩm định cả Tổ (Bước 3)</b>.<br/>• Hiệu trưởng duyệt &amp; khóa sổ toàn Trường (<b>Bước 4</b>), đẩy dữ liệu đồng bộ lên <b>Google Sheets Cloud</b>.</td>
+            <td>• Hồ sơ quý đã khóa sổ<br/>• Dữ liệu đồng bộ Cloud</td>
+          </tr>
+          <tr>
+            <td class="center bold" style="background:#fff1f2;">GIAI ĐOẠN 5<br/>Đánh giá Tổ &amp; Xếp loại Năm</td>
+            <td>Toàn thể <b>84 CBGVNV</b>, <b>07 Tổ trưởng</b>, <b>02 PHT</b>, <b>Hiệu trưởng</b>, <b>Tổ Văn phòng</b></td>
+            <td>• Đánh giá 07 Tổ (<b>TC-06, TC-03, TC-02, TC-05</b>).<br/>• Chấm Tiêu chí chung 30đ (<b>Biểu mẫu 07</b>), họp tổ (<b>BM 05</b>), tổng hợp Tổ (<b>BM 04</b>) và đối chiếu trần HTXS 20%/25% toàn Trường (<b>BM 06</b>).</td>
+            <td>• <b>BM 01, 04, 05, 06, 07</b><br/>• <b>TC-01 đến TC-06</b> (Word &amp; Excel công thức)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p><b>Sơ đồ cây lưu trữ minh chứng tự động trên Google Drive Trường THPT Nam Trực:</b><br/>
+      <code>Google Drive Trường &rarr; Minh_Chung_THPT_Nam_Truc_2026_2027 / [Tên_Tổ] / [Họ_và_Tên] / [Quý_I_II_III] / [Tên_tệp_minh_chứng]</code></p>
+
+      <h3>PHẦN II. HƯỚNG DẪN ĐĂNG NHẬP &amp; QUY TẮC LƯU DỮ LIỆU</h3>
+      <p>1. <b>Đăng nhập nhanh:</b> Tại màn hình Đăng nhập, mục <b>1. Chọn Tổ chuyên môn / Bộ phận công tác</b> mặc định hiển thị nhóm <i>Ban Giám hiệu &amp; Quản trị viên</i>; giáo viên chọn đúng Tổ của mình (ví dụ: <i>Tổ Toán - Tin</i>, <i>Tổ Ngữ văn</i>, <i>Tổ Văn phòng</i>...) để lọc ngay danh sách tổ. Mật khẩu mặc định ban đầu là <b>123456</b> (khuyến nghị bấm nút <b>Đổi MK</b> trên thanh tiêu đề để đặt mật khẩu riêng; nếu quên mật khẩu thì liên hệ <b>Admin</b> để cấp lại).</p>
+      <p>2. <b>Quy tắc Lưu &amp; Đồng bộ Cloud:</b> Đầu phiên bấm <b>Tải từ Cloud</b>; sau khi nhập điểm xong bấm nút <b>Lưu dữ liệu</b> (hoặc <b>Lưu &amp; Đẩy lên Cloud</b>) ở cuối bảng để ghi nhận dữ liệu lên máy chủ Google Sheets của Trường.</p>
+
+      <h3>PHẦN III. HƯỚNG DẪN TỪNG BƯỚC CHO TỪNG NHÓM NGƯỜI DÙNG</h3>
+
+      <p><b>1. Đối với Giáo viên, Viên chức hỗ trợ (Thư viện, Thiết bị, Y tế, Văn thư) &amp; Người lao động hợp đồng (Bảo vệ, Phục vụ):</b></p>
+      <p>• <b>Bước 1:</b> Vào <b>Phân hệ 2 (KPI Quý)</b>, chọn đúng kỳ đánh giá (<i>Quý I, Quý II, Quý III</i>). Kiểm tra danh mục công việc cá nhân đã được giao (đủ 6 Trục = 70,00 điểm; Giáo viên đủ 21 đầu việc chi tiết, Thư viện 17 đầu việc...).</p>
+      <p>• <b>Bước 2:</b> Tại từng dòng công việc, bấm nút <b>Nộp minh chứng</b> &rarr; chọn tệp từ máy tính (ảnh, PDF, Word, Excel ≤ 3MB) để hệ thống tự tải lên <b>Google Drive của Trường</b> hoặc dán đường dẫn vnEdu/iOffice/Drive, bấm <b>Xong &amp; Đóng</b>.</p>
+      <p>• <b>Bước 3:</b> Nhập tỷ lệ <b>SL% / CL% / TĐ%</b> vào cột màu xanh dương <i>Viên chức tự chấm</i> (mức Đạt: 90%, Vượt yêu cầu: 100%) hoặc bấm <b>Xuất BM 03 (.doc/.xls)</b> về điền điểm rồi bấm <b>Nhập từ file BM 03</b>.</p>
+      <p>• <b>Bước 4:</b> Bấm <b>Lưu dữ liệu Quý</b> ở cuối bảng, sau đó bấm <b>✓ Xác nhận tự chấm (Bước 1)</b> trên thanh phê duyệt và bấm <b>Đẩy lên Cloud</b>.</p>
+      <p>• <b>Bước 5 (Cuối năm):</b> Vào <b>Phân hệ 3 (Xếp loại Năm)</b> để tự chấm Tiêu chí chung 30 điểm (<b>Biểu mẫu 07</b>), bấm <b>Lưu dữ liệu Năm</b> và xuất lưu <b>Biểu mẫu 01, 02, 03, 07</b> của cá nhân.</p>
+
+      <p><b>2. Đối với Tổ trưởng chuyên môn (06 Tổ) &amp; Tổ trưởng Tổ Văn phòng (Đ/c Lê Thị Thịnh):</b></p>
+      <p>• <b>Bước 1 (Tự đánh giá cá nhân):</b> Thực hiện đầy đủ 5 bước như Mục 1 đối với hồ sơ cá nhân của Tổ trưởng (do Hiệu trưởng/Phó Hiệu trưởng phụ trách chấm điểm).</p>
+      <p>• <b>Bước 2 (Chấm điểm thành viên trong tổ):</b> Vào <b>Phân hệ 2 (KPI Quý)</b>, chọn lần lượt từng thành viên trong tổ (hệ thống tự khóa quyền chấm đối với Phó Hiệu trưởng sinh hoạt tại tổ theo đúng Điều 6 Quy chế). Kiểm tra minh chứng trực tuyến, nhập tỷ lệ <b>SL% / CL% / TĐ%</b> vào cột màu xanh lá <i>Người ĐG chấm</i> (hoặc nhập ngược từ file BM 03), bấm <b>Lưu dữ liệu</b> và bấm <b>✓ Xác nhận chấm điểm (Bước 2)</b>.</p>
+      <p>• <b>Bước 3 (Xuất biên bản &amp; tổng hợp họp tổ):</b> Sau khi chấm xong cả tổ, bấm <b>Bảng Tổng hợp Tổ (.doc/.xls)</b> và <b>Biên bản họp Tổ (.doc)</b> để tổ chức họp tổ nhận xét và lưu hồ sơ.</p>
+      <p>• <b>Bước 4 (Tự đánh giá Tổ cuối năm):</b> Vào <b>Phân hệ 4 (Đánh giá 07 Tổ)</b>, chấm trực tuyến 25 tiêu chí (<b>Mẫu TC-06</b>) và cập nhật 12 nhiệm vụ kế hoạch (<b>Mẫu TC-03</b>) hoặc nhập ngược từ file <b>TC-06</b>, tích chọn điều kiện xếp loại xuất sắc của tổ, nhập ưu điểm/hạn chế và bấm <b>Lưu đánh giá Tổ</b>.</p>
+      <p>• <i>Riêng Tổ trưởng Tổ Văn phòng (Đ/c Lê Thị Thịnh):</i> Có thêm quyền xuất <b>Biểu mẫu 06</b> (Tổng hợp xếp loại 84 CBGVNV toàn Trường) và <b>Mẫu TC-05</b> (Tổng hợp xếp loại 07 Tổ) để tham mưu Hiệu trưởng.</p>
+
+      <p><b>3. Đối với Phó Tổ trưởng chuyên môn (bao gồm Đ/c Hoàng Quốc Việt kiêm nhiệm CNTT &amp; CĐS):</b></p>
+      <p>• Tự chấm điểm, nộp minh chứng trực tuyến hồ sơ cá nhân tại <b>Phân hệ 2</b> và <b>Phân hệ 3</b> (do Tổ trưởng trực tiếp chấm điểm); phối hợp với Tổ trưởng rà soát tiến độ chuyên môn của nhóm bộ môn được phân công. Riêng Đ/c Hoàng Quốc Việt thực hiện danh mục kiêm nhiệm CNTT &amp; Chuyển đổi số toàn Trường (19 đầu việc = 70,00đ).</p>
+
+      <p><b>4. Đối với Phó Hiệu trưởng phụ trách Tổ (Đ/c Nguyễn Văn Nam &amp; Đ/c Nguyễn Thị Nhàn):</b></p>
+      <p>• <b>Bước 1:</b> Tự chấm điểm và nộp minh chứng hồ sơ cá nhân tại <b>Phân hệ 2</b> và <b>Phân hệ 3</b> (do Hiệu trưởng Đào Văn Duẩn trực tiếp chấm điểm).</p>
+      <p>• <b>Bước 2 (Chấm điểm Tổ trưởng phụ trách):</b> Vào <b>Phân hệ 2</b> và <b>Phân hệ 3</b>, chọn hồ sơ của <b>03 Tổ trưởng</b> thuộc phạm vi phụ trách (PHT Nam: <i>Toán - Tin, Hóa - Sinh, Tổ hợp</i>; PHT Nhàn: <i>Ngữ văn, Tiếng Anh, Văn phòng</i>) để trực tiếp chấm điểm và xác nhận Bước 2.</p>
+      <p>• <b>Bước 3 (Thẩm định toàn bộ Tổ):</b> Theo dõi thanh tiến độ ngay đầu Phân hệ 2; khi <b>100% thành viên trong tổ</b> đã hoàn tất Tự chấm (Bước 1) và Tổ trưởng đã chấm xong (Bước 2), bấm nút <b>Thẩm định toàn bộ Tổ (Bước 3)</b>.</p>
+      <p>• <b>Bước 4 (Thẩm định đánh giá Tổ cuối năm):</b> Vào <b>Phân hệ 4 (Đánh giá 07 Tổ)</b>, chấm cột <i>Thẩm định (0–4)</i> trên <b>Mẫu TC-06</b> và nhập ý kiến thẩm định của PHT vào <b>Mẫu TC-02</b>.</p>
+
+      <p><b>5. Đối với Hiệu trưởng Trường THPT Nam Trực (Đ/c Đào Văn Duẩn):</b></p>
+      <p>• Trực tiếp chấm điểm <b>02 Phó Hiệu trưởng</b> và <b>07 Tổ trưởng</b> ở Phân hệ 2 &amp; Phân hệ 3; trực tiếp thẩm định <b>Tổ Vật lý - Công nghệ</b> ở Phân hệ 2 &amp; Phân hệ 4.</p>
+      <p>• Bấm <b>✓ Duyệt &amp; khóa sổ (Bước 4)</b> cuối mỗi quý; cấu hình trần HTXS (<b>20%</b> hoặc <b>25%</b>) tại Phân hệ 6 và xuất <b>Biểu mẫu 06</b>, <b>Mẫu TC-05</b> ban hành Quyết định công nhận xếp loại toàn Trường.</p>
+
+      <p><b>6. Đối với Quản trị viên kỹ thuật hệ thống (Tài khoản Admin):</b></p>
+      <p>• Vào <b>Phân hệ 6 (Hồ sơ &amp; Cloud)</b> để cấu hình URL Google Apps Script, cấp lại/reset mật khẩu cho từng tài khoản bị quên (mà không làm ảnh hưởng mật khẩu của người khác), hoặc đặt lại điểm đầu kỳ.</p>
+      <p>• Vào <b>Phân hệ 7 (Nhật ký Admin)</b> để tra cứu lịch sử thao tác chi tiết đến từng giây của toàn bộ 85 tài khoản theo 05 bộ lọc và xuất báo cáo.</p>
+
+      <h3>PHẦN IV. LỊCH TRÌNH THỰC HIỆN NĂM HỌC 2026 – 2027 (PHỤ LỤC 4)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:6%">TT</th>
+            <th style="width:46%">Nội dung công việc</th>
+            <th style="width:26%">Người thực hiện</th>
+            <th style="width:22%">Thời hạn hoàn thành</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="center">1</td><td>Phê duyệt Phiếu giao nhiệm vụ Quý I, Quý II (Biểu mẫu 02)</td><td>Hiệu trưởng; Tổ trưởng</td><td class="center bold">Chậm nhất 07/12/2026</td></tr>
+          <tr><td class="center">2</td><td>Giao nhiệm vụ cho 07 Tổ (Mẫu TC-01)</td><td>Hiệu trưởng</td><td class="center bold">Chậm nhất 15/12/2026</td></tr>
+          <tr><td class="center">3</td><td>Tự chấm, nộp minh chứng Drive, chấm điểm &amp; khóa sổ Quý I</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 25/12/2026</td></tr>
+          <tr><td class="center">4</td><td>Rà soát, giao nhiệm vụ Quý III (Biểu mẫu 02)</td><td>Tổ trưởng; Hiệu trưởng</td><td class="center bold">Chậm nhất 09/3/2027</td></tr>
+          <tr><td class="center">5</td><td>Chấm điểm, phê duyệt Quý II &amp; tổng hợp kết quả 06 tháng</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 19/3/2027</td></tr>
+          <tr><td class="center">6</td><td>Tổ tự đánh giá cuối năm (Mẫu TC-02 đến TC-04, TC-06)</td><td>Tổ trưởng</td><td class="center bold">Chậm nhất 05/6/2027</td></tr>
+          <tr><td class="center">7</td><td>Chấm điểm, phê duyệt kết quả Quý III</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 08/6/2027</td></tr>
+          <tr><td class="center">8</td><td>Thẩm định, tổng hợp &amp; quyết định xếp loại 07 Tổ (Mẫu TC-05)</td><td>PHT; Tổ VP; Hiệu trưởng</td><td class="center bold">Chậm nhất 10/6/2027</td></tr>
+          <tr><td class="center">9</td><td>Chấm Tiêu chí chung (BM 07) &amp; tự đánh giá cuối năm (BM 01)</td><td>Toàn thể CBGVNV</td><td class="center bold">Chậm nhất 12/6/2027</td></tr>
+          <tr><td class="center">10</td><td>Họp tổ nhận xét, đánh giá viên chức, CBQL; BGH (BM 05)</td><td>Tổ trưởng; Hiệu trưởng; PHT</td><td class="center bold">Chậm nhất 16/6/2027</td></tr>
+          <tr><td class="center">11</td><td>Đối chiếu tỷ lệ 20%/25%, Hiệu trưởng quyết định xếp loại (BM 06)</td><td>Hiệu trưởng</td><td class="center bold">Chậm nhất 25/6/2027</td></tr>
+        </tbody>
+      </table>
+
+      <h3>PHẦN V. CÂU HỎI THƯỜNG GẶP (FAQ)</h3>
+      <p><b>• Nên dùng file Word (.doc) hay Excel (.xls) khi xuất biểu mẫu?</b> Dùng file <b>Excel (.xls)</b> khi cần kiểm tra công thức tính tự động (KPI%, điểm đạt, trung bình năm, trần 20%/25%) hoặc nhập điểm nhanh trên bảng tính rồi nạp ngược lại phần mềm; dùng file <b>Word (.doc)</b> khi in ấn, ký trực tiếp/ký số và đóng tập lưu trữ hồ sơ hành chính.</p>
+      <p><b>• Tệp minh chứng tải lên nằm ở đâu và giới hạn bao nhiêu MB?</b> Khi kết nối Google Apps Script của Trường, tệp tải lên (tối đa <b>3 MB/tệp</b>) được lưu tự động vào thư mục <code>Minh_Chung_THPT_Nam_Truc_2026_2027</code> trên Google Drive chung của Trường và gắn đường link mở trực tiếp trong hồ sơ.</p>
+
+      <table class="no-border" style="margin-top:14pt;">
+        <tr>
+          <td class="center" style="width:50%"><b>BỘ PHẬN QUẢN TRỊ HỆ THỐNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2026</i><br/><b>HIỆU TRƯỞNG</b><br/><i>(Ký, đóng dấu)</i><br/><br/><br/><b>Đào Văn Duẩn</b></td>
+        </tr>
+      </table>
     `;
-    downloadWordHtml('Tai_lieu_Huong_dan_Su_dung_KPI_THPT_Nam_Truc.doc', 'Hướng dẫn sử dụng', html, false);
+    downloadWordHtml('Tai_lieu_Huong_dan_Su_dung_KPI_THPT_Nam_Truc.doc', 'Hướng dẫn sử dụng chi tiết', html, false);
   };
 
   const exportPositionCatalogsWord = () => {
@@ -1665,7 +1842,7 @@ function MainApp() {
     const html = `
       ${getHeaderWordHtml()}
       <h2>DANH MỤC SẢN PHẨM, CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM NĂM HỌC 2026 - 2027</h2>
-      <div class="center italic" style="margin-bottom:8pt;">(Ban hành kèm theo Quy chế đánh giá, xếp loại chất lượng số 243/QĐ-THPTNT của Trường THPT Nam Trực)</div>
+      <div class="center italic" style="margin-bottom:8pt;">(Ban hành kèm theo Quy chế đánh giá, xếp loại chất lượng số 243/QĐ-THPTNT của Trường THPT Nam Trực — 17 Vị trí việc làm chi tiết)</div>
       ${sections}
     `;
     downloadWordHtml('Danh_muc_Cong_viec_Vi_tri_viec_lam_THPT_Nam_Truc_2026_2027.doc', 'Danh mục vị trí việc làm', html, true);
@@ -1838,7 +2015,6 @@ function MainApp() {
     downloadWordHtml(`BM03_Bang_theo_doi_tinh_diem_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.doc`, 'Biểu mẫu 03', html, true);
   };
 
-  // BẢNG TỔNG HỢP ĐÁNH GIÁ KPI QUÝ CỦA TỔ (A4 ngang — Phục vụ lưu trữ theo Quý)
   const exportQuarterlyOrgSummaryWord = (deptId, qKey) => {
     if (!canExportOrgForms(deptId)) {
       showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Bảng tổng hợp KPI Quý của Tổ.', 'error');
@@ -1925,7 +2101,6 @@ function MainApp() {
     downloadWordHtml(`Tong_hop_danh_gia_KPI_Quy_${qNum}_${deptObj.id}.doc`, `Tổng hợp KPI Quý ${qNum}`, html, true);
   };
 
-  // BIÊN BẢN HỌP ĐÁNH GIÁ, XẾP LOẠI KPI QUÝ CỦA TỔ (A4 dọc — Lưu trữ theo Quý)
   const exportQuarterlyOrgMinutesWord = (deptId, qKey) => {
     if (!canExportOrgForms(deptId)) {
       showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Biên bản họp KPI Quý của Tổ.', 'error');
@@ -2701,32 +2876,398 @@ function MainApp() {
   };
 
   // ==========================================================================
-  // MÀN HÌNH ĐĂNG NHẬP (KHI CHƯA ĐĂNG NHẬP)
+  // 7C. XUẤT BIỂU MẪU EXCEL (.XLS) CÓ SẴN CÔNG THỨC TÍNH TỰ ĐỘNG
   // ==========================================================================
+  const exportBM03Excel = (staffObj, qKey) => {
+    if (!canExportPersonalForm(staffObj)) {
+      showToast('Bạn không có thẩm quyền xuất Biểu mẫu 03 của cá nhân này.', 'error');
+      return;
+    }
+    const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
+    const q = staffObj.quarters?.[qKey] || { tasks: [] };
+    const qNum = qKey.replace('Q', '');
+    const startRow = 7;
+    const endRow = startRow + q.tasks.length - 1;
+
+    const rows = q.tasks
+      .map((t, idx) => {
+        const r = startRow + idx;
+        const evText = [t.evidenceNote, ...(t.evidenceFiles || []).map((f) => f.driveUrl || f.name)]
+          .filter(Boolean)
+          .join('; ');
+        return `
+        <tr>
+          <td class="center">${idx + 1}</td>
+          <td class="center bold">${t.axis}</td>
+          <td class="center bold">${t.code}</td>
+          <td>${t.name}</td>
+          <td class="num bold">${Number(t.assignedPoints) || 0}</td>
+          <td>${evText}</td>
+          <td class="center">${Number(t.selfSL) || 0}</td>
+          <td class="center">${Number(t.selfCL) || 0}</td>
+          <td class="center">${Number(t.selfTD) || 0}</td>
+          <td class="num bold" x:fmla="=ROUND(E${r}*(G${r}*0.2+H${r}*0.65+I${r}*0.15)/100,2)"></td>
+          <td class="center">${Number(t.evalSL) || 0}</td>
+          <td class="center">${Number(t.evalCL) || 0}</td>
+          <td class="center">${Number(t.evalTD) || 0}</td>
+          <td class="pct" x:fmla="=ROUND(K${r}*0.2+L${r}*0.65+M${r}*0.15,2)"></td>
+          <td class="num bold" x:fmla="=ROUND(E${r}*N${r}/100,2)"></td>
+        </tr>`;
+      })
+      .join('');
+
+    const totalRow = endRow + 1;
+    const html = `
+      <table>
+        <tr class="no-border"><td colspan="15" class="center bold" style="font-size:13pt;">BẢNG THEO DÕI VÀ TÍNH ĐIỂM KPI QUÝ ${qNum} (BIỂU MẪU 03 — CÓ CÔNG THỨC TỰ ĐỘNG)</td></tr>
+        <tr class="no-border"><td colspan="15" class="center">Họ và tên: <b>${staffObj.name}</b> — Chức vụ: <b>${staffObj.role} (${staffObj.code})</b> — Tổ: <b>${deptName}</b></td></tr>
+        <tr class="no-border"><td colspan="15" class="center italic">Ghi chú: Nhập trực tiếp tỷ lệ vào các cột SL%, CL%, TĐ% (G..I hoặc K..M), Excel tự động tính KPI% và Điểm đạt. Có thể lưu tệp và nhập ngược lại phần mềm.</td></tr>
+        <tr><td colspan="15"></td></tr>
+        <tr>
+          <th rowspan="2">TT</th>
+          <th rowspan="2">Trục</th>
+          <th rowspan="2">Mã SP</th>
+          <th rowspan="2">Sản phẩm, công việc giao</th>
+          <th rowspan="2">Điểm giao</th>
+          <th rowspan="2">Minh chứng / Link Drive</th>
+          <th colspan="4">Viên chức tự chấm</th>
+          <th colspan="5">Người đánh giá chấm</th>
+        </tr>
+        <tr>
+          <th>SL (%)</th>
+          <th>CL (%)</th>
+          <th>TĐ (%)</th>
+          <th>Điểm đạt</th>
+          <th>SL (%)</th>
+          <th>CL (%)</th>
+          <th>TĐ (%)</th>
+          <th>KPI (%)</th>
+          <th>Điểm đạt</th>
+        </tr>
+        ${rows}
+        <tr>
+          <td colspan="4" class="right bold">CỘNG ĐIỂM B QUÝ ${qNum}</td>
+          <td class="num bold" x:fmla="=SUM(E${startRow}:E${endRow})"></td>
+          <td></td>
+          <td colspan="3"></td>
+          <td class="num bold" x:fmla="=SUM(J${startRow}:J${endRow})"></td>
+          <td colspan="4"></td>
+          <td class="num bold" x:fmla="=SUM(O${startRow}:O${endRow})"></td>
+        </tr>
+        <tr>
+          <td colspan="4" class="right bold">XẾP LOẠI QUÝ (ĐIỀU 24 QUY CHẾ)</td>
+          <td colspan="5"></td>
+          <td class="center bold" x:fmla='=IF(J${totalRow}>=63,"HTXS",IF(J${totalRow}>=49,"HTT",IF(J${totalRow}>=35,"HT","KHT")))'></td>
+          <td colspan="4"></td>
+          <td class="center bold" x:fmla='=IF(O${totalRow}>=63,"HTXS",IF(O${totalRow}>=49,"HTT",IF(O${totalRow}>=35,"HT","KHT")))'></td>
+        </tr>
+      </table>
+    `;
+    downloadExcelHtml(`BM03_KPI_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.xls`, `BM03_${qKey}`, html);
+  };
+
+  const exportQuarterlyOrgSummaryExcel = (deptId, qKey) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất bảng này.', 'error');
+      return;
+    }
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const members = allStaffArray.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
+    const qNum = qKey.replace('Q', '');
+    const startRow = 5;
+    const endRow = startRow + members.length - 1;
+
+    const rows = members
+      .map((m, idx) => {
+        const r = startRow + idx;
+        const q = m.quarters?.[qKey] || { tasks: [] };
+        const assigned = round2((q.tasks || []).reduce((s, t) => s + (Number(t.assignedPoints) || 0), 0));
+        const selfPts = calcQuarterTotal(q.tasks, 'self');
+        const evalPts = calcQuarterTotal(q.tasks, 'eval');
+        return `
+        <tr>
+          <td class="center">${idx + 1}</td>
+          <td class="bold">${m.name}</td>
+          <td>${m.role}</td>
+          <td class="center">${m.group === 4 ? 'HĐ' : `N${m.group}`}</td>
+          <td class="num">${assigned}</td>
+          <td class="num">${selfPts}</td>
+          <td class="num bold">${evalPts}</td>
+          <td class="pct" x:fmla="=IF(E${r}>0,ROUND(IF(G${r}>0,G${r},F${r})*100/E${r},2),0)"></td>
+          <td class="center bold" x:fmla='=IF(IF(G${r}>0,G${r},F${r})>=63,"HTXS",IF(IF(G${r}>0,G${r},F${r})>=49,"HTT",IF(IF(G${r}>0,G${r},F${r})>=35,"HT","KHT")))'></td>
+        </tr>`;
+      })
+      .join('');
+
+    const html = `
+      <table>
+        <tr class="no-border"><td colspan="9" class="center bold" style="font-size:13pt;">BẢNG TỔNG HỢP KẾT QUẢ KPI QUÝ ${qNum} — ${deptObj.name.toUpperCase()}</td></tr>
+        <tr class="no-border"><td colspan="9" class="center">Năm học 2026 - 2027 (Tự động tính tỷ lệ KPI% và xếp loại quý bằng công thức Excel)</td></tr>
+        <tr class="no-border"><td colspan="9"></td></tr>
+        <tr>
+          <th>TT</th>
+          <th>Họ và tên</th>
+          <th>Chức vụ / Vị trí việc làm</th>
+          <th>Nhóm</th>
+          <th>Điểm giao</th>
+          <th>Tự chấm</th>
+          <th>Người ĐG chấm</th>
+          <th>KPI (%)</th>
+          <th>Xếp loại Quý</th>
+        </tr>
+        ${rows}
+        <tr>
+          <td colspan="4" class="right bold">ĐIỂM TRUNG BÌNH TOÀN TỔ</td>
+          <td class="num bold" x:fmla="=AVERAGE(E${startRow}:E${endRow})"></td>
+          <td class="num bold" x:fmla="=AVERAGE(F${startRow}:F${endRow})"></td>
+          <td class="num bold" x:fmla="=AVERAGE(G${startRow}:G${endRow})"></td>
+          <td class="pct bold" x:fmla="=AVERAGE(H${startRow}:H${endRow})"></td>
+          <td></td>
+        </tr>
+      </table>
+    `;
+    downloadExcelHtml(`Tong_hop_KPI_Quy_${qNum}_${deptObj.id}.xls`, `TongHop_${qKey}`, html);
+  };
+
+  const exportBM07Excel = (staffObj) => {
+    if (!canExportPersonalForm(staffObj)) {
+      showToast('Bạn không có thẩm quyền xuất Biểu mẫu 07 của cá nhân này.', 'error');
+      return;
+    }
+    const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
+    const startRow = 6;
+    const endRow = startRow + GENERAL_CRITERIA_30.length - 1;
+    const rows = GENERAL_CRITERIA_30.map((g, idx) => {
+      const val = staffObj.generalScores?.[g.id] || { self: 0, eval: 0 };
+      return `
+        <tr>
+          <td class="center bold">${g.id}</td>
+          <td>${g.name}</td>
+          <td class="num bold">${g.max}</td>
+          <td class="center">${val.self > 0 ? 'Đạt' : ''}</td>
+          <td class="num">${Number(val.self) || 0}</td>
+          <td class="center">${val.eval > 0 ? 'Đạt' : ''}</td>
+          <td class="num bold">${Number(val.eval) || 0}</td>
+        </tr>`;
+    }).join('');
+
+    const html = `
+      <table>
+        <tr class="no-border"><td colspan="7" class="center bold" style="font-size:13pt;">BẢNG CHẤM CHI TIẾT TIÊU CHÍ CHUNG (BIỂU MẪU 07 — 30 ĐIỂM)</td></tr>
+        <tr class="no-border"><td colspan="7" class="center">Họ và tên: <b>${staffObj.name}</b> — Vị trí: <b>${staffObj.role}</b> — Tổ: <b>${deptName}</b></td></tr>
+        <tr class="no-border"><td colspan="7"></td></tr>
+        <tr>
+          <th rowspan="2">Mã</th>
+          <th rowspan="2">Nội dung tiêu chí chung (Phụ lục 2 Quy chế 243)</th>
+          <th rowspan="2">Điểm tối đa</th>
+          <th colspan="2">Viên chức tự chấm</th>
+          <th colspan="2">Người đánh giá</th>
+        </tr>
+        <tr>
+          <th>Mức</th>
+          <th>Điểm</th>
+          <th>Mức</th>
+          <th>Điểm</th>
+        </tr>
+        ${rows}
+        <tr>
+          <td colspan="2" class="right bold">CỘNG TIÊU CHÍ CHUNG (A)</td>
+          <td class="num bold" x:fmla="=SUM(C${startRow}:C${endRow})"></td>
+          <td></td>
+          <td class="num bold" x:fmla="=SUM(E${startRow}:E${endRow})"></td>
+          <td></td>
+          <td class="num bold" x:fmla="=SUM(G${startRow}:G${endRow})"></td>
+        </tr>
+      </table>
+    `;
+    downloadExcelHtml(`BM07_Tieu_chi_chung_${staffObj.name.replace(/\s+/g, '_')}.xls`, 'BM07', html);
+  };
+
+  const exportBM04Excel = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Biểu mẫu 04.', 'error');
+      return;
+    }
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const members = annualSummaryList.list.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
+    const startRow = 5;
+
+    const rows = members
+      .map((m, idx) => {
+        const r = startRow + idx;
+        return `
+        <tr>
+          <td class="center">${idx + 1}</td>
+          <td class="bold">${m.name}</td>
+          <td>${m.role} (${m.code})</td>
+          <td class="center">${m.group === 4 ? 'HĐ' : m.group}</td>
+          <td class="num">${m.b1}</td>
+          <td class="num">${m.b2}</td>
+          <td class="num" x:fmla="=ROUND(AVERAGE(E${r}:F${r}),2)"></td>
+          <td class="num">${m.b3}</td>
+          <td class="num bold" x:fmla="=ROUND(AVERAGE(E${r},F${r},H${r}),2)"></td>
+          <td class="num bold">${m.aScore}</td>
+          <td class="num bold" x:fmla="=ROUND(I${r}+J${r},2)"></td>
+          <td class="center bold" x:fmla='=IF(K${r}>=90,"HTXS (dự kiến)",IF(K${r}>=70,"HTT",IF(K${r}>=50,"HT","KHT")))'></td>
+        </tr>`;
+      })
+      .join('');
+
+    const html = `
+      <table>
+        <tr class="no-border"><td colspan="12" class="center bold" style="font-size:13pt;">BẢNG THEO DÕI ĐIỂM CÁC KỲ VÀ TỔNG HỢP ĐIỂM NĂM (BIỂU MẪU 04)</td></tr>
+        <tr class="no-border"><td colspan="12" class="center">${deptObj.name} — Năm học 2026 - 2027 (Tự động tính B 06 tháng, B năm, Điểm năm)</td></tr>
+        <tr class="no-border"><td colspan="12"></td></tr>
+        <tr>
+          <th>TT</th>
+          <th>Họ và tên</th>
+          <th>Vị trí việc làm (mã)</th>
+          <th>Nhóm</th>
+          <th>B Quý I</th>
+          <th>B Quý II</th>
+          <th>B 06 tháng</th>
+          <th>B Quý III</th>
+          <th>B năm</th>
+          <th>A / 30</th>
+          <th>Điểm năm</th>
+          <th>Xếp loại dự kiến</th>
+        </tr>
+        ${rows}
+      </table>
+    `;
+    downloadExcelHtml(`BM04_Tong_hop_diem_nam_${deptObj.id}.xls`, 'BM04', html);
+  };
+
+  const exportBM06Excel = () => {
+    if (!canExportSchoolSummaryForms) {
+      showToast('Bạn không có thẩm quyền xuất Biểu mẫu 06 toàn Trường.', 'error');
+      return;
+    }
+    const list = annualSummaryList.list;
+    const startRow = 5;
+    const rows = list
+      .map((m, i) => {
+        const r = startRow + i;
+        const dName = DEPARTMENTS.find((d) => d.id === m.dept)?.name || '';
+        return `
+        <tr>
+          <td class="center">${i + 1}</td>
+          <td class="bold">${m.name}</td>
+          <td>${m.role} (${m.code})</td>
+          <td>${dName}</td>
+          <td class="center">${m.group === 0 ? 'HT' : m.group === 4 ? 'HĐ' : `Nhóm ${m.group}`}</td>
+          <td class="num">${m.bYear}</td>
+          <td class="num">${m.aScore}</td>
+          <td class="num bold" x:fmla="=ROUND(F${r}+G${r},2)"></td>
+          <td class="center">${m.baseRank}</td>
+          <td class="center bold">${m.finalRank}</td>
+        </tr>`;
+      })
+      .join('');
+
+    const html = `
+      <table>
+        <tr class="no-border"><td colspan="10" class="center bold" style="font-size:13pt;">BẢNG TỔNG HỢP KẾT QUẢ XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC TOÀN TRƯỜNG (BIỂU MẪU 06)</td></tr>
+        <tr class="no-border"><td colspan="10" class="center">Trường THPT Nam Trực — Năm học 2026 - 2027 (Trần HTXS: ${appData.schoolExcellent25 ? '25% = [N/5]' : '20% = [N/6]'})</td></tr>
+        <tr class="no-border"><td colspan="10"></td></tr>
+        <tr>
+          <th>TT</th>
+          <th>Họ và tên</th>
+          <th>Chức vụ / Vị trí việc làm</th>
+          <th>Tổ</th>
+          <th>Nhóm</th>
+          <th>B năm (/70)</th>
+          <th>A (/30)</th>
+          <th>Tổng năm</th>
+          <th>Mức đạt điều kiện</th>
+          <th>Hiệu trưởng quyết định</th>
+        </tr>
+        ${rows}
+      </table>
+    `;
+    downloadExcelHtml('BM06_Tong_hop_xep_loai_toan_Truong_2026_2027.xls', 'BM06_ToanTruong', html);
+  };
+
+  const exportTC06Excel = (deptId) => {
+    if (!canExportOrgForms(deptId)) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo phụ trách Tổ mới có thẩm quyền xuất Mẫu TC-06.', 'error');
+      return;
+    }
+    const deptObj = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const orgEval = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
+    const startRow = 6;
+    const endRow = startRow + ORG_CRITERIA_25.length - 1;
+
+    const rows = ORG_CRITERIA_25.map((c, idx) => {
+      const r = startRow + idx;
+      const sc = orgEval.scores?.[c.id] || { selfLevel: 0, evalLevel: 0, evidenceCode: '' };
+      return `
+        <tr>
+          <td class="center bold">${c.id}</td>
+          <td>${c.name}</td>
+          <td class="num bold">${c.max}</td>
+          <td class="center">${Number(sc.selfLevel) || 0}</td>
+          <td class="num" x:fmla="=ROUND(C${r}*D${r}/4,2)"></td>
+          <td class="center">${Number(sc.evalLevel) || 0}</td>
+          <td class="num bold" x:fmla="=ROUND(C${r}*F${r}/4,2)"></td>
+          <td class="center">${sc.evidenceCode || ''}</td>
+        </tr>`;
+    }).join('');
+
+    const html = `
+      <table>
+        <tr class="no-border"><td colspan="8" class="center bold" style="font-size:13pt;">BẢNG CHẤM CHI TIẾT CÁC TIÊU CHÍ CỦA TỔ (MẪU TC-06 — CÓ CÔNG THỨC)</td></tr>
+        <tr class="no-border"><td colspan="8" class="center">Đơn vị: <b>${deptObj.name}</b> — Năm học 2026 - 2027 (Nhập mức 0–4 vào cột D hoặc F, Excel tự quy đổi điểm)</td></tr>
+        <tr class="no-border"><td colspan="8"></td></tr>
+        <tr>
+          <th rowspan="2">Mã</th>
+          <th rowspan="2">Tiêu chí đánh giá chất lượng Tổ</th>
+          <th rowspan="2">Tối đa</th>
+          <th colspan="2">Tổ tự chấm</th>
+          <th colspan="2">Thẩm định</th>
+          <th rowspan="2">Mã minh chứng</th>
+        </tr>
+        <tr>
+          <th>Mức (0-4)</th>
+          <th>Điểm</th>
+          <th>Mức (0-4)</th>
+          <th>Điểm</th>
+        </tr>
+        ${rows}
+        <tr>
+          <td colspan="2" class="right bold">TỔNG ĐIỂM CỦA TỔ (A + B)</td>
+          <td class="num bold" x:fmla="=SUM(C${startRow}:C${endRow})"></td>
+          <td></td>
+          <td class="num bold" x:fmla="=SUM(E${startRow}:E${endRow})"></td>
+          <td></td>
+          <td class="num bold" x:fmla="=SUM(G${startRow}:G${endRow})"></td>
+          <td></td>
+        </tr>
+      </table>
+    `;
+    downloadExcelHtml(`TC06_Bang_cham_chi_tiet_${deptObj.id}.xls`, `TC06_${deptObj.id}`, html);
+  };
+
   const loginAccounts = useMemo(() => {
     if (loginDept === 'BGH_ADMIN') {
       return allStaffArray
         .filter((s) => s.isPrincipal || s.isVicePrincipal)
         .sort((a, b) => a.id - b.id);
     }
-    const list =
-      loginDept === 'ALL'
-        ? allStaffArray
-        : allStaffArray.filter((s) => s.dept === loginDept);
-    return list;
+    if (loginDept === 'ALL') return allStaffArray;
+    return allStaffArray.filter((s) => s.dept === loginDept);
   }, [allStaffArray, loginDept]);
 
   const selectedLoginPreview = useMemo(() => {
     if (loginStaffId === 'ADMIN') {
       return {
-        teachingLoad: 'Toàn quyền Quản trị kỹ thuật hệ thống & Cơ sở dữ liệu Cloud',
-        specialTask: 'Quản lý 85 tài khoản, cấp lại mật khẩu từng cá nhân, tra cứu Nhật ký Admin',
+        teachingLoad: 'Quản trị kỹ thuật hệ thống, CSDL Cloud & Nhật ký 85 tài khoản',
+        specialTask: 'Hỗ trợ cấp lại mật khẩu, sao lưu dữ liệu & vận hành toàn Trường',
       };
     }
     return allStaffArray.find((s) => String(s.id) === String(loginStaffId)) || allStaffArray[0];
   }, [allStaffArray, loginStaffId]);
 
-  // Tính sẵn hồ sơ đang chọn và tiến độ đánh giá Tổ trước lệnh return sớm (đảm bảo Rules of Hooks)
   const targetStaff =
     visibleStaffArray.find((s) => s.id === selectedStaffId) ||
     visibleStaffArray[0] ||
@@ -2801,20 +3342,35 @@ function MainApp() {
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 flex items-center justify-center p-4">
-        <div className="max-w-xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
-          {/* BANNER ĐIỂM NHẤN TRƯỜNG THPT NAM TRỰC */}
-          <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 px-6 py-7 text-center border-b-4 border-emerald-400">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 border border-amber-300/40 text-amber-300 text-xs font-bold tracking-wider mb-3">
-              <ShieldCheck className="w-4 h-4" />
-              SỞ GD&amp;ĐT NINH BÌNH • NĂM HỌC 2026 – 2027
+        <div className="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+          {/* BANNER ĐĂNG NHẬP: DÒNG 1 SỞ GD&ĐT CAO NHẤT -> DÒNG 2 HỆ THỐNG CỠ LỚN -> DÒNG 3 TRƯỜNG CĂN GIỮA */}
+          <div className="bg-[#0e1a35] px-5 sm:px-7 py-6 border-b-4 border-emerald-400">
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
+              {/* Logo bên trái */}
+              <div className="p-1 rounded-full bg-white shadow-xl ring-2 ring-emerald-400/80 shrink-0">
+                <NamTrucSchoolLogo className="w-20 h-20 sm:w-24 sm:h-24" />
+              </div>
+
+              {/* Khối 3 dòng tiêu đề căn giữa */}
+              <div className="flex-1 flex flex-col items-center text-center">
+                {/* Dòng 1: Cao nhất */}
+                <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-white/10 border border-amber-300/40 text-amber-300 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase">
+                  <ShieldCheck className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>SỞ GD&amp;ĐT NINH BÌNH • NĂM HỌC 2026 – 2027</span>
+                </div>
+
+                {/* Dòng 2: Cỡ to hơn */}
+                <div className="mt-2.5 text-lg sm:text-xl font-black text-white tracking-wide uppercase leading-snug">
+                  HỆ THỐNG TIÊU CHÍ &amp; ĐÁNH GIÁ VIÊN CHỨC
+                </div>
+
+                {/* Dòng 3: Căn giữa */}
+                <h1 className="mt-1.5 text-2xl sm:text-3xl font-black text-emerald-400 tracking-wider uppercase leading-none text-center w-full">
+                  TRƯỜNG THPT NAM TRỰC
+                </h1>
+                <div className="mt-2.5 w-28 h-1 rounded-full bg-emerald-400 mx-auto" />
+              </div>
             </div>
-            <div className="text-white/90 text-sm sm:text-base font-bold tracking-wide uppercase whitespace-nowrap">
-              HỆ THỐNG TIÊU CHÍ &amp; ĐÁNH GIÁ VIÊN CHỨC
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-black text-emerald-400 tracking-wide uppercase mt-1.5 drop-shadow">
-              TRƯỜNG THPT NAM TRỰC
-            </h1>
-            <div className="w-24 h-1 bg-emerald-400 rounded-full mx-auto mt-2.5" />
           </div>
 
           <form onSubmit={handleLoginSubmit} className="p-6 sm:p-7 space-y-4">
@@ -3043,7 +3599,6 @@ function MainApp() {
       return;
     }
 
-    // PHT chỉ thẩm định Bước 3 khi thành viên đã tự đánh giá (Bước 1) và Tổ trưởng đã chấm (Bước 2)
     if (stepKey === 'step3' && !quarterObj.approvals?.step3 && !isAdmin) {
       if (!quarterObj.approvals?.step1 || !quarterObj.approvals?.step2) {
         showToast(
@@ -3500,21 +4055,21 @@ function MainApp() {
 
       {/* HEADER TRƯỜNG THPT NAM TRỰC */}
       <header className="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-950 text-white border-b-2 border-emerald-400 shadow-lg sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center shrink-0">
-              <Award className="w-6 h-6 text-emerald-400" />
+        <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-0.5 rounded-full bg-white shadow-md ring-2 ring-emerald-400/70 shrink-0">
+              <NamTrucSchoolLogo className="w-11 h-11 sm:w-12 sm:h-12" />
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs sm:text-sm font-bold text-white/90 uppercase">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <span className="text-[11px] sm:text-xs font-bold text-white/90 uppercase">
                   HỆ THỐNG TIÊU CHÍ &amp; ĐÁNH GIÁ VIÊN CHỨC —
                 </span>
-                <span className="text-base sm:text-xl font-black text-emerald-400 tracking-wide uppercase">
+                <span className="text-sm sm:text-lg font-black text-emerald-400 tracking-wide uppercase">
                   TRƯỜNG THPT NAM TRỰC
                 </span>
               </div>
-              <div className="text-[11px] text-slate-300 mt-0.5">
+              <div className="text-[11px] text-slate-300 mt-0.5 truncate">
                 Đang đăng nhập: <b className="text-amber-300">{currentUser.name}</b> ({currentUser.role})
               </div>
             </div>
@@ -3637,7 +4192,7 @@ function MainApp() {
                       className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
                     >
                       <Download className="w-4 h-4" />
-                      Tải 16 Danh mục VTVL (.doc)
+                      Tải 17 Danh mục VTVL (.doc)
                     </button>
                   )}
                   <button
@@ -3659,7 +4214,7 @@ function MainApp() {
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
                   <div className="text-xs font-bold text-emerald-700">Cấu trúc 06 Trục (Mục B)</div>
                   <div className="text-2xl font-black text-emerald-950 mt-1">70,00 điểm</div>
-                  <div className="text-[11px] text-slate-600 mt-0.5">T1:25 • T2:10 • T3:10 • T4:10 • T5:8 • T6:7</div>
+                  <div className="text-[11px] text-slate-600 mt-0.5">12–13 đầu việc/vị trí • 6 Trục</div>
                 </div>
                 <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
                   <div className="text-xs font-bold text-indigo-700">Tiêu chí chung (Mục A)</div>
@@ -3677,9 +4232,9 @@ function MainApp() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                  <div className="font-extrabold text-slate-900">1. Phạm vi hiển thị dữ liệu bảo mật</div>
+                  <div className="font-extrabold text-slate-900">1. Danh mục công việc cá nhân hóa</div>
                   <p className="text-slate-600">
-                    Mỗi CBGVNV khi đăng nhập chỉ xem được hồ sơ đánh giá cá nhân của mình và bảng tổng hợp, biên bản của Tổ mình.
+                    Đầy đủ 17 vị trí việc làm (12–13 đầu việc/vị trí = 70,00đ), tự động gắn lớp dạy, chủ nhiệm, HSG, IELTS, KHKT, CLB của từng người.
                   </p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
@@ -3851,7 +4406,7 @@ function MainApp() {
                     </span>{' '}
                     • Danh mục:{' '}
                     <span className="font-bold text-indigo-700">
-                      {POSITION_CATALOGS.find((c) => c.id === targetStaff.catalogId)?.title || targetStaff.catalogId}
+                      {POSITION_CATALOGS.find((c) => c.id === targetStaff.catalogId)?.title || targetStaff.catalogId} ({quarterObj.tasks.length} đầu việc)
                     </span>
                   </div>
                   <div className="text-slate-600">
@@ -3867,14 +4422,21 @@ function MainApp() {
                         className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-bold text-xs flex items-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        BM 02 Cá nhân (.doc)
+                        BM 02 (.doc)
                       </button>
                       <button
                         onClick={() => exportBM03Word(targetStaff, selectedQuarter)}
                         className="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        BM 03 Cá nhân (.doc)
+                        BM 03 (.doc)
+                      </button>
+                      <button
+                        onClick={() => exportBM03Excel(targetStaff, selectedQuarter)}
+                        className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center gap-1.5"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        BM 03 Excel (.xls)
                       </button>
                     </>
                   )}
@@ -3885,7 +4447,14 @@ function MainApp() {
                         className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 font-bold text-xs flex items-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        Bảng Tổng hợp Tổ {selectedQuarter} (.doc)
+                        Tổng hợp Tổ {selectedQuarter} (.doc)
+                      </button>
+                      <button
+                        onClick={() => exportQuarterlyOrgSummaryExcel(targetStaff.dept, selectedQuarter)}
+                        className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 font-bold text-xs flex items-center gap-1.5"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        Tổng hợp Tổ (.xls)
                       </button>
                       <button
                         onClick={() => exportQuarterlyOrgMinutesWord(targetStaff.dept, selectedQuarter)}
@@ -4011,7 +4580,7 @@ function MainApp() {
                     BẢNG THEO DÕI &amp; TÍNH ĐIỂM KPI {selectedQuarter} — {targetStaff.name}
                   </h3>
                   <div className="text-[11px] text-slate-300">
-                    Tổng điểm giao: <b className={qTotalAssigned === 70 ? 'text-emerald-400' : 'text-amber-300'}>{qTotalAssigned.toFixed(2)}/70.00đ</b> • Tự chấm: <b className="text-sky-300">{qTotalSelf.toFixed(2)}đ</b> • Người ĐG chấm: <b className="text-emerald-300">{qTotalEval.toFixed(2)}đ</b> ({getQuarterRankFull(qTotalEval > 0 ? qTotalEval : qTotalSelf)})
+                    Tổng điểm giao: <b className={qTotalAssigned === 70 ? 'text-emerald-400' : 'text-amber-300'}>{qTotalAssigned.toFixed(2)}/70.00đ</b> ({quarterObj.tasks.length} đầu việc) • Tự chấm: <b className="text-sky-300">{qTotalSelf.toFixed(2)}đ</b> • Người ĐG chấm: <b className="text-emerald-300">{qTotalEval.toFixed(2)}đ</b> ({getQuarterRankFull(qTotalEval > 0 ? qTotalEval : qTotalSelf)})
                   </div>
                 </div>
                 {isQuarterLocked && (
@@ -4458,7 +5027,6 @@ function MainApp() {
           const phtObj = allStaffArray.find((s) => s.id === deptInfo.phtId);
           const orgStats = calcOrgStats(selectedOrgId);
 
-          // Kiểm tra thành viên trong tổ đã hoàn thành đánh giá chưa trước khi PHT thẩm định Tổ
           const orgMembers = allStaffArray.filter(
             (s) => s.dept === deptInfo.id && !s.isPrincipal && !s.isVicePrincipal
           );
@@ -4512,7 +5080,7 @@ function MainApp() {
                       4. ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG TỔ CHUYÊN MÔN &amp; TỔ VĂN PHÒNG (PHỤ LỤC 5)
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Tổ trưởng: <b>{headObj?.name}</b> • Lãnh đạo phụ trách thẩm định: <b>{phtObj?.name}</b> • Mức chấm 0–4: Mức 4 (100%), Mức 3 (75%), Mức 2 (50%), Mức 1 (25%), Mức 0 (0%)
+                      Tổ trưởng: <b>{headObj?.name}</b> • Lãnh đạo phụ trách thẩm định: <b>{phtObj?.name}</b> • Tổng điểm Tổ: <b>{orgStats.evalTotal > 0 ? orgStats.evalTotal.toFixed(2) : orgStats.selfTotal.toFixed(2)}/100đ</b> ({orgStats.rank})
                     </p>
                   </div>
                   <select
@@ -5115,14 +5683,14 @@ function MainApp() {
                           onClick={() => exportBM07Word(targetStaff)}
                           className="w-full py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center justify-between gap-2"
                         >
-                          <span className="text-left">Biểu mẫu 07 <span className="font-normal text-[10px] text-indigo-100">(Tiêu chí chung A4 dọc)</span></span>
+                          <span>Biểu mẫu 07 (Tiêu chí chung .doc)</span>
                           <Download className="w-3.5 h-3.5 shrink-0" />
                         </button>
                         <button
                           onClick={() => exportBM01Word(targetStaff)}
-                          className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                          className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
                         >
-                          <span className="text-left">Biểu mẫu 01 <span className="font-normal text-[10px] text-indigo-100">(Phiếu xếp loại A4 dọc)</span></span>
+                          <span>Biểu mẫu 01 (Phiếu xếp loại .doc)</span>
                           <Download className="w-3.5 h-3.5 shrink-0" />
                         </button>
                       </>
@@ -5133,14 +5701,14 @@ function MainApp() {
                           onClick={() => exportBM04Word(selectedOrgId)}
                           className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
                         >
-                          <span className="text-left">Biểu mẫu 04 <span className="font-normal text-[10px] text-slate-500">(Tổng hợp Năm Tổ A4 ngang)</span></span>
+                          <span>Biểu mẫu 04 (Tổng hợp Năm Tổ)</span>
                           <Download className="w-3.5 h-3.5 shrink-0" />
                         </button>
                         <button
                           onClick={() => exportBM05Word(selectedOrgId)}
                           className="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-xs font-bold flex items-center justify-between gap-2"
                         >
-                          <span className="text-left">Biểu mẫu 05 <span className="font-normal text-[10px] text-slate-500">(Biên bản họp Năm A4 dọc)</span></span>
+                          <span>Biểu mẫu 05 (Biên bản họp Tổ)</span>
                           <Download className="w-3.5 h-3.5 shrink-0" />
                         </button>
                       </>
@@ -5149,24 +5717,33 @@ function MainApp() {
                 </div>
 
                 {canExportSchoolSummaryForms && (
-                  <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-col justify-between gap-3">
+                  <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-col justify-between gap-2.5">
                     <div>
-                      <div className="text-xs font-extrabold text-amber-900 uppercase">Giai đoạn 4: Xếp loại toàn Trường</div>
-                      <p className="text-[11px] text-slate-600 mt-1">Đối chiếu tỷ lệ 20%/25% &amp; Quyết định Hiệu trưởng</p>
+                      <div className="text-xs font-extrabold text-amber-900 uppercase">Giai đoạn 4: Tổng hợp toàn Trường</div>
+                      <p className="text-[11px] text-slate-600 mt-1">Hiệu trưởng quyết định (25/6/2027)</p>
                     </div>
-                    <button
-                      onClick={exportBM06Word}
-                      className="w-full py-2.5 px-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold flex items-center justify-between gap-2"
-                    >
-                      <span className="text-left">Biểu mẫu 06<br /><span className="font-normal text-[10px] text-amber-100">Tổng hợp 84 CBGVNV theo nhóm (A4 ngang)</span></span>
-                      <Download className="w-4 h-4 shrink-0" />
-                    </button>
+                    <div className="space-y-2">
+                      <button
+                        onClick={exportBM06Word}
+                        className="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                      >
+                        <span>Biểu mẫu 06 (Word A4 ngang)</span>
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                      <button
+                        onClick={exportBM06Excel}
+                        className="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-between gap-2"
+                      >
+                        <span>Biểu mẫu 06 Excel (.xls)</span>
+                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* KHỐI B: BIỂU MẪU ĐÁNH GIÁ TẬP THỂ 07 TỔ (PHỤ LỤC 5 — CHỈ DÀNH CHO TỔ TRƯỞNG, BGH, ADMIN) */}
+            {/* KHỐI B: BIỂU MẪU ĐÁNH GIÁ TẬP THỂ 07 TỔ (PHỤ LỤC 5) & EXCEL CÔNG THỨC */}
             {(canExportOrgForms(selectedOrgId) || canExportSchoolSummaryForms) ? (
               <div className="bg-white p-5 rounded-2xl shadow-sm border border-emerald-200 space-y-4">
                 <div>
@@ -5174,7 +5751,7 @@ function MainApp() {
                     Phụ lục 5 — Tập thể 06 Tổ chuyên môn &amp; Tổ Văn phòng
                   </span>
                   <h3 className="text-sm font-extrabold text-slate-900 mt-1">
-                    BỘ BIỂU MẪU ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG TỔ (TC-01 ĐẾN TC-06)
+                    BỘ BIỂU MẪU ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG TỔ (TC-01 ĐẾN TC-06) &amp; BẢNG TÍNH EXCEL CÓ CÔNG THỨC
                   </h3>
                 </div>
 
@@ -5212,8 +5789,15 @@ function MainApp() {
                           onClick={() => exportTC06Word(selectedOrgId)}
                           className="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 text-xs font-bold flex items-center justify-between gap-2"
                         >
-                          <span>Mẫu TC-06 (Bảng chấm 25 tiêu chí Tổ)</span>
+                          <span>Mẫu TC-06 (Word A4 dọc)</span>
                           <Download className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => exportTC06Excel(selectedOrgId)}
+                          className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-between gap-2"
+                        >
+                          <span>Mẫu TC-06 Excel (Có công thức .xls)</span>
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </>
@@ -5241,10 +5825,85 @@ function MainApp() {
                     )}
                   </div>
                 </div>
+
+                {/* KHỐI C: BẢNG TÍNH EXCEL CÓ CÔNG THỨC TỰ ĐỘNG */}
+                <div className="pt-3 border-t border-emerald-200">
+                  <div className="text-xs font-extrabold text-emerald-900 uppercase mb-2 flex items-center gap-1.5">
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+                    Bảng tính Excel (.xls) có sẵn công thức tự động (KPI%, Điểm đạt, Trung bình năm, Trần 20%/25%):
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {canExportPersonalForm(targetStaff) && (
+                      <>
+                        <button
+                          onClick={() => exportBM03Excel(targetStaff, selectedQuarter)}
+                          className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1.5"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                          BM 03 Quý {selectedQuarter.replace('Q', '')} (.xls)
+                        </button>
+                        <button
+                          onClick={() => exportBM07Excel(targetStaff)}
+                          className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1.5"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                          BM 07 Tiêu chí chung (.xls)
+                        </button>
+                      </>
+                    )}
+                    {canExportOrgForms(selectedOrgId) && (
+                      <>
+                        <button
+                          onClick={() => exportQuarterlyOrgSummaryExcel(selectedOrgId, selectedQuarter)}
+                          className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold flex items-center gap-1.5"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                          Tổng hợp Tổ Quý {selectedQuarter.replace('Q', '')} (.xls)
+                        </button>
+                        <button
+                          onClick={() => exportBM04Excel(selectedOrgId)}
+                          className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold flex items-center gap-1.5"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                          BM 04 Tổng hợp Năm Tổ (.xls)
+                        </button>
+                      </>
+                    )}
+                    {canExportSchoolSummaryForms && (
+                      <button
+                        onClick={exportBM06Excel}
+                        className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold flex items-center gap-1.5"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        BM 06 Toàn Trường (.xls)
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             ) : (
-              <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-xs text-slate-600">
-                <b>Lưu ý phân quyền biểu mẫu:</b> Tài khoản cá nhân của bạn được cấp quyền xuất đầy đủ <b>04 biểu mẫu cá nhân (<code>BM 01</code>, <code>BM 02</code>, <code>BM 03</code>, <code>BM 07</code>)</b> ở Khối A phía trên. Các biểu mẫu tổng hợp cấp Tổ (<code>BM 04</code>, <code>BM 05</code>, <code>TC-01..06</code>) và toàn Trường (<code>BM 06</code>, <code>TC-05</code>) chỉ hiển thị cho Tổ trưởng, Ban Giám hiệu và Quản trị viên.
+              <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2 text-xs text-slate-600">
+                <div>
+                  <b>Lưu ý phân quyền biểu mẫu:</b> Tài khoản cá nhân của bạn được cấp quyền xuất đầy đủ <b>04 biểu mẫu cá nhân (<code>BM 01</code>, <code>BM 02</code>, <code>BM 03</code>, <code>BM 07</code>)</b> ở Khối A phía trên. Các biểu mẫu tổng hợp cấp Tổ và toàn Trường chỉ hiển thị cho Tổ trưởng, Ban Giám hiệu và Quản trị viên.
+                </div>
+                {canExportPersonalForm(targetStaff) && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      onClick={() => exportBM03Excel(targetStaff, selectedQuarter)}
+                      className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      Xuất BM 03 Excel có công thức (.xls)
+                    </button>
+                    <button
+                      onClick={() => exportBM07Excel(targetStaff)}
+                      className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      Xuất BM 07 Excel có công thức (.xls)
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -5366,8 +6025,8 @@ function MainApp() {
                   </div>
                 </div>
 
-                {/* Cấu hình URL Google Apps Script & Nút bảo trì */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                {/* Cấu hình URL Google Apps Script, ID thư mục Drive Trường & Nút bảo trì */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       Đường dẫn Web App Google Apps Script (Đồng bộ Cloud)
@@ -5376,6 +6035,20 @@ function MainApp() {
                       type="text"
                       value={appData.cloudUrl || ''}
                       onChange={(e) => setAppData((prev) => ({ ...prev, cloudUrl: e.target.value }))}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      ID Thư mục gốc Drive Trường (thpt-namtruc@namdinh.edu.vn)
+                    </label>
+                    <input
+                      type="text"
+                      value={appData.driveRootFolderId || ''}
+                      onChange={(e) =>
+                        setAppData((prev) => ({ ...prev, driveRootFolderId: e.target.value.trim() }))
+                      }
+                      placeholder="Dán ID sau /folders/ (để trống = tự tạo thư mục gốc)"
                       className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono"
                     />
                   </div>
@@ -5413,7 +6086,7 @@ function MainApp() {
                       onClick={() => {
                         const fresh = createInitialData();
                         setAppData(fresh);
-                        showToast('Đã khôi phục dữ liệu gốc 84 CBGVNV & Danh mục chuẩn!');
+                        showToast('Đã khôi phục dữ liệu gốc 84 CBGVNV & 17 Danh mục VTVL chi tiết mới nhất!');
                       }}
                       className="px-3 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold"
                     >
@@ -5493,62 +6166,58 @@ function MainApp() {
                     <tr>
                       <th className="p-2.5 text-center w-10">TT</th>
                       <th className="p-2.5">Họ và tên</th>
+                      <th className="p-2.5">Chức vụ / Vị trí</th>
                       <th className="p-2.5">Tổ công tác</th>
-                      <th className="p-2.5">Chức vụ / Mã VTVL</th>
-                      <th className="p-2.5 text-center">Lớp CN</th>
-                      <th className="p-2.5 text-center">Đảng viên</th>
-                      <th className="p-2.5">Phân công &amp; Kiêm nhiệm</th>
+                      <th className="p-2.5">Phân công chuyên môn &amp; Nhiệm vụ</th>
+                      <th className="p-2.5 text-center w-20">Đảng viên</th>
                       {currentUser.id === 'ADMIN' && (
                         <th className="p-2.5 text-center w-32">Mật khẩu</th>
                       )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
-                    {(isGlobalViewer
-                      ? allStaffArray
-                      : currentUser.isVicePrincipal
-                      ? allStaffArray.filter((x) =>
-                          visibleDepartments.some((d) => d.id === x.dept)
+                    {visibleStaffArray
+                      .filter((s) => {
+                        if (staffFilterDept !== 'ALL' && s.dept !== staffFilterDept) return false;
+                        if (staffFilterGroup !== 'ALL' && String(s.group) !== staffFilterGroup)
+                          return false;
+                        if (staffFilterParty === 'PARTY' && !s.isParty) return false;
+                        if (staffFilterParty === 'NON_PARTY' && s.isParty) return false;
+                        if (staffFilterPw === 'CUSTOM' && !s.password) return false;
+                        if (staffFilterPw === 'DEFAULT' && s.password) return false;
+                        if (
+                          staffSearch &&
+                          !`${s.name} ${s.role} ${s.homeroom || ''} ${s.teachingLoad} ${s.specialTask}`
+                            .toLowerCase()
+                            .includes(staffSearch.toLowerCase())
                         )
-                      : allStaffArray.filter((x) => x.dept === currentUser.dept)
-                    )
-                      .filter(
-                        (s) =>
-                          (staffFilterDept === 'ALL' || s.dept === staffFilterDept) &&
-                          (staffFilterGroup === 'ALL' || String(s.group) === staffFilterGroup) &&
-                          (staffFilterParty === 'ALL' ||
-                            (staffFilterParty === 'PARTY' ? s.isParty : !s.isParty)) &&
-                          (staffFilterPw === 'ALL' ||
-                            (staffFilterPw === 'CUSTOM' ? Boolean(s.password) : !s.password)) &&
-                          (!staffSearch ||
-                            s.name.toLowerCase().includes(staffSearch.toLowerCase()) ||
-                            (s.homeroom || '').toLowerCase().includes(staffSearch.toLowerCase()) ||
-                            (s.specialTask || '').toLowerCase().includes(staffSearch.toLowerCase()))
-                      )
+                          return false;
+                        return true;
+                      })
                       .map((s, idx) => (
                         <tr key={s.id} className="hover:bg-slate-50">
-                          <td className="p-2 text-center">{idx + 1}</td>
+                          <td className="p-2 text-center text-slate-500">{idx + 1}</td>
                           <td className="p-2 font-bold text-slate-900">{s.name}</td>
+                          <td className="p-2 text-slate-700">
+                            <div>{s.role}</div>
+                            <div className="text-[10px] text-slate-400 font-mono">{s.code}</div>
+                          </td>
                           <td className="p-2 text-slate-600">
                             {DEPARTMENTS.find((d) => d.id === s.dept)?.name}
                           </td>
-                          <td className="p-2">
-                            <div className="font-semibold">{s.role}</div>
-                            <div className="text-[10px] text-slate-500">{s.code}</div>
-                          </td>
-                          <td className="p-2 text-center font-bold text-blue-700">
-                            {s.homeroom || '—'}
+                          <td className="p-2 text-[11px] text-slate-600">
+                            <div>{s.teachingLoad}</div>
+                            <div className="text-slate-400 italic">{s.specialTask}</div>
                           </td>
                           <td className="p-2 text-center">
                             {s.isParty ? (
-                              <span className="px-2 py-0.5 rounded bg-red-50 text-red-700 font-bold text-[10px]">
+                              <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold text-[10px]">
                                 Đảng viên
                               </span>
                             ) : (
                               <span className="text-slate-400 text-[10px]">Quần chúng</span>
                             )}
                           </td>
-                          <td className="p-2 text-slate-600">{s.specialTask}</td>
                           {currentUser.id === 'ADMIN' && (
                             <td className="p-2 text-center">
                               <button
@@ -5561,16 +6230,16 @@ function MainApp() {
                                       [s.id]: { ...prev.staff[s.id], password: '' },
                                     },
                                   }));
-                                  appendLog(currentUser, `Reset mật khẩu về 123456 cho ${s.name}`);
-                                  showToast(`Đã đặt lại mật khẩu của ${s.name} về mặc định 123456!`);
+                                  appendLog(currentUser, `Đặt lại mật khẩu về 123456 cho ${s.name}`);
+                                  showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456!`);
                                 }}
                                 className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${
                                   s.password
-                                    ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200'
-                                    : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'
+                                    ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                                    : 'bg-slate-100 border-slate-200 text-slate-500'
                                 }`}
                               >
-                                {s.password ? 'Reset 123456' : 'Mặc định 123456'}
+                                {s.password ? 'Reset 123456' : 'Mặc định'}
                               </button>
                             </td>
                           )}
@@ -5579,6 +6248,44 @@ function MainApp() {
                   </tbody>
                 </table>
               </div>
+
+              {/* HƯỚNG DẪN & MÃ NGUỒN GOOGLE APPS SCRIPT LƯU MINH CHỨNG LÊN GOOGLE DRIVE TRƯỜNG */}
+              {currentUser.id === 'ADMIN' && (
+                <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-extrabold text-blue-950 flex items-center gap-1.5">
+                      <FolderOpen className="w-4 h-4 text-blue-700" />
+                      Cấu hình Google Apps Script (Đồng bộ Google Sheets + Tự động lưu Minh chứng vào Google Drive Trường)
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                          navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_TEMPLATE);
+                        } else {
+                          const ta = document.createElement('textarea');
+                          ta.value = GOOGLE_APPS_SCRIPT_TEMPLATE;
+                          document.body.appendChild(ta);
+                          ta.select();
+                          document.execCommand('copy');
+                          document.body.removeChild(ta);
+                        }
+                        showToast('Đã sao chép mã Google Apps Script vào bộ nhớ tạm!');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold flex items-center gap-1 shadow-sm"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      Sao chép mã Apps Script
+                    </button>
+                  </div>
+                  <p className="text-slate-600">
+                    Mở Google Sheets của Trường &rarr; <b>Tiện ích mở rộng &rarr; Apps Script</b> &rarr; Dán đoạn mã này vào &rarr; Bấm <b>Triển khai &rarr; Tùy chọn triển khai mới (Ứng dụng web, quyền truy cập: Bất kỳ ai)</b> và dán URL vào ô phía trên. Khi giáo viên tải tệp minh chứng lên, hệ thống tự tạo thư mục <code>Minh_Chung_THPT_Nam_Truc_2026_2027 / Tổ / Họ_Tên / Quý</code> trên Google Drive của Trường.
+                  </p>
+                  <pre className="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10.5px] max-h-36 overflow-auto">
+                    {GOOGLE_APPS_SCRIPT_TEMPLATE}
+                  </pre>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -5740,50 +6447,119 @@ function MainApp() {
       </main>
 
       {/* ==================================================================== */}
-      {/* MODAL 1: CẬP NHẬT MINH CHỨNG TRỰC TUYẾN CHO ĐẦU VIỆC KPI QUÝ         */}
+      {/* MODAL 1: CẬP NHẬT MINH CHỨNG TRỰC TUYẾN (TẢI LÊN GOOGLE DRIVE TRƯỜNG) */}
       {/* ==================================================================== */}
       {evidenceModal && (() => {
         const taskObj = quarterObj.tasks.find((t) => t.id === evidenceModal.taskId);
         if (!taskObj) return null;
 
-        const handleFileUpload = (e) => {
+        const fileToBase64 = (file) =>
+          new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const res = String(reader.result || '');
+              const idx = res.indexOf(',');
+              resolve(idx !== -1 ? res.slice(idx + 1) : res);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+
+        const handleFileUpload = async (e) => {
           const files = Array.from(e.target.files || []);
+          e.target.value = '';
           if (files.length === 0) return;
-          const addedMeta = files.map((f) => ({
-            name: f.name,
-            sizeKB: Math.max(1, Math.round(f.size / 1024)),
-            uploadedAt: new Date().toLocaleString('vi-VN'),
-          }));
-          setIsDirty(true);
-          setAppData((prev) => {
-            const st = prev.staff[targetStaff.id];
-            const q = st.quarters[selectedQuarter];
-            return {
-              ...prev,
-              staff: {
-                ...prev.staff,
-                [targetStaff.id]: {
-                  ...st,
-                  quarters: {
-                    ...st.quarters,
-                    [selectedQuarter]: {
-                      ...q,
-                      tasks: q.tasks.map((t) =>
-                        t.id === taskObj.id
-                          ? { ...t, evidenceFiles: [...(t.evidenceFiles || []), ...addedMeta] }
-                          : t
-                      ),
+
+          const validFiles = files.filter((f) => f.size <= 3.5 * 1024 * 1024);
+          if (validFiles.length < files.length) {
+            showToast('Một số tệp vượt quá giới hạn 3 MB/tệp đã được bỏ qua để tiết kiệm dung lượng Drive.', 'error');
+          }
+          if (validFiles.length === 0) return;
+
+          const hasRealCloud =
+            Boolean(appData.cloudUrl) && !appData.cloudUrl.includes('Placeholder');
+          const deptName = DEPARTMENTS.find((d) => d.id === targetStaff.dept)?.name || 'To_CM';
+          const qLabel = `Quy_${selectedQuarter.replace('Q', '')}`;
+
+          setUploadingDrive(true);
+          const addedMeta = [];
+          try {
+            for (const f of validFiles) {
+              let driveUrl = '';
+              if (hasRealCloud) {
+                try {
+                  const base64Data = await fileToBase64(f);
+                  const resp = await fetch(appData.cloudUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                      action: 'uploadEvidence',
+                      rootFolderId: (appData.driveRootFolderId || '').trim(),
+                      deptName,
+                      staffName: targetStaff.name,
+                      quarter: qLabel,
+                      taskCode: taskObj.code,
+                      fileName: `${taskObj.code}_${f.name}`,
+                      mimeType: f.type || 'application/octet-stream',
+                      base64Data,
+                    }),
+                  });
+                  const json = await resp.json();
+                  if (json && json.ok && json.driveUrl) {
+                    driveUrl = json.driveUrl;
+                  }
+                } catch {
+                  // Fallback lưu thông tin tệp nếu mạng/CORS chưa phản hồi JSON
+                }
+              }
+
+              addedMeta.push({
+                name: f.name,
+                sizeKB: Math.max(1, Math.round(f.size / 1024)),
+                uploadedAt: new Date().toLocaleString('vi-VN'),
+                driveUrl,
+                storageType: driveUrl ? 'Google Drive Trường' : 'Hồ sơ hệ thống',
+              });
+            }
+
+            setIsDirty(true);
+            setAppData((prev) => {
+              const st = prev.staff[targetStaff.id];
+              const q = st.quarters[selectedQuarter];
+              return {
+                ...prev,
+                staff: {
+                  ...prev.staff,
+                  [targetStaff.id]: {
+                    ...st,
+                    quarters: {
+                      ...st.quarters,
+                      [selectedQuarter]: {
+                        ...q,
+                        tasks: q.tasks.map((t) =>
+                          t.id === taskObj.id
+                            ? { ...t, evidenceFiles: [...(t.evidenceFiles || []), ...addedMeta] }
+                            : t
+                        ),
+                      },
                     },
                   },
                 },
-              },
-            };
-          });
-          appendLog(
-            currentUser,
-            `Tải lên ${addedMeta.length} tệp minh chứng cho mã ${taskObj.code} (${targetStaff.name})`
-          );
-          showToast(`Đã đính kèm ${addedMeta.length} tệp minh chứng!`);
+              };
+            });
+            appendLog(
+              currentUser,
+              `Tải lên ${addedMeta.length} tệp minh chứng cho mã ${taskObj.code} (${targetStaff.name})`
+            );
+            const driveCount = addedMeta.filter((x) => x.driveUrl).length;
+            showToast(
+              driveCount > 0
+                ? `Đã tải ${driveCount} tệp lên Google Drive Trường THPT Nam Trực!`
+                : `Đã đính kèm ${addedMeta.length} tệp minh chứng vào hồ sơ!`
+            );
+          } finally {
+            setUploadingDrive(false);
+          }
         };
 
         return (
@@ -5810,16 +6586,26 @@ function MainApp() {
                 </div>
 
                 {canEditSelf && (
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1.5">
-                      1. Tải lên tệp minh chứng từ máy tính (PDF, Word, Excel, Ảnh...)
+                  <div className="space-y-1.5">
+                    <label className="block font-bold text-slate-700">
+                      1. Tải tệp minh chứng lên Google Drive của Trường (Ảnh, PDF, Word, Excel ≤ 3 MB/tệp)
                     </label>
                     <input
                       type="file"
                       multiple
+                      disabled={uploadingDrive}
                       onChange={handleFileUpload}
-                      className="w-full p-2 rounded-xl border border-dashed border-blue-400 bg-blue-50/40 text-xs"
+                      className="w-full p-2 rounded-xl border border-dashed border-blue-400 bg-blue-50/40 text-xs disabled:opacity-60"
                     />
+                    {uploadingDrive && (
+                      <div className="text-[11px] font-bold text-blue-700 flex items-center gap-1.5">
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        Đang tải tệp lên Google Drive Trường THPT Nam Trực...
+                      </div>
+                    )}
+                    <div className="text-[10.5px] text-slate-500">
+                      Thư mục lưu tự động: <code>Minh_Chung_THPT_Nam_Truc_2026_2027 / {DEPARTMENTS.find((d) => d.id === targetStaff.dept)?.name} / {targetStaff.name} / Quý {selectedQuarter.replace('Q', '')}</code>
+                    </div>
                   </div>
                 )}
 
@@ -5830,55 +6616,73 @@ function MainApp() {
                   {(taskObj.evidenceFiles || []).length === 0 ? (
                     <div className="text-slate-400 italic">Chưa có tệp đính kèm nào.</div>
                   ) : (
-                    <ul className="space-y-1.5 max-h-32 overflow-y-auto">
+                    <ul className="space-y-1.5 max-h-36 overflow-y-auto">
                       {(taskObj.evidenceFiles || []).map((f, i) => (
                         <li
                           key={i}
-                          className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900"
+                          className="flex items-center justify-between gap-2 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900"
                         >
-                          <span className="truncate font-semibold">
-                            • {f.name} ({f.sizeKB} KB)
-                          </span>
-                          {canEditSelf && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setIsDirty(true);
-                                setAppData((prev) => {
-                                  const st = prev.staff[targetStaff.id];
-                                  const q = st.quarters[selectedQuarter];
-                                  return {
-                                    ...prev,
-                                    staff: {
-                                      ...prev.staff,
-                                      [targetStaff.id]: {
-                                        ...st,
-                                        quarters: {
-                                          ...st.quarters,
-                                          [selectedQuarter]: {
-                                            ...q,
-                                            tasks: q.tasks.map((t) =>
-                                              t.id === taskObj.id
-                                                ? {
-                                                    ...t,
-                                                    evidenceFiles: (t.evidenceFiles || []).filter(
-                                                      (_, idx) => idx !== i
-                                                    ),
-                                                  }
-                                                : t
-                                            ),
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold">
+                              • {f.name} ({f.sizeKB} KB)
+                            </div>
+                            <div className="text-[10px] text-emerald-700">
+                              {f.storageType || 'Hồ sơ hệ thống'} • {f.uploadedAt}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {f.driveUrl && (
+                              <a
+                                href={f.driveUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-2 py-0.5 rounded bg-blue-700 text-white text-[10px] font-bold flex items-center gap-1"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                Mở Drive
+                              </a>
+                            )}
+                            {canEditSelf && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsDirty(true);
+                                  setAppData((prev) => {
+                                    const st = prev.staff[targetStaff.id];
+                                    const q = st.quarters[selectedQuarter];
+                                    return {
+                                      ...prev,
+                                      staff: {
+                                        ...prev.staff,
+                                        [targetStaff.id]: {
+                                          ...st,
+                                          quarters: {
+                                            ...st.quarters,
+                                            [selectedQuarter]: {
+                                              ...q,
+                                              tasks: q.tasks.map((t) =>
+                                                t.id === taskObj.id
+                                                  ? {
+                                                      ...t,
+                                                      evidenceFiles: (t.evidenceFiles || []).filter(
+                                                        (_, idx) => idx !== i
+                                                      ),
+                                                    }
+                                                  : t
+                                              ),
+                                            },
                                           },
                                         },
                                       },
-                                    },
-                                  };
-                                });
-                              }}
-                              className="text-red-600 hover:underline ml-2 shrink-0 font-bold"
-                            >
-                              Xóa
-                            </button>
-                          )}
+                                    };
+                                  });
+                                }}
+                                className="text-red-600 hover:underline font-bold"
+                              >
+                                Xóa
+                              </button>
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -6042,7 +6846,7 @@ function MainApp() {
                     setBm03PasteText(e.target.value);
                     parseBM03Text(e.target.value, bm03ImportSource);
                   }}
-                  placeholder="Dán nội dung bảng Biểu mẫu 03 có chứa Mã SP (VD: GV1.01, TT1.01-CM...) và các cột SL% CL% TĐ%..."
+                  placeholder="Dán nội dung bảng Biểu mẫu 03 có chứa Mã SP (VD: GV1.01, TT1.01...) và các cột SL% CL% TĐ%..."
                   className="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-[11px]"
                 />
               </div>
@@ -6281,9 +7085,9 @@ function MainApp() {
                 </div>
                 {tc06PreviewRows.map((r) => (
                   <div key={r.id} className="flex justify-between text-[11px]">
-                    <span className="font-bold text-blue-900">{r.id}</span>
+                    <span className="font-bold text-blue-900">Tiêu chí {r.id}</span>
                     <span>
-                      Mức chấm: <b>Mức {r.level}</b>
+                      Mức chấm: <b>Mức {r.level}</b> ({r.level * 25}%)
                     </span>
                   </div>
                 ))}
@@ -6316,12 +7120,13 @@ function MainApp() {
       {/* ==================================================================== */}
       {/* MODAL 5: ĐỔI MẬT KHẨU CÁ NHÂN                                        */}
       {/* ==================================================================== */}
-      {changePwModal && (
+      {changePwModal && currentUser && currentUser.id !== 'ADMIN' && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
             <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
-              <div className="text-xs font-extrabold uppercase">
-                Đổi mật khẩu đăng nhập — {currentUser.name}
+              <div className="text-xs font-extrabold uppercase flex items-center gap-1.5">
+                <KeyRound className="w-4 h-4 text-amber-300" />
+                Đổi mật khẩu cá nhân — {currentUser.name}
               </div>
               <button
                 type="button"
@@ -6331,45 +7136,14 @@ function MainApp() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const curExpected = currentUser.password || '123456';
-                if (pwForm.oldPw !== curExpected) {
-                  showToast('Mật khẩu hiện tại không đúng!', 'error');
-                  return;
-                }
-                if (pwForm.newPw.trim().length < 4) {
-                  showToast('Mật khẩu mới phải có ít nhất 4 ký tự!', 'error');
-                  return;
-                }
-                if (pwForm.newPw !== pwForm.confirmPw) {
-                  showToast('Xác nhận mật khẩu mới chưa khớp!', 'error');
-                  return;
-                }
-                setAppData((prev) => ({
-                  ...prev,
-                  staff: {
-                    ...prev.staff,
-                    [currentUser.id]: {
-                      ...prev.staff[currentUser.id],
-                      password: pwForm.newPw.trim(),
-                    },
-                  },
-                }));
-                appendLog(currentUser, 'Đổi mật khẩu đăng nhập cá nhân');
-                setChangePwModal(false);
-                showToast('Đã đổi mật khẩu thành công! Hãy bấm Đẩy lên Cloud để đồng bộ.');
-              }}
-              className="p-5 space-y-3 text-xs"
-            >
+            <div className="p-5 space-y-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Mật khẩu hiện tại</label>
                 <input
                   type="password"
-                  required
                   value={pwForm.oldPw}
-                  onChange={(e) => setPwForm({ ...pwForm, oldPw: e.target.value })}
+                  onChange={(e) => setPwForm((p) => ({ ...p, oldPw: e.target.value }))}
+                  placeholder="Mặc định ban đầu: 123456"
                   className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
@@ -6379,38 +7153,64 @@ function MainApp() {
                 </label>
                 <input
                   type="password"
-                  required
                   value={pwForm.newPw}
-                  onChange={(e) => setPwForm({ ...pwForm, newPw: e.target.value })}
+                  onChange={(e) => setPwForm((p) => ({ ...p, newPw: e.target.value }))}
                   className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Nhập lại mật khẩu mới</label>
+                <label className="block font-bold text-slate-700 mb-1">Xác nhận mật khẩu mới</label>
                 <input
                   type="password"
-                  required
                   value={pwForm.confirmPw}
-                  onChange={(e) => setPwForm({ ...pwForm, confirmPw: e.target.value })}
+                  onChange={(e) => setPwForm((p) => ({ ...p, confirmPw: e.target.value }))}
                   className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setChangePwModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 font-bold"
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold"
                 >
                   Hủy
                 </button>
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={() => {
+                    const expected = currentUser.password || '123456';
+                    if (pwForm.oldPw !== expected) {
+                      showToast('Mật khẩu hiện tại không chính xác!', 'error');
+                      return;
+                    }
+                    if (pwForm.newPw.trim().length < 4) {
+                      showToast('Mật khẩu mới phải có ít nhất 4 ký tự!', 'error');
+                      return;
+                    }
+                    if (pwForm.newPw !== pwForm.confirmPw) {
+                      showToast('Xác nhận mật khẩu mới chưa khớp!', 'error');
+                      return;
+                    }
+                    setAppData((prev) => ({
+                      ...prev,
+                      staff: {
+                        ...prev.staff,
+                        [currentUser.id]: {
+                          ...prev.staff[currentUser.id],
+                          password: pwForm.newPw.trim(),
+                        },
+                      },
+                    }));
+                    setChangePwModal(false);
+                    appendLog(currentUser, 'Đổi mật khẩu đăng nhập cá nhân');
+                    showToast('Đã đổi mật khẩu thành công! Hãy bấm Đẩy lên Cloud để đồng bộ.');
+                  }}
                   className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"
                 >
                   Lưu mật khẩu mới
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
