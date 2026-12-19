@@ -3485,6 +3485,8 @@ function MainApp() {
   const sigCanvasRef = useRef(null);
   const isDrawingSigRef = useRef(false);
   const [openStageTooltip, setOpenStageTooltip] = useState(null);
+  const [quarterLockCheckModal, setQuarterLockCheckModal] = useState(false);
+  const [showDeptLockProgressBoard, setShowDeptLockProgressBoard] = useState(true);
 
   // Bộ lọc & Quản trị hồ sơ (Phân hệ 6)
   const [resetTargetDept, setResetTargetDept] = useState('ALL');
@@ -7849,16 +7851,18 @@ function MainApp() {
     selectedDeptFilter !== 'ALL' ? selectedDeptFilter : targetStaff?.dept || 'TOAN_TIN';
 
   const deptQuarterReadiness = useMemo(() => {
-    const deptObj = DEPARTMENTS.find((d) => d.id === activeDeptForQuarter) || DEPARTMENTS[0];
+    const deptObj = activeDepartments.find((d) => d.id === activeDeptForQuarter) || activeDepartments[0];
     const members = allStaffArray.filter(
       (s) => s.dept === deptObj.id && !s.isPrincipal && !s.isVicePrincipal
     );
     const pendingSelf = [];
     const pendingEval = [];
+    const pendingReview = [];
     members.forEach((m) => {
       const q = m.quarters?.[selectedQuarter] || { approvals: {} };
       if (!q.approvals?.step1) pendingSelf.push(m.name);
       if (!q.approvals?.step2) pendingEval.push(m.name);
+      if (!q.approvals?.step3) pendingReview.push(m.name);
     });
     const allMembersReady =
       members.length > 0 && pendingSelf.length === 0 && pendingEval.length === 0;
@@ -7867,11 +7871,125 @@ function MainApp() {
       total: members.length,
       selfDone: members.length - pendingSelf.length,
       evalDone: members.length - pendingEval.length,
+      reviewDone: members.length - pendingReview.length,
       pendingSelf,
       pendingEval,
+      pendingReview,
       allMembersReady,
     };
-  }, [allStaffArray, activeDeptForQuarter, selectedQuarter]);
+  }, [allStaffArray, activeDepartments, activeDeptForQuarter, selectedQuarter]);
+
+  // Tổng hợp tiến độ hoàn thành đánh giá Quý của toàn bộ 07 Tổ & Khối PHT để kiểm soát điều kiện Hiệu trưởng Khóa sổ Quý (Giai đoạn 4)
+  const schoolQuarterLockReadiness = useMemo(() => {
+    const deptStats = activeDepartments.map((d) => {
+      const members = allStaffArray.filter(
+        (s) => s.dept === d.id && !s.isPrincipal && !s.isVicePrincipal
+      );
+      const headObj = allStaffArray.find((s) => s.id === d.headId) || null;
+      const phtObj = allStaffArray.find((s) => s.id === d.phtId) || null;
+      const pendingStep1 = [];
+      const pendingStep2 = [];
+      const pendingStep3 = [];
+      let lockedCount = 0;
+
+      members.forEach((m) => {
+        const ap = m.quarters?.[selectedQuarter]?.approvals || {};
+        if (!ap.step1) pendingStep1.push(m);
+        if (!ap.step2) pendingStep2.push(m);
+        if (!ap.step3) pendingStep3.push(m);
+        if (ap.step4) lockedCount++;
+      });
+
+      const total = members.length;
+      const step1Done = total - pendingStep1.length;
+      const step2Done = total - pendingStep2.length;
+      const step3Done = total - pendingStep3.length;
+      const isComplete =
+        total > 0 &&
+        pendingStep1.length === 0 &&
+        pendingStep2.length === 0 &&
+        pendingStep3.length === 0;
+
+      let remindNote = '';
+      if (isComplete) {
+        remindNote = `Đã hoàn thành đủ 3 bước đánh giá & thẩm định (${total}/${total} thành viên)`;
+      } else if (pendingStep1.length > 0) {
+        remindNote = `Còn ${pendingStep1.length}/${total} người chưa ký nộp Tự chấm (GĐ 1) — Đôn đốc TT ${headObj?.name || ''}`;
+      } else if (pendingStep2.length > 0) {
+        const onlyHeadLeft =
+          pendingStep2.length === 1 && headObj && pendingStep2[0].id === headObj.id;
+        remindNote = onlyHeadLeft
+          ? `Tổ viên đã chấm xong — Còn hồ sơ TT ${headObj.name} chờ ${phtObj?.name || 'Lãnh đạo phụ trách'} chấm (GĐ 2)`
+          : `Còn ${pendingStep2.length}/${total} người chưa được chấm điểm (GĐ 2) — Đôn đốc TT ${headObj?.name || ''}`;
+      } else {
+        remindNote = `Đã chấm xong ${total}/${total} người — Chờ ${phtObj?.name || 'Lãnh đạo phụ trách'} ký Thẩm định (GĐ 3)`;
+      }
+
+      const firstPendingMember =
+        pendingStep1[0] || pendingStep2[0] || pendingStep3[0] || members[0] || null;
+      const pendingSampleNames = Array.from(
+        new Set([
+          ...pendingStep1.map((x) => x.name),
+          ...pendingStep2.map((x) => x.name),
+          ...pendingStep3.map((x) => x.name),
+        ])
+      );
+
+      return {
+        deptId: d.id,
+        deptName: d.name,
+        shortName: d.name.replace(/^Tổ\s+/i, ''),
+        headName: headObj?.name || '—',
+        phtName: phtObj?.name || '—',
+        total,
+        step1Done,
+        step2Done,
+        step3Done,
+        lockedCount,
+        isComplete,
+        remindNote,
+        firstPendingMemberId: firstPendingMember?.id || null,
+        pendingSampleNames,
+      };
+    });
+
+    const vicePrincipals = allStaffArray.filter((s) => s.isVicePrincipal);
+    const pendingVps = vicePrincipals.filter((vp) => {
+      const ap = vp.quarters?.[selectedQuarter]?.approvals || {};
+      return !ap.step1 || !ap.step2 || !ap.step3;
+    });
+
+    const evaluatedSchoolStaff = allStaffArray.filter((s) => !s.isPrincipal && s.id !== 101);
+    const schoolLockedCount = evaluatedSchoolStaff.filter(
+      (s) => s.quarters?.[selectedQuarter]?.approvals?.step4
+    ).length;
+
+    const completedDepts = deptStats.filter((x) => x.isComplete);
+    const incompleteDepts = deptStats.filter((x) => !x.isComplete);
+    const allDeptsCompleted = deptStats.length > 0 && incompleteDepts.length === 0;
+    const allVpsCompleted = pendingVps.length === 0;
+    const canPrincipalLockQuarter = allDeptsCompleted && allVpsCompleted;
+    const isEntireSchoolLocked =
+      evaluatedSchoolStaff.length > 0 && schoolLockedCount === evaluatedSchoolStaff.length;
+
+    return {
+      deptStats,
+      totalDepts: deptStats.length,
+      completedDepts,
+      incompleteDepts,
+      completedDeptCount: completedDepts.length,
+      incompleteDeptCount: incompleteDepts.length,
+      allDeptsCompleted,
+      vpTotal: vicePrincipals.length,
+      vpDoneCount: vicePrincipals.length - pendingVps.length,
+      pendingVps,
+      allVpsCompleted,
+      canPrincipalLockQuarter,
+      evaluatedSchoolTotal: evaluatedSchoolStaff.length,
+      schoolLockedCount,
+      isEntireSchoolLocked,
+    };
+  }, [allStaffArray, activeDepartments, selectedQuarter]);
 
   const handleLoginSubmit = (e) => {
     e.preventDefault();
@@ -8547,6 +8665,37 @@ function MainApp() {
       }
     }
 
+    // Ràng buộc Giai đoạn 4 (Hiệu trưởng Khóa sổ Quý): Chỉ cho phép Khóa sổ Quý đang đánh giá khi TẤT CẢ các Tổ đã hoàn thành đánh giá Quý
+    if (stepKey === 'step4' && !quarterObj.approvals?.step4) {
+      if (!schoolQuarterLockReadiness.canPrincipalLockQuarter) {
+        setShowDeptLockProgressBoard(true);
+        setQuarterLockCheckModal(true);
+        if (!schoolQuarterLockReadiness.allDeptsCompleted) {
+          showToast(
+            `Chưa thể Khóa sổ ${selectedQuarter}: Toàn Trường mới có ${schoolQuarterLockReadiness.completedDeptCount}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành đánh giá (còn ${schoolQuarterLockReadiness.incompleteDeptCount} Tổ cần đôn đốc).`,
+            'error'
+          );
+        } else {
+          showToast(
+            `Đã đủ ${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành, nhưng còn hồ sơ Phó Hiệu trưởng (${schoolQuarterLockReadiness.pendingVps.map((v) => v.name).join(', ')}) chưa hoàn tất đủ Giai đoạn 1–3.`,
+            'error'
+          );
+        }
+        return;
+      }
+      const isTargetHt = Boolean(targetStaff.isPrincipal || targetStaff.id === 101);
+      if (
+        !isTargetHt &&
+        (!quarterObj.approvals?.step1 || !quarterObj.approvals?.step2 || !quarterObj.approvals?.step3)
+      ) {
+        showToast(
+          'Hồ sơ này cần hoàn tất đủ Giai đoạn 1, Giai đoạn 2 và Giai đoạn 3 trước khi Hiệu trưởng phê duyệt khóa sổ.',
+          'error'
+        );
+        return;
+      }
+    }
+
     const currentVal = quarterObj.approvals?.[stepKey];
     const roleSigner =
       stepKey === 'step1'
@@ -8643,6 +8792,95 @@ function MainApp() {
     });
     appendLog(currentUser, `Thẩm định Bước 3 toàn bộ ${deptObj.name} (${selectedQuarter})`);
     showToast(`Đã xác nhận thẩm định Bước 3 cho toàn bộ thành viên ${deptObj.name} (${selectedQuarter})!`);
+  };
+
+  // Hiệu trưởng Phê duyệt & Khóa sổ Quý toàn Trường (chỉ mở khi 100% các Tổ & Khối PHT đã hoàn thành đánh giá Quý đang chọn)
+  const handleBulkLockSchoolQuarter = () => {
+    if (currentUser.id !== 'ADMIN' && currentUser.id !== 101) {
+      showToast('Chỉ Hiệu trưởng mới có thẩm quyền phê duyệt và khóa sổ KPI Quý toàn Trường.', 'error');
+      return;
+    }
+    if (schoolQuarterLockReadiness.isEntireSchoolLocked) {
+      setIsDirty(true);
+      setAppData((prev) => {
+        const nextStaff = { ...prev.staff };
+        Object.keys(nextStaff).forEach((k) => {
+          const st = nextStaff[k];
+          const q = st?.quarters?.[selectedQuarter];
+          if (!q) return;
+          nextStaff[k] = {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                approvals: { ...q.approvals, step4: null },
+              },
+            },
+          };
+        });
+        return { ...prev, staff: nextStaff };
+      });
+      appendLog(currentUser, `Mở lại khóa sổ KPI ${selectedQuarter} toàn Trường`);
+      showToast(`Đã mở lại khóa sổ KPI ${selectedQuarter} toàn Trường.`);
+      return;
+    }
+
+    if (!schoolQuarterLockReadiness.canPrincipalLockQuarter) {
+      setShowDeptLockProgressBoard(true);
+      setQuarterLockCheckModal(true);
+      showToast(
+        `Chưa đủ điều kiện Khóa sổ ${selectedQuarter}: Mới hoàn thành ${schoolQuarterLockReadiness.completedDeptCount}/${schoolQuarterLockReadiness.totalDepts} Tổ. Vui lòng đôn đốc các Tổ chưa hoàn thành!`,
+        'error'
+      );
+      return;
+    }
+
+    const stamp = {
+      by: principalUser?.name || 'Đào Văn Duẩn',
+      signerId: principalUser?.id || 101,
+      at: new Date().toLocaleString('vi-VN'),
+    };
+    setIsDirty(true);
+    setAppData((prev) => {
+      const nextStaff = { ...prev.staff };
+      Object.keys(nextStaff).forEach((k) => {
+        const st = nextStaff[k];
+        const q = st?.quarters?.[selectedQuarter];
+        if (!q || q.approvals?.step4) return;
+        nextStaff[k] = {
+          ...st,
+          quarters: {
+            ...st.quarters,
+            [selectedQuarter]: {
+              ...q,
+              approvals: { ...q.approvals, step4: stamp },
+            },
+          },
+        };
+      });
+      return { ...prev, staff: nextStaff };
+    });
+    appendLog(
+      currentUser,
+      `Hiệu trưởng phê duyệt & Khóa sổ KPI ${selectedQuarter} toàn Trường (${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ đã hoàn thành)`
+    );
+    showToast(
+      `Đã phê duyệt & Khóa sổ KPI ${selectedQuarter} toàn Trường (${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành)!`
+    );
+  };
+
+  const jumpToRemindDepartment = (deptStat) => {
+    if (!deptStat) return;
+    setQuarterLockCheckModal(false);
+    setSelectedDeptFilter(deptStat.deptId);
+    if (deptStat.firstPendingMemberId) {
+      setSelectedStaffId(deptStat.firstPendingMemberId);
+    } else {
+      const firstInDept = allStaffArray.find((s) => s.dept === deptStat.deptId && !s.isPrincipal);
+      if (firstInDept) setSelectedStaffId(firstInDept.id);
+    }
+    showToast(`Đã chuyển tới ${deptStat.deptName} để kiểm tra và đôn đốc tiến độ ${selectedQuarter}.`, 'info');
   };
 
   // Phân tích dữ liệu nhập ngược từ file Word / Excel BM 03 (.docx, .doc, .xlsx, .xls, .csv, Copy-Paste)
@@ -10258,7 +10496,11 @@ function MainApp() {
                     ? `👉 Đang ở Giai đoạn 2 (Cấp trực tiếp chấm): Đ/c ${evaluatorObj?.name || 'Người đánh giá'} kiểm tra minh chứng, nhập cột điểm ĐG ở bảng dưới rồi bấm "✓ Ký chấm điểm".`
                     : currentActiveStageKey === 'step3'
                     ? `👉 Đang ở Giai đoạn 3 (Lãnh đạo thẩm định): Đ/c ${reviewerObj?.name || 'Lãnh đạo phụ trách Tổ'} rà soát mặt bằng điểm Tổ rồi bấm "✓ Ký Thẩm định".`
-                    : `👉 Đang ở Giai đoạn 4 (Hiệu trưởng khóa sổ): Hiệu trưởng Đào Văn Duẩn duyệt kết quả cuối quý và bấm "✓ Duyệt & Khóa sổ".`;
+                    : !schoolQuarterLockReadiness.allDeptsCompleted
+                    ? `⏳ Hồ sơ ${targetStaff.name} đã hoàn tất Giai đoạn 1–3, nhưng chưa mở Khóa sổ ${selectedQuarter}: Toàn Trường mới có ${schoolQuarterLockReadiness.completedDeptCount}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành đánh giá (còn ${schoolQuarterLockReadiness.incompleteDeptCount} Tổ cần đôn đốc: ${schoolQuarterLockReadiness.incompleteDepts.map((d) => d.shortName).join(', ')}).`
+                    : !schoolQuarterLockReadiness.allVpsCompleted
+                    ? `⏳ Đã đủ ${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành ${selectedQuarter}; đang chờ hoàn tất nốt hồ sơ Phó Hiệu trưởng (${schoolQuarterLockReadiness.pendingVps.map((v) => v.name).join(', ')}) trước khi Hiệu trưởng khóa sổ.`
+                    : `👉 Đã đủ ${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành đánh giá ${selectedQuarter}! Hiệu trưởng Đào Văn Duẩn có thể bấm "✓ Duyệt & Khóa sổ" hoặc "🔒 Khóa sổ ${selectedQuarter} toàn Trường" bên dưới.`;
 
                 const stageItems = [
                   {
@@ -10325,15 +10567,26 @@ function MainApp() {
                     title: 'Hiệu trưởng khóa sổ',
                     actorLabel: principalUser?.name || 'Đào Văn Duẩn',
                     roleStaff: principalUser,
-                    actionBtnLabel: '✓ Duyệt & Khóa sổ',
+                    actionBtnLabel: schoolQuarterLockReadiness.canPrincipalLockQuarter
+                      ? '✓ Duyệt & Khóa sổ'
+                      : !schoolQuarterLockReadiness.allDeptsCompleted
+                      ? `🔒 Chờ đủ ${schoolQuarterLockReadiness.totalDepts} Tổ (${schoolQuarterLockReadiness.completedDeptCount}/${schoolQuarterLockReadiness.totalDepts} xong)`
+                      : `🔒 Chờ xong hồ sơ PHT (${schoolQuarterLockReadiness.vpDoneCount}/${schoolQuarterLockReadiness.vpTotal})`,
                     canAct: currentUser.id === 'ADMIN' || currentUser.id === 101,
-                    prereqReady: Boolean(ap2) || currentUser.id === 'ADMIN' || currentUser.id === 101,
-                    waitingHint: ap3 ? 'Sẵn sàng duyệt khóa sổ' : 'Chờ thẩm định Giai đoạn 3',
+                    prereqReady:
+                      Boolean(ap3) && schoolQuarterLockReadiness.canPrincipalLockQuarter,
+                    waitingHint: !schoolQuarterLockReadiness.allDeptsCompleted
+                      ? `Tiến độ: ${schoolQuarterLockReadiness.completedDeptCount}/${schoolQuarterLockReadiness.totalDepts} Tổ xong • Còn ${schoolQuarterLockReadiness.incompleteDeptCount} Tổ cần đôn đốc`
+                      : !schoolQuarterLockReadiness.allVpsCompleted
+                      ? `Đủ ${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ • Chờ xong hồ sơ PHT (${schoolQuarterLockReadiness.vpDoneCount}/${schoolQuarterLockReadiness.vpTotal})`
+                      : ap3
+                      ? `✓ Đủ ${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành — Sẵn sàng khóa sổ`
+                      : 'Chờ thẩm định Giai đoạn 3',
                     tooltipWho: `${principalUser?.name || 'Đào Văn Duẩn'} (Hiệu trưởng)`,
                     tooltipTodo:
-                      'Cuối quý, sau khi các tổ hoàn tất chấm điểm và Lãnh đạo phụ trách đã thẩm định, Hiệu trưởng bấm duyệt để chốt và khóa sổ điểm KPI Quý.',
+                      'Chỉ thực hiện Phê duyệt & Khóa sổ Quý đang đánh giá sau khi TẤT CẢ 07/07 Tổ trong toàn Trường đã hoàn thành đánh giá và thẩm định xong Quý đó. Nếu còn Tổ chưa xong, Hiệu trưởng xem bảng đôn đốc bên dưới.',
                     tooltipEffect:
-                      'Khóa bảo vệ dữ liệu điểm của Quý (không thể sửa nhầm) & tự động chèn chữ ký Hiệu trưởng phê duyệt vào Biểu mẫu 03.',
+                      'Khóa bảo vệ dữ liệu điểm của Quý đang đánh giá (không thể sửa nhầm) & tự động chèn chữ ký Hiệu trưởng phê duyệt vào Biểu mẫu 03.',
                   },
                 ];
 
@@ -10478,7 +10731,15 @@ function MainApp() {
                                   )}
                                 </div>
                               ) : (
-                                <div className="text-[10.5px] italic text-slate-500 pt-0.5">
+                                <div
+                                  className={`text-[10.5px] pt-0.5 ${
+                                    stItem.key === 'step4' && !schoolQuarterLockReadiness.canPrincipalLockQuarter
+                                      ? 'font-bold text-amber-800'
+                                      : stItem.key === 'step4' && schoolQuarterLockReadiness.canPrincipalLockQuarter && ap3
+                                      ? 'font-bold text-emerald-800'
+                                      : 'italic text-slate-500'
+                                  }`}
+                                >
                                   {stItem.waitingHint}
                                 </div>
                               )}
@@ -10504,7 +10765,9 @@ function MainApp() {
                                   type="button"
                                   onClick={() => handleToggleApproval(stItem.key)}
                                   className={`w-full py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition ${
-                                    isCurrent && stItem.prereqReady
+                                    stItem.key === 'step4' && !schoolQuarterLockReadiness.canPrincipalLockQuarter
+                                      ? 'bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900'
+                                      : isCurrent && stItem.prereqReady
                                       ? 'bg-blue-700 hover:bg-blue-800 text-white shadow'
                                       : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700'
                                   }`}
@@ -10524,6 +10787,202 @@ function MainApp() {
                   </div>
                 );
               })()}
+
+              {/* BẢNG GIÁM SÁT TIẾN ĐỘ 07 TỔ & ĐÔN ĐỐC TRƯỚC KHI HIỆU TRƯỞNG KHÓA SỔ QUÝ */}
+              {(currentUser.id === 'ADMIN' ||
+                currentUser.id === 101 ||
+                currentUser.isVicePrincipal ||
+                Boolean(quarterObj.approvals?.step3)) && (
+                <div
+                  className={`p-3.5 rounded-2xl border text-xs space-y-3 shadow-sm ${
+                    schoolQuarterLockReadiness.isEntireSchoolLocked
+                      ? 'bg-emerald-50/95 border-emerald-400'
+                      : schoolQuarterLockReadiness.canPrincipalLockQuarter
+                      ? 'bg-emerald-50/80 border-emerald-300'
+                      : 'bg-amber-50/75 border-amber-300'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold text-slate-900 uppercase flex items-center gap-1.5">
+                        <Lock className="w-4 h-4 text-blue-800 shrink-0" />
+                        Điều kiện Khóa sổ {selectedQuarter} toàn Trường:
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold">
+                        Đã hoàn thành: {schoolQuarterLockReadiness.completedDeptCount}/{schoolQuarterLockReadiness.totalDepts} Tổ
+                      </span>
+                      {schoolQuarterLockReadiness.incompleteDeptCount > 0 ? (
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-200/90 border border-amber-400 text-amber-950 font-extrabold">
+                          Chưa hoàn thành (cần đôn đốc): {schoolQuarterLockReadiness.incompleteDeptCount} Tổ
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold">
+                          ✓ 100% các Tổ đã hoàn thành đánh giá {selectedQuarter}
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 font-bold text-[11px]">
+                        Khối PHT: {schoolQuarterLockReadiness.vpDoneCount}/{schoolQuarterLockReadiness.vpTotal} • Đã khóa sổ:{' '}
+                        {schoolQuarterLockReadiness.schoolLockedCount}/{schoolQuarterLockReadiness.evaluatedSchoolTotal}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowDeptLockProgressBoard((p) => !p)}
+                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-[11px]"
+                      >
+                        {showDeptLockProgressBoard ? 'Thu gọn danh sách Tổ' : `Xem chi tiết ${schoolQuarterLockReadiness.totalDepts} Tổ`}
+                      </button>
+
+                      {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
+                        <button
+                          type="button"
+                          onClick={handleBulkLockSchoolQuarter}
+                          className={`px-3 py-1.5 rounded-xl font-extrabold text-xs flex items-center gap-1.5 transition ${
+                            schoolQuarterLockReadiness.isEntireSchoolLocked
+                              ? 'bg-white hover:bg-red-50 border border-emerald-500 hover:border-red-400 text-emerald-900 hover:text-red-700'
+                              : schoolQuarterLockReadiness.canPrincipalLockQuarter
+                              ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow'
+                              : 'bg-amber-700 hover:bg-amber-800 text-white shadow-sm'
+                          }`}
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                          {schoolQuarterLockReadiness.isEntireSchoolLocked
+                            ? `Mở lại khóa sổ ${selectedQuarter} toàn Trường`
+                            : schoolQuarterLockReadiness.canPrincipalLockQuarter
+                            ? `✓ Phê duyệt & Khóa sổ ${selectedQuarter} toàn Trường`
+                            : `Kiểm tra & Đôn đốc trước khi Khóa sổ (${schoolQuarterLockReadiness.completedDeptCount}/${schoolQuarterLockReadiness.totalDepts} Tổ)`}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Dòng tóm tắt nhanh tên Tổ đã xong & Tổ chưa xong */}
+                  <div className="text-[11.5px] text-slate-800 leading-relaxed bg-white/80 border border-slate-200/90 rounded-xl px-3 py-2 space-y-1">
+                    <div>
+                      <b className="text-emerald-800">
+                        • Tổ đã hoàn thành ({schoolQuarterLockReadiness.completedDeptCount}/{schoolQuarterLockReadiness.totalDepts}):
+                      </b>{' '}
+                      {schoolQuarterLockReadiness.completedDepts.length > 0
+                        ? schoolQuarterLockReadiness.completedDepts.map((d) => d.deptName).join(', ')
+                        : 'Chưa có Tổ nào hoàn tất đủ cả 3 giai đoạn (Tự chấm → Tổ chấm → Lãnh đạo thẩm định).'}
+                    </div>
+                    {schoolQuarterLockReadiness.incompleteDepts.length > 0 && (
+                      <div>
+                        <b className="text-amber-900">
+                          • Tổ chưa hoàn thành cần đôn đốc ({schoolQuarterLockReadiness.incompleteDeptCount}/{schoolQuarterLockReadiness.totalDepts}):
+                        </b>{' '}
+                        <span className="font-semibold text-red-800">
+                          {schoolQuarterLockReadiness.incompleteDepts.map((d) => d.deptName).join(', ')}
+                        </span>
+                      </div>
+                    )}
+                    {!schoolQuarterLockReadiness.allVpsCompleted && (
+                      <div>
+                        <b className="text-amber-900">• Hồ sơ Phó Hiệu trưởng chưa hoàn tất GĐ 1–3:</b>{' '}
+                        <span className="font-semibold text-red-800">
+                          {schoolQuarterLockReadiness.pendingVps.map((v) => v.name).join(', ')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {showDeptLockProgressBoard && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {[
+                        ...schoolQuarterLockReadiness.incompleteDepts,
+                        ...schoolQuarterLockReadiness.completedDepts,
+                      ].map((dStat) => (
+                        <div
+                          key={dStat.deptId}
+                          className={`p-2.5 rounded-xl border flex flex-col justify-between gap-1.5 ${
+                            dStat.isComplete
+                              ? 'bg-emerald-50/90 border-emerald-300 text-emerald-950'
+                              : 'bg-white border-amber-300 text-slate-900'
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <b className="text-xs text-slate-900 truncate">{dStat.deptName}</b>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                                  dStat.isComplete
+                                    ? 'bg-emerald-200 text-emerald-950'
+                                    : 'bg-amber-100 text-amber-900 border border-amber-300'
+                                }`}
+                              >
+                                {dStat.isComplete ? '✓ Đã hoàn thành' : '⚠ Chưa hoàn thành'}
+                              </span>
+                            </div>
+
+                            <div className="text-[10.5px] text-slate-600">
+                              TT: <b>{dStat.headName}</b> • Phụ trách: <b>{dStat.phtName}</b>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold">
+                              <span
+                                className={`px-1.5 py-0.5 rounded ${
+                                  dStat.step1Done === dStat.total
+                                    ? 'bg-emerald-100 text-emerald-900'
+                                    : 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                GĐ1 Tự chấm: {dStat.step1Done}/{dStat.total}
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded ${
+                                  dStat.step2Done === dStat.total
+                                    ? 'bg-emerald-100 text-emerald-900'
+                                    : 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                GĐ2 Tổ chấm: {dStat.step2Done}/{dStat.total}
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded ${
+                                  dStat.step3Done === dStat.total
+                                    ? 'bg-emerald-100 text-emerald-900'
+                                    : 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                GĐ3 Thẩm định: {dStat.step3Done}/{dStat.total}
+                              </span>
+                            </div>
+
+                            <div
+                              className={`text-[10.5px] leading-snug ${
+                                dStat.isComplete ? 'text-emerald-800 font-semibold' : 'text-amber-900 font-semibold'
+                              }`}
+                            >
+                              {dStat.remindNote}
+                            </div>
+                          </div>
+
+                          {(currentUser.id === 'ADMIN' ||
+                            currentUser.id === 101 ||
+                            (currentUser.isVicePrincipal &&
+                              activeDepartments.find((x) => x.id === dStat.deptId)?.phtId === currentUser.id)) && (
+                            <div className="pt-1 flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => jumpToRemindDepartment(dStat)}
+                                className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition ${
+                                  dStat.isComplete
+                                    ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950'
+                                    : 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm'
+                                }`}
+                              >
+                                {dStat.isComplete ? 'Xem hồ sơ Tổ →' : 'Mở kiểm tra & Đôn đốc →'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Thanh tiến độ thẩm định cả Tổ dành cho PHT / Hiệu trưởng */}
               {(currentUser.id === 'ADMIN' || currentUser.id === 101 || currentUser.isVicePrincipal) && (
@@ -14002,6 +14461,146 @@ function MainApp() {
                   className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
                 >
                   ✓ Áp dụng vào bảng ({bm03PreviewRows.length} dòng)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* MODAL KIỂM TRA TIẾN ĐỘ 07 TỔ & ĐÔN ĐỐC TRƯỚC KHI HIỆU TRƯỞNG KHÓA SỔ */}
+      {/* ==================================================================== */}
+      {quarterLockCheckModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border-2 border-amber-400 max-w-2xl w-full overflow-hidden">
+            <div className="p-4 bg-amber-900 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase">
+                <Lock className="w-4 h-4 text-amber-200 shrink-0" />
+                Chưa đủ điều kiện Khóa sổ {selectedQuarter} — Đã hoàn thành{' '}
+                {schoolQuarterLockReadiness.completedDeptCount}/{schoolQuarterLockReadiness.totalDepts} Tổ
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuarterLockCheckModal(false)}
+                className="p-1 rounded-lg hover:bg-white/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3.5 text-xs max-h-[80vh] overflow-y-auto">
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-slate-800 leading-relaxed">
+                Theo quy định quản lý đánh giá của nhà trường, <b>Hiệu trưởng chỉ phê duyệt &amp; Khóa sổ {selectedQuarter}</b> khi{' '}
+                <b>tất cả {schoolQuarterLockReadiness.totalDepts}/{schoolQuarterLockReadiness.totalDepts} Tổ</b> đã hoàn thành đầy đủ đánh giá và thẩm định của Quý đang đánh giá.
+                Hiện tại toàn Trường có <b className="text-emerald-800">{schoolQuarterLockReadiness.completedDeptCount} Tổ đã hoàn thành</b> và{' '}
+                <b className="text-red-700">{schoolQuarterLockReadiness.incompleteDeptCount} Tổ chưa hoàn thành</b> cần đôn đốc:
+              </div>
+
+              {schoolQuarterLockReadiness.incompleteDepts.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-extrabold text-red-800 uppercase">
+                    1. Danh sách Tổ chưa hoàn thành cần đôn đốc ({schoolQuarterLockReadiness.incompleteDeptCount} Tổ):
+                  </div>
+                  <div className="border border-amber-300 rounded-xl divide-y divide-amber-200 bg-amber-50/40">
+                    {schoolQuarterLockReadiness.incompleteDepts.map((dStat) => (
+                      <div key={dStat.deptId} className="p-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="space-y-0.5 min-w-0 flex-1">
+                          <div className="font-extrabold text-slate-900">
+                            {dStat.deptName}{' '}
+                            <span className="font-normal text-slate-600">
+                              (TT: <b>{dStat.headName}</b> • BGH phụ trách: <b>{dStat.phtName}</b>)
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-bold text-slate-700">
+                            GĐ1 Tự chấm: {dStat.step1Done}/{dStat.total} • GĐ2 Tổ chấm: {dStat.step2Done}/{dStat.total} • GĐ3 Thẩm định: {dStat.step3Done}/{dStat.total}
+                          </div>
+                          <div className="text-[11px] font-semibold text-red-800">{dStat.remindNote}</div>
+                          {dStat.pendingSampleNames.length > 0 && (
+                            <div className="text-[10.5px] text-slate-600">
+                              Còn thiếu:{' '}
+                              {dStat.pendingSampleNames.slice(0, 5).join(', ')}
+                              {dStat.pendingSampleNames.length > 5
+                                ? ` và ${dStat.pendingSampleNames.length - 5} người khác`
+                                : ''}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => jumpToRemindDepartment(dStat)}
+                          className="px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-[11px] shrink-0"
+                        >
+                          Mở Tổ đôn đốc &rarr;
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!schoolQuarterLockReadiness.allVpsCompleted && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 space-y-1">
+                  <div className="font-extrabold uppercase">
+                    • Hồ sơ Phó Hiệu trưởng chưa hoàn tất đủ Giai đoạn 1–3 ({schoolQuarterLockReadiness.pendingVps.length} người):
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {schoolQuarterLockReadiness.pendingVps.map((vp) => (
+                      <button
+                        key={vp.id}
+                        type="button"
+                        onClick={() => {
+                          setQuarterLockCheckModal(false);
+                          setSelectedDeptFilter(vp.dept);
+                          setSelectedStaffId(vp.id);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold text-[11px]"
+                      >
+                        Mở hồ sơ {vp.name} &rarr;
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <div className="font-extrabold text-emerald-800 uppercase">
+                  2. Danh sách Tổ đã hoàn thành đánh giá {selectedQuarter} ({schoolQuarterLockReadiness.completedDeptCount}/{schoolQuarterLockReadiness.totalDepts} Tổ):
+                </div>
+                {schoolQuarterLockReadiness.completedDepts.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {schoolQuarterLockReadiness.completedDepts.map((dStat) => (
+                      <span
+                        key={dStat.deptId}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-[11px]"
+                      >
+                        ✓ {dStat.deptName} ({dStat.total}/{dStat.total})
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-[11px] italic text-slate-500">
+                    Chưa có Tổ nào hoàn thành trọn vẹn cả 3 giai đoạn trong {selectedQuarter}.
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                {schoolQuarterLockReadiness.incompleteDepts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => jumpToRemindDepartment(schoolQuarterLockReadiness.incompleteDepts[0])}
+                    className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold"
+                  >
+                    Đôn đốc Tổ đầu tiên còn thiếu
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setQuarterLockCheckModal(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold"
+                >
+                  Đóng
                 </button>
               </div>
             </div>
