@@ -6594,7 +6594,7 @@ function MainApp() {
           </form>
 
           {/* CHÂN TRANG MÀN HÌNH ĐĂNG NHẬP */}
-          <div className="px-5 py-3.5 bg-slate-900 border-t border-emerald-400/40 text-center text-[11px] sm:text-xs text-slate-300 leading-relaxed">
+          <div className="px-4 py-3.5 bg-slate-900 border-t border-emerald-400/40 text-center text-[11px] sm:text-xs text-slate-300 space-y-1 leading-relaxed">
             <div>
               Bản quyền thuộc về <b className="text-white">Ban CNTT - Trường THPT Nam Trực</b> - Email:{' '}
               <a
@@ -6602,8 +6602,10 @@ function MainApp() {
                 className="text-sky-300 hover:underline font-semibold"
               >
                 thpt-namtruc@namdinh.edu.vn
-              </a>{' '}
-              - Liên hệ: <b className="text-amber-300">GV Hoàng Quốc Việt</b> - Zalo:{' '}
+              </a>
+            </div>
+            <div>
+              Liên hệ: <b className="text-amber-300">GV Hoàng Quốc Việt</b> - Zalo:{' '}
               <a
                 href="https://zalo.me/0979900086"
                 target="_blank"
@@ -6613,7 +6615,7 @@ function MainApp() {
                 0979900086
               </a>
               .{' '}
-              <span className="inline-block mt-1 sm:mt-0 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold">
+              <span className="ml-1 inline-block px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold">
                 Phiên bản: KPI.NT_v1
               </span>
             </div>
