@@ -6440,7 +6440,7 @@ function MainApp() {
                 <h1 className="mt-1.5 text-2xl sm:text-3xl font-black text-emerald-400 tracking-wider uppercase leading-none text-center w-full">
                   {schoolConfig.schoolName}
                 </h1>
-                <div className="mt-2.5 w-28 h-1 rounded-full bg-emerald-400 mx-auto" />
+                <div className="mt-2.5 w-64 sm:w-[340px] h-1 rounded-full bg-emerald-400 mx-auto" />
               </div>
             </div>
           </div>
@@ -6516,39 +6516,6 @@ function MainApp() {
                   <option value="ADMIN">★ Quản trị hệ thống (Admin — Toàn Trường)</option>
                 )}
               </select>
-
-              {selectedLoginPreview && (
-                <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {selectedLoginPreview.subject && selectedLoginPreview.subject !== 'Không' && (
-                      <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-bold text-[11px]">
-                        Môn: {selectedLoginPreview.subject}
-                      </span>
-                    )}
-                    {selectedLoginPreview.homeroom && (
-                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-950 font-bold text-[11px]">
-                        GVCN: {selectedLoginPreview.homeroom} (4t)
-                      </span>
-                    )}
-                    {selectedLoginPreview.totalPeriods > 0 && (
-                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[11px]">
-                        Tổng quy đổi: {selectedLoginPreview.totalPeriods} tiết/tuần
-                      </span>
-                    )}
-                  </div>
-                  {selectedLoginPreview.teachingClasses && selectedLoginPreview.teachingClasses !== 'Không' && (
-                    <div>
-                      <b>Lớp giảng dạy:</b> <span className="text-blue-950 font-semibold">{selectedLoginPreview.teachingClasses}</span>
-                    </div>
-                  )}
-                  <div>
-                    <b>Chi tiết phân công &amp; quy tiết:</b> {selectedLoginPreview.teachingLoad}
-                  </div>
-                  <div>
-                    <b>Kiêm nhiệm &amp; Giảm trừ:</b> {selectedLoginPreview.specialTask || 'Không'}
-                  </div>
-                </div>
-              )}
             </div>
 
             <div>
@@ -6589,7 +6556,7 @@ function MainApp() {
               className="w-full py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center justify-center gap-2 transition"
             >
               <Download className="w-4 h-4 text-emerald-700" />
-              Tải Tài liệu Hướng dẫn Sử dụng (.doc)
+              Tải Hướng dẫn sử dụng
             </button>
           </form>
 
@@ -6598,14 +6565,14 @@ function MainApp() {
             <div>
               Bản quyền thuộc về <b className="text-white">Ban CNTT - Trường THPT Nam Trực</b> - Email:{' '}
               <a
-                href="mailto:thpt-namtruc@namdinh.edu.vn"
+                href="mailto:thpt.namtruc@namdinh.edu.vn"
                 className="text-sky-300 hover:underline font-semibold"
               >
-                thpt-namtruc@namdinh.edu.vn
+                thpt.namtruc@namdinh.edu.vn
               </a>
             </div>
             <div>
-              Liên hệ: <b className="text-amber-300">GV Hoàng Quốc Việt</b> - Zalo:{' '}
+              Hỗ trợ kĩ thuật Zalo:{' '}
               <a
                 href="https://zalo.me/0979900086"
                 target="_blank"
@@ -6614,10 +6581,6 @@ function MainApp() {
               >
                 0979900086
               </a>
-              .{' '}
-              <span className="ml-1 inline-block px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold">
-                Phiên bản: KPI.NT_v1
-              </span>
             </div>
           </div>
         </div>
@@ -11012,7 +10975,7 @@ function MainApp() {
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">
-                          ID Thư mục gốc Drive Trường (thpt-namtruc@namdinh.edu.vn)
+                          ID Thư mục gốc Drive Trường (thpt.namtruc@namdinh.edu.vn)
                         </label>
                         <input
                           type="text"
@@ -11777,18 +11740,20 @@ function MainApp() {
         )}
       </main>
 
-      {/* CHÂN TRANG BẢN QUYỀN & PHIÊN BẢN HỆ THỐNG */}
+      {/* CHÂN TRANG BẢN QUYỀN HỆ THỐNG */}
       <footer className="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-950 text-slate-300 border-t-2 border-emerald-400 mt-auto">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-col md:flex-row items-center justify-between gap-2 text-[11.5px] sm:text-xs text-center md:text-left">
           <div className="leading-relaxed">
             Bản quyền thuộc về <b className="text-white">Ban CNTT - Trường THPT Nam Trực</b> - Email:{' '}
             <a
-              href="mailto:thpt-namtruc@namdinh.edu.vn"
+              href="mailto:thpt.namtruc@namdinh.edu.vn"
               className="text-sky-300 hover:underline font-semibold"
             >
-              thpt-namtruc@namdinh.edu.vn
-            </a>{' '}
-            - Liên hệ: <b className="text-amber-300">GV Hoàng Quốc Việt</b> - Zalo:{' '}
+              thpt.namtruc@namdinh.edu.vn
+            </a>
+          </div>
+          <div className="shrink-0">
+            Hỗ trợ kĩ thuật Zalo:{' '}
             <a
               href="https://zalo.me/0979900086"
               target="_blank"
@@ -11797,10 +11762,6 @@ function MainApp() {
             >
               0979900086
             </a>
-            .
-          </div>
-          <div className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 font-extrabold tracking-wide">
-            Phiên bản: KPI.NT_v1
           </div>
         </div>
       </footer>
