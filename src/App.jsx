@@ -2904,19 +2904,132 @@ function MainApp() {
       <h2>TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM</h2>
       <div class="center bold" style="font-size:13pt; margin-bottom:2pt;">HỆ THỐNG TIÊU CHÍ &amp; ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC, TỔ CHUYÊN MÔN, TỔ VĂN PHÒNG</div>
       <div class="center bold" style="margin-bottom:10pt;">TRƯỜNG THPT NAM TRỰC — NĂM HỌC 2026 – 2027 (QUY CHẾ SỐ 243/QĐ-THPTNT)</div>
-      <h3>I. QUY TRÌNH GIAO / NHẬN VIỆC ĐẦU QUÝ (BIỂU MẪU 02)</h3>
-      <p>1. <b>Ký giao việc:</b> Hiệu trưởng ký giao 1 lần (vừa giao vừa phê duyệt) cho 02 Phó Hiệu trưởng và Tổ trưởng Tổ Vật lý - CN; 02 Phó Hiệu trưởng ký giao cho Tổ trưởng các tổ mình phụ trách; Tổ trưởng bấm <b>Ký Giao việc 1 lần cho toàn bộ tổ viên</b>.</p>
-      <p>2. <b>Ký nhận việc:</b> Viên chức bấm <b>✓ Ký Nhận việc (BM 02)</b> (ghi dấu thời gian điện tử đến giờ:phút:giây) để mở khóa quyền tự đánh giá (Bước 1).</p>
-      <p>3. <b>Duyệt toàn Trường:</b> Hiệu trưởng bấm <b>✓ HT Ký xác nhận toàn Trường</b> sau khi các tổ hoàn tất giao/nhận việc.</p>
-      <h3>II. CHẤM ĐIỂM KPI QUÝ (BIỂU MẪU 03) &amp; XẾP LOẠI NĂM</h3>
-      <p>• Nhập tỷ lệ <b>SL% / CL% / TĐ%</b> (công thức: KPI = SL×20% + CL×65% + TĐ×15%), đính kèm minh chứng Drive (≤ 3MB) hoặc dán link vnEdu/iOffice, bấm <b>Lưu dữ liệu</b> và xác nhận từng bước (B1 → B2 → B3 → B4).</p>
-      <p>• Cuối năm chấm Tiêu chí chung 30đ (<b>Biểu mẫu 07</b>), đánh giá Tổ (<b>Mẫu TC-01..TC-06</b>) và tổng hợp toàn Trường (<b>BM 06</b>).</p>
-      <h3>III. MENU QUẢN LÝ TỔ (DÀNH CHO TỔ TRƯỞNG / BGH / ADMIN)</h3>
-      <p>• Theo dõi tiến độ giao/nhận việc, tự đánh giá, tổ đánh giá, thống kê minh chứng theo từng quý và cấp lại mật khẩu mặc định (<b>123456</b>) cho tổ viên bị quên.</p>
-      <p><b>Link tra cứu Quy chế Đánh giá:</b> ${REGULATION_DRIVE_URL}</p>
-      <p><b>Link Kho Minh chứng Drive Trường:</b> ${EVIDENCE_DRIVE_URL}</p>
+
+      <h3>PHẦN I. SƠ ĐỒ TỔNG QUAN LUỒNG THÔNG TIN &amp; QUY TRÌNH VẬN HÀNH HỆ THỐNG</h3>
+      <p>Phần mềm quản lý tập trung toàn bộ quy trình giao/nhận việc điện tử, theo dõi, chấm điểm KPI hằng quý, đánh giá 07 Tổ và xếp loại cuối năm cho <b>84 CBGVNV + 01 Quản trị viên (85 tài khoản)</b> của Trường THPT Nam Trực, kết nối đồng bộ với <b>Google Sheets</b> và kho lưu trữ minh chứng <b>Google Drive của Trường</b>.</p>
+
+      <table style="margin:8pt 0;">
+        <thead>
+          <tr>
+            <th style="width:18%; background:#1e3a8a; color:#fff;">GIAI ĐOẠN</th>
+            <th style="width:28%; background:#1e3a8a; color:#fff;">CHỦ THỂ THỰC HIỆN</th>
+            <th style="width:34%; background:#1e3a8a; color:#fff;">LUỒNG DỮ LIỆU &amp; THAO TÁC TRÊN HỆ THỐNG</th>
+            <th style="width:20%; background:#1e3a8a; color:#fff;">SẢN PHẨM / BIỂU MẪU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="center bold" style="background:#eff6ff;">GIAI ĐOẠN 1<br/>Giao &amp; Nhận việc</td>
+            <td><b>Hiệu trưởng</b> (Đào Văn Duẩn)<br/><b>02 PHT</b> &amp; <b>07 Tổ trưởng</b><br/><b>84 CBGVNV</b></td>
+            <td>• Rà soát danh mục 6 Trục (70,00đ/quý) cá nhân hóa theo Phụ lục VII.<br/>• Ký giao việc 1 lần theo thẩm quyền; viên chức bấm <b>✓ Ký Nhận việc (BM 02)</b> (ghi dấu thời gian điện tử) để mở khóa tự đánh giá; Hiệu trưởng xác nhận phê duyệt toàn Trường.</td>
+            <td>• <b>Biểu mẫu 02</b> (Có dấu xác nhận điện tử)<br/>• <b>Mẫu TC-01</b> (07 Tổ)</td>
+          </tr>
+          <tr>
+            <td class="center bold" style="background:#ecfdf5;">GIAI ĐOẠN 2<br/>Thực hiện &amp; Tự chấm (Bước 1)</td>
+            <td><b>84 CBGVNV</b> (Giáo viên, Tổ trưởng, Tổ phó, NV hỗ trợ, HĐLĐ)</td>
+            <td>• Hằng tháng/Cuối quý: Tải tệp minh chứng (≤ 3MB) hoặc dán link vnEdu/iOffice &rarr; Hệ thống tự đẩy lên <b>Google Drive Trường</b>.<br/>• Nhập tỷ lệ <b>SL% / CL% / TĐ%</b> (hoặc nhập từ Excel/Word BM 03) &rarr; Bấm <b>Lưu dữ liệu</b> &rarr; Ký xác nhận <b>Bước 1</b>.</td>
+            <td>• <b>Biểu mẫu 03</b> (Word &amp; Excel có công thức)<br/>• Thư mục minh chứng Drive</td>
+          </tr>
+          <tr>
+            <td class="center bold" style="background:#fefce8;">GIAI ĐOẠN 3<br/>Cấp trên chấm điểm (Bước 2)</td>
+            <td>• <b>07 Tổ trưởng</b> chấm thành viên tổ<br/>• <b>02 PHT</b> chấm Tổ trưởng phụ trách<br/>• <b>Hiệu trưởng</b> chấm 02 PHT &amp; TT Tổ VL-CN</td>
+            <td>• Kiểm tra minh chứng trực tuyến và tiến độ tại menu <b>Quản lý Tổ</b>.<br/>• Nhập điểm đánh giá <b>SL% / CL% / TĐ%</b> (hoặc nạp ngược từ file BM 03) &rarr; Bấm <b>Lưu dữ liệu</b> &rarr; Xác nhận <b>Bước 2</b>.<br/>• Họp tổ nhận xét, xuất Biên bản &amp; Bảng tổng hợp Quý của Tổ.</td>
+            <td>• <b>Biểu mẫu 03</b> (Cột ĐG)<br/>• <b>Bảng tổng hợp Tổ Quý</b><br/>• <b>Biên bản họp Tổ Quý</b></td>
+          </tr>
+          <tr>
+            <td class="center bold" style="background:#eef2ff;">GIAI ĐOẠN 4<br/>PHT Thẩm định &amp; HT Khóa sổ (Bước 3 &amp; 4)</td>
+            <td>• <b>02 Phó Hiệu trưởng</b> (Thẩm định 03 Tổ phụ trách)<br/>• <b>Hiệu trưởng</b> (Thẩm định Tổ Vật lý-CN &amp; Khóa sổ toàn Trường)</td>
+            <td>• Khi <b>100% thành viên tổ</b> hoàn tất Bước 1 &amp; Bước 2, PHT mở khóa <b>Thẩm định cả Tổ (Bước 3)</b>.<br/>• Hiệu trưởng duyệt &amp; khóa sổ toàn Trường (<b>Bước 4</b>), đẩy dữ liệu đồng bộ lên <b>Google Sheets Cloud</b>.</td>
+            <td>• Hồ sơ quý đã khóa sổ<br/>• Dữ liệu đồng bộ Cloud</td>
+          </tr>
+          <tr>
+            <td class="center bold" style="background:#fff1f2;">GIAI ĐOẠN 5<br/>Đánh giá Tổ &amp; Xếp loại Năm</td>
+            <td>Toàn thể <b>84 CBGVNV</b>, <b>07 Tổ trưởng</b>, <b>02 PHT</b>, <b>Hiệu trưởng</b>, <b>Tổ Văn phòng</b></td>
+            <td>• Đánh giá 07 Tổ (<b>TC-06, TC-03, TC-02, TC-05</b>).<br/>• Chấm Tiêu chí chung 30đ (<b>Biểu mẫu 07</b>), họp tổ (<b>BM 05</b>), tổng hợp Tổ (<b>BM 04</b>) và đối chiếu trần HTXS 20%/25% toàn Trường (<b>BM 06</b>).</td>
+            <td>• <b>BM 01, 04, 05, 06, 07</b><br/>• <b>TC-01 đến TC-06</b> (Word &amp; Excel công thức)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p><b>Sơ đồ cây lưu trữ minh chứng tự động trên Google Drive Trường THPT Nam Trực:</b><br/>
+      <code>Google Drive Trường &rarr; Minh_Chung_THPT_Nam_Truc_2026_2027 / [Tên_Tổ] / [Họ_và_Tên] / [Quý_I_II_III] / [Tên_tệp_minh_chứng]</code><br/>
+      <b>Link tra cứu Quy chế Đánh giá:</b> ${REGULATION_DRIVE_URL}<br/>
+      <b>Link Kho Minh chứng Drive Trường:</b> ${EVIDENCE_DRIVE_URL}</p>
+
+      <h3>PHẦN II. HƯỚNG DẪN ĐĂNG NHẬP &amp; QUY TẮC LƯU DỮ LIỆU</h3>
+      <p>1. <b>Đăng nhập nhanh:</b> Tại màn hình Đăng nhập, mục <b>1. Chọn Tổ chuyên môn / Bộ phận công tác</b> mặc định hiển thị nhóm <i>Ban Giám hiệu &amp; Quản trị viên</i>; giáo viên chọn đúng Tổ của mình (ví dụ: <i>Tổ Toán - Tin</i>, <i>Tổ Ngữ văn</i>, <i>Tổ Văn phòng</i>...) để lọc ngay danh sách tổ. Mật khẩu mặc định ban đầu là <b>123456</b> (khuyến nghị bấm nút <b>Đổi MK</b> trên thanh tiêu đề để đặt mật khẩu riêng; nếu quên mật khẩu thì liên hệ <b>Tổ trưởng</b> hoặc <b>Admin</b> để cấp lại).</p>
+      <p>2. <b>Quy tắc Lưu &amp; Đồng bộ Cloud:</b> Đầu phiên bấm <b>Tải từ Cloud</b>; sau khi nhập điểm xong bấm nút <b>Lưu dữ liệu</b> (hoặc <b>Lưu &amp; Đẩy lên Cloud</b>) ở cuối bảng để ghi nhận dữ liệu lên máy chủ Google Sheets của Trường.</p>
+
+      <h3>PHẦN III. HƯỚNG DẪN TỪNG BƯỚC CHO TỪNG NHÓM NGƯỜI DÙNG</h3>
+
+      <p><b>1. Đối với Giáo viên, Viên chức hỗ trợ (Thư viện, Thiết bị, Y tế, Văn thư) &amp; Người lao động hợp đồng (Bảo vệ, Phục vụ):</b></p>
+      <p>• <b>Bước 1 (Ký nhận việc đầu quý):</b> Vào <b>Phân hệ 2 (KPI Quý)</b>, chọn đúng kỳ đánh giá (<i>Quý I, Quý II, Quý III</i>), kiểm tra danh mục công việc cá nhân đã được giao (đủ 6 Trục = 70,00 điểm) và bấm <b>✓ Ký Nhận việc (BM 02)</b> để mở khóa tự đánh giá.</p>
+      <p>• <b>Bước 2:</b> Tại từng dòng công việc, bấm nút <b>Nộp minh chứng</b> &rarr; chọn tệp từ máy tính (ảnh, PDF, Word, Excel ≤ 3MB) để hệ thống tự tải lên <b>Google Drive của Trường</b> hoặc dán đường dẫn vnEdu/iOffice/Drive, bấm <b>Xong &amp; Đóng</b>.</p>
+      <p>• <b>Bước 3:</b> Nhập tỷ lệ <b>SL% / CL% / TĐ%</b> vào cột màu xanh dương <i>Viên chức tự chấm</i> (mức Đạt: 90%, Vượt yêu cầu: 100%) hoặc bấm <b>Xuất BM 03 (.doc/.xls)</b> về điền điểm rồi bấm <b>Nhập điểm từ file BM 03</b>.</p>
+      <p>• <b>Bước 4:</b> Bấm <b>Lưu dữ liệu Quý</b> ở cuối bảng, sau đó bấm <b>✓ Xác nhận tự chấm (Bước 1)</b> trên thanh phê duyệt và bấm <b>Đẩy lên Cloud</b>.</p>
+      <p>• <b>Bước 5 (Cuối năm):</b> Vào <b>Phân hệ 3 (Xếp loại Năm)</b> để tự chấm Tiêu chí chung 30 điểm (<b>Biểu mẫu 07</b>), bấm <b>Lưu dữ liệu Năm</b> và xuất lưu <b>Biểu mẫu 01, 02, 03, 07</b> của cá nhân.</p>
+
+      <p><b>2. Đối với Tổ trưởng chuyên môn (06 Tổ) &amp; Tổ trưởng Tổ Văn phòng (Đ/c Lê Thị Thịnh):</b></p>
+      <p>• <b>Bước 1 (Ký giao việc &amp; Quản lý Tổ):</b> Bấm <b>Ký Giao việc 1 lần cho toàn bộ tổ viên</b> tại Phân hệ 2; sử dụng menu <b>Quản lý Tổ</b> để theo dõi tiến độ giao/nhận việc, tự chấm, minh chứng của từng tổ viên và cấp lại mật khẩu mặc định (<b>123456</b>) cho tổ viên bị quên.</p>
+      <p>• <b>Bước 2 (Chấm điểm thành viên trong tổ):</b> Vào <b>Phân hệ 2 (KPI Quý)</b>, chọn lần lượt từng thành viên trong tổ (hệ thống tự khóa quyền chấm đối với Phó Hiệu trưởng sinh hoạt tại tổ theo đúng Điều 6 Quy chế). Kiểm tra minh chứng trực tuyến, nhập tỷ lệ <b>SL% / CL% / TĐ%</b> vào cột màu xanh lá <i>Người ĐG chấm</i> (hoặc nhập ngược từ file BM 03), bấm <b>Lưu dữ liệu</b> và bấm <b>✓ Xác nhận chấm điểm (Bước 2)</b>.</p>
+      <p>• <b>Bước 3 (Xuất biên bản &amp; tổng hợp họp tổ):</b> Sau khi chấm xong cả tổ, bấm <b>Bảng Tổng hợp Tổ (.doc/.xls)</b> và <b>Biên bản họp Tổ (.doc)</b> để tổ chức họp tổ nhận xét và lưu hồ sơ.</p>
+      <p>• <b>Bước 4 (Tự đánh giá Tổ cuối năm):</b> Vào <b>Phân hệ 4 (Đánh giá 07 Tổ)</b>, chấm trực tuyến 25 tiêu chí (<b>Mẫu TC-06</b>) và cập nhật 12 nhiệm vụ kế hoạch (<b>Mẫu TC-03</b>) hoặc nhập ngược từ file <b>TC-06</b>, tích chọn điều kiện xếp loại xuất sắc của tổ và bấm <b>Lưu đánh giá Tổ &amp; Đẩy Cloud</b>.</p>
+      <p>• <i>Riêng Tổ trưởng Tổ Văn phòng (Đ/c Lê Thị Thịnh):</i> Có thêm quyền xuất <b>Biểu mẫu 06</b> (Tổng hợp xếp loại 84 CBGVNV toàn Trường) và <b>Mẫu TC-05</b> (Tổng hợp xếp loại 07 Tổ) để tham mưu Hiệu trưởng.</p>
+
+      <p><b>3. Đối với Phó Tổ trưởng chuyên môn (bao gồm Đ/c Hoàng Quốc Việt kiêm nhiệm CNTT &amp; CĐS):</b></p>
+      <p>• Tự chấm điểm, nộp minh chứng trực tuyến hồ sơ cá nhân tại <b>Phân hệ 2</b> và <b>Phân hệ 3</b> (do Tổ trưởng trực tiếp chấm điểm); phối hợp với Tổ trưởng rà soát tiến độ chuyên môn của nhóm bộ môn được phân công. Riêng Đ/c Hoàng Quốc Việt thực hiện danh mục kiêm nhiệm CNTT &amp; Chuyển đổi số toàn Trường (19 đầu việc = 70,00đ).</p>
+
+      <p><b>4. Đối với Phó Hiệu trưởng phụ trách Tổ (Đ/c Nguyễn Văn Nam &amp; Đ/c Nguyễn Thị Nhàn):</b></p>
+      <p>• <b>Bước 1:</b> Ký nhận việc, tự chấm điểm và nộp minh chứng hồ sơ cá nhân tại <b>Phân hệ 2</b> và <b>Phân hệ 3</b> (do Hiệu trưởng Đào Văn Duẩn trực tiếp chấm điểm).</p>
+      <p>• <b>Bước 2 (Giao việc &amp; Chấm điểm Tổ trưởng phụ trách):</b> Ký giao việc và chấm điểm cho <b>03 Tổ trưởng</b> thuộc phạm vi phụ trách (PHT Nam: <i>Toán - Tin, Hóa - Sinh, Tổ hợp</i>; PHT Nhàn: <i>Ngữ văn, Tiếng Anh, Văn phòng</i>).</p>
+      <p>• <b>Bước 3 (Thẩm định toàn bộ Tổ):</b> Theo dõi thanh tiến độ ngay đầu Phân hệ 2 hoặc menu <b>Quản lý Tổ</b>; khi <b>100% thành viên trong tổ</b> hoàn tất Bước 1 &amp; Bước 2, bấm nút <b>Thẩm định toàn bộ Tổ (Bước 3)</b>.</p>
+      <p>• <b>Bước 4 (Thẩm định đánh giá Tổ cuối năm):</b> Vào <b>Phân hệ 4 (Đánh giá 07 Tổ)</b>, chấm cột <i>Thẩm định (0–4)</i> trên <b>Mẫu TC-06</b> và nhập ý kiến thẩm định của PHT vào <b>Mẫu TC-02</b>.</p>
+
+      <p><b>5. Đối với Hiệu trưởng Trường THPT Nam Trực (Đ/c Đào Văn Duẩn):</b></p>
+      <p>• Ký giao &amp; phê duyệt 1 lần cho <b>02 Phó Hiệu trưởng</b> và <b>Tổ trưởng Tổ Vật lý - CN</b>; bấm <b>✓ HT Ký xác nhận toàn Trường</b> cho các phiếu BM 02; trực tiếp chấm điểm 02 PHT và thẩm định Tổ Vật lý - CN.</p>
+      <p>• Bấm <b>✓ Duyệt &amp; khóa sổ (Bước 4)</b> cuối mỗi quý; cấu hình trần HTXS (<b>20%</b> hoặc <b>25%</b>) tại Phân hệ 6 và xuất <b>Biểu mẫu 06</b>, <b>Mẫu TC-05</b> ban hành Quyết định công nhận xếp loại toàn Trường.</p>
+
+      <p><b>6. Đối với Quản trị viên kỹ thuật hệ thống (Tài khoản Admin):</b></p>
+      <p>• Vào <b>Phân hệ 6 (Hồ sơ &amp; Cloud)</b> để quản trị <b>05 mô-đun khai báo &amp; vận hành hệ thống</b>: (1) Khai báo Đa Năm học &amp; Thông tin Đơn vị; (2) Nhập PCCM &amp; Kiêm nhiệm tự động gán đầu việc; (3) Quản lý Tổ, Danh mục 17 Vị trí việc làm &amp; Nạp danh sách CBGVNV từ vnEdu; (4) Sao lưu &amp; Phục hồi mốc Quý/Năm (.JSON); (5) Cấp lại mật khẩu, cấu hình URL Google Apps Script &amp; ID thư mục gốc Google Drive.</p>
+      <p>• Vào <b>Phân hệ 7 (Nhật ký Admin)</b> để tra cứu lịch sử thao tác chi tiết đến từng giây của toàn bộ 85 tài khoản theo 05 bộ lọc và xuất báo cáo.</p>
+
+      <h3>PHẦN IV. LỊCH TRÌNH THỰC HIỆN NĂM HỌC 2026 – 2027 (PHỤ LỤC 4)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:6%">TT</th>
+            <th style="width:46%">Nội dung công việc</th>
+            <th style="width:26%">Người thực hiện</th>
+            <th style="width:22%">Thời hạn hoàn thành</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="center">1</td><td>Phê duyệt Phiếu giao nhiệm vụ Quý I, Quý II (Biểu mẫu 02)</td><td>Hiệu trưởng; Tổ trưởng</td><td class="center bold">Chậm nhất 07/12/2026</td></tr>
+          <tr><td class="center">2</td><td>Giao nhiệm vụ cho 07 Tổ (Mẫu TC-01)</td><td>Hiệu trưởng</td><td class="center bold">Chậm nhất 15/12/2026</td></tr>
+          <tr><td class="center">3</td><td>Tự chấm, nộp minh chứng Drive, chấm điểm &amp; khóa sổ Quý I</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 25/12/2026</td></tr>
+          <tr><td class="center">4</td><td>Rà soát, giao nhiệm vụ Quý III (Biểu mẫu 02)</td><td>Tổ trưởng; Hiệu trưởng</td><td class="center bold">Chậm nhất 09/3/2027</td></tr>
+          <tr><td class="center">5</td><td>Chấm điểm, phê duyệt Quý II &amp; tổng hợp kết quả 06 tháng</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 19/3/2027</td></tr>
+          <tr><td class="center">6</td><td>Tổ tự đánh giá cuối năm (Mẫu TC-02 đến TC-04, TC-06)</td><td>Tổ trưởng</td><td class="center bold">Chậm nhất 05/6/2027</td></tr>
+          <tr><td class="center">7</td><td>Chấm điểm, phê duyệt kết quả Quý III</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 08/6/2027</td></tr>
+          <tr><td class="center">8</td><td>Thẩm định, tổng hợp &amp; quyết định xếp loại 07 Tổ (Mẫu TC-05)</td><td>PHT; Tổ VP; Hiệu trưởng</td><td class="center bold">Chậm nhất 10/6/2027</td></tr>
+          <tr><td class="center">9</td><td>Chấm Tiêu chí chung (BM 07) &amp; tự đánh giá cuối năm (BM 01)</td><td>Toàn thể CBGVNV</td><td class="center bold">Chậm nhất 12/6/2027</td></tr>
+          <tr><td class="center">10</td><td>Họp tổ nhận xét, đánh giá viên chức, CBQL; BGH (BM 05)</td><td>Tổ trưởng; Hiệu trưởng; PHT</td><td class="center bold">Chậm nhất 16/6/2027</td></tr>
+          <tr><td class="center">11</td><td>Đối chiếu tỷ lệ 20%/25%, Hiệu trưởng quyết định xếp loại (BM 06)</td><td>Hiệu trưởng</td><td class="center bold">Chậm nhất 25/6/2027</td></tr>
+        </tbody>
+      </table>
+
+      <h3>PHẦN V. CÂU HỎI THƯỜNG GẶP (FAQ)</h3>
+      <p><b>• Nên dùng file Word (.doc) hay Excel (.xls) khi xuất biểu mẫu?</b> Dùng file <b>Excel (.xls)</b> khi cần kiểm tra công thức tính tự động (KPI%, điểm đạt, trung bình năm, trần 20%/25%) hoặc nhập điểm nhanh trên bảng tính rồi nạp ngược lại phần mềm; dùng file <b>Word (.doc)</b> khi in ấn, ký trực tiếp/ký số và đóng tập lưu trữ hồ sơ hành chính.</p>
+      <p><b>• Tệp minh chứng tải lên nằm ở đâu và giới hạn bao nhiêu MB?</b> Khi kết nối Google Apps Script của Trường, tệp tải lên (tối đa <b>3 MB/tệp</b>) được lưu tự động vào thư mục <code>Minh_Chung_THPT_Nam_Truc_2026_2027</code> trên Google Drive chung của Trường và gắn đường link mở trực tiếp trong hồ sơ.</p>
+
+      <table class="no-border" style="margin-top:14pt;">
+        <tr>
+          <td class="center" style="width:50%"><b>BỘ PHẬN QUẢN TRỊ HỆ THỐNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2026</i><br/><b>HIỆU TRƯỞNG</b><br/><i>(Ký, đóng dấu)</i><br/><br/><br/><b>Đào Văn Duẩn</b></td>
+        </tr>
+      </table>
     `;
-    downloadWordHtml('Tai_lieu_Huong_dan_Su_dung_KPI_THPT_Nam_Truc.doc', 'Hướng dẫn sử dụng', html, false);
+    downloadWordHtml('Tai_lieu_Huong_dan_Su_dung_KPI_THPT_Nam_Truc.doc', 'Hướng dẫn sử dụng chi tiết', html, false);
   };
 
   const exportPositionCatalogsWord = () => {
@@ -6056,6 +6169,43 @@ function MainApp() {
                 </div>
               )}
 
+              {/* Thanh cảnh báo tổng điểm giao quý & sao chép đầu việc sang quý khác */}
+              {canEditEval && (
+                <div className="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-slate-800">
+                      Tổng điểm giao {selectedQuarter}:{' '}
+                      <b className={Math.abs(qTotalAssigned - 70) > 0.01 ? 'text-red-600' : 'text-emerald-800'}>
+                        {fmtVN(qTotalAssigned)} / 70,00 điểm
+                      </b>
+                    </span>
+                    {Math.abs(qTotalAssigned - 70) > 0.01 && (
+                      <span className="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[11px]">
+                        ⚠ Cần điều chỉnh điểm giao các đầu việc cho đúng tổng 70,00đ (Điều 16 Quy chế)
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                      <CopyPlus className="w-3.5 h-3.5 text-blue-700" />
+                      Nhân bản đầu việc sang:
+                    </span>
+                    {['Q1', 'Q2', 'Q3']
+                      .filter((qOther) => qOther !== selectedQuarter)
+                      .map((qOther) => (
+                        <button
+                          key={qOther}
+                          type="button"
+                          onClick={() => handleCopyTasksToNextQuarter(qOther)}
+                          className="px-2 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-[11px] font-bold text-blue-900"
+                        >
+                          Quý {qOther.replace('Q', '')}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+
               {/* Thanh tiến độ phê duyệt 4 bước của hồ sơ cá nhân */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
                 {[
@@ -6518,7 +6668,7 @@ function MainApp() {
                   </h3>
                   <p className="text-xs text-slate-500">
                     Tự động tính trung bình điểm B 3 quý, cộng điểm A (BM 07) và đối chiếu trần HTXS{' '}
-                    <b>{appData.schoolExcellent25 ? '25% ([N ÷ 5])' : '20% ([N ÷ 6])'}</b>
+                    <b>{appData.schoolExcellent25 ? '25% ([N ÷ 5])' : '20% ([N ÷ 6])'}</b> theo từng nhóm tương đồng
                   </p>
                 </div>
                 {canExportSchoolSummaryForms && (
@@ -6578,7 +6728,15 @@ function MainApp() {
                           <td className="p-2 text-center font-bold text-indigo-900">{fmtVN(m.aScore)}</td>
                           <td className="p-2 text-center font-extrabold text-emerald-800">{fmtVN(m.totalYear)}</td>
                           <td className="p-2 text-center">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                m.finalRank === 'Hoàn thành xuất sắc NV'
+                                  ? 'bg-amber-100 text-amber-900'
+                                  : m.finalRank === 'Hoàn thành tốt nhiệm vụ'
+                                  ? 'bg-emerald-100 text-emerald-900'
+                                  : 'bg-slate-100 text-slate-700'
+                              }`}
+                            >
                               {m.finalRank}
                             </span>
                           </td>
@@ -6606,21 +6764,64 @@ function MainApp() {
                     className="p-2 rounded-xl border-2 border-blue-300 bg-white text-xs font-extrabold text-blue-950"
                   >
                     {visibleDepartments.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
                     ))}
                   </select>
                 </div>
+
                 <div className="flex flex-wrap gap-1.5">
-                  <button type="button" onClick={() => exportTC01Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">TC-01 (.doc)</button>
-                  <button type="button" onClick={() => exportTC02Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">TC-02 (.doc)</button>
-                  <button type="button" onClick={() => exportTC03Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">TC-03 (.doc)</button>
-                  <button type="button" onClick={() => exportTC06Word(selectedOrgId)} className="px-2.5 py-1.5 rounded-xl bg-blue-700 text-white text-xs font-bold">TC-06 (.doc)</button>
-                  <button type="button" onClick={() => exportTC06Excel(selectedOrgId)} className="px-2.5 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">TC-06 (.xls)</button>
-                  <button type="button" onClick={() => { setTc06ImportError(''); setTc06PreviewRows([]); setTc06ImportModal(true); }} className="px-2.5 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold flex items-center gap-1">
-                    <Upload className="w-3.5 h-3.5" /> Nhập TC-06
+                  <button
+                    type="button"
+                    onClick={() => exportTC01Word(selectedOrgId)}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold"
+                  >
+                    TC-01 (.doc)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportTC02Word(selectedOrgId)}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold"
+                  >
+                    TC-02 (.doc)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportTC03Word(selectedOrgId)}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold"
+                  >
+                    TC-03 (.doc)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportTC06Word(selectedOrgId)}
+                    className="px-2.5 py-1.5 rounded-xl bg-blue-700 text-white text-xs font-bold"
+                  >
+                    TC-06 (.doc)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportTC06Excel(selectedOrgId)}
+                    className="px-2.5 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold"
+                  >
+                    TC-06 (.xls)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTc06ImportError('');
+                      setTc06PreviewRows([]);
+                      setTc06ImportModal(true);
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold flex items-center gap-1"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Nhập TC-06
                   </button>
                 </div>
               </div>
+
               <div className="flex gap-2 border-t border-slate-100 pt-3">
                 {[
                   { id: 'TC06', label: 'Bảng chấm 25 Tiêu chí Tổ (Mẫu TC-06)' },
@@ -6632,7 +6833,9 @@ function MainApp() {
                     type="button"
                     onClick={() => setOrgSubTab(st.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
-                      orgSubTab === st.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-300'
+                      orgSubTab === st.id
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-slate-50 text-slate-700 border-slate-300'
                     }`}
                   >
                     {st.label}
@@ -6646,16 +6849,24 @@ function MainApp() {
               const orgEval = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
               const orgSt = calcOrgStats(deptObj.id);
               const canSelfOrg = currentUser.id === 'ADMIN' || currentUser.id === deptObj.headId;
-              const canEvalOrg = currentUser.id === 'ADMIN' || currentUser.id === 101 || currentUser.id === deptObj.phtId;
+              const canEvalOrg =
+                currentUser.id === 'ADMIN' || currentUser.id === 101 || currentUser.id === deptObj.phtId;
 
               if (orgSubTab === 'TC05') {
                 return (
                   <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-extrabold text-slate-900 uppercase">MẪU TC-05 — TỔNG HỢP XẾP LOẠI CÁC TỔ ({activeYear})</h3>
+                      <h3 className="text-sm font-extrabold text-slate-900 uppercase">
+                        MẪU TC-05 — BẢNG TỔNG HỢP XẾP LOẠI CHẤT LƯỢNG CÁC TỔ ({activeYear})
+                      </h3>
                       {canExportSchoolSummaryForms && (
-                        <button type="button" onClick={exportTC05Word} className="px-3 py-1.5 rounded-xl bg-blue-700 text-white text-xs font-bold flex items-center gap-1">
-                          <Download className="w-3.5 h-3.5" /> Xuất Mẫu TC-05 (.doc)
+                        <button
+                          type="button"
+                          onClick={exportTC05Word}
+                          className="px-3 py-1.5 rounded-xl bg-blue-700 text-white text-xs font-bold flex items-center gap-1"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Xuất Mẫu TC-05 (.doc)
                         </button>
                       )}
                     </div>
@@ -6665,8 +6876,11 @@ function MainApp() {
                           <tr>
                             <th className="p-2.5 text-center w-10">TT</th>
                             <th className="p-2.5">Tổ chuyên môn / Văn phòng</th>
-                            <th className="p-2.5 text-center">Tự chấm</th>
-                            <th className="p-2.5 text-center">Thẩm định</th>
+                            <th className="p-2.5 text-center">Tự chấm A (/30)</th>
+                            <th className="p-2.5 text-center">Tự chấm B (/70)</th>
+                            <th className="p-2.5 text-center">Tổng tự chấm</th>
+                            <th className="p-2.5 text-center">Tổng thẩm định</th>
+                            <th className="p-2.5 text-center">Đủ ĐK HTXS</th>
                             <th className="p-2.5 text-center">Xếp loại đề xuất</th>
                           </tr>
                         </thead>
@@ -6677,14 +6891,140 @@ function MainApp() {
                               <tr key={d.id} className="hover:bg-slate-50">
                                 <td className="p-2 text-center">{idx + 1}</td>
                                 <td className="p-2 font-bold text-slate-900">{d.name}</td>
+                                <td className="p-2 text-center">{fmtVN(s.selfA)}</td>
+                                <td className="p-2 text-center">{fmtVN(s.selfB)}</td>
                                 <td className="p-2 text-center font-bold">{fmtVN(s.selfTotal)}</td>
                                 <td className="p-2 text-center font-extrabold text-emerald-800">{fmtVN(s.evalTotal)}</td>
+                                <td className="p-2 text-center">{s.isEligibleHTXS ? '✓ Đủ ĐK' : 'Chưa đủ'}</td>
                                 <td className="p-2 text-center font-bold text-blue-900">{s.rank}</td>
                               </tr>
                             );
                           })}
                         </tbody>
                       </table>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (orgSubTab === 'TC03') {
+                const taskList = deptObj.id === 'VAN_PHONG' ? ORG_TASKS_VP : ORG_TASKS_CM;
+                return (
+                  <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+                    <h3 className="text-sm font-extrabold text-slate-900 uppercase">
+                      MẪU TC-03 — SỔ THEO DÕI KẾT QUẢ THỰC HIỆN NHIỆM VỤ CỦA {deptObj.name.toUpperCase()}
+                    </h3>
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
+                          <tr>
+                            <th className="p-2 text-center w-14">Mã</th>
+                            <th className="p-2">Nhiệm vụ theo kế hoạch</th>
+                            <th className="p-2 w-60">Kết quả thực hiện lũy kế</th>
+                            <th className="p-2 text-center w-20">Tỷ lệ %</th>
+                            <th className="p-2 text-center w-20">Mức (0-4)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {taskList.map((t) => {
+                            const tr = orgEval.taskTrack?.[t.code] || {};
+                            return (
+                              <tr key={t.code}>
+                                <td className="p-2 text-center font-bold text-blue-900">{t.code}</td>
+                                <td className="p-2">
+                                  <div className="font-semibold">{t.name}</div>
+                                  <div className="text-[10.5px] text-slate-500">Sản phẩm: {t.product}</div>
+                                </td>
+                                <td className="p-2">
+                                  <input
+                                    type="text"
+                                    disabled={!canSelfOrg && !canEvalOrg}
+                                    value={tr.resultText || ''}
+                                    onChange={(e) =>
+                                      setAppData((prev) => ({
+                                        ...prev,
+                                        orgEvaluations: {
+                                          ...prev.orgEvaluations,
+                                          [deptObj.id]: {
+                                            ...orgEval,
+                                            taskTrack: {
+                                              ...orgEval.taskTrack,
+                                              [t.code]: { ...tr, resultText: e.target.value },
+                                            },
+                                          },
+                                        },
+                                      }))
+                                    }
+                                    placeholder="Nhập kết quả thực tế..."
+                                    className="w-full p-1.5 rounded border border-slate-300"
+                                  />
+                                </td>
+                                <td className="p-2 text-center">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    disabled={!canSelfOrg && !canEvalOrg}
+                                    value={tr.completionPct || 0}
+                                    onChange={(e) =>
+                                      setAppData((prev) => ({
+                                        ...prev,
+                                        orgEvaluations: {
+                                          ...prev.orgEvaluations,
+                                          [deptObj.id]: {
+                                            ...orgEval,
+                                            taskTrack: {
+                                              ...orgEval.taskTrack,
+                                              [t.code]: { ...tr, completionPct: Number(e.target.value) || 0 },
+                                            },
+                                          },
+                                        },
+                                      }))
+                                    }
+                                    className="w-16 p-1 text-center rounded border border-slate-300 font-bold"
+                                  />
+                                </td>
+                                <td className="p-2 text-center">
+                                  <select
+                                    disabled={!canSelfOrg && !canEvalOrg}
+                                    value={tr.level || 0}
+                                    onChange={(e) =>
+                                      setAppData((prev) => ({
+                                        ...prev,
+                                        orgEvaluations: {
+                                          ...prev.orgEvaluations,
+                                          [deptObj.id]: {
+                                            ...orgEval,
+                                            taskTrack: {
+                                              ...orgEval.taskTrack,
+                                              [t.code]: { ...tr, level: Number(e.target.value) || 0 },
+                                            },
+                                          },
+                                        },
+                                      }))
+                                    }
+                                    className="p-1 rounded border border-slate-300 font-bold"
+                                  >
+                                    {[0, 1, 2, 3, 4].map((lv) => (
+                                      <option key={lv} value={lv}>{lv}</option>
+                                    ))}
+                                  </select>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleExplicitSave(`Cập nhật Sổ TC-03 ${deptObj.name}`, true)}
+                        className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                      >
+                        <Save className="w-4 h-4" />
+                        Lưu Sổ TC-03 &amp; Đẩy Cloud
+                      </button>
                     </div>
                   </div>
                 );
@@ -6697,9 +7037,64 @@ function MainApp() {
                       MẪU TC-06 — BẢNG CHẤM CHI TIẾT 25 TIÊU CHÍ CỦA {deptObj.name.toUpperCase()}
                     </h3>
                     <div className="text-xs font-extrabold">
-                      Tự chấm: <span className="text-blue-800">{fmtVN(orgSt.selfTotal)}/100đ</span> • Thẩm định: <span className="text-emerald-800">{fmtVN(orgSt.evalTotal)}/100đ</span>
+                      Tự chấm: <span className="text-blue-800">{fmtVN(orgSt.selfTotal)}/100đ</span> •{' '}
+                      Thẩm định: <span className="text-emerald-800">{fmtVN(orgSt.evalTotal)}/100đ</span> •{' '}
+                      Xếp loại: <span className="text-amber-800">{orgSt.rank}</span>
                     </div>
                   </div>
+
+                  {/* Điều kiện xếp loại HTXS của Tổ */}
+                  <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap gap-4 text-xs font-semibold">
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(orgEval.condAllOnTime)}
+                        onChange={(e) =>
+                          setAppData((prev) => ({
+                            ...prev,
+                            orgEvaluations: {
+                              ...prev.orgEvaluations,
+                              [deptObj.id]: { ...orgEval, condAllOnTime: e.target.checked },
+                            },
+                          }))
+                        }
+                      />
+                      100% nhiệm vụ hoàn thành đúng hạn
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(orgEval.cond30Exceeded)}
+                        onChange={(e) =>
+                          setAppData((prev) => ({
+                            ...prev,
+                            orgEvaluations: {
+                              ...prev.orgEvaluations,
+                              [deptObj.id]: { ...orgEval, cond30Exceeded: e.target.checked },
+                            },
+                          }))
+                        }
+                      />
+                      ≥ 30% nhiệm vụ vượt mức
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(orgEval.condFixedIssues)}
+                        onChange={(e) =>
+                          setAppData((prev) => ({
+                            ...prev,
+                            orgEvaluations: {
+                              ...prev.orgEvaluations,
+                              [deptObj.id]: { ...orgEval, condFixedIssues: e.target.checked },
+                            },
+                          }))
+                        }
+                      />
+                      Đã khắc phục hết hạn chế được chỉ ra
+                    </label>
+                  </div>
+
                   <div className="overflow-x-auto border border-slate-200 rounded-xl">
                     <table className="w-full text-xs text-left">
                       <thead className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
@@ -6707,13 +7102,17 @@ function MainApp() {
                           <th className="p-2 text-center w-14">Mã</th>
                           <th className="p-2">Tiêu chí đánh giá chất lượng Tổ</th>
                           <th className="p-2 text-center w-16">Tối đa</th>
-                          <th className="p-2 text-center w-24 bg-blue-50">Tổ chấm</th>
-                          <th className="p-2 text-center w-24 bg-emerald-50">Thẩm định</th>
+                          <th className="p-2 text-center w-24 bg-blue-50">Tổ chấm (0-4)</th>
+                          <th className="p-2 text-center w-20 bg-blue-50">Điểm Tổ</th>
+                          <th className="p-2 text-center w-24 bg-emerald-50">Thẩm định (0-4)</th>
+                          <th className="p-2 text-center w-20 bg-emerald-50">Điểm TĐ</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
                         {ORG_CRITERIA_25.map((c) => {
                           const sc = orgEval.scores?.[c.id] || { selfLevel: 0, evalLevel: 0 };
+                          const sPts = round2((c.max * (Number(sc.selfLevel) || 0)) / 4);
+                          const ePts = round2((c.max * (Number(sc.evalLevel) || 0)) / 4);
                           return (
                             <tr key={c.id} className="hover:bg-slate-50">
                               <td className="p-2 text-center font-bold text-blue-900">{c.id}</td>
@@ -6729,15 +7128,24 @@ function MainApp() {
                                       ...prev,
                                       orgEvaluations: {
                                         ...prev.orgEvaluations,
-                                        [deptObj.id]: { ...orgEval, scores: { ...orgEval.scores, [c.id]: { ...sc, selfLevel: lv } } },
+                                        [deptObj.id]: {
+                                          ...orgEval,
+                                          scores: {
+                                            ...orgEval.scores,
+                                            [c.id]: { ...sc, selfLevel: lv },
+                                          },
+                                        },
                                       },
                                     }));
                                   }}
                                   className="p-1 rounded border border-blue-200 font-bold"
                                 >
-                                  {[0, 1, 2, 3, 4].map((lv) => <option key={lv} value={lv}>Mức {lv}</option>)}
+                                  {[0, 1, 2, 3, 4].map((lv) => (
+                                    <option key={lv} value={lv}>Mức {lv}</option>
+                                  ))}
                                 </select>
                               </td>
+                              <td className="p-2 text-center font-bold text-blue-900 bg-blue-50/40">{fmtVN(sPts)}</td>
                               <td className="p-2 text-center bg-emerald-50/40">
                                 <select
                                   disabled={!canEvalOrg}
@@ -6748,20 +7156,40 @@ function MainApp() {
                                       ...prev,
                                       orgEvaluations: {
                                         ...prev.orgEvaluations,
-                                        [deptObj.id]: { ...orgEval, scores: { ...orgEval.scores, [c.id]: { ...sc, evalLevel: lv } } },
+                                        [deptObj.id]: {
+                                          ...orgEval,
+                                          scores: {
+                                            ...orgEval.scores,
+                                            [c.id]: { ...sc, evalLevel: lv },
+                                          },
+                                        },
                                       },
                                     }));
                                   }}
                                   className="p-1 rounded border border-emerald-200 font-bold"
                                 >
-                                  {[0, 1, 2, 3, 4].map((lv) => <option key={lv} value={lv}>Mức {lv}</option>)}
+                                  {[0, 1, 2, 3, 4].map((lv) => (
+                                    <option key={lv} value={lv}>Mức {lv}</option>
+                                  ))}
                                 </select>
                               </td>
+                              <td className="p-2 text-center font-bold text-emerald-900 bg-emerald-50/40">{fmtVN(ePts)}</td>
                             </tr>
                           );
                         })}
                       </tbody>
                     </table>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleExplicitSave(`Đánh giá Tổ ${deptObj.name}`, true)}
+                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
+                    >
+                      <Save className="w-4 h-4" />
+                      Lưu đánh giá Tổ &amp; Đẩy Cloud
+                    </button>
                   </div>
                 </div>
               );
@@ -6773,75 +7201,1170 @@ function MainApp() {
         {/* PHÂN HỆ 5: TRUNG TÂM XUẤT BIỂU MẪU WORD (.DOC) & EXCEL (.XLS)      */}
         {/* ================================================================== */}
         {activeTab === 'exports' && targetStaff && (
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-            <h2 className="text-base font-extrabold text-slate-900 uppercase border-b border-slate-200 pb-3">
-              5. TRUNG TÂM XUẤT BIỂU MẪU WORD (.DOC) &amp; EXCEL (.XLS)
-            </h2>
-            <div className="flex flex-wrap gap-2.5">
-              <button type="button" onClick={() => exportBM02Word(targetStaff, selectedQuarter)} className="px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-300 text-xs font-bold">Biểu mẫu 02 (.doc)</button>
-              <button type="button" onClick={() => exportBM03Word(targetStaff, selectedQuarter)} className="px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-300 text-xs font-bold">Biểu mẫu 03 (.doc)</button>
-              <button type="button" onClick={() => exportBM03Excel(targetStaff, selectedQuarter)} className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-bold">Biểu mẫu 03 (.xls)</button>
-              <button type="button" onClick={() => exportBM01Word(targetStaff)} className="px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-300 text-xs font-bold">Biểu mẫu 01 (.doc)</button>
-              <button type="button" onClick={() => exportBM07Word(targetStaff)} className="px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-300 text-xs font-bold">Biểu mẫu 07 (.doc)</button>
+          <div className="space-y-6">
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+              <div className="border-b border-slate-200 pb-3">
+                <h2 className="text-base font-extrabold text-slate-900 uppercase">
+                  5. TRUNG TÂM XUẤT BIỂU MẪU HÀNH CHÍNH WORD (.DOC) &amp; BẢNG TÍNH EXCEL (.XLS)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Xuất đúng chuẩn Phụ lục 5 &amp; Phụ lục 6 {schoolConfig.regulationRef} — Năm học {activeYear}
+                </p>
+              </div>
+
+              {/* Khối A: Biểu mẫu cá nhân */}
+              <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-3">
+                <div className="text-xs font-extrabold text-blue-950 uppercase">
+                  A. Biểu mẫu Cá nhân (Đang chọn: {targetStaff.name} — Kỳ {selectedQuarter})
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => exportBM02Word(targetStaff, selectedQuarter)}
+                    className="p-3 rounded-xl bg-white hover:bg-blue-100 border border-blue-300 text-left text-xs font-bold flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4 text-blue-700 shrink-0" />
+                    <div>
+                      <div>Biểu mẫu 02 (.doc)</div>
+                      <div className="text-[10px] font-normal text-slate-500">Phiếu giao nhiệm vụ quý</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportBM03Word(targetStaff, selectedQuarter)}
+                    className="p-3 rounded-xl bg-white hover:bg-blue-100 border border-blue-300 text-left text-xs font-bold flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4 text-blue-700 shrink-0" />
+                    <div>
+                      <div>Biểu mẫu 03 (.doc)</div>
+                      <div className="text-[10px] font-normal text-slate-500">Bảng tính điểm KPI quý</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportBM03Excel(targetStaff, selectedQuarter)}
+                    className="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-left text-xs font-bold flex items-center gap-2"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <div>
+                      <div>Biểu mẫu 03 (.xls)</div>
+                      <div className="text-[10px] font-normal text-emerald-700">Excel có sẵn công thức</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportBM01Word(targetStaff)}
+                    className="p-3 rounded-xl bg-white hover:bg-blue-100 border border-blue-300 text-left text-xs font-bold flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4 text-blue-700 shrink-0" />
+                    <div>
+                      <div>Biểu mẫu 01 (.doc)</div>
+                      <div className="text-[10px] font-normal text-slate-500">Phiếu xếp loại năm cá nhân</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportBM07Word(targetStaff)}
+                    className="p-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-left text-xs font-bold flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4 text-indigo-700 shrink-0" />
+                    <div>
+                      <div>Biểu mẫu 07 (.doc)</div>
+                      <div className="text-[10px] font-normal text-slate-500">Bảng chấm Tiêu chí chung 30đ</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* Khối B: Biểu mẫu Tổ */}
+              {canExportOrgForms(selectedOrgId) && (
+                <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-3">
+                  <div className="text-xs font-extrabold text-indigo-950 uppercase">
+                    B. Biểu mẫu Tập thể Tổ ({activeDepartments.find((d) => d.id === selectedOrgId)?.name})
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => exportQuarterlyOrgSummaryWord(selectedOrgId, selectedQuarter)}
+                      className="p-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-left text-xs font-bold"
+                    >
+                      Tổng hợp KPI Quý (.doc)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportQuarterlyOrgSummaryExcel(selectedOrgId, selectedQuarter)}
+                      className="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-left text-xs font-bold text-emerald-900"
+                    >
+                      Tổng hợp KPI Quý (.xls)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportQuarterlyOrgMinutesWord(selectedOrgId, selectedQuarter)}
+                      className="p-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-left text-xs font-bold"
+                    >
+                      Biên bản họp Quý (.doc)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportBM04Word(selectedOrgId)}
+                      className="p-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-left text-xs font-bold"
+                    >
+                      Biểu mẫu 04 Năm (.doc)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportBM04Excel(selectedOrgId)}
+                      className="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-left text-xs font-bold text-emerald-900"
+                    >
+                      Biểu mẫu 04 Năm (.xls)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportBM05Word(selectedOrgId)}
+                      className="p-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-left text-xs font-bold"
+                    >
+                      Biểu mẫu 05 Biên bản năm (.doc)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportTC04Word(selectedOrgId)}
+                      className="p-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-left text-xs font-bold"
+                    >
+                      Mẫu TC-04 Minh chứng Tổ (.doc)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportTC06Word(selectedOrgId)}
+                      className="p-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-left text-xs font-bold"
+                    >
+                      Mẫu TC-06 Chấm điểm Tổ (.doc)
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Khối C: Biểu mẫu Tổng hợp toàn Trường */}
               {canExportSchoolSummaryForms && (
-                <>
-                  <button type="button" onClick={exportBM06Word} className="px-4 py-2.5 rounded-xl bg-amber-700 text-white text-xs font-bold">Biểu mẫu 06 Toàn Trường (.doc)</button>
-                  <button type="button" onClick={exportTC05Word} className="px-4 py-2.5 rounded-xl bg-blue-800 text-white text-xs font-bold">Mẫu TC-05 Toàn Trường (.doc)</button>
-                </>
+                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-3">
+                  <div className="text-xs font-extrabold text-amber-950 uppercase">
+                    C. Biểu mẫu Tổng hợp Toàn Trường ({schoolConfig.schoolName})
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      onClick={exportBM06Word}
+                      className="px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold"
+                    >
+                      Biểu mẫu 06 Toàn Trường (.doc)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exportBM06Excel}
+                      className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+                    >
+                      Biểu mẫu 06 Toàn Trường (.xls)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exportTC05Word}
+                      className="px-4 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-xs font-bold"
+                    >
+                      Mẫu TC-05 Tổng hợp 07 Tổ (.doc)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exportPositionCatalogsWord}
+                      className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold"
+                    >
+                      Danh mục 17 Vị trí việc làm (.doc)
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           </div>
         )}
 
         {/* ================================================================== */}
-        {/* PHÂN HỆ 6: HỒ SƠ & CLOUD                                           */}
+        {/* PHÂN HỆ 6: DANH SÁCH HỒ SƠ & QUẢN TRỊ CLOUD / KHAI BÁO ĐA NĂM HỌC  */}
         {/* ================================================================== */}
         {activeTab === 'admin' && (
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-            <h2 className="text-base font-extrabold text-slate-900 uppercase border-b border-slate-200 pb-3">
-              6. DANH SÁCH HỒ SƠ CBGVNV ({visibleStaffArray.length} HỒ SƠ)
-            </h2>
-            <div className="overflow-x-auto max-h-[520px] border border-slate-200 rounded-xl">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-100 font-bold text-slate-700 sticky top-0 border-b border-slate-200">
-                  <tr>
-                    <th className="p-2.5 text-center w-10">TT</th>
-                    <th className="p-2.5">Họ và tên</th>
-                    <th className="p-2.5">Chức vụ / Vị trí</th>
-                    <th className="p-2.5">Tổ công tác</th>
-                    <th className="p-2.5 text-center">Mật khẩu</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {visibleStaffArray.map((s, idx) => (
-                    <tr key={s.id} className="hover:bg-slate-50">
-                      <td className="p-2 text-center text-slate-500">{idx + 1}</td>
-                      <td className="p-2 font-bold text-slate-900">{s.name}</td>
-                      <td className="p-2 text-slate-700">{s.role}</td>
-                      <td className="p-2 text-slate-600">{activeDepartments.find((d) => d.id === s.dept)?.name}</td>
-                      <td className="p-2 text-center">
-                        {currentUser.id === 'ADMIN' ? (
+          <div className="space-y-6">
+            {/* Công cụ Quản trị kỹ thuật & Khai báo Đầu vào dành riêng cho Admin & Hiệu trưởng */}
+            {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
+              <div className="bg-white p-5 rounded-2xl shadow-sm border-2 border-amber-300 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 pb-3">
+                  <div>
+                    <h2 className="text-base font-extrabold text-slate-900">
+                      MÔ-ĐUN KHAI BÁO ĐẦU VÀO (ĐA NĂM HỌC / ĐA TRƯỜNG) &amp; QUẢN TRỊ HỆ THỐNG
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Tách biệt Phần lõi Quy chế &amp; Dữ liệu đầu vào: Khai báo Năm học, Tổ, Vị trí việc làm, Nhập PCCM &amp; Kiêm nhiệm tự động gán đầu việc
+                    </p>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-bold bg-amber-50 px-3 py-2 rounded-xl border border-amber-300">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(appData.schoolExcellent25)}
+                      onChange={(e) => {
+                        setIsDirty(true);
+                        setAppData((prev) => ({ ...prev, schoolExcellent25: e.target.checked }));
+                        appendLog(currentUser, `Đổi cấu hình trần HTXS sang ${e.target.checked ? '25%' : '20%'}`);
+                      }}
+                    />
+                    Trường đạt HTXSNV (Áp dụng trần 25% = [N ÷ 5])
+                  </label>
+                </div>
+
+                {/* THANH CHUYỂN ĐỔI 05 MÔ-ĐUN CON CỦA QUẢN TRỊ ĐẦU VÀO */}
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: 'YEAR_SCHOOL', label: '1. Năm học & Tên Đơn vị', icon: Calendar },
+                    { id: 'PCCM_ASSIGN', label: '2. Nhập PCCM & Kiêm nhiệm → Gán đầu việc', icon: ClipboardCheck },
+                    { id: 'DEPTS_CATALOGS', label: '3. Tổ, VTVL & Nạp CBGVNV', icon: Sliders },
+                    { id: 'BACKUP_RESTORE', label: '4. Sao lưu & Phục hồi Quý/Năm', icon: Archive },
+                    { id: 'PASSWORD_CLOUD', label: '5. Mật khẩu & Cloud Drive', icon: KeyRound },
+                  ].map((sub) => {
+                    const SubIcon = sub.icon;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setAdminSetupSubTab(sub.id)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
+                          adminSetupSubTab === sub.id
+                            ? 'bg-slate-900 text-amber-300 border-slate-900 shadow'
+                            : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                        }`}
+                      >
+                        <SubIcon className="w-3.5 h-3.5" />
+                        {sub.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* MÔ-ĐUN CON 2: NHẬP PHÂN CÔNG CHUYÊN MÔN, KIÊM NHIỆM & TỰ ĐỘNG GÁN ĐẦU VIỆC */}
+                {adminSetupSubTab === 'PCCM_ASSIGN' && (
+                  <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-300 space-y-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-extrabold text-emerald-950 uppercase flex items-center gap-1.5">
+                          <ClipboardCheck className="w-4 h-4 text-emerald-700" />
+                          Nhập Phân công chuyên môn (PCCM), Chủ nhiệm, Kiêm nhiệm &amp; Tự động gán đầu việc (70,00đ/quý)
+                        </div>
+                        <p className="text-slate-600 mt-0.5">
+                          Khi nhập hoặc cập nhật <b>Vị trí việc làm, Lớp giảng dạy, Lớp chủ nhiệm, Bồi dưỡng HSG/IELTS/KHKT, Đoàn thể, Hồ sơ CM</b>, hệ thống tự động sinh lại bộ đầu việc cá nhân hóa tương ứng cho các quý đã chọn.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={exportPccmTemplateExcel}
+                          className="px-3 py-2 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold flex items-center gap-1.5"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                          Xuất bảng PCCM hiện tại (.xls)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPccmBatchText('');
+                            setPccmBatchPreview([]);
+                            setPccmBatchModal(true);
+                          }}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1.5 shadow"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          Nạp bảng PCCM từ Excel / Copy-Paste
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-white border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-slate-700">
+                        💡 <b>Chỉnh sửa nhanh từng người:</b> Bấm nút <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 font-bold">Sửa PCCM</span> ở cột thao tác trong bảng danh sách {allStaffArray.length} CBGVNV ngay bên dưới.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openPccmModalForStaff(allStaffArray[0])}
+                        className="px-3 py-1.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-bold"
+                      >
+                        Mở form nhập PCCM từng người
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* MÔ-ĐUN CON 1: KHAI BÁO NĂM HỌC & THÔNG TIN ĐƠN VỊ (ÁP DỤNG ĐA NĂM HỌC / ĐA TRƯỜNG) */}
+                {adminSetupSubTab === 'YEAR_SCHOOL' && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3 text-xs">
+                      <div className="font-extrabold text-blue-950 uppercase flex items-center gap-1.5">
+                        <Building2 className="w-4 h-4 text-blue-700" />
+                        Thông tin Đơn vị áp dụng (Tự động cập nhật lên Banner &amp; Biểu mẫu)
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Cơ quan chủ quản (đầy đủ)</label>
+                          <input
+                            type="text"
+                            value={schoolConfig.deptEducation}
+                            onChange={(e) =>
+                              setAppData((prev) => ({
+                                ...prev,
+                                schoolConfig: { ...schoolConfig, deptEducation: e.target.value },
+                              }))
+                            }
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Cơ quan chủ quản (viết tắt)</label>
+                          <input
+                            type="text"
+                            value={schoolConfig.deptEducationShort}
+                            onChange={(e) =>
+                              setAppData((prev) => ({
+                                ...prev,
+                                schoolConfig: { ...schoolConfig, deptEducationShort: e.target.value },
+                              }))
+                            }
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Tên Trường / Đơn vị</label>
+                          <input
+                            type="text"
+                            value={schoolConfig.schoolName}
+                            onChange={(e) =>
+                              setAppData((prev) => ({
+                                ...prev,
+                                schoolConfig: { ...schoolConfig, schoolName: e.target.value },
+                              }))
+                            }
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white font-extrabold text-blue-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Căn cứ Quy chế áp dụng</label>
+                          <input
+                            type="text"
+                            value={schoolConfig.regulationRef}
+                            onChange={(e) =>
+                              setAppData((prev) => ({
+                                ...prev,
+                                schoolConfig: { ...schoolConfig, regulationRef: e.target.value },
+                              }))
+                            }
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white font-semibold"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleExplicitSave('Cập nhật thông tin Đơn vị & Quy chế', false)}
+                        className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold flex items-center gap-1.5"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        Lưu thông tin Đơn vị
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3 text-xs">
+                      <div className="font-extrabold text-emerald-950 uppercase flex items-center gap-1.5">
+                        <Calendar className="w-4 h-4 text-emerald-700" />
+                        Quản lý Đa Năm học (Chuyển đổi &amp; Khởi tạo Năm học mới)
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-slate-700">Năm học đang làm việc:</span>
+                        {(schoolConfig.availableYears || [activeYear]).map((yr) => (
+                          <button
+                            key={yr}
+                            type="button"
+                            onClick={() => handleSwitchAcademicYear(yr)}
+                            className={`px-3 py-1.5 rounded-xl font-extrabold border ${
+                              yr === activeYear
+                                ? 'bg-emerald-700 text-white border-emerald-700 shadow'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-100'
+                            }`}
+                          >
+                            {yr} {yr === activeYear ? '✓' : ''}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="pt-2 border-t border-emerald-200 space-y-2">
+                        <div className="font-bold text-slate-800">Khởi tạo Năm học mới (lưu giữ nguyên số liệu năm cũ):</div>
+                        <div className="flex flex-wrap gap-2">
+                          <input
+                            type="text"
+                            value={newYearInput}
+                            onChange={(e) => setNewYearInput(e.target.value)}
+                            placeholder="VD: 2027 - 2028"
+                            className="p-2 rounded-xl border border-slate-300 bg-white font-bold w-40"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleCreateAcademicYear}
+                            className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1 shadow"
+                          >
+                            <PlusCircle className="w-3.5 h-3.5" />
+                            Tạo Năm học mới
+                          </button>
+                        </div>
+                        <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={inheritNewYearStaff}
+                            onChange={(e) => setInheritNewYearStaff(e.target.checked)}
+                          />
+                          Kế thừa danh sách CBGVNV, Tổ, VTVL và mật khẩu sang năm học mới (đặt điểm mới về 0%)
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* MÔ-ĐUN CON 3: TỔ, VTVL & NẠP DANH SÁCH CBGVNV */}
+                {adminSetupSubTab === 'DEPTS_CATALOGS' && (
+                  <div className="space-y-4 text-xs">
+                    {/* Khối Nạp Danh sách CBGVNV & Bổ sung thông tin từ vnEdu */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Khối Nạp Danh sách CBGVNV */}
+                      <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+                        <div className="font-extrabold text-indigo-950 uppercase">
+                          A. Nạp Danh sách CBGVNV &amp; Bổ sung thông tin từ vnEdu (Hiện có: {allStaffArray.length} người)
+                        </div>
+                        <p className="text-slate-600">
+                          Nhập trực tiếp file xuất từ <b>vnEdu (giao_vien.xls)</b> để tự động bổ sung thông tin còn thiếu (Ngày sinh, Giới tính, Trình độ, Môn, SĐT, Email, CCCD, Đảng viên...) hoặc nạp danh sách mẫu.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             onClick={() => {
+                              setVnEduImportPreview([]);
+                              setVnEduPasteText('');
+                              setVnEduImportModal(true);
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-bold flex items-center gap-1.5 shadow"
+                          >
+                            <Upload className="w-3.5 h-3.5 text-amber-300" />
+                            Nhập bổ sung từ vnEdu (.xls)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={exportStaffTemplateExcel}
+                            className="px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-bold flex items-center gap-1.5"
+                          >
+                            <FileSpreadsheet className="w-3.5 h-3.5" />
+                            Tải file mẫu (.xls)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStaffImportPreview([]);
+                              setStaffPasteText('');
+                              setStaffImportModal(true);
+                            }}
+                            className="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold flex items-center gap-1.5"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            Nạp danh sách mẫu
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Khối Quản lý Vị trí việc làm & Danh mục công việc */}
+                      <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+                        <div className="font-extrabold text-teal-950 uppercase">
+                          B. Vị trí việc làm &amp; Danh mục công việc 6 Trục (Hiện có: {activeCatalogs.length} VTVL)
+                        </div>
+                        <p className="text-slate-600">
+                          Tải bảng Excel Danh mục công việc theo vị trí việc làm (70,00 điểm/quý), tùy chỉnh đầu việc hoặc thêm vị trí mới và nạp cập nhật.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={exportCatalogTemplateExcel}
+                            className="px-3 py-2 rounded-xl bg-white hover:bg-teal-100 border border-teal-300 text-teal-900 font-bold flex items-center gap-1.5"
+                          >
+                            <FileSpreadsheet className="w-3.5 h-3.5" />
+                            Tải file mẫu VTVL (.xls)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCatalogImportPreview([]);
+                              setCatalogPasteText('');
+                              setCatalogImportModal(true);
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold flex items-center gap-1.5 shadow"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            Nạp Danh mục VTVL
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Khối Cấu hình Tổ chuyên môn / Văn phòng & Phân công Lãnh đạo phụ trách */}
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                      <div className="font-extrabold text-slate-900 uppercase">
+                        C. Danh sách Tổ chuyên môn / Phòng ban &amp; Phân công Tổ trưởng / Lãnh đạo phụ trách
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {activeDepartments.map((d) => {
+                          const headName = allStaffArray.find((s) => s.id === d.headId)?.name || 'Chưa gắn';
+                          const phtName = allStaffArray.find((s) => s.id === d.phtId)?.name || 'Chưa gắn';
+                          const countMem = allStaffArray.filter((s) => s.dept === d.id).length;
+                          return (
+                            <div key={d.id} className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                              <div className="flex items-center justify-between">
+                                <span className="font-extrabold text-slate-900">{d.name}</span>
+                                <span className="text-[10px] font-mono bg-slate-100 px-1.5 py-0.5 rounded">{d.id} ({countMem})</span>
+                              </div>
+                              <div className="text-[11px] text-slate-600">
+                                Tổ trưởng: <b>{headName}</b> • Phụ trách: <b>{phtName}</b>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-200">
+                        <input
+                          type="text"
+                          value={newDeptForm.id}
+                          onChange={(e) => setNewDeptForm((p) => ({ ...p, id: e.target.value.toUpperCase().replace(/\s+/g, '_') }))}
+                          placeholder="Mã Tổ (VD: TO_NGOAI_NGU)"
+                          className="p-2 rounded-xl border border-slate-300 bg-white font-mono"
+                        />
+                        <input
+                          type="text"
+                          value={newDeptForm.name}
+                          onChange={(e) => setNewDeptForm((p) => ({ ...p, name: e.target.value }))}
+                          placeholder="Tên Tổ chuyên môn / Phòng..."
+                          className="p-2 rounded-xl border border-slate-300 bg-white font-bold"
+                        />
+                        <select
+                          value={newDeptForm.headId}
+                          onChange={(e) => setNewDeptForm((p) => ({ ...p, headId: e.target.value }))}
+                          className="p-2 rounded-xl border border-slate-300 bg-white"
+                        >
+                          <option value="">-- Chọn Tổ trưởng --</option>
+                          {allStaffArray.map((s) => (
+                            <option key={s.id} value={s.id}>{s.name}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={newDeptForm.phtId}
+                          onChange={(e) => setNewDeptForm((p) => ({ ...p, phtId: e.target.value }))}
+                          className="p-2 rounded-xl border border-slate-300 bg-white"
+                        >
+                          <option value="">-- Chọn BGH phụ trách --</option>
+                          {allStaffArray.filter((s) => s.isPrincipal || s.isVicePrincipal).map((s) => (
+                            <option key={s.id} value={s.id}>{s.name}</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!newDeptForm.id || !newDeptForm.name) {
+                              showToast('Vui lòng nhập Mã Tổ và Tên Tổ.', 'error');
+                              return;
+                            }
+                            if (activeDepartments.some((d) => d.id === newDeptForm.id)) {
+                              showToast('Mã Tổ này đã tồn tại.', 'error');
+                              return;
+                            }
+                            const nextDeptObj = {
+                              id: newDeptForm.id,
+                              name: newDeptForm.name,
+                              headId: Number(newDeptForm.headId) || 0,
+                              phtId: Number(newDeptForm.phtId) || 0,
+                            };
+                            setIsDirty(true);
+                            setAppData((prev) => ({
+                              ...prev,
+                              departments: [...(prev.departments || activeDepartments), nextDeptObj],
+                              orgEvaluations: {
+                                ...(prev.orgEvaluations || {}),
+                                [nextDeptObj.id]: createDefaultOrgEval(nextDeptObj),
+                              },
+                            }));
+                            setNewDeptForm({ id: '', name: '', headId: '', phtId: '' });
+                            appendLog(currentUser, `Thêm mới Tổ: ${nextDeptObj.name}`);
+                            showToast(`Đã thêm ${nextDeptObj.name} vào hệ thống!`);
+                          }}
+                          className="px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"
+                        >
+                          + Thêm Tổ mới
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* MÔ-ĐUN CON 4: SAO LƯU & PHỤC HỒI DỮ LIỆU SAU MỖI QUÝ / NĂM */}
+                {adminSetupSubTab === 'BACKUP_RESTORE' && (
+                  <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-300 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-extrabold text-indigo-950 uppercase flex items-center gap-1.5">
+                        <Archive className="w-4 h-4 text-indigo-700" />
+                        Sao lưu &amp; Phục hồi dữ liệu chốt theo từng Quý (Quý I, Quý II, Quý III) và Tổng kết Năm ({activeYear})
+                      </div>
+                      <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[11px] font-bold cursor-pointer flex items-center gap-1.5 shadow-sm">
+                        <Upload className="w-3.5 h-3.5" />
+                        Nạp tệp sao lưu từ máy (.json)
+                        <input
+                          type="file"
+                          accept=".json"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!f) return;
+                            try {
+                              const txt = await f.text();
+                              const parsed = JSON.parse(txt);
+                              if (!parsed || !parsed.staff) {
+                                showToast('Tệp JSON không phải là bản sao lưu dữ liệu KPI hợp lệ.', 'error');
+                                return;
+                              }
+                              const pKey = ['Q1', 'Q2', 'Q3', 'YEAR'].includes(parsed.periodKey)
+                                ? parsed.periodKey
+                                : 'YEAR';
+                              const normalizedSnap = {
+                                ...parsed,
+                                periodKey: pKey,
+                                periodLabel:
+                                  parsed.periodLabel ||
+                                  BACKUP_PERIODS.find((x) => x.key === pKey)?.label ||
+                                  'Bản sao lưu từ tệp',
+                                createdAt: parsed.createdAt || new Date().toLocaleString('vi-VN'),
+                              };
                               setAppData((prev) => ({
                                 ...prev,
-                                staff: { ...prev.staff, [s.id]: { ...prev.staff[s.id], password: '' } },
+                                backups: {
+                                  ...(prev.backups || { Q1: null, Q2: null, Q3: null, YEAR: null }),
+                                  [pKey]: normalizedSnap,
+                                },
                               }));
-                              showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456!`);
-                            }}
-                            className="px-2 py-1 rounded-lg text-[10px] font-bold border bg-amber-50 border-amber-300 text-amber-900"
+                              setConfirmRestoreModal(normalizedSnap);
+                            } catch {
+                              showToast('Không thể đọc tệp sao lưu JSON.', 'error');
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={backupNoteInput}
+                      onChange={(e) => setBackupNoteInput(e.target.value)}
+                      placeholder="Nhập ghi chú đợt sao lưu (VD: Chốt điểm Quý I sau khi Hiệu trưởng duyệt khóa sổ)..."
+                      className="w-full p-2 rounded-xl border border-indigo-200 bg-white text-xs"
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {BACKUP_PERIODS.map((bp) => {
+                        const snap = appData.backups?.[bp.key];
+                        return (
+                          <div
+                            key={bp.key}
+                            className={`p-3.5 rounded-xl border text-xs flex flex-col justify-between gap-2.5 ${
+                              snap
+                                ? 'bg-white border-emerald-300 shadow-sm'
+                                : 'bg-white/70 border-slate-200'
+                            }`}
                           >
-                            {s.password ? 'Reset 123456' : 'Mặc định'}
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-extrabold text-slate-900">{bp.label}</span>
+                                {snap ? (
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                    Đã sao lưu
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">
+                                    Chưa chốt
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-slate-500">{bp.sub}</div>
+                              {snap ? (
+                                <div className="pt-1.5 mt-1.5 border-t border-slate-100 text-[11px] text-slate-700 space-y-0.5">
+                                  <div><b>Thời điểm:</b> {snap.createdAt}</div>
+                                  <div>
+                                    <b>Có điểm:</b> {snap.stats?.evaluatedCount || 0}/{allStaffArray.length} •{' '}
+                                    <b>Khóa sổ:</b> {snap.stats?.lockedCount || 0}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 italic line-clamp-2">{snap.note}</div>
+                                </div>
+                              ) : (
+                                <div className="pt-1.5 mt-1.5 border-t border-slate-100 text-[11px] text-slate-400 italic">
+                                  Chưa có bản sao lưu chốt kỳ này.
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="space-y-1.5 pt-1">
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleCreatePeriodBackup(bp.key, false)}
+                                  className="py-1.5 px-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-[11px] flex items-center justify-center gap-1"
+                                >
+                                  <Archive className="w-3 h-3" />
+                                  Sao lưu
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCreatePeriodBackup(bp.key, true)}
+                                  className="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-1"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  Tải .JSON
+                                </button>
+                              </div>
+                              {snap && (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmRestoreModal(snap)}
+                                  className="w-full py-1.5 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-bold text-[11px] flex items-center justify-center gap-1"
+                                >
+                                  <RotateCcw className="w-3 h-3 text-amber-700" />
+                                  Phục hồi dữ liệu mốc này
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* MÔ-ĐUN CON 5: CẤP LẠI MẬT KHẨU & CẤU HÌNH CLOUD DRIVE */}
+                {adminSetupSubTab === 'PASSWORD_CLOUD' && (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-3">
+                      <div className="text-xs font-extrabold text-amber-950 uppercase flex items-center gap-1.5">
+                        <KeyRound className="w-4 h-4 text-amber-700" />
+                        Cấp lại / Reset mật khẩu cho 01 tài khoản bị quên mật khẩu
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">Lọc theo Tổ</label>
+                          <select
+                            value={resetTargetDept}
+                            onChange={(e) => {
+                              const dVal = e.target.value;
+                              setResetTargetDept(dVal);
+                              const list = dVal === 'ALL' ? allStaffArray : allStaffArray.filter((s) => s.dept === dVal);
+                              if (list.length > 0) setResetTargetStaffId(list[0].id);
+                            }}
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white text-xs font-bold"
+                          >
+                            <option value="ALL">Tất cả các Tổ ({allStaffArray.length} người)</option>
+                            {activeDepartments.map((d) => (
+                              <option key={d.id} value={d.id}>{d.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">Chọn CBGVNV bị quên mật khẩu</label>
+                          <select
+                            value={resetTargetStaffId}
+                            onChange={(e) => setResetTargetStaffId(Number(e.target.value))}
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-blue-900"
+                          >
+                            {(resetTargetDept === 'ALL'
+                              ? allStaffArray
+                              : allStaffArray.filter((s) => s.dept === resetTargetDept)
+                            ).map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.name} ({s.password ? 'Đã đổi MK riêng' : 'Đang dùng 123456'})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                            Mật khẩu cấp mới (để trống = 123456)
+                          </label>
+                          <input
+                            type="text"
+                            value={resetCustomPw}
+                            onChange={(e) => setResetCustomPw(e.target.value)}
+                            placeholder="Mặc định: 123456"
+                            className="w-full p-2 rounded-xl border border-slate-300 bg-white text-xs font-bold"
+                          />
+                        </div>
+                        <div className="flex items-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const st = allStaffArray.find((x) => x.id === Number(resetTargetStaffId));
+                              if (!st) return;
+                              const trimmed = resetCustomPw.trim();
+                              const nextPw = trimmed.length >= 4 ? trimmed : '';
+                              setIsDirty(true);
+                              setAppData((prev) => ({
+                                ...prev,
+                                staff: {
+                                  ...prev.staff,
+                                  [st.id]: { ...prev.staff[st.id], password: nextPw },
+                                },
+                              }));
+                              setResetCustomPw('');
+                              appendLog(
+                                currentUser,
+                                `Cấp lại mật khẩu cho ${st.name} (${nextPw ? 'mật khẩu tạm mới' : 'về mặc định 123456'})`
+                              );
+                              showToast(
+                                `Đã cấp lại mật khẩu cho đ/c ${st.name} (${nextPw ? `MK mới: ${nextPw}` : 'về mặc định 123456'})!`
+                              );
+                            }}
+                            className="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow"
+                          >
+                            ✓ Cấp lại mật khẩu tài khoản này
                           </button>
-                        ) : (
-                          <span className="text-[10px] text-slate-400">{s.password ? 'Đã đổi' : 'Mặc định'}</span>
-                        )}
-                      </td>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Đường dẫn Web App Google Apps Script (Đồng bộ Cloud)
+                        </label>
+                        <input
+                          type="text"
+                          value={appData.cloudUrl || ''}
+                          onChange={(e) => setAppData((prev) => ({ ...prev, cloudUrl: e.target.value }))}
+                          className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          ID Thư mục gốc Drive Trường (thpt-namtruc@namdinh.edu.vn)
+                        </label>
+                        <input
+                          type="text"
+                          value={appData.driveRootFolderId || ''}
+                          onChange={(e) =>
+                            setAppData((prev) => ({ ...prev, driveRootFolderId: e.target.value.trim() }))
+                          }
+                          placeholder="Dán ID sau /folders/ (để trống = tự tạo thư mục gốc)"
+                          className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsDirty(true);
+                            setAppData((prev) => {
+                              const nextStaff = { ...prev.staff };
+                              Object.keys(nextStaff).forEach((k) => {
+                                const s = nextStaff[k];
+                                const gReset = {};
+                                GENERAL_CRITERIA_30.forEach((g) => (gReset[g.id] = { self: 0, eval: 0 }));
+                                const emptyApprovals = {
+                                  assignSigned: null,
+                                  receiveSigned: null,
+                                  step1: null,
+                                  step2: null,
+                                  step3: null,
+                                  step4: null,
+                                };
+                                nextStaff[k] = {
+                                  ...s,
+                                  generalScores: gReset,
+                                  quarters: {
+                                    Q1: { tasks: buildDefaultTasksForStaff(s, prev.catalogs), approvals: { ...emptyApprovals } },
+                                    Q2: { tasks: buildDefaultTasksForStaff(s, prev.catalogs), approvals: { ...emptyApprovals } },
+                                    Q3: { tasks: buildDefaultTasksForStaff(s, prev.catalogs), approvals: { ...emptyApprovals } },
+                                  },
+                                };
+                              });
+                              return { ...prev, staff: nextStaff };
+                            });
+                            appendLog(currentUser, 'Đặt lại toàn bộ điểm về 0% (giữ nguyên mật khẩu)');
+                            showToast('Đã đặt lại toàn bộ điểm về 0% (giữ nguyên mật khẩu cá nhân)!');
+                          }}
+                          className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold"
+                        >
+                          Đặt lại điểm về 0%
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const fresh = createInitialData();
+                            setAppData(fresh);
+                            showToast('Đã khôi phục dữ liệu gốc 84 CBGVNV Trường THPT Nam Trực!');
+                          }}
+                          className="px-3 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold"
+                        >
+                          Khôi phục dữ liệu gốc
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* DANH SÁCH CBGVNV THEO PHẠM VI QUYỀN HẠN */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-sm font-extrabold text-slate-900 uppercase">
+                  {isGlobalViewer
+                    ? `Danh sách ${allStaffArray.length} CBGVNV ${schoolConfig.schoolName} — Năm học ${activeYear}`
+                    : `Danh sách thành viên ${
+                        activeDepartments.find((d) => d.id === currentUser.dept)?.name || 'Tổ'
+                      }`}
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    value={staffFilterDept}
+                    disabled={visibleDepartments.length <= 1}
+                    onChange={(e) => setStaffFilterDept(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-300 text-xs font-bold disabled:opacity-90"
+                  >
+                    {isGlobalViewer && <option value="ALL">Tất cả các Tổ ({allStaffArray.length} người)</option>}
+                    {visibleDepartments.map((d) => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={staffFilterGroup}
+                    onChange={(e) => setStaffFilterGroup(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                  >
+                    <option value="ALL">Tất cả Nhóm</option>
+                    <option value="1">Nhóm 1 (CBQL Tổ/PHT)</option>
+                    <option value="2">Nhóm 2 (Giáo viên)</option>
+                    <option value="3">Nhóm 3 (NV Hỗ trợ)</option>
+                    <option value="4">HĐLĐ (Bảo vệ/Phục vụ)</option>
+                  </select>
+                  <select
+                    value={staffFilterParty}
+                    onChange={(e) => setStaffFilterParty(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                  >
+                    <option value="ALL">Đảng viên &amp; Quần chúng</option>
+                    <option value="PARTY">Đảng viên</option>
+                    <option value="NON_PARTY">Quần chúng</option>
+                  </select>
+                  {currentUser.id === 'ADMIN' && (
+                    <select
+                      value={staffFilterPw}
+                      onChange={(e) => setStaffFilterPw(e.target.value)}
+                      className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                    >
+                      <option value="ALL">Tất cả trạng thái MK</option>
+                      <option value="CUSTOM">Đã đổi MK riêng</option>
+                      <option value="DEFAULT">Đang dùng MK 123456</option>
+                    </select>
+                  )}
+                  <input
+                    type="text"
+                    value={staffSearch}
+                    onChange={(e) => setStaffSearch(e.target.value)}
+                    placeholder="Tìm tên, lớp CN, nhiệm vụ..."
+                    className="p-2 rounded-xl border border-slate-300 text-xs w-48"
+                  />
+                </div>
+              </div>
+
+              <div className="overflow-x-auto max-h-[520px] border border-slate-200 rounded-xl">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-100 font-bold text-slate-700 sticky top-0 border-b border-slate-200">
+                    <tr>
+                      <th className="p-2.5 text-center w-10">TT</th>
+                      <th className="p-2.5">Họ và tên</th>
+                      <th className="p-2.5">Chức vụ / Vị trí</th>
+                      <th className="p-2.5">Tổ công tác</th>
+                      <th className="p-2.5">Phân công chuyên môn &amp; Nhiệm vụ</th>
+                      <th className="p-2.5 text-center w-20">Đảng viên</th>
+                      {isGlobalViewer && (
+                        <th className="p-2.5 text-center w-36">PCCM &amp; Đầu việc</th>
+                      )}
+                      {currentUser.id === 'ADMIN' && (
+                        <th className="p-2.5 text-center w-28">Mật khẩu</th>
+                      )}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {visibleStaffArray
+                      .filter((s) => {
+                        if (staffFilterDept !== 'ALL' && s.dept !== staffFilterDept) return false;
+                        if (staffFilterGroup !== 'ALL' && String(s.group) !== staffFilterGroup)
+                          return false;
+                        if (staffFilterParty === 'PARTY' && !s.isParty) return false;
+                        if (staffFilterParty === 'NON_PARTY' && s.isParty) return false;
+                        if (staffFilterPw === 'CUSTOM' && !s.password) return false;
+                        if (staffFilterPw === 'DEFAULT' && s.password) return false;
+                        if (
+                          staffSearch &&
+                          !`${s.name} ${s.role} ${s.homeroom || ''} ${s.teachingLoad} ${s.specialTask}`
+                            .toLowerCase()
+                            .includes(staffSearch.toLowerCase())
+                        )
+                          return false;
+                        return true;
+                      })
+                      .map((s, idx) => (
+                        <tr key={s.id} className="hover:bg-slate-50">
+                          <td className="p-2 text-center text-slate-500">{idx + 1}</td>
+                          <td className="p-2 font-bold text-slate-900">
+                            <div>{s.name}</div>
+                            {(s.birthYearExp || s.gender || s.eduLevel || s.phone) && (
+                              <div className="text-[10px] font-normal text-slate-500 mt-0.5">
+                                {[s.gender, s.birthYearExp, s.eduLevel, s.phone].filter(Boolean).join(' • ')}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-2 text-slate-700">
+                            <div>{s.role}</div>
+                            <div className="text-[10px] text-slate-400 font-mono">{s.code}</div>
+                          </td>
+                          <td className="p-2 text-slate-600">
+                            {activeDepartments.find((d) => d.id === s.dept)?.name}
+                          </td>
+                          <td className="p-2 text-[11px] text-slate-600">
+                            <div>{s.teachingLoad}</div>
+                            <div className="text-slate-400 italic">{s.specialTask}</div>
+                          </td>
+                          <td className="p-2 text-center">
+                            {isGlobalViewer ? (
+                              <button
+                                type="button"
+                                title="Bấm để chuyển đổi trạng thái Đảng viên / Quần chúng"
+                                onClick={() => {
+                                  const nextParty = !s.isParty;
+                                  setIsDirty(true);
+                                  setAppData((prev) => ({
+                                    ...prev,
+                                    staff: {
+                                      ...prev.staff,
+                                      [s.id]: { ...prev.staff[s.id], isParty: nextParty },
+                                    },
+                                  }));
+                                  appendLog(
+                                    currentUser,
+                                    `Cập nhật trạng thái Đảng viên của ${s.name}: ${
+                                      nextParty ? 'Đảng viên' : 'Quần chúng'
+                                    }`
+                                  );
+                                  showToast(
+                                    `Đã chuyển đ/c ${s.name} sang ${
+                                      nextParty ? 'Đảng viên' : 'Quần chúng'
+                                    }!`
+                                  );
+                                }}
+                                className={`px-2 py-0.5 rounded-full font-bold text-[10px] border transition ${
+                                  s.isParty
+                                    ? 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100'
+                                    : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200'
+                                }`}
+                              >
+                                {s.isParty ? 'Đảng viên' : 'Quần chúng'}
+                              </button>
+                            ) : s.isParty ? (
+                              <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold text-[10px]">
+                                Đảng viên
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 text-[10px]">Quần chúng</span>
+                            )}
+                          </td>
+                          {isGlobalViewer && (
+                            <td className="p-2 text-center">
+                              <button
+                                type="button"
+                                onClick={() => openPccmModalForStaff(s)}
+                                className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 text-[10.5px] font-bold inline-flex items-center gap-1"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                Sửa PCCM
+                              </button>
+                            </td>
+                          )}
+                          {currentUser.id === 'ADMIN' && (
+                            <td className="p-2 text-center">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsDirty(true);
+                                  setAppData((prev) => ({
+                                    ...prev,
+                                    staff: {
+                                      ...prev.staff,
+                                      [s.id]: { ...prev.staff[s.id], password: '' },
+                                    },
+                                  }));
+                                  appendLog(currentUser, `Đặt lại mật khẩu về 123456 cho ${s.name}`);
+                                  showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456!`);
+                                }}
+                                className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${
+                                  s.password
+                                    ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                                    : 'bg-slate-100 border-slate-200 text-slate-500'
+                                }`}
+                              >
+                                {s.password ? 'Reset 123456' : 'Mặc định'}
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* HƯỚNG DẪN & MÃ NGUỒN GOOGLE APPS SCRIPT LƯU MINH CHỨNG LÊN GOOGLE DRIVE TRƯỜNG */}
+              {currentUser.id === 'ADMIN' && (
+                <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-extrabold text-blue-950 flex items-center gap-1.5">
+                      <FolderOpen className="w-4 h-4 text-blue-700" />
+                      Cấu hình Google Apps Script (Đồng bộ Google Sheets + Tự động lưu Minh chứng vào Google Drive Trường)
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                          navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_TEMPLATE);
+                        } else {
+                          const ta = document.createElement('textarea');
+                          ta.value = GOOGLE_APPS_SCRIPT_TEMPLATE;
+                          document.body.appendChild(ta);
+                          ta.select();
+                          document.execCommand('copy');
+                          document.body.removeChild(ta);
+                        }
+                        showToast('Đã sao chép mã Google Apps Script vào bộ nhớ tạm!');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold flex items-center gap-1 shadow-sm"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      Sao chép mã Apps Script
+                    </button>
+                  </div>
+                  <p className="text-slate-600">
+                    Mở Google Sheets của Trường &rarr; <b>Tiện ích mở rộng &rarr; Apps Script</b> &rarr; Dán đoạn mã này vào &rarr; Bấm <b>Triển khai &rarr; Tùy chọn triển khai mới (Ứng dụng web, quyền truy cập: Bất kỳ ai)</b> và dán URL vào ô phía trên. Khi giáo viên tải tệp minh chứng lên, hệ thống tự tạo thư mục <code>Minh_Chung_THPT_Nam_Truc_2026_2027 / Tổ / Họ_Tên / Quý</code> trên Google Drive của Trường.
+                  </p>
+                  <pre className="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10.5px] max-h-36 overflow-auto">
+                    {GOOGLE_APPS_SCRIPT_TEMPLATE}
+                  </pre>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -6948,6 +8471,7 @@ function MainApp() {
                         <th className="p-2.5 text-center">B1 (Tự ĐG)</th>
                         <th className="p-2.5 text-center">B2 (Tổ ĐG)</th>
                         <th className="p-2.5 text-center">Minh chứng</th>
+                        <th className="p-2.5 text-center">Hồ sơ KPI</th>
                         <th className="p-2.5 text-center">Mật khẩu</th>
                       </tr>
                     </thead>
@@ -6994,6 +8518,19 @@ function MainApp() {
                             <td className="p-2 text-center">
                               <span className="font-bold text-amber-800">{evTaskCnt}/{(q.tasks || []).length} việc</span>
                               <div className="text-[10px] text-slate-500">{evFileCnt} tệp đính kèm</div>
+                            </td>
+                            <td className="p-2 text-center">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedDeptFilter(m.dept);
+                                  setSelectedStaffId(m.id);
+                                  setActiveTab('kpi');
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 font-bold text-[10.5px]"
+                              >
+                                Mở phiếu
+                              </button>
                             </td>
                             <td className="p-2 text-center">
                               {canResetMember ? (
