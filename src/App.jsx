@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useId } from 'react';
+import React, { useState, useEffect, useMemo, useId, useRef } from 'react';
 import {
   Users,
   FileText,
@@ -32,6 +32,8 @@ import {
   Pencil,
   Trash2,
   CopyPlus,
+  PenTool,
+  Info,
 } from 'lucide-react';
 
 // ============================================================================
@@ -205,9 +207,121 @@ const REGULATION_DRIVE_URL =
 const EVIDENCE_DRIVE_URL =
   'https://drive.google.com/drive/folders/1at7FXJO0-SDNmoABOIOgzRMogN-GEBLq';
 
-const formatElectronicStamp = (info) => {
-  if (!info || !info.by) return '<i>(Chưa xác nhận điện tử)</i>';
-  return `<div style="color:#065f46; font-size:10pt; font-weight:bold;">✓ Đã xác nhận điện tử</div><div style="font-size:9.5pt;">${info.by} — ${info.at || ''}</div>`;
+const formatElectronicStamp = (info, signerObj = null, showPendingText = true) => {
+  if (!info || !info.by) {
+    return showPendingText
+      ? '<div style="height:36pt; display:flex; align-items:center; justify-content:center;"><i>(Chưa ký xác nhận điện tử)</i></div>'
+      : '<div style="height:46pt;"></div>';
+  }
+  const sigImgHtml =
+    signerObj && signerObj.signatureDataUrl
+      ? `<div style="margin:2pt 0;"><img src="${signerObj.signatureDataUrl}" width="126" height="50" style="width:126px; height:50px; max-height:50px; object-fit:contain; display:block; margin:0 auto;" alt="Chữ ký ${signerObj.name || ''}" /></div>`
+      : '<div style="height:10pt;"></div>';
+  return `${sigImgHtml}<div style="color:#065f46; font-size:9.5pt; font-weight:bold;">✓ Đã ký xác nhận điện tử</div><div style="font-size:8.5pt; color:#334155;">${info.by} — ${info.at || ''}</div>`;
+};
+
+const PARTY_REGISTRY_VERSION = 20261219;
+
+// DANH SÁCH CHÍNH THỨC ĐẢNG VIÊN CHI BỘ TRƯỜNG THPT NAM TRỰC (ĐẢNG BỘ XÃ NAM TRỰC - TỈNH NINH BÌNH)
+// Gồm 43 đồng chí có tên trong danh sách (11 Nam, 32 Nữ)
+const OFFICIAL_PARTY_REGISTRY_2026 = [
+  { stt: 1, name: 'Đào Văn Duẩn', dob: '27/06/1974', gender: 'Nam', partyJoinDate: '20/07/2000', partyOfficialDate: '20/07/2001', cccd: '036074015779', phone: '0913908188', partyBookStatus: 'Đã sử dụng' },
+  { stt: 2, name: 'Nguyễn Thị Thu Hương', dob: '28/03/1985', gender: 'Nữ', partyJoinDate: '12/12/2012', partyOfficialDate: '12/12/2013', cccd: '036185013056', phone: '0947190318', partyBookStatus: 'Đã sử dụng' },
+  { stt: 3, name: 'Nguyễn Văn Nam', dob: '10/10/1981', gender: 'Nam', partyJoinDate: '23/06/2008', partyOfficialDate: '23/06/2009', cccd: '036081004958', phone: '0963682568', partyBookStatus: 'Đã sử dụng' },
+  { stt: 4, name: 'Nguyễn Thị Nhàn', dob: '10/10/1977', gender: 'Nữ', partyJoinDate: '12/11/2004', partyOfficialDate: '12/11/2005', cccd: '036177009534', phone: '0917837226', partyBookStatus: 'Đã sử dụng' },
+  { stt: 5, name: 'Trần Thị Thìn', dob: '20/11/1978', gender: 'Nữ', partyJoinDate: '19/06/2003', partyOfficialDate: '19/06/2004', cccd: '036178003307', phone: '0946565917', partyBookStatus: 'Đã sử dụng' },
+  { stt: 6, name: 'Nguyễn Thị Vân', dob: '03/05/1979', gender: 'Nữ', partyJoinDate: '15/09/2005', partyOfficialDate: '15/09/2006', cccd: '001179024766', phone: '0913060446', partyBookStatus: 'HT báo tk,mk không đúng' },
+  { stt: 7, name: 'Trần Văn Chiêm', dob: '28/02/1977', gender: 'Nam', partyJoinDate: '13/05/2006', partyOfficialDate: '13/05/2007', cccd: '036077022188', phone: '0838080689', partyBookStatus: 'Đã sử dụng' },
+  { stt: 8, name: 'Lê Thị Ánh Tuyết', dob: '17/01/1977', gender: 'Nữ', partyJoinDate: '10/08/2006', partyOfficialDate: '10/08/2007', cccd: '036177005101', phone: '0888103218', partyBookStatus: 'Đã sử dụng' },
+  { stt: 9, name: 'Nguyễn Thị Mai', dob: '27/07/1973', gender: 'Nữ', partyJoinDate: '22/08/2007', partyOfficialDate: '22/08/2008', cccd: '036173000585', phone: '0916359760', partyBookStatus: 'Đã sử dụng' },
+  { stt: 10, name: 'Đỗ Thị Yến', dob: '21/01/1977', gender: 'Nữ', partyJoinDate: '26/05/2007', partyOfficialDate: '26/05/2008', cccd: '036177000433', phone: '0934664946', partyBookStatus: 'Đã sử dụng' },
+  { stt: 11, name: 'Trần Thị Xuân Nhiệm', dob: '13/04/1977', gender: 'Nữ', partyJoinDate: '20/06/2008', partyOfficialDate: '20/06/2009', cccd: '036177007553', phone: '0919869805', partyBookStatus: 'Đã sử dụng' },
+  { stt: 12, name: 'Vũ Thị Minh Ngọc', dob: '21/12/1977', gender: 'Nữ', partyJoinDate: '20/06/2008', partyOfficialDate: '20/06/2009', cccd: '036177003496', phone: '0387287367', partyBookStatus: 'Đã sử dụng' },
+  { stt: 13, name: 'Trần Thị Tho', dob: '07/05/1982', gender: 'Nữ', partyJoinDate: '20/06/2008', partyOfficialDate: '20/06/2009', cccd: '036182009745', phone: '0942528982', partyBookStatus: 'Đã sử dụng' },
+  { stt: 14, name: 'Bùi Thu Hà', dob: '27/01/1982', gender: 'Nữ', partyJoinDate: '27/10/2008', partyOfficialDate: '27/10/2009', cccd: '036182005429', phone: '0842763219', partyBookStatus: 'Đã sử dụng' },
+  { stt: 15, name: 'Trần Thị Hạnh', dob: '12/09/1978', gender: 'Nữ', partyJoinDate: '20/06/2009', partyOfficialDate: '20/06/2010', cccd: '036178003309', phone: '0972035073', partyBookStatus: 'Đã sử dụng' },
+  { stt: 16, name: 'Lê Thị Xuân Thu', dob: '20/02/1980', gender: 'Nữ', partyJoinDate: '28/12/2009', partyOfficialDate: '28/12/2010', cccd: '036180004611', phone: '0949847280', partyBookStatus: 'Đã sử dụng' },
+  { stt: 17, name: 'Vũ Thị Hồng Gấm', dob: '20/10/1979', gender: 'Nữ', partyJoinDate: '06/12/2010', partyOfficialDate: '06/12/2011', cccd: '036179003678', phone: '0948615038', partyBookStatus: 'Đã sử dụng' },
+  { stt: 18, name: 'Nguyễn Như Quỳnh', dob: '01/03/1983', gender: 'Nữ', partyJoinDate: '16/04/2012', partyOfficialDate: '16/04/2013', cccd: '036183006070', phone: '0973060141', partyBookStatus: 'Đã sử dụng' },
+  { stt: 19, name: 'Trần Thị Nhung', dob: '26/10/1984', gender: 'Nữ', partyJoinDate: '16/04/2012', partyOfficialDate: '16/04/2013', cccd: '036184011848', phone: '0837064702', partyBookStatus: 'Đã sử dụng' },
+  { stt: 20, name: 'Nguyễn Thị Phượng', dob: '25/12/1986', gender: 'Nữ', partyJoinDate: '16/04/2012', partyOfficialDate: '16/04/2013', cccd: '036186007671', phone: '0916861285', partyBookStatus: 'Đã sử dụng' },
+  { stt: 21, name: 'Vũ Thị Nhàn', dob: '22/12/1984', gender: 'Nữ', partyJoinDate: '12/09/2012', partyOfficialDate: '12/09/2013', cccd: '036184006374', phone: '0987486635', partyBookStatus: 'Đã sử dụng' },
+  { stt: 22, name: 'Trần Thị Phương Thảo', dob: '22/06/1991', gender: 'Nữ', partyJoinDate: '03/06/2013', partyOfficialDate: '03/06/2014', cccd: '036191021926', phone: '0983198228', partyBookStatus: 'Đã sử dụng' },
+  { stt: 23, name: 'Trần Thanh Tùng', dob: '07/01/1989', gender: 'Nam', partyJoinDate: '28/06/2013', partyOfficialDate: '28/06/2014', cccd: '036089012044', phone: '0838691351', partyBookStatus: 'Đã sử dụng' },
+  { stt: 24, name: 'Trần Thị Thanh Thúy', dob: '08/02/1991', gender: 'Nữ', partyJoinDate: '15/08/2013', partyOfficialDate: '15/08/2014', cccd: '036191005384', phone: '0376228266', partyBookStatus: 'Đã sử dụng' },
+  { stt: 25, name: 'Bùi Thị Thủy', dob: '09/12/1988', gender: 'Nữ', partyJoinDate: '04/02/2013', partyOfficialDate: '04/02/2013', cccd: '036188009829', phone: '0384496586', partyBookStatus: 'Đã sử dụng' },
+  { stt: 26, name: 'Vũ Thị Hoài', dob: '20/10/1978', gender: 'Nữ', partyJoinDate: '06/01/2014', partyOfficialDate: '06/01/2015', cccd: '036178003308', phone: '0946958217', partyBookStatus: 'Đã sử dụng' },
+  { stt: 27, name: 'Trần Văn Toan', dob: '02/09/1981', gender: 'Nam', partyJoinDate: '06/01/2014', partyOfficialDate: '06/01/2015', cccd: '036081011588', phone: '0943904038', partyBookStatus: 'Đã sử dụng' },
+  { stt: 28, name: 'Đoàn Văn Doanh', dob: '12/06/1981', gender: 'Nam', partyJoinDate: '21/04/2014', partyOfficialDate: '21/04/2015', cccd: '036081005049', phone: '0981120681', partyBookStatus: 'Đã sử dụng' },
+  { stt: 29, name: 'Cao Thị Thắm', dob: '20/09/1988', gender: 'Nữ', partyJoinDate: '21/04/2014', partyOfficialDate: '21/04/2015', cccd: '036188010017', phone: '0344167900', partyBookStatus: 'Đã sử dụng' },
+  { stt: 30, name: 'Đặng Quang Bốn', dob: '30/04/1988', gender: 'Nam', partyJoinDate: '06/10/2014', partyOfficialDate: '06/10/2015', cccd: '036088004251', phone: '0943630456', partyBookStatus: 'Đã sử dụng' },
+  { stt: 31, name: 'Đoàn Văn Hiện', dob: '21/10/1987', gender: 'Nam', partyJoinDate: '14/12/2015', partyOfficialDate: '14/12/2016', cccd: '036087008500', phone: '0984958818', partyBookStatus: 'Đã sử dụng' },
+  { stt: 32, name: 'Hoàng Quốc Việt', dob: '14/06/1985', gender: 'Nam', partyJoinDate: '14/12/2015', partyOfficialDate: '14/12/2016', cccd: '036085005920', phone: '0979900086', partyBookStatus: 'Đã sử dụng' },
+  { stt: 33, name: 'Trần Thanh Mai', dob: '19/09/1981', gender: 'Nữ', partyJoinDate: '22/02/2018', partyOfficialDate: '22/02/2019', cccd: '036181007357', phone: '0947904684', partyBookStatus: 'Đã sử dụng' },
+  { stt: 34, name: 'Trần Thị Dừa', dob: '18/03/1988', gender: 'Nữ', partyJoinDate: '22/02/2018', partyOfficialDate: '22/02/2019', cccd: '036188003003', phone: '0987898801', partyBookStatus: 'Đã sử dụng' },
+  { stt: 35, name: 'Đoàn Văn Ngư', dob: '18/02/1984', gender: 'Nam', partyJoinDate: '22/02/2018', partyOfficialDate: '22/02/2019', cccd: '036084006627', phone: '0977743042', partyBookStatus: 'Đã sử dụng' },
+  { stt: 36, name: 'Vũ Thị Hiền', dob: '02/02/1992', gender: 'Nữ', partyJoinDate: '18/11/2019', partyOfficialDate: '18/11/2020', cccd: '036192008049', phone: '0376364049', partyBookStatus: 'Đã sử dụng' },
+  { stt: 37, name: 'Nguyễn Thị Thư', dob: '05/03/1986', gender: 'Nữ', partyJoinDate: '25/12/2020', partyOfficialDate: '25/12/2021', cccd: '036186004333', phone: '0915218690', partyBookStatus: 'Đã sử dụng' },
+  { stt: 38, name: 'Trần Công Đắc', dob: '01/04/1986', gender: 'Nam', partyJoinDate: '25/12/2020', partyOfficialDate: '25/12/2021', cccd: '036086011789', phone: '0944964996', partyBookStatus: 'Đã sử dụng' },
+  { stt: 39, name: 'Lê Thị Mây', dob: '18/01/1985', gender: 'Nữ', partyJoinDate: '12/06/2021', partyOfficialDate: '12/06/2022', cccd: '036185005519', phone: '0972613098', partyBookStatus: 'Đã sử dụng' },
+  { stt: 40, name: 'Trần Thị Dung', dob: '05/04/1987', gender: 'Nữ', partyJoinDate: '12/06/2021', partyOfficialDate: '12/06/2022', cccd: '036187003805', phone: '0976396888', partyBookStatus: 'Đã sử dụng' },
+  { stt: 41, name: 'Nguyễn Thị Bích', dob: '06/02/1986', gender: 'Nữ', partyJoinDate: '23/06/2022', partyOfficialDate: '23/06/2023', cccd: '036186004331', phone: '0914941303', partyBookStatus: 'Đã sử dụng' },
+  { stt: 42, name: 'Triệu Thị Hảo', dob: '23/01/1988', gender: 'Nữ', partyJoinDate: '23/06/2022', partyOfficialDate: '23/06/2023', cccd: '036188005914', phone: '0966230188', partyBookStatus: 'Đã sử dụng' },
+  { stt: 43, name: 'Lê Thị Thịnh', dob: '19/12/1980', gender: 'Nữ', partyJoinDate: '05/07/2011', partyOfficialDate: '05/07/2012', cccd: '034180014487', phone: '0915360416', partyBookStatus: 'Đã sử dụng' },
+];
+
+const findOfficialPartyMember = (fullName) => {
+  const norm = String(fullName || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return OFFICIAL_PARTY_REGISTRY_2026.find(
+    (p) => p.name.replace(/\s+/g, ' ').trim().toLowerCase() === norm
+  ) || null;
+};
+
+// Xử lý ảnh chữ ký tải lên / vẽ tay -> nén gọn PNG trong suốt (3KB - 8KB) để đồng bộ Cloud mượt và chèn đẹp vào Word
+const processSignatureCanvasToPng = (sourceCanvasOrImg, removeWhiteBg = true) => {
+  const MAX_W = 260;
+  const MAX_H = 104;
+  const srcW = sourceCanvasOrImg.naturalWidth || sourceCanvasOrImg.width || MAX_W;
+  const srcH = sourceCanvasOrImg.naturalHeight || sourceCanvasOrImg.height || MAX_H;
+  const scale = Math.min(1, MAX_W / srcW, MAX_H / srcH);
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(sourceCanvasOrImg, 0, 0, w, h);
+
+  if (removeWhiteBg) {
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+      const a = d[i + 3];
+      if (a === 0) continue;
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const sat = maxC - minC;
+      // Nền giấy trắng hoặc xám nhạt khi chụp điện thoại -> chuyển sang trong suốt
+      if (lum > 224 && sat < 36) {
+        d[i + 3] = 0;
+      } else if (lum > 188 && sat < 42) {
+        const ratio = Math.max(0, Math.min(1, (224 - lum) / 36));
+        d[i + 3] = Math.round(a * ratio);
+      } else {
+        // Tăng nhẹ độ đậm nét bút ký
+        d[i] = Math.max(0, Math.round(r * 0.88));
+        d[i + 1] = Math.max(0, Math.round(g * 0.88));
+        d[i + 2] = Math.max(0, Math.round(b * 0.92));
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+  return canvas.toDataURL('image/png');
 };
 
 const GOOGLE_APPS_SCRIPT_TEMPLATE = `// ============================================================================
@@ -335,7 +449,7 @@ function doPost(e) {
 // ============================================================================
 // 5. DANH SÁCH CHUẨN ĐỘI NGŨ & PCCM THEO PHỤ LỤC VII (NĂM HỌC 2026 - 2027)
 // ============================================================================
-const INITIAL_STAFF_LIST = [
+const RAW_INITIAL_STAFF_LIST = [
   // I. BAN GIÁM HIỆU / LÃNH ĐẠO (3)
   { id: 101, name: 'Đào Văn Duẩn', birthYearExp: '1974/29', gender: 'Nam', role: 'Hiệu trưởng', code: 'VCQL 01/GD-THPT', dept: 'VAT_LY_CN', group: 0, catalogId: 'VT01_HT', isPrincipal: true, isParty: true, eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '', teachingPeriods: 0, extraPeriods: '15+3', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Quản lý toàn Trường (15t) + Dạy HĐTN-HN Khối 11 (01 lớp - 3t) = 18t', specialTask: 'Hiệu trưởng (15 tiết quy đổi); Dạy HĐTN-HN Khối 11 (01 lớp); phụ trách Tổ Vật lý - CN' },
   { id: 60, name: 'Nguyễn Văn Nam', birthYearExp: '1981/21', gender: 'Nam', role: 'Phó Hiệu trưởng', code: 'VCQL 02/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT02_PHT_CM', isVicePrincipal: true, isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '12A2', teachingPeriods: 3, extraPeriods: '13', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Hóa học 12A2 (3t) + Phó Hiệu trưởng (13t) = 16t', specialTask: 'Phó Hiệu trưởng (13 tiết quy đổi); phụ trách Tổ Toán - Tin, Hóa - Sinh, Tổ hợp' },
@@ -437,6 +551,29 @@ const INITIAL_STAFF_LIST = [
   { id: 99, name: 'Lê Anh Vũ', birthYearExp: '1974/19', gender: 'Nam', role: 'Nhân viên Bảo vệ', code: 'HĐLĐ', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_HDLD', isParty: false, eduLevel: '', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Bảo vệ', specialTask: 'Bảo vệ' },
   { id: 97, name: 'Trần Văn Năm', birthYearExp: '1983/2', gender: 'Nam', role: 'Nhân viên Bảo vệ', code: 'HĐLĐ', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_HDLD', isParty: false, eduLevel: '', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Bảo vệ', specialTask: 'Bảo vệ' },
 ];
+
+// Áp dụng chuẩn xác 100% Danh sách 43 Đảng viên Chi bộ Trường THPT Nam Trực (kèm Ngày sinh, SĐT, CCCD, Ngày vào Đảng/Chính thức)
+const INITIAL_STAFF_LIST = RAW_INITIAL_STAFF_LIST.map((s) => {
+  const partyRec = findOfficialPartyMember(s.name);
+  if (partyRec) {
+    return {
+      ...s,
+      isParty: true,
+      partyStt: partyRec.stt,
+      dob: partyRec.dob,
+      gender: partyRec.gender || s.gender,
+      partyJoinDate: partyRec.partyJoinDate,
+      partyOfficialDate: partyRec.partyOfficialDate,
+      cccd: partyRec.cccd,
+      phone: partyRec.phone,
+      partyBookStatus: partyRec.partyBookStatus,
+    };
+  }
+  return {
+    ...s,
+    isParty: false,
+  };
+});
 
 // ============================================================================
 // 2. DANH SÁCH 07 TỔ CHUYÊN MÔN & TỔ VĂN PHÒNG (PHÂN CÔNG PHỤ TRÁCH BGH)
@@ -908,6 +1045,9 @@ const createInitialData = () => {
     staffMap[s.id] = {
       ...s,
       password: '',
+      signatureDataUrl: '',
+      signatureUpdatedAt: '',
+      annualApprovals: { selfSigned: null, evalSigned: null, principalSigned: null },
       generalScores,
       quarters: {
         Q1: {
@@ -934,6 +1074,7 @@ const createInitialData = () => {
   return {
     cloudUrl: DEFAULT_CLOUD_URL,
     driveRootFolderId: '',
+    partyRegistryVersion: PARTY_REGISTRY_VERSION,
     schoolExcellent25: false,
     schoolConfig: { ...DEFAULT_SCHOOL_CONFIG },
     departments: DEPARTMENTS.map((d) => ({ ...d })),
@@ -988,12 +1129,34 @@ const normalizeAppData = (raw) => {
   const rawStaffKeys =
     raw.staff && typeof raw.staff === 'object' ? Object.keys(raw.staff) : [];
 
+  const needPartyRegistryMigration =
+    Number(raw.partyRegistryVersion || 0) < PARTY_REGISTRY_VERSION;
+
   if (rawStaffKeys.length > 0) {
     rawStaffKeys.forEach((idKey) => {
       const saved = raw.staff[idKey];
       if (!saved || !saved.name) return;
       const baseMatch = INITIAL_STAFF_LIST.find((x) => String(x.id) === String(idKey));
+      const partyRec = findOfficialPartyMember(baseMatch?.name || saved.name);
       const staffBase = baseMatch ? { ...baseMatch, ...saved } : { ...saved };
+      if (needPartyRegistryMigration) {
+        staffBase.isParty = Boolean(partyRec);
+        if (partyRec) {
+          staffBase.partyStt = partyRec.stt;
+          staffBase.dob = partyRec.dob || staffBase.dob;
+          staffBase.gender = partyRec.gender || staffBase.gender;
+          staffBase.partyJoinDate = partyRec.partyJoinDate;
+          staffBase.partyOfficialDate = partyRec.partyOfficialDate;
+          staffBase.cccd = partyRec.cccd || staffBase.cccd;
+          staffBase.phone = partyRec.phone || staffBase.phone;
+          staffBase.partyBookStatus = partyRec.partyBookStatus;
+        } else {
+          delete staffBase.partyStt;
+          delete staffBase.partyJoinDate;
+          delete staffBase.partyOfficialDate;
+          delete staffBase.partyBookStatus;
+        }
+      }
 
       const needUpgradeTasks = (qTasks) => {
         if (!Array.isArray(qTasks) || qTasks.length === 0) return true;
@@ -1062,6 +1225,14 @@ const normalizeAppData = (raw) => {
         ...staffBase,
         isParty: Boolean(staffBase.isParty),
         password: typeof saved.password === 'string' ? saved.password : '',
+        signatureDataUrl:
+          typeof saved.signatureDataUrl === 'string' ? saved.signatureDataUrl : '',
+        signatureUpdatedAt: saved.signatureUpdatedAt || '',
+        annualApprovals: {
+          selfSigned: saved.annualApprovals?.selfSigned || null,
+          evalSigned: saved.annualApprovals?.evalSigned || null,
+          principalSigned: saved.annualApprovals?.principalSigned || null,
+        },
         generalScores,
         quarters,
       };
@@ -1101,6 +1272,7 @@ const normalizeAppData = (raw) => {
   return {
     cloudUrl: resolvedCloudUrl,
     driveRootFolderId: raw.driveRootFolderId || '',
+    partyRegistryVersion: PARTY_REGISTRY_VERSION,
     schoolExcellent25: Boolean(raw.schoolExcellent25),
     schoolConfig,
     departments,
@@ -1509,6 +1681,18 @@ function MainApp() {
 
   const [changePwModal, setChangePwModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: '', newPw: '', confirmPw: '' });
+
+  // Trạng thái Chữ ký ảnh cá nhân & Tooltip hướng dẫn 4 giai đoạn phê duyệt
+  const [signatureModal, setSignatureModal] = useState(null);
+  const [sigTargetStaffId, setSigTargetStaffId] = useState(101);
+  const [sigInputTab, setSigInputTab] = useState('UPLOAD');
+  const [sigDraftDataUrl, setSigDraftDataUrl] = useState('');
+  const [sigRawImageSrc, setSigRawImageSrc] = useState('');
+  const [sigRemoveWhiteBg, setSigRemoveWhiteBg] = useState(true);
+  const [sigInkColor, setSigInkColor] = useState('#1e3a8a');
+  const sigCanvasRef = useRef(null);
+  const isDrawingSigRef = useRef(false);
+  const [openStageTooltip, setOpenStageTooltip] = useState(null);
 
   // Bộ lọc & Quản trị hồ sơ (Phân hệ 6)
   const [resetTargetDept, setResetTargetDept] = useState('ALL');
@@ -2987,6 +3171,280 @@ function MainApp() {
     );
   }, [currentUser]);
 
+  const getDirectEvaluatorForStaff = (staffObj) => {
+    if (!staffObj || staffObj.isPrincipal || staffObj.id === 101) return null;
+    if (staffObj.isVicePrincipal) {
+      return allStaffArray.find((s) => s.isPrincipal || s.id === 101) || null;
+    }
+    const deptObj = activeDepartments.find((d) => d.id === staffObj.dept);
+    if (staffObj.isHead) {
+      return allStaffArray.find((s) => s.id === deptObj?.phtId) || principalUser || null;
+    }
+    return allStaffArray.find((s) => s.id === deptObj?.headId) || null;
+  };
+
+  const getStep3ReviewerForStaff = (staffObj) => {
+    if (!staffObj || staffObj.isPrincipal || staffObj.id === 101) return null;
+    if (staffObj.isVicePrincipal) return principalUser || null;
+    const deptObj = activeDepartments.find((d) => d.id === staffObj.dept);
+    return allStaffArray.find((s) => s.id === deptObj?.phtId) || principalUser || null;
+  };
+
+  const resolveSignerStaff = (stampInfo, fallbackStaffObj = null) => {
+    if (!stampInfo) return fallbackStaffObj;
+    if (stampInfo.signerId && appData.staff?.[stampInfo.signerId]) {
+      return appData.staff[stampInfo.signerId];
+    }
+    if (stampInfo.by) {
+      const found = allStaffArray.find((s) => s.name === stampInfo.by);
+      if (found) return found;
+    }
+    return fallbackStaffObj;
+  };
+
+  const openSignatureManager = (preferredStaffObj = null) => {
+    const initialId =
+      preferredStaffObj && preferredStaffObj.id !== 'ADMIN'
+        ? preferredStaffObj.id
+        : currentUser && currentUser.id !== 'ADMIN'
+        ? currentUser.id
+        : targetStaff?.id || 101;
+    const st = appData.staff?.[initialId];
+    setSigTargetStaffId(initialId);
+    setSigDraftDataUrl(st?.signatureDataUrl || '');
+    setSigRawImageSrc('');
+    setSigInputTab('UPLOAD');
+    setSignatureModal(true);
+  };
+
+  const clearDrawSignaturePad = () => {
+    const cv = sigCanvasRef.current;
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+  };
+
+  const getCanvasPointerPos = (e) => {
+    const cv = sigCanvasRef.current;
+    if (!cv) return { x: 0, y: 0 };
+    const rect = cv.getBoundingClientRect();
+    const touch = e.touches?.[0] || e.changedTouches?.[0];
+    const clientX = touch ? touch.clientX : e.clientX;
+    const clientY = touch ? touch.clientY : e.clientY;
+    return {
+      x: ((clientX - rect.left) * cv.width) / rect.width,
+      y: ((clientY - rect.top) * cv.height) / rect.height,
+    };
+  };
+
+  const handleSavePersonalSignature = () => {
+    const st = appData.staff?.[sigTargetStaffId];
+    if (!st) return;
+    if (currentUser.id !== 'ADMIN' && currentUser.id !== st.id) {
+      showToast('Bạn chỉ có thể cập nhật chữ ký cá nhân của chính mình (hoặc liên hệ Admin).', 'error');
+      return;
+    }
+    if (!sigDraftDataUrl) {
+      showToast('Vui lòng tải ảnh chữ ký hoặc ký trực tiếp trên khung trước khi bấm Lưu.', 'error');
+      return;
+    }
+    const nowStr = new Date().toLocaleString('vi-VN');
+    setIsDirty(true);
+    setAppData((prev) => ({
+      ...prev,
+      staff: {
+        ...prev.staff,
+        [st.id]: {
+          ...prev.staff[st.id],
+          signatureDataUrl: sigDraftDataUrl,
+          signatureUpdatedAt: nowStr,
+        },
+      },
+    }));
+    appendLog(currentUser, `Cập nhật chữ ký ảnh cá nhân cho ${st.name}`);
+    showToast(`Đã lưu chữ ký cá nhân của ${st.name}! Chữ ký sẽ tự động chèn vào biểu mẫu khi ký chốt.`);
+    setSignatureModal(false);
+  };
+
+  const handleRemovePersonalSignature = () => {
+    const st = appData.staff?.[sigTargetStaffId];
+    if (!st) return;
+    if (currentUser.id !== 'ADMIN' && currentUser.id !== st.id) return;
+    setIsDirty(true);
+    setAppData((prev) => ({
+      ...prev,
+      staff: {
+        ...prev.staff,
+        [st.id]: {
+          ...prev.staff[st.id],
+          signatureDataUrl: '',
+          signatureUpdatedAt: '',
+        },
+      },
+    }));
+    setSigDraftDataUrl('');
+    setSigRawImageSrc('');
+    appendLog(currentUser, `Xóa chữ ký ảnh cá nhân của ${st.name}`);
+    showToast(`Đã xóa chữ ký ảnh mẫu của ${st.name}.`, 'info');
+  };
+
+  const handleSyncOfficialPartyRegistry = () => {
+    setIsDirty(true);
+    setAppData((prev) => {
+      const nextStaff = { ...prev.staff };
+      Object.keys(nextStaff).forEach((k) => {
+        const st = nextStaff[k];
+        if (!st) return;
+        const partyRec = findOfficialPartyMember(st.name);
+        if (partyRec) {
+          nextStaff[k] = {
+            ...st,
+            isParty: true,
+            partyStt: partyRec.stt,
+            dob: partyRec.dob,
+            gender: partyRec.gender || st.gender,
+            partyJoinDate: partyRec.partyJoinDate,
+            partyOfficialDate: partyRec.partyOfficialDate,
+            cccd: partyRec.cccd,
+            phone: partyRec.phone,
+            partyBookStatus: partyRec.partyBookStatus,
+          };
+        } else {
+          const cloned = { ...st, isParty: false };
+          delete cloned.partyStt;
+          delete cloned.partyJoinDate;
+          delete cloned.partyOfficialDate;
+          delete cloned.partyBookStatus;
+          nextStaff[k] = cloned;
+        }
+      });
+      return {
+        ...prev,
+        partyRegistryVersion: PARTY_REGISTRY_VERSION,
+        staff: nextStaff,
+      };
+    });
+    appendLog(currentUser, 'Đồng bộ danh sách chuẩn 43 Đảng viên Chi bộ Trường THPT Nam Trực (kèm Ngày sinh, SĐT, CCCD, Ngày vào Đảng)');
+    showToast('Đã đồng bộ chuẩn xác 43 Đảng viên Chi bộ (11 Nam, 32 Nữ) & 41 Quần chúng!');
+  };
+
+  const handleToggleAnnualSign = (roleKey) => {
+    if (!currentUser || !targetStaff) return;
+    const isAdmin = currentUser.id === 'ADMIN';
+    const evaluator = getDirectEvaluatorForStaff(targetStaff);
+    let allowed = false;
+    let defaultSigner = currentUser;
+
+    if (roleKey === 'selfSigned') {
+      allowed = isAdmin || currentUser.id === targetStaff.id;
+      defaultSigner = targetStaff;
+    } else if (roleKey === 'evalSigned') {
+      allowed = isAdmin || canDirectEvaluate(currentUser, targetStaff);
+      defaultSigner = isAdmin ? evaluator || currentUser : currentUser;
+    } else if (roleKey === 'principalSigned') {
+      allowed = isAdmin || currentUser.id === 101;
+      defaultSigner = principalUser || currentUser;
+    }
+
+    if (!allowed) {
+      showToast('Bạn không thuộc thẩm quyền ký chốt mục xếp loại năm này.', 'error');
+      return;
+    }
+
+    const curAp = targetStaff.annualApprovals || {};
+    const existing = curAp[roleKey];
+    const nextStamp = existing
+      ? null
+      : {
+          by: defaultSigner?.name || currentUser.name,
+          signerId: defaultSigner?.id !== 'ADMIN' ? defaultSigner?.id : null,
+          at: new Date().toLocaleString('vi-VN'),
+        };
+
+    setIsDirty(true);
+    setAppData((prev) => ({
+      ...prev,
+      staff: {
+        ...prev.staff,
+        [targetStaff.id]: {
+          ...prev.staff[targetStaff.id],
+          annualApprovals: {
+            ...(prev.staff[targetStaff.id].annualApprovals || {}),
+            [roleKey]: nextStamp,
+          },
+        },
+      },
+    }));
+    const labelMap = {
+      selfSigned: 'Ký nộp Tự đánh giá Năm (BM 01 & BM 07)',
+      evalSigned: 'Người đánh giá ký nhận xét Năm (BM 07)',
+      principalSigned: 'Hiệu trưởng ký chốt Xếp loại Năm (BM 01)',
+    };
+    appendLog(currentUser, `${nextStamp ? 'Xác nhận' : 'Mở lại'} ${labelMap[roleKey]} cho ${targetStaff.name}`);
+    showToast(
+      nextStamp
+        ? `Đã ký chốt ${labelMap[roleKey]} cho ${targetStaff.name} (chữ ký ảnh tự động chèn vào biểu mẫu)!`
+        : `Đã mở lại ${labelMap[roleKey]} của ${targetStaff.name}.`
+    );
+  };
+
+  const handleToggleOrgSign = (deptId, fieldKey) => {
+    const deptObj = activeDepartments.find((d) => d.id === deptId) || activeDepartments[0];
+    if (!currentUser || !deptObj) return;
+    const isAdmin = currentUser.id === 'ADMIN';
+    const headUser = allStaffArray.find((s) => s.id === deptObj.headId);
+    const phtUser = allStaffArray.find((s) => s.id === deptObj.phtId) || principalUser;
+
+    let allowed = false;
+    let signerObj = currentUser;
+    if (fieldKey === 'orgSigned') {
+      allowed = isAdmin || currentUser.id === deptObj.headId;
+      signerObj = isAdmin ? headUser || currentUser : currentUser;
+    } else if (fieldKey === 'phtSigned') {
+      allowed = isAdmin || currentUser.id === 101 || currentUser.id === deptObj.phtId;
+      signerObj = isAdmin ? phtUser || currentUser : currentUser;
+    } else if (fieldKey === 'htApproved') {
+      allowed = isAdmin || currentUser.id === 101;
+      signerObj = principalUser || currentUser;
+    }
+
+    if (!allowed) {
+      showToast('Bạn không thuộc thẩm quyền ký chốt biên bản đánh giá Tổ này.', 'error');
+      return;
+    }
+
+    const curOrg = appData?.orgEvaluations?.[deptObj.id] || createDefaultOrgEval(deptObj);
+    const existing = curOrg[fieldKey];
+    const nextStamp = existing
+      ? null
+      : {
+          by: signerObj?.name || currentUser.name,
+          signerId: signerObj?.id !== 'ADMIN' ? signerObj?.id : null,
+          at: new Date().toLocaleString('vi-VN'),
+        };
+
+    setIsDirty(true);
+    setAppData((prev) => ({
+      ...prev,
+      orgEvaluations: {
+        ...prev.orgEvaluations,
+        [deptObj.id]: {
+          ...curOrg,
+          [fieldKey]: nextStamp,
+        },
+      },
+    }));
+    appendLog(
+      currentUser,
+      `${nextStamp ? 'Ký chốt' : 'Mở lại'} hồ sơ đánh giá ${deptObj.name} (${fieldKey})`
+    );
+    showToast(
+      nextStamp
+        ? `Đã ký chốt hồ sơ đánh giá ${deptObj.name} (tự động chèn chữ ký vào Mẫu TC-01..TC-06 & BM 04, 05)!`
+        : `Đã mở lại chữ ký đánh giá ${deptObj.name}.`
+    );
+  };
+
   const getAssignerForStaff = (staffObj) => {
     if (!staffObj || staffObj.isPrincipal || staffObj.id === 101) return null;
     if (staffObj.isVicePrincipal) {
@@ -3061,7 +3519,14 @@ function MainApp() {
     }
 
     const nowStr = new Date().toLocaleString('vi-VN');
-    const stamp = alreadyAssigned ? null : { by: currentUser.name, at: nowStr };
+    const assignerForStamp = currentUser.id === 'ADMIN' ? getAssignerForStaff(targetStaff) : currentUser;
+    const stamp = alreadyAssigned
+      ? null
+      : {
+          by: assignerForStamp?.name || currentUser.name,
+          signerId: assignerForStamp?.id !== 'ADMIN' ? assignerForStamp?.id : null,
+          at: nowStr,
+        };
     const alsoPrincipalApprove =
       !alreadyAssigned &&
       (currentUser.id === 101 ||
@@ -3137,7 +3602,7 @@ function MainApp() {
 
     const stamp = alreadyReceived
       ? null
-      : { by: targetStaff.name, at: new Date().toLocaleString('vi-VN') };
+      : { by: targetStaff.name, signerId: targetStaff.id, at: new Date().toLocaleString('vi-VN') };
     setIsDirty(true);
     setAppData((prev) => {
       const st = prev.staff[targetStaff.id];
@@ -3195,6 +3660,7 @@ function MainApp() {
       const assignerObj = currentUser.id === 'ADMIN' ? getAssignerForStaff(st) : currentUser;
       const stamp = {
         by: assignerObj?.name || currentUser.name,
+        signerId: assignerObj?.id !== 'ADMIN' ? assignerObj?.id : null,
         at: nowStr,
       };
       const autoApproveBM02 =
@@ -3260,7 +3726,11 @@ function MainApp() {
     const principalName = principalUser?.name || 'Đào Văn Duẩn';
     const stamp = alreadyApproved
       ? null
-      : { by: currentUser.id === 101 ? currentUser.name : principalName, at: new Date().toLocaleString('vi-VN') };
+      : {
+          by: currentUser.id === 101 ? currentUser.name : principalName,
+          signerId: principalUser?.id || 101,
+          at: new Date().toLocaleString('vi-VN'),
+        };
     setIsDirty(true);
     setAppData((prev) => {
       const st = prev.staff[targetStaff.id];
@@ -3301,6 +3771,7 @@ function MainApp() {
     const principalName = principalUser?.name || 'Đào Văn Duẩn';
     const stamp = {
       by: currentUser.id === 101 ? currentUser.name : principalName,
+      signerId: principalUser?.id || 101,
       at: new Date().toLocaleString('vi-VN'),
     };
     let updated = 0;
@@ -3569,28 +4040,29 @@ function MainApp() {
       )
       .join('');
 
+    const bm02HtStamp = q.approvals?.bm02PrincipalApproved || q.approvals?.step4;
     const sigHtml = isPrincipalTarget
       ? `
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>HIỆU TRƯỞNG (lập &amp; thực hiện KH)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.step1)}<br/><b>${staffObj.name}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>CẤP CÓ THẨM QUYỀN (Sở GD&amp;ĐT)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.step4)}<br/></td>
+          <td class="center" style="width:50%"><b>HIỆU TRƯỞNG (lập &amp; thực hiện KH)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step1, resolveSignerStaff(q.approvals?.step1, staffObj))}<b>${staffObj.name}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>CẤP CÓ THẨM QUYỀN (Sở GD&amp;ĐT)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step4, null)}</td>
         </tr>
       </table>`
       : isSinglePrincipalSign
       ? `
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>NGƯỜI NHẬN NHIỆM VỤ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.receiveSigned)}<br/><b>${staffObj.name}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (giao &amp; phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.bm02PrincipalApproved || q.approvals?.assignSigned || q.approvals?.step4)}<br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:50%"><b>NGƯỜI NHẬN NHIỆM VỤ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.receiveSigned, resolveSignerStaff(q.approvals?.receiveSigned, staffObj))}<b>${staffObj.name}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (giao &amp; phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(bm02HtStamp || q.approvals?.assignSigned, resolveSignerStaff(bm02HtStamp || q.approvals?.assignSigned, principalUser))}<b>Đào Văn Duẩn</b></td>
         </tr>
       </table>`
       : `
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:33%"><b>VIÊN CHỨC (nhận nhiệm vụ)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.receiveSigned)}<br/><b>${staffObj.name}</b></td>
-          <td class="center" style="width:33%"><b>NGƯỜI GIAO NHIỆM VỤ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.assignSigned)}<br/><b>${assignerName}</b></td>
-          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.bm02PrincipalApproved || q.approvals?.step4)}<br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:33%"><b>VIÊN CHỨC (nhận nhiệm vụ)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.receiveSigned, resolveSignerStaff(q.approvals?.receiveSigned, staffObj))}<b>${staffObj.name}</b></td>
+          <td class="center" style="width:33%"><b>NGƯỜI GIAO NHIỆM VỤ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.assignSigned, resolveSignerStaff(q.approvals?.assignSigned, assigner))}<b>${assignerName}</b></td>
+          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(bm02HtStamp, resolveSignerStaff(bm02HtStamp, principalUser))}<b>Đào Văn Duẩn</b></td>
         </tr>
       </table>`;
 
@@ -3718,9 +4190,9 @@ function MainApp() {
       <p style="margin:4pt 0;">Mức quý (Điều 24): ${refPts >= 63 ? '☑' : '☐'} HTXS (từ 63) &nbsp;&nbsp; ${refPts >= 49 && refPts < 63 ? '☑' : '☐'} HTT (49 - dưới 63) &nbsp;&nbsp; ${refPts >= 35 && refPts < 49 ? '☑' : '☐'} HT (35 - dưới 49) &nbsp;&nbsp; ${refPts < 35 ? '☑' : '☐'} KHT (dưới 35).</p>
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:33%"><b>VIÊN CHỨC</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${staffObj.name}</b></td>
-          <td class="center" style="width:33%"><b>NGƯỜI ĐÁNH GIÁ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/></td>
-          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:33%"><b>VIÊN CHỨC</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step1, resolveSignerStaff(q.approvals?.step1, staffObj), false)}<b>${staffObj.name}</b></td>
+          <td class="center" style="width:33%"><b>NGƯỜI ĐÁNH GIÁ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step2, resolveSignerStaff(q.approvals?.step2, getDirectEvaluatorForStaff(staffObj)), false)}<b>${getDirectEvaluatorForStaff(staffObj)?.name || ''}</b></td>
+          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step4, resolveSignerStaff(q.approvals?.step4, principalUser), false)}<b>Đào Văn Duẩn</b></td>
         </tr>
       </table>
     `;
@@ -3805,8 +4277,16 @@ function MainApp() {
       <p style="margin:6pt 0;"><b>Tổng hợp kết quả Quý ${qNum} của ${deptObj.name} (Tổng số ${members.length} người):</b> Hoàn thành xuất sắc (HTXS): <b>${cXS}</b> người; Hoàn thành tốt (HTT): <b>${cT}</b> người; Hoàn thành (HT): <b>${cHT}</b> người; Không hoàn thành (KHT): <b>${cKHT}</b> người.</p>
       <table class="no-border" style="margin-top:14pt;">
         <tr>
-          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH (THẨM ĐỊNH)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${phtName}</b></td>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            members.find((m) => m.quarters?.[qKey]?.approvals?.step2)?.quarters?.[qKey]?.approvals?.step2 || null,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH (THẨM ĐỊNH)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            members.find((m) => m.quarters?.[qKey]?.approvals?.step3)?.quarters?.[qKey]?.approvals?.step3 || null,
+            allStaffArray.find((s) => s.id === deptObj.phtId),
+            false
+          )}<b>${phtName}</b></td>
         </tr>
       </table>
     `;
@@ -3872,8 +4352,12 @@ function MainApp() {
       <p style="margin:6pt 0;">Cuộc họp kết thúc lúc ...... giờ ...... cùng ngày. Biên bản được thông qua trước cuộc họp, các thành viên dự họp nhất trí ...... / ...... .</p>
       <table class="no-border" style="margin-top:14pt;">
         <tr>
-          <td class="center" style="width:50%"><b>THƯ KÝ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/></td>
-          <td class="center" style="width:50%"><b>CHỦ TRÌ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
+          <td class="center" style="width:50%"><b>THƯ KÝ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><div style="height:46pt;"></div></td>
+          <td class="center" style="width:50%"><b>CHỦ TRÌ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            members.find((m) => m.quarters?.[qKey]?.approvals?.step2)?.quarters?.[qKey]?.approvals?.step2 || null,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
         </tr>
       </table>
     `;
@@ -3936,8 +4420,8 @@ function MainApp() {
       </table>
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>VIÊN CHỨC</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${staffObj.name}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>NGƯỜI ĐÁNH GIÁ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/></td>
+          <td class="center" style="width:50%"><b>VIÊN CHỨC</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(staffObj.annualApprovals?.selfSigned, resolveSignerStaff(staffObj.annualApprovals?.selfSigned, staffObj), false)}<b>${staffObj.name}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>NGƯỜI ĐÁNH GIÁ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(staffObj.annualApprovals?.evalSigned, resolveSignerStaff(staffObj.annualApprovals?.evalSigned, getDirectEvaluatorForStaff(staffObj)), false)}<b>${getDirectEvaluatorForStaff(staffObj)?.name || ''}</b></td>
         </tr>
       </table>
     `;
@@ -4034,8 +4518,8 @@ function MainApp() {
       </p>
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>VIÊN CHỨC TỰ XẾP LOẠI</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${staffObj.name}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>CẤP CÓ THẨM QUYỀN XẾP LOẠI</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:50%"><b>VIÊN CHỨC TỰ XẾP LOẠI</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(staffObj.annualApprovals?.selfSigned, resolveSignerStaff(staffObj.annualApprovals?.selfSigned, staffObj), false)}<b>${staffObj.name}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>CẤP CÓ THẨM QUYỀN XẾP LOẠI</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(staffObj.annualApprovals?.principalSigned, resolveSignerStaff(staffObj.annualApprovals?.principalSigned, principalUser), false)}<b>Đào Văn Duẩn</b></td>
         </tr>
       </table>
     `;
@@ -4100,7 +4584,11 @@ function MainApp() {
       <table class="no-border" style="margin-top:12pt;">
         <tr>
           <td style="width:60%"></td>
-          <td class="center" style="width:40%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
+          <td class="center" style="width:40%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.[deptObj.id]?.orgSigned,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
         </tr>
       </table>
     `;
@@ -4160,8 +4648,12 @@ function MainApp() {
       </table>
       <table class="no-border" style="margin-top:14pt;">
         <tr>
-          <td class="center" style="width:50%"><b>THƯ KÝ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/></td>
-          <td class="center" style="width:50%"><b>CHỦ TRÌ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
+          <td class="center" style="width:50%"><b>THƯ KÝ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><div style="height:46pt;"></div></td>
+          <td class="center" style="width:50%"><b>CHỦ TRÌ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.[deptObj.id]?.orgSigned,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
         </tr>
       </table>
     `;
@@ -4227,8 +4719,16 @@ function MainApp() {
       <p style="margin:6pt 0;"><b>Trần hoàn thành xuất sắc nhiệm vụ (${appData.schoolExcellent25 ? '25%' : '20%'}):</b> Nhóm 1 tối đa <b>${annualSummaryList.quotas[1]}</b> người; Nhóm 2 tối đa <b>${annualSummaryList.quotas[2]}</b> người; Nhóm 3 tối đa <b>${annualSummaryList.quotas[3]}</b> người.</p>
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>NGƯỜI LẬP BẢNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>Lê Thị Thịnh</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>HIỆU TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:50%"><b>NGƯỜI LẬP BẢNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.VAN_PHONG?.orgSigned,
+            allStaffArray.find((s) => s.id === 92),
+            false
+          )}<b>Lê Thị Thịnh</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>HIỆU TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.VAN_PHONG?.htApproved,
+            principalUser,
+            false
+          )}<b>Đào Văn Duẩn</b></td>
         </tr>
       </table>
     `;
@@ -4293,8 +4793,16 @@ function MainApp() {
       </table>
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.[deptObj.id]?.orgSigned,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.[deptObj.id]?.htApproved,
+            principalUser,
+            false
+          )}<b>Đào Văn Duẩn</b></td>
         </tr>
       </table>
     `;
@@ -4344,8 +4852,16 @@ function MainApp() {
       <p style="margin:3pt 0;">• Ý kiến thẩm định của Phó Hiệu trưởng phụ trách: ${orgEval.phtComment || '...........................................................'}</p>
       <table class="no-border" style="margin-top:14pt;">
         <tr>
-          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${phtName}</b></td>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            orgEval.orgSigned,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            orgEval.phtSigned,
+            allStaffArray.find((s) => s.id === deptObj.phtId),
+            false
+          )}<b>${phtName}</b></td>
         </tr>
       </table>
     `;
@@ -4406,8 +4922,16 @@ function MainApp() {
       </table>
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${phtName}</b></td>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            orgEval.orgSigned,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            orgEval.phtSigned,
+            allStaffArray.find((s) => s.id === deptObj.phtId),
+            false
+          )}<b>${phtName}</b></td>
         </tr>
       </table>
     `;
@@ -4448,7 +4972,11 @@ function MainApp() {
       <table class="no-border" style="margin-top:12pt;">
         <tr>
           <td style="width:60%"></td>
-          <td class="center" style="width:40%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
+          <td class="center" style="width:40%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.[deptObj.id]?.orgSigned,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
         </tr>
       </table>
     `;
@@ -4506,8 +5034,16 @@ function MainApp() {
       </table>
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>NGƯỜI TỔNG HỢP</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>Lê Thị Thịnh</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>HIỆU TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:50%"><b>NGƯỜI TỔNG HỢP</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.VAN_PHONG?.orgSigned,
+            allStaffArray.find((s) => s.id === 92),
+            false
+          )}<b>Lê Thị Thịnh</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>HIỆU TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            appData?.orgEvaluations?.VAN_PHONG?.htApproved,
+            principalUser,
+            false
+          )}<b>Đào Văn Duẩn</b></td>
         </tr>
       </table>
     `;
@@ -4579,8 +5115,16 @@ function MainApp() {
       </table>
       <table class="no-border" style="margin-top:12pt;">
         <tr>
-          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${headName}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/><br/><b>${phtName}</b></td>
+          <td class="center" style="width:50%"><b>TỔ TRƯỞNG</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            orgEval.orgSigned,
+            allStaffArray.find((s) => s.id === deptObj.headId),
+            false
+          )}<b>${headName}</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 2027</i><br/><b>PHÓ HIỆU TRƯỞNG PHỤ TRÁCH</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(
+            orgEval.phtSigned,
+            allStaffArray.find((s) => s.id === deptObj.phtId),
+            false
+          )}<b>${phtName}</b></td>
         </tr>
       </table>
     `;
@@ -5530,14 +6074,34 @@ function MainApp() {
     }
 
     if (isQuarterLocked && stepKey !== 'step4' && !isAdmin) {
-      showToast('Kỳ đánh giá đã được Hiệu trưởng khóa sổ (Bước 4), không thể thay đổi.', 'error');
+      showToast('Kỳ đánh giá đã được Hiệu trưởng khóa sổ (Giai đoạn 4), không thể thay đổi.', 'error');
       return;
+    }
+
+    if (stepKey === 'step1' && !quarterObj.approvals?.step1 && !isAdmin) {
+      if (!hasReceivedTask) {
+        showToast(
+          'Vui lòng bấm "✓ Ký nhận" ở mục Giao & Nhận nhiệm vụ (BM 02) phía trên trước khi ký nộp Tự chấm (Giai đoạn 1).',
+          'error'
+        );
+        return;
+      }
+    }
+
+    if (stepKey === 'step2' && !quarterObj.approvals?.step2 && !isAdmin) {
+      if (!quarterObj.approvals?.step1) {
+        showToast(
+          'Viên chức chưa ký nộp Tự chấm (Giai đoạn 1). Vui lòng chờ viên chức hoàn tất Giai đoạn 1 trước khi ký chấm điểm.',
+          'error'
+        );
+        return;
+      }
     }
 
     if (stepKey === 'step3' && !quarterObj.approvals?.step3 && !isAdmin) {
       if (!quarterObj.approvals?.step1 || !quarterObj.approvals?.step2) {
         showToast(
-          'Chỉ thẩm định Bước 3 khi thành viên đã hoàn tất Tự chấm (Bước 1) và Tổ trưởng đã chấm (Bước 2).',
+          'Chỉ thẩm định Giai đoạn 3 khi thành viên đã hoàn tất Tự chấm (Giai đoạn 1) và Cấp trực tiếp đã chấm (Giai đoạn 2).',
           'error'
         );
         return;
@@ -5545,9 +6109,26 @@ function MainApp() {
     }
 
     const currentVal = quarterObj.approvals?.[stepKey];
+    const roleSigner =
+      stepKey === 'step1'
+        ? targetStaff
+        : stepKey === 'step2'
+        ? isAdmin
+          ? getDirectEvaluatorForStaff(targetStaff) || currentUser
+          : currentUser
+        : stepKey === 'step3'
+        ? isAdmin
+          ? getStep3ReviewerForStaff(targetStaff) || currentUser
+          : currentUser
+        : principalUser || currentUser;
+
     const nextVal = currentVal
       ? null
-      : { by: currentUser.name, at: new Date().toLocaleString('vi-VN') };
+      : {
+          by: roleSigner?.name || currentUser.name,
+          signerId: roleSigner?.id !== 'ADMIN' ? roleSigner?.id : null,
+          at: new Date().toLocaleString('vi-VN'),
+        };
 
     setIsDirty(true);
     setAppData((prev) => {
@@ -5594,7 +6175,11 @@ function MainApp() {
       );
       return;
     }
-    const stamp = { by: currentUser.name, at: new Date().toLocaleString('vi-VN') };
+    const stamp = {
+      by: currentUser.id === 'ADMIN' ? (allStaffArray.find((s) => s.id === deptObj.phtId)?.name || currentUser.name) : currentUser.name,
+      signerId: currentUser.id === 'ADMIN' ? deptObj.phtId : currentUser.id,
+      at: new Date().toLocaleString('vi-VN'),
+    };
     setAppData((prev) => {
       const updatedStaff = { ...prev.staff };
       Object.keys(updatedStaff).forEach((k) => {
@@ -6050,6 +6635,19 @@ function MainApp() {
             >
               <Cloud className="w-3.5 h-3.5" />
               Đẩy lên Cloud
+            </button>
+            <button
+              type="button"
+              onClick={() => openSignatureManager(currentUser.id === 'ADMIN' ? targetStaff : currentUser)}
+              className="px-2.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-600 border border-indigo-400/50 text-white text-xs font-bold flex items-center gap-1 shadow-sm"
+              title="Cập nhật chữ ký ảnh cá nhân (tự động tách nền trắng & chèn vào biên bản khi ký chốt)"
+            >
+              <PenTool className="w-3.5 h-3.5 text-amber-300" />
+              {currentUser.id === 'ADMIN'
+                ? 'Quản lý Chữ ký'
+                : currentUser.signatureDataUrl
+                ? 'Chữ ký ✓'
+                : 'Chữ ký cá nhân'}
             </button>
             {currentUser.id !== 'ADMIN' && (
               <button
@@ -6782,45 +7380,302 @@ function MainApp() {
                 </div>
               )}
 
-              {/* Thanh tiến độ phê duyệt 4 bước của hồ sơ cá nhân */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
-                {[
-                  { key: 'step1', title: '1. Viên chức tự chấm' },
-                  { key: 'step2', title: '2. Cấp trên trực tiếp chấm' },
-                  { key: 'step3', title: '3. Lãnh đạo phụ trách thẩm định' },
-                  { key: 'step4', title: '4. Hiệu trưởng duyệt & khóa sổ' },
-                ].map((stItem) => {
-                  const info = quarterObj.approvals?.[stItem.key];
-                  return (
+              {/* Tiến trình 4 Giai đoạn Chấm điểm & Phê duyệt Cuối Quý (Thiết kế Stepper trực quan kèm Tooltip hướng dẫn từng bước) */}
+              {(() => {
+                const evaluatorObj = getDirectEvaluatorForStaff(targetStaff);
+                const reviewerObj = getStep3ReviewerForStaff(targetStaff);
+                const ap1 = quarterObj.approvals?.step1;
+                const ap2 = quarterObj.approvals?.step2;
+                const ap3 = quarterObj.approvals?.step3;
+                const ap4 = quarterObj.approvals?.step4;
+
+                const currentActiveStageKey = !ap1
+                  ? 'step1'
+                  : !ap2
+                  ? 'step2'
+                  : !ap3
+                  ? 'step3'
+                  : !ap4
+                  ? 'step4'
+                  : 'done';
+
+                const nextGuidanceText =
+                  currentActiveStageKey === 'done'
+                    ? `✓ Hồ sơ KPI ${selectedQuarter} của ${targetStaff.name} đã hoàn tất cả 4 giai đoạn và khóa sổ. Có thể xuất Biểu mẫu 03 (.doc) có sẵn chữ ký điện tử.`
+                    : !hasReceivedTask
+                    ? `👉 Bước cần làm ngay: Đ/c ${targetStaff.name} cần bấm "✓ Ký nhận" ở khung Giao & Nhận nhiệm vụ (BM 02) phía trên để mở khóa nhập điểm Tự chấm.`
+                    : currentActiveStageKey === 'step1'
+                    ? `👉 Đang ở Giai đoạn 1 (Viên chức tự chấm): Đ/c ${targetStaff.name} nộp minh chứng, điền tỷ lệ SL% / CL% / TĐ% ở bảng dưới rồi bấm "✓ Ký nộp Tự chấm".`
+                    : currentActiveStageKey === 'step2'
+                    ? `👉 Đang ở Giai đoạn 2 (Cấp trực tiếp chấm): Đ/c ${evaluatorObj?.name || 'Người đánh giá'} kiểm tra minh chứng, nhập cột điểm ĐG ở bảng dưới rồi bấm "✓ Ký chấm điểm".`
+                    : currentActiveStageKey === 'step3'
+                    ? `👉 Đang ở Giai đoạn 3 (Lãnh đạo thẩm định): Đ/c ${reviewerObj?.name || 'Lãnh đạo phụ trách Tổ'} rà soát mặt bằng điểm Tổ rồi bấm "✓ Ký Thẩm định".`
+                    : `👉 Đang ở Giai đoạn 4 (Hiệu trưởng khóa sổ): Hiệu trưởng Đào Văn Duẩn duyệt kết quả cuối quý và bấm "✓ Duyệt & Khóa sổ".`;
+
+                const stageItems = [
+                  {
+                    key: 'step1',
+                    num: 1,
+                    title: 'Viên chức tự chấm',
+                    actorLabel: targetStaff.name,
+                    roleStaff: targetStaff,
+                    actionBtnLabel: '✓ Ký nộp Tự chấm',
+                    canAct:
+                      !isQuarterLocked &&
+                      (currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id),
+                    prereqReady: hasReceivedTask || currentUser.id === 'ADMIN',
+                    waitingHint: hasReceivedTask ? 'Đang chờ tự chấm & ký nộp' : 'Chờ ký nhận BM 02 trước',
+                    tooltipWho: `${targetStaff.name} (${targetStaff.role})`,
+                    tooltipTodo:
+                      '1) Đã ký nhận việc BM 02 phía trên. 2) Đính kèm tệp/link minh chứng tại từng đầu việc. 3) Điền tỷ lệ Tự chấm SL%, CL%, TĐ% ở bảng dưới rồi bấm nút này để chốt nộp.',
+                    tooltipEffect:
+                      'Ghi dấu thời gian nộp & tự động chèn ảnh chữ ký của viên chức vào cột "Viên chức" trên Biểu mẫu 03.',
+                  },
+                  {
+                    key: 'step2',
+                    num: 2,
+                    title: 'Cấp trực tiếp chấm',
+                    actorLabel: evaluatorObj?.name || 'Cấp quản lý trực tiếp',
+                    roleStaff: evaluatorObj,
+                    actionBtnLabel: '✓ Ký chấm điểm',
+                    canAct:
+                      !isQuarterLocked &&
+                      (currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff)),
+                    prereqReady: Boolean(ap1) || currentUser.id === 'ADMIN',
+                    waitingHint: ap1 ? 'Đã nộp B1 — chờ chấm điểm' : 'Chờ Giai đoạn 1 hoàn tất',
+                    tooltipWho: evaluatorObj
+                      ? `${evaluatorObj.name} (${evaluatorObj.role})`
+                      : 'Cấp trên trực tiếp quản lý',
+                    tooltipTodo:
+                      '1) Mở kiểm tra minh chứng viên chức đã nộp. 2) Điền cột xanh lá "Người đánh giá chấm (SL/CL/TĐ)" ở bảng dưới. 3) Bấm nút này để ký xác nhận kết quả chấm.',
+                    tooltipEffect:
+                      'Chốt điểm đánh giá quý & tự động chèn ảnh chữ ký của Người đánh giá vào Biểu mẫu 03, Biên bản họp Tổ.',
+                  },
+                  {
+                    key: 'step3',
+                    num: 3,
+                    title: 'Lãnh đạo thẩm định',
+                    actorLabel: reviewerObj?.name || 'Phó Hiệu trưởng phụ trách',
+                    roleStaff: reviewerObj,
+                    actionBtnLabel: '✓ Ký Thẩm định',
+                    canAct:
+                      !isQuarterLocked &&
+                      (currentUser.id === 'ADMIN' || canApproveStep3(currentUser, targetStaff)),
+                    prereqReady: (Boolean(ap1) && Boolean(ap2)) || currentUser.id === 'ADMIN',
+                    waitingHint: ap1 && ap2 ? 'Sẵn sàng thẩm định' : 'Chờ xong Giai đoạn 1 & 2',
+                    tooltipWho: reviewerObj
+                      ? `${reviewerObj.name} (${reviewerObj.role})`
+                      : 'Lãnh đạo BGH phụ trách Tổ',
+                    tooltipTodo:
+                      'Khi viên chức đã tự chấm (GĐ 1) và Tổ trưởng đã chấm xong (GĐ 2), Lãnh đạo phụ trách Tổ kiểm tra tính khách quan, minh chứng và bấm ký thẩm định (hoặc thẩm định 1 lần cả Tổ).',
+                    tooltipEffect:
+                      'Xác nhận hồ sơ đủ điều kiện trình Hiệu trưởng phê duyệt & chèn chữ ký thẩm định vào Bảng tổng hợp Quý của Tổ.',
+                  },
+                  {
+                    key: 'step4',
+                    num: 4,
+                    title: 'Hiệu trưởng khóa sổ',
+                    actorLabel: principalUser?.name || 'Đào Văn Duẩn',
+                    roleStaff: principalUser,
+                    actionBtnLabel: '✓ Duyệt & Khóa sổ',
+                    canAct: currentUser.id === 'ADMIN' || currentUser.id === 101,
+                    prereqReady: Boolean(ap2) || currentUser.id === 'ADMIN' || currentUser.id === 101,
+                    waitingHint: ap3 ? 'Sẵn sàng duyệt khóa sổ' : 'Chờ thẩm định Giai đoạn 3',
+                    tooltipWho: `${principalUser?.name || 'Đào Văn Duẩn'} (Hiệu trưởng)`,
+                    tooltipTodo:
+                      'Cuối quý, sau khi các tổ hoàn tất chấm điểm và Lãnh đạo phụ trách đã thẩm định, Hiệu trưởng bấm duyệt để chốt và khóa sổ điểm KPI Quý.',
+                    tooltipEffect:
+                      'Khóa bảo vệ dữ liệu điểm của Quý (không thể sửa nhầm) & tự động chèn chữ ký Hiệu trưởng phê duyệt vào Biểu mẫu 03.',
+                  },
+                ];
+
+                return (
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 uppercase">
+                        <Info className="w-4 h-4 text-blue-700 shrink-0" />
+                        Tiến trình 4 Giai đoạn Chốt điểm &amp; Ký Biên bản Cuối Quý ({selectedQuarter})
+                      </div>
+                      <span className="text-[11px] text-slate-500 italic">
+                        💡 Rê chuột hoặc bấm biểu tượng <b>(?) Hướng dẫn</b> ở từng giai đoạn để xem chi tiết việc cần làm
+                      </span>
+                    </div>
+
+                    {/* Thanh gợi ý thông minh: cho người dùng biết ngay hiện tại cần làm gì */}
                     <div
-                      key={stItem.key}
-                      className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
-                        info
+                      className={`px-3 py-2 rounded-xl border text-xs font-semibold flex flex-wrap items-center justify-between gap-2 ${
+                        currentActiveStageKey === 'done'
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                          : 'bg-slate-50 border-slate-200 text-slate-600'
+                          : 'bg-blue-50/90 border-blue-200 text-blue-950'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="font-extrabold truncate">{stItem.title}</div>
-                        <div className="text-[10px] truncate">
-                          {info ? `✓ ${info.by} (${info.at})` : 'Chưa xác nhận'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleApproval(stItem.key)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
-                          info
-                            ? 'bg-white border border-emerald-400 text-emerald-800 hover:bg-red-50 hover:text-red-700'
-                            : 'bg-blue-700 hover:bg-blue-800 text-white'
-                        }`}
-                      >
-                        {info ? 'Mở lại' : '✓ Duyệt'}
-                      </button>
+                      <span>{nextGuidanceText}</span>
+                      {currentUser.id !== 'ADMIN' && !currentUser.signatureDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() => openSignatureManager(currentUser)}
+                          className="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold flex items-center gap-1 shrink-0"
+                        >
+                          <PenTool className="w-3 h-3 text-amber-300" />
+                          Tạo chữ ký ảnh của bạn
+                        </button>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {stageItems.map((stItem) => {
+                        const info = quarterObj.approvals?.[stItem.key];
+                        const isCurrent = currentActiveStageKey === stItem.key;
+                        const isTooltipOpen = openStageTooltip === stItem.key;
+                        const resolvedSigner = info
+                          ? resolveSignerStaff(info, stItem.roleStaff)
+                          : stItem.roleStaff;
+
+                        return (
+                          <div
+                            key={stItem.key}
+                            className={`relative group rounded-xl border p-3 text-xs flex flex-col justify-between gap-2.5 transition ${
+                              info
+                                ? 'bg-emerald-50/90 border-emerald-400 text-emerald-950 shadow-sm'
+                                : isCurrent
+                                ? 'bg-white border-2 border-blue-600 text-slate-900 shadow-md ring-2 ring-blue-100'
+                                : 'bg-white/70 border-slate-200 text-slate-500'
+                            }`}
+                          >
+                            {/* Hộp Tooltip Hướng dẫn chi tiết (hiện khi rê chuột hoặc bấm nút ?) */}
+                            <div
+                              className={`${
+                                isTooltipOpen ? 'block' : 'hidden group-hover:block'
+                              } absolute z-30 bottom-full left-0 right-0 mb-2 p-3 rounded-xl bg-slate-900 text-white shadow-2xl border border-slate-700 text-[11px] leading-relaxed space-y-1.5`}
+                            >
+                              <div className="flex items-center justify-between border-b border-slate-700 pb-1">
+                                <span className="font-extrabold text-amber-300 uppercase">
+                                  Giai đoạn {stItem.num}: {stItem.title}
+                                </span>
+                                {isTooltipOpen && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setOpenStageTooltip(null);
+                                    }}
+                                    className="text-slate-400 hover:text-white"
+                                  >
+                                    ✕
+                                  </button>
+                                )}
+                              </div>
+                              <div>
+                                <b className="text-sky-300">• Người thực hiện:</b> {stItem.tooltipWho}
+                              </div>
+                              <div>
+                                <b className="text-emerald-300">• Cần làm gì:</b> {stItem.tooltipTodo}
+                              </div>
+                              <div>
+                                <b className="text-amber-200">• Khi bấm xác nhận:</b> {stItem.tooltipEffect}
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                    info
+                                      ? 'bg-emerald-200 text-emerald-950'
+                                      : isCurrent
+                                      ? 'bg-blue-700 text-white'
+                                      : 'bg-slate-200 text-slate-600'
+                                  }`}
+                                >
+                                  {info
+                                    ? `✓ Giai đoạn ${stItem.num}: Đã chốt`
+                                    : isCurrent
+                                    ? `● Giai đoạn ${stItem.num}: Đang thực hiện`
+                                    : `Giai đoạn ${stItem.num}`}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOpenStageTooltip((prev) =>
+                                      prev === stItem.key ? null : stItem.key
+                                    )
+                                  }
+                                  className="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-blue-100 text-blue-800 border border-slate-300 text-[10px] font-bold inline-flex items-center gap-0.5"
+                                  title="Xem hướng dẫn giai đoạn này"
+                                >
+                                  <HelpCircle className="w-3 h-3" />
+                                  Hướng dẫn
+                                </button>
+                              </div>
+
+                              <div className="font-extrabold text-[12.5px] text-slate-900 pt-0.5">
+                                {stItem.title}
+                              </div>
+                              <div className="text-[11px] text-slate-600 truncate">
+                                Phụ trách: <b>{stItem.actorLabel}</b>
+                              </div>
+
+                              {info ? (
+                                <div className="pt-1 mt-1 border-t border-emerald-200/80 flex items-center justify-between gap-2">
+                                  <div className="text-[10.5px] text-emerald-900 min-w-0">
+                                    <div className="font-bold truncate">✓ {info.by}</div>
+                                    <div className="text-[10px] text-emerald-700">{info.at}</div>
+                                  </div>
+                                  {resolvedSigner?.signatureDataUrl && (
+                                    <img
+                                      src={resolvedSigner.signatureDataUrl}
+                                      alt="Chữ ký"
+                                      className="h-8 w-16 object-contain bg-white/90 rounded border border-emerald-200 px-1 shrink-0"
+                                    />
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-[10.5px] italic text-slate-500 pt-0.5">
+                                  {stItem.waitingHint}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="pt-1">
+                              {info ? (
+                                stItem.canAct ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleApproval(stItem.key)}
+                                    className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-red-50 border border-emerald-400 hover:border-red-300 text-emerald-800 hover:text-red-700 text-[11px] font-bold transition"
+                                  >
+                                    Mở lại giai đoạn này
+                                  </button>
+                                ) : (
+                                  <div className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-100/80 text-emerald-900 text-center text-[10.5px] font-bold">
+                                    ✓ Đã ký xác nhận
+                                  </div>
+                                )
+                              ) : stItem.canAct ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleApproval(stItem.key)}
+                                  className={`w-full py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition ${
+                                    isCurrent && stItem.prereqReady
+                                      ? 'bg-blue-700 hover:bg-blue-800 text-white shadow'
+                                      : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700'
+                                  }`}
+                                >
+                                  {stItem.actionBtnLabel}
+                                </button>
+                              ) : (
+                                <div className="w-full py-1.5 px-2.5 rounded-lg bg-slate-100 text-slate-400 text-center text-[10.5px] font-semibold">
+                                  Thuộc quyền: {stItem.actorLabel}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Thanh tiến độ thẩm định cả Tổ dành cho PHT / Hiệu trưởng */}
               {(currentUser.id === 'ADMIN' || currentUser.id === 101 || currentUser.isVicePrincipal) && (
@@ -7224,15 +8079,71 @@ function MainApp() {
                 </table>
               </div>
 
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleExplicitSave(`Tiêu chí chung BM 07 - ${targetStaff.name}`, true)}
-                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                >
-                  <Save className="w-4 h-4" />
-                  Lưu Tiêu chí chung &amp; Đẩy Cloud
-                </button>
+              {/* Thanh Ký chốt Biểu mẫu 07 & Biểu mẫu 01 cuối năm (tự động chèn ảnh chữ ký cá nhân) */}
+              <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="space-y-0.5">
+                  <div className="font-extrabold text-indigo-950 uppercase flex items-center gap-1.5">
+                    <PenTool className="w-3.5 h-3.5 text-indigo-700" />
+                    Ký chốt Phiếu Tiêu chí chung (BM 07) &amp; Xếp loại Năm (BM 01) — Tự động chèn chữ ký ảnh
+                  </div>
+                  <div className="text-[11px] text-slate-600">
+                    Viên chức:{' '}
+                    <b>
+                      {targetStaff.annualApprovals?.selfSigned
+                        ? `✓ ${targetStaff.annualApprovals.selfSigned.by} (${targetStaff.annualApprovals.selfSigned.at})`
+                        : 'Chưa ký nộp'}
+                    </b>{' '}
+                    • Người đánh giá:{' '}
+                    <b>
+                      {targetStaff.annualApprovals?.evalSigned
+                        ? `✓ ${targetStaff.annualApprovals.evalSigned.by} (${targetStaff.annualApprovals.evalSigned.at})`
+                        : 'Chưa ký ĐG'}
+                    </b>{' '}
+                    • Hiệu trưởng:{' '}
+                    <b>
+                      {targetStaff.annualApprovals?.principalSigned
+                        ? `✓ ${targetStaff.annualApprovals.principalSigned.by} (${targetStaff.annualApprovals.principalSigned.at})`
+                        : 'Chưa ký duyệt'}
+                    </b>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id) && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleAnnualSign('selfSigned')}
+                      className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"
+                    >
+                      {targetStaff.annualApprovals?.selfSigned ? 'Mở lại chữ ký VC' : '✓ Viên chức ký nộp Năm'}
+                    </button>
+                  )}
+                  {(currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff)) && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleAnnualSign('evalSigned')}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                    >
+                      {targetStaff.annualApprovals?.evalSigned ? 'Mở lại chữ ký ĐG' : '✓ Người ĐG ký Năm'}
+                    </button>
+                  )}
+                  {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleAnnualSign('principalSigned')}
+                      className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
+                    >
+                      {targetStaff.annualApprovals?.principalSigned ? 'Mở lại chữ ký HT' : '✓ HT ký xếp loại BM 01'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleExplicitSave(`Tiêu chí chung BM 07 - ${targetStaff.name}`, true)}
+                    className="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center gap-1.5 shadow"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    Lưu &amp; Đẩy Cloud
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -7757,15 +8668,50 @@ function MainApp() {
                     </table>
                   </div>
 
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => handleExplicitSave(`Đánh giá Tổ ${deptObj.name}`, true)}
-                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                    >
-                      <Save className="w-4 h-4" />
-                      Lưu đánh giá Tổ &amp; Đẩy Cloud
-                    </button>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="text-[11px] text-slate-700">
+                      <b>Chữ ký biên bản Tổ (TC-01..TC-06, BM 04, BM 05):</b> Tổ trưởng:{' '}
+                      <b>{orgEval.orgSigned ? `✓ ${orgEval.orgSigned.by} (${orgEval.orgSigned.at})` : 'Chưa ký'}</b> • Thẩm định:{' '}
+                      <b>{orgEval.phtSigned ? `✓ ${orgEval.phtSigned.by} (${orgEval.phtSigned.at})` : 'Chưa ký'}</b> • Hiệu trưởng:{' '}
+                      <b>{orgEval.htApproved ? `✓ ${orgEval.htApproved.by} (${orgEval.htApproved.at})` : 'Chưa ký'}</b>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {canSelfOrg && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleOrgSign(deptObj.id, 'orgSigned')}
+                          className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"
+                        >
+                          {orgEval.orgSigned ? 'Mở lại ký Tổ trưởng' : '✓ Tổ trưởng ký nộp'}
+                        </button>
+                      )}
+                      {canEvalOrg && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleOrgSign(deptObj.id, 'phtSigned')}
+                          className="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold"
+                        >
+                          {orgEval.phtSigned ? 'Mở lại ký Thẩm định' : '✓ Lãnh đạo ký Thẩm định'}
+                        </button>
+                      )}
+                      {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleOrgSign(deptObj.id, 'htApproved')}
+                          className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
+                        >
+                          {orgEval.htApproved ? 'Mở lại ký HT' : '✓ Hiệu trưởng ký duyệt'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleExplicitSave(`Đánh giá Tổ ${deptObj.name}`, true)}
+                        className="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1.5 shadow"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        Lưu đánh giá Tổ &amp; Đẩy Cloud
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -8744,220 +9690,310 @@ function MainApp() {
               </div>
             )}
 
-            {/* DANH SÁCH CBGVNV THEO PHẠM VI QUYỀN HẠN */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-sm font-extrabold text-slate-900 uppercase">
-                  {isGlobalViewer
-                    ? `Danh sách ${allStaffArray.length} CBGVNV ${schoolConfig.schoolName} — Năm học ${activeYear}`
-                    : `Danh sách thành viên ${
-                        activeDepartments.find((d) => d.id === currentUser.dept)?.name || 'Tổ'
-                      }`}
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  <select
-                    value={staffFilterDept}
-                    disabled={visibleDepartments.length <= 1}
-                    onChange={(e) => setStaffFilterDept(e.target.value)}
-                    className="p-2 rounded-xl border border-slate-300 text-xs font-bold disabled:opacity-90"
-                  >
-                    {isGlobalViewer && <option value="ALL">Tất cả các Tổ ({allStaffArray.length} người)</option>}
-                    {visibleDepartments.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={staffFilterGroup}
-                    onChange={(e) => setStaffFilterGroup(e.target.value)}
-                    className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
-                  >
-                    <option value="ALL">Tất cả Nhóm</option>
-                    <option value="1">Nhóm 1 (CBQL Tổ/PHT)</option>
-                    <option value="2">Nhóm 2 (Giáo viên)</option>
-                    <option value="3">Nhóm 3 (NV Hỗ trợ)</option>
-                    <option value="4">HĐLĐ (Bảo vệ/Phục vụ)</option>
-                  </select>
-                  <select
-                    value={staffFilterParty}
-                    onChange={(e) => setStaffFilterParty(e.target.value)}
-                    className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
-                  >
-                    <option value="ALL">Đảng viên &amp; Quần chúng</option>
-                    <option value="PARTY">Đảng viên</option>
-                    <option value="NON_PARTY">Quần chúng</option>
-                  </select>
-                  {currentUser.id === 'ADMIN' && (
-                    <select
-                      value={staffFilterPw}
-                      onChange={(e) => setStaffFilterPw(e.target.value)}
-                      className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
-                    >
-                      <option value="ALL">Tất cả trạng thái MK</option>
-                      <option value="CUSTOM">Đã đổi MK riêng</option>
-                      <option value="DEFAULT">Đang dùng MK 123456</option>
-                    </select>
-                  )}
-                  <input
-                    type="text"
-                    value={staffSearch}
-                    onChange={(e) => setStaffSearch(e.target.value)}
-                    placeholder="Tìm tên, lớp CN, nhiệm vụ..."
-                    className="p-2 rounded-xl border border-slate-300 text-xs w-48"
-                  />
-                </div>
-              </div>
+            {/* DANH SÁCH CBGVNV & CHI BỘ ĐẢNG VIÊN THEO PHẠM VI QUYỀN HẠN */}
+            {(() => {
+              const totalPartyAll = allStaffArray.filter((x) => x.isParty);
+              const malePartyCount = totalPartyAll.filter((x) => x.gender === 'Nam').length;
+              const femalePartyCount = totalPartyAll.filter((x) => x.gender !== 'Nam').length;
+              const nonPartyCount = allStaffArray.length - totalPartyAll.length;
+              const signedCountAll = allStaffArray.filter((x) => Boolean(x.signatureDataUrl)).length;
 
-              <div className="overflow-x-auto max-h-[520px] border border-slate-200 rounded-xl">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-100 font-bold text-slate-700 sticky top-0 border-b border-slate-200">
-                    <tr>
-                      <th className="p-2.5 text-center w-10">TT</th>
-                      <th className="p-2.5">Họ và tên</th>
-                      <th className="p-2.5">Chức vụ / Vị trí</th>
-                      <th className="p-2.5">Tổ công tác</th>
-                      <th className="p-2.5">Phân công chuyên môn &amp; Nhiệm vụ</th>
-                      <th className="p-2.5 text-center w-20">Đảng viên</th>
-                      {isGlobalViewer && (
-                        <th className="p-2.5 text-center w-36">PCCM &amp; Đầu việc</th>
+              return (
+                <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                  {/* Thẻ tổng hợp Chi bộ Đảng viên Trường THPT Nam Trực & Chữ ký điện tử */}
+                  <div className="p-3.5 rounded-xl bg-red-50/70 border border-red-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="space-y-0.5">
+                      <div className="font-extrabold text-red-900 uppercase">
+                        ★ Dữ liệu Chi bộ Trường THPT Nam Trực (Đảng bộ xã Nam Trực — Tỉnh Ninh Bình)
+                      </div>
+                      <div className="text-slate-700">
+                        Tổng số Đảng viên đang sinh hoạt:{' '}
+                        <b className="text-red-800">
+                          {totalPartyAll.length} Đảng viên ({malePartyCount} Nam • {femalePartyCount} Nữ)
+                        </b>{' '}
+                        • Quần chúng: <b>{nonPartyCount} người</b> • Đã tạo chữ ký ảnh:{' '}
+                        <b className="text-indigo-800">{signedCountAll}/{allStaffArray.length} người</b>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openSignatureManager(currentUser.id === 'ADMIN' ? targetStaff : currentUser)}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold flex items-center gap-1 shadow-sm"
+                      >
+                        <PenTool className="w-3.5 h-3.5 text-amber-300" />
+                        {currentUser.id === 'ADMIN' ? 'Cập nhật Chữ ký CBGVNV' : 'Cập nhật Chữ ký của tôi'}
+                      </button>
+                      {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
+                        <button
+                          type="button"
+                          onClick={handleSyncOfficialPartyRegistry}
+                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-red-100 border border-red-300 text-red-900 font-bold"
+                        >
+                          Đồng bộ chuẩn DS 43 Đảng viên Chi bộ
+                        </button>
                       )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-sm font-extrabold text-slate-900 uppercase">
+                      {isGlobalViewer
+                        ? `Danh sách ${allStaffArray.length} CBGVNV ${schoolConfig.schoolName} — Năm học ${activeYear}`
+                        : `Danh sách thành viên ${
+                            activeDepartments.find((d) => d.id === currentUser.dept)?.name || 'Tổ'
+                          }`}
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      <select
+                        value={staffFilterDept}
+                        disabled={visibleDepartments.length <= 1}
+                        onChange={(e) => setStaffFilterDept(e.target.value)}
+                        className="p-2 rounded-xl border border-slate-300 text-xs font-bold disabled:opacity-90"
+                      >
+                        {isGlobalViewer && <option value="ALL">Tất cả các Tổ ({allStaffArray.length} người)</option>}
+                        {visibleDepartments.map((d) => (
+                          <option key={d.id} value={d.id}>{d.name}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={staffFilterGroup}
+                        onChange={(e) => setStaffFilterGroup(e.target.value)}
+                        className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                      >
+                        <option value="ALL">Tất cả Nhóm</option>
+                        <option value="1">Nhóm 1 (CBQL Tổ/PHT)</option>
+                        <option value="2">Nhóm 2 (Giáo viên)</option>
+                        <option value="3">Nhóm 3 (NV Hỗ trợ)</option>
+                        <option value="4">HĐLĐ (Bảo vệ/Phục vụ)</option>
+                      </select>
+                      <select
+                        value={staffFilterParty}
+                        onChange={(e) => setStaffFilterParty(e.target.value)}
+                        className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                      >
+                        <option value="ALL">Tất cả ({allStaffArray.length})</option>
+                        <option value="PARTY">Đảng viên ({totalPartyAll.length})</option>
+                        <option value="NON_PARTY">Quần chúng ({nonPartyCount})</option>
+                      </select>
                       {currentUser.id === 'ADMIN' && (
-                        <th className="p-2.5 text-center w-28">Mật khẩu</th>
+                        <select
+                          value={staffFilterPw}
+                          onChange={(e) => setStaffFilterPw(e.target.value)}
+                          className="p-2 rounded-xl border border-slate-300 text-xs font-bold"
+                        >
+                          <option value="ALL">Tất cả trạng thái MK</option>
+                          <option value="CUSTOM">Đã đổi MK riêng</option>
+                          <option value="DEFAULT">Đang dùng MK 123456</option>
+                        </select>
                       )}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {visibleStaffArray
-                      .filter((s) => {
-                        if (staffFilterDept !== 'ALL' && s.dept !== staffFilterDept) return false;
-                        if (staffFilterGroup !== 'ALL' && String(s.group) !== staffFilterGroup)
-                          return false;
-                        if (staffFilterParty === 'PARTY' && !s.isParty) return false;
-                        if (staffFilterParty === 'NON_PARTY' && s.isParty) return false;
-                        if (staffFilterPw === 'CUSTOM' && !s.password) return false;
-                        if (staffFilterPw === 'DEFAULT' && s.password) return false;
-                        if (
-                          staffSearch &&
-                          !`${s.name} ${s.role} ${s.homeroom || ''} ${s.teachingLoad} ${s.specialTask}`
-                            .toLowerCase()
-                            .includes(staffSearch.toLowerCase())
-                        )
-                          return false;
-                        return true;
-                      })
-                      .map((s, idx) => (
-                        <tr key={s.id} className="hover:bg-slate-50">
-                          <td className="p-2 text-center text-slate-500">{idx + 1}</td>
-                          <td className="p-2 font-bold text-slate-900">
-                            <div>{s.name}</div>
-                            {(s.birthYearExp || s.gender || s.eduLevel || s.phone) && (
-                              <div className="text-[10px] font-normal text-slate-500 mt-0.5">
-                                {[s.gender, s.birthYearExp, s.eduLevel, s.phone].filter(Boolean).join(' • ')}
-                              </div>
-                            )}
-                          </td>
-                          <td className="p-2 text-slate-700">
-                            <div>{s.role}</div>
-                            <div className="text-[10px] text-slate-400 font-mono">{s.code}</div>
-                          </td>
-                          <td className="p-2 text-slate-600">
-                            {activeDepartments.find((d) => d.id === s.dept)?.name}
-                          </td>
-                          <td className="p-2 text-[11px] text-slate-600">
-                            <div>{s.teachingLoad}</div>
-                            <div className="text-slate-400 italic">{s.specialTask}</div>
-                          </td>
-                          <td className="p-2 text-center">
-                            {isGlobalViewer ? (
-                              <button
-                                type="button"
-                                title="Bấm để chuyển đổi trạng thái Đảng viên / Quần chúng"
-                                onClick={() => {
-                                  const nextParty = !s.isParty;
-                                  setIsDirty(true);
-                                  setAppData((prev) => ({
-                                    ...prev,
-                                    staff: {
-                                      ...prev.staff,
-                                      [s.id]: { ...prev.staff[s.id], isParty: nextParty },
-                                    },
-                                  }));
-                                  appendLog(
-                                    currentUser,
-                                    `Cập nhật trạng thái Đảng viên của ${s.name}: ${
-                                      nextParty ? 'Đảng viên' : 'Quần chúng'
-                                    }`
-                                  );
-                                  showToast(
-                                    `Đã chuyển đ/c ${s.name} sang ${
-                                      nextParty ? 'Đảng viên' : 'Quần chúng'
-                                    }!`
-                                  );
-                                }}
-                                className={`px-2 py-0.5 rounded-full font-bold text-[10px] border transition ${
-                                  s.isParty
-                                    ? 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100'
-                                    : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200'
-                                }`}
-                              >
-                                {s.isParty ? 'Đảng viên' : 'Quần chúng'}
-                              </button>
-                            ) : s.isParty ? (
-                              <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold text-[10px]">
-                                Đảng viên
-                              </span>
-                            ) : (
-                              <span className="text-slate-400 text-[10px]">Quần chúng</span>
-                            )}
-                          </td>
+                      <input
+                        type="text"
+                        value={staffSearch}
+                        onChange={(e) => setStaffSearch(e.target.value)}
+                        placeholder="Tìm tên, SĐT, lớp CN, nhiệm vụ..."
+                        className="p-2 rounded-xl border border-slate-300 text-xs w-52"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto max-h-[540px] border border-slate-200 rounded-xl">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-100 font-bold text-slate-700 sticky top-0 border-b border-slate-200">
+                        <tr>
+                          <th className="p-2.5 text-center w-10">TT</th>
+                          <th className="p-2.5">Họ và tên &amp; Thông tin cá nhân</th>
+                          <th className="p-2.5">Chức vụ / Vị trí</th>
+                          <th className="p-2.5">Tổ công tác</th>
+                          <th className="p-2.5">Phân công chuyên môn &amp; Nhiệm vụ</th>
+                          <th className="p-2.5 text-center w-36">Đảng viên Chi bộ</th>
+                          <th className="p-2.5 text-center w-28">Chữ ký mẫu</th>
                           {isGlobalViewer && (
-                            <td className="p-2 text-center">
-                              <button
-                                type="button"
-                                onClick={() => openPccmModalForStaff(s)}
-                                className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 text-[10.5px] font-bold inline-flex items-center gap-1"
-                              >
-                                <Pencil className="w-3 h-3" />
-                                Sửa PCCM
-                              </button>
-                            </td>
+                            <th className="p-2.5 text-center w-28">PCCM</th>
                           )}
                           {currentUser.id === 'ADMIN' && (
-                            <td className="p-2 text-center">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setIsDirty(true);
-                                  setAppData((prev) => ({
-                                    ...prev,
-                                    staff: {
-                                      ...prev.staff,
-                                      [s.id]: { ...prev.staff[s.id], password: '' },
-                                    },
-                                  }));
-                                  appendLog(currentUser, `Đặt lại mật khẩu về 123456 cho ${s.name}`);
-                                  showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456!`);
-                                }}
-                                className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${
-                                  s.password
-                                    ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                                    : 'bg-slate-100 border-slate-200 text-slate-500'
-                                }`}
-                              >
-                                {s.password ? 'Reset 123456' : 'Mặc định'}
-                              </button>
-                            </td>
+                            <th className="p-2.5 text-center w-28">Mật khẩu</th>
                           )}
                         </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {visibleStaffArray
+                          .filter((s) => {
+                            if (staffFilterDept !== 'ALL' && s.dept !== staffFilterDept) return false;
+                            if (staffFilterGroup !== 'ALL' && String(s.group) !== staffFilterGroup)
+                              return false;
+                            if (staffFilterParty === 'PARTY' && !s.isParty) return false;
+                            if (staffFilterParty === 'NON_PARTY' && s.isParty) return false;
+                            if (staffFilterPw === 'CUSTOM' && !s.password) return false;
+                            if (staffFilterPw === 'DEFAULT' && s.password) return false;
+                            if (
+                              staffSearch &&
+                              !`${s.name} ${s.role} ${s.dob || ''} ${s.phone || ''} ${s.cccd || ''} ${s.homeroom || ''} ${s.teachingLoad} ${s.specialTask}`
+                                .toLowerCase()
+                                .includes(staffSearch.toLowerCase())
+                            )
+                              return false;
+                            return true;
+                          })
+                          .map((s, idx) => {
+                            const canEditSig = currentUser.id === 'ADMIN' || currentUser.id === s.id;
+                            return (
+                              <tr key={s.id} className="hover:bg-slate-50">
+                                <td className="p-2 text-center text-slate-500">{idx + 1}</td>
+                                <td className="p-2 font-bold text-slate-900">
+                                  <div>{s.name}</div>
+                                  <div className="text-[10px] font-normal text-slate-500 mt-0.5">
+                                    {[
+                                      s.gender,
+                                      s.dob ? `NS: ${s.dob}` : s.birthYearExp,
+                                      s.eduLevel,
+                                      s.phone ? `SĐT: ${s.phone}` : '',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' • ')}
+                                  </div>
+                                </td>
+                                <td className="p-2 text-slate-700">
+                                  <div>{s.role}</div>
+                                  <div className="text-[10px] text-slate-400 font-mono">{s.code}</div>
+                                </td>
+                                <td className="p-2 text-slate-600">
+                                  {activeDepartments.find((d) => d.id === s.dept)?.name}
+                                </td>
+                                <td className="p-2 text-[11px] text-slate-600">
+                                  <div>{s.teachingLoad}</div>
+                                  <div className="text-slate-400 italic">{s.specialTask}</div>
+                                </td>
+                                <td className="p-2 text-center">
+                                  {isGlobalViewer ? (
+                                    <button
+                                      type="button"
+                                      title="Bấm để chuyển đổi trạng thái Đảng viên / Quần chúng"
+                                      onClick={() => {
+                                        const nextParty = !s.isParty;
+                                        setIsDirty(true);
+                                        setAppData((prev) => ({
+                                          ...prev,
+                                          staff: {
+                                            ...prev.staff,
+                                            [s.id]: { ...prev.staff[s.id], isParty: nextParty },
+                                          },
+                                        }));
+                                        appendLog(
+                                          currentUser,
+                                          `Cập nhật trạng thái Đảng viên của ${s.name}: ${
+                                            nextParty ? 'Đảng viên' : 'Quần chúng'
+                                          }`
+                                        );
+                                        showToast(
+                                          `Đã chuyển đ/c ${s.name} sang ${
+                                            nextParty ? 'Đảng viên' : 'Quần chúng'
+                                          }!`
+                                        );
+                                      }}
+                                      className={`px-2 py-0.5 rounded-full font-bold text-[10px] border transition ${
+                                        s.isParty
+                                          ? 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100'
+                                          : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200'
+                                      }`}
+                                    >
+                                      {s.isParty ? '★ Đảng viên' : 'Quần chúng'}
+                                    </button>
+                                  ) : s.isParty ? (
+                                    <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold text-[10px]">
+                                      ★ Đảng viên
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400 text-[10px]">Quần chúng</span>
+                                  )}
+                                  {s.isParty && s.partyJoinDate && (
+                                    <div className="text-[9.5px] text-slate-500 mt-0.5 leading-tight">
+                                      VĐ: {s.partyJoinDate}
+                                      {s.partyOfficialDate ? ` • CT: ${s.partyOfficialDate}` : ''}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="p-2 text-center">
+                                  {s.signatureDataUrl ? (
+                                    <div className="flex flex-col items-center gap-1">
+                                      <img
+                                        src={s.signatureDataUrl}
+                                        alt={`Chữ ký ${s.name}`}
+                                        className="h-8 w-20 object-contain bg-slate-50 rounded border border-slate-200 px-1"
+                                      />
+                                      {canEditSig && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openSignatureManager(s)}
+                                          className="text-[10px] text-indigo-700 font-bold hover:underline"
+                                        >
+                                          Đổi chữ ký
+                                        </button>
+                                      )}
+                                    </div>
+                                  ) : canEditSig ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => openSignatureManager(s)}
+                                      className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 text-[10px] font-bold inline-flex items-center gap-1"
+                                    >
+                                      <PenTool className="w-3 h-3" />
+                                      Tạo chữ ký
+                                    </button>
+                                  ) : (
+                                    <span className="text-[10px] text-slate-400">Chưa tạo</span>
+                                  )}
+                                </td>
+                                {isGlobalViewer && (
+                                  <td className="p-2 text-center">
+                                    <button
+                                      type="button"
+                                      onClick={() => openPccmModalForStaff(s)}
+                                      className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 text-[10.5px] font-bold inline-flex items-center gap-1"
+                                    >
+                                      <Pencil className="w-3 h-3" />
+                                      Sửa PCCM
+                                    </button>
+                                  </td>
+                                )}
+                                {currentUser.id === 'ADMIN' && (
+                                  <td className="p-2 text-center">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsDirty(true);
+                                        setAppData((prev) => ({
+                                          ...prev,
+                                          staff: {
+                                            ...prev.staff,
+                                            [s.id]: { ...prev.staff[s.id], password: '' },
+                                          },
+                                        }));
+                                        appendLog(currentUser, `Đặt lại mật khẩu về 123456 cho ${s.name}`);
+                                        showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456!`);
+                                      }}
+                                      className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${
+                                        s.password
+                                          ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                                          : 'bg-slate-100 border-slate-200 text-slate-500'
+                                      }`}
+                                    >
+                                      {s.password ? 'Reset 123456' : 'Mặc định'}
+                                    </button>
+                                  </td>
+                                )}
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
 
-              {/* HƯỚNG DẪN & MÃ NGUỒN GOOGLE APPS SCRIPT LƯU MINH CHỨNG LÊN GOOGLE DRIVE TRƯỜNG */}
-              {currentUser.id === 'ADMIN' && (
-                <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-extrabold text-blue-950 flex items-center gap-1.5">
+                  {/* HƯỚNG DẪN & MÃ NGUỒN GOOGLE APPS SCRIPT LƯU MINH CHỨNG LÊN GOOGLE DRIVE TRƯỜNG */}
+                  {currentUser.id === 'ADMIN' && (
+                    <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-extrabold text-blue-950 flex items-center gap-1.5">
                       <FolderOpen className="w-4 h-4 text-blue-700" />
                       Cấu hình Google Apps Script (Đồng bộ Google Sheets + Tự động lưu Minh chứng vào Google Drive Trường)
                     </div>
@@ -8990,7 +10026,9 @@ function MainApp() {
                   </pre>
                 </div>
               )}
-            </div>
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -10676,6 +11714,286 @@ function MainApp() {
           </div>
         </div>
       )}
+
+      {/* ==================================================================== */}
+      {/* MODAL 12: CẬP NHẬT CHỮ KÝ ẢNH CÁ NHÂN (TẢI ẢNH TÁCH NỀN / KÝ TRỰC TIẾP) */}
+      {/* ==================================================================== */}
+      {signatureModal && (() => {
+        const sigStaff = appData.staff?.[sigTargetStaffId] || allStaffArray[0];
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+              <div className="p-4 bg-indigo-950 text-white flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase">
+                  <PenTool className="w-4 h-4 text-amber-300" />
+                  Cập nhật Chữ ký Ảnh cá nhân — Tự động chèn vào Biểu mẫu
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSignatureModal(false)}
+                  className="p-1 rounded-lg hover:bg-white/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-3.5 text-xs">
+                {currentUser.id === 'ADMIN' ? (
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Chọn CBGVNV cần cập nhật chữ ký (Quyền Quản trị viên)
+                    </label>
+                    <select
+                      value={sigTargetStaffId}
+                      onChange={(e) => {
+                        const nextId = Number(e.target.value);
+                        setSigTargetStaffId(nextId);
+                        setSigDraftDataUrl(appData.staff?.[nextId]?.signatureDataUrl || '');
+                        setSigRawImageSrc('');
+                      }}
+                      className="w-full p-2 rounded-xl border border-slate-300 font-bold text-blue-950"
+                    >
+                      {allStaffArray.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} — {s.role} ({s.signatureDataUrl ? 'Đã có chữ ký ✓' : 'Chưa có'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 font-semibold text-indigo-950">
+                    Tài khoản: <b>{sigStaff?.name}</b> ({sigStaff?.role})
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSigInputTab('UPLOAD')}
+                    className={`flex-1 py-2 px-3 rounded-xl font-bold border ${
+                      sigInputTab === 'UPLOAD'
+                        ? 'bg-indigo-700 text-white border-indigo-700 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-300'
+                    }`}
+                  >
+                    1. Tải ảnh chụp chữ ký trên giấy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSigInputTab('DRAW')}
+                    className={`flex-1 py-2 px-3 rounded-xl font-bold border ${
+                      sigInputTab === 'DRAW'
+                        ? 'bg-indigo-700 text-white border-indigo-700 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-300'
+                    }`}
+                  >
+                    2. Ký trực tiếp trên màn hình
+                  </button>
+                </div>
+
+                {sigInputTab === 'UPLOAD' ? (
+                  <div className="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <p className="text-[11px] text-slate-600">
+                      Ký bằng bút mực xanh/đen lên giấy trắng, chụp ảnh rõ nét và chọn tệp ảnh bên dưới. Hệ thống tự động <b>xóa nền giấy trắng</b> và thu gọn dung lượng để chèn đẹp vào file Word.
+                    </p>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          const dataUrl = String(reader.result || '');
+                          setSigRawImageSrc(dataUrl);
+                          const img = new Image();
+                          img.onload = () => {
+                            setSigDraftDataUrl(processSignatureCanvasToPng(img, sigRemoveWhiteBg));
+                          };
+                          img.src = dataUrl;
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                      className="w-full p-2 rounded-xl border border-slate-300 bg-white"
+                    />
+                    <label className="flex items-center gap-2 font-bold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={sigRemoveWhiteBg}
+                        onChange={(e) => {
+                          const nextVal = e.target.checked;
+                          setSigRemoveWhiteBg(nextVal);
+                          if (sigRawImageSrc) {
+                            const img = new Image();
+                            img.onload = () => {
+                              setSigDraftDataUrl(processSignatureCanvasToPng(img, nextVal));
+                            };
+                            img.src = sigRawImageSrc;
+                          }
+                        }}
+                      />
+                      Tự động tách nền giấy trắng sang nền trong suốt
+                    </label>
+                  </div>
+                ) : (
+                  <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-700">Dùng chuột / bút cảm ứng / ngón tay ký vào khung:</span>
+                      <div className="flex items-center gap-2">
+                        {[
+                          { color: '#1e3a8a', label: 'Mực xanh' },
+                          { color: '#0f172a', label: 'Mực đen' },
+                        ].map((ink) => (
+                          <button
+                            key={ink.color}
+                            type="button"
+                            onClick={() => setSigInkColor(ink.color)}
+                            className={`px-2 py-0.5 rounded border text-[10.5px] font-bold ${
+                              sigInkColor === ink.color
+                                ? 'bg-white border-indigo-600 text-indigo-900 ring-1 ring-indigo-300'
+                                : 'bg-white border-slate-300 text-slate-600'
+                            }`}
+                          >
+                            {ink.label}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={clearDrawSignaturePad}
+                          className="px-2 py-0.5 rounded bg-red-50 border border-red-200 text-red-700 text-[10.5px] font-bold"
+                        >
+                          Xóa ký lại
+                        </button>
+                      </div>
+                    </div>
+
+                    <canvas
+                      ref={sigCanvasRef}
+                      width={420}
+                      height={150}
+                      onMouseDown={(e) => {
+                        const cv = sigCanvasRef.current;
+                        if (!cv) return;
+                        isDrawingSigRef.current = true;
+                        const pos = getCanvasPointerPos(e);
+                        const ctx = cv.getContext('2d');
+                        ctx.strokeStyle = sigInkColor;
+                        ctx.lineWidth = 2.8;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(pos.x, pos.y);
+                      }}
+                      onMouseMove={(e) => {
+                        if (!isDrawingSigRef.current) return;
+                        const cv = sigCanvasRef.current;
+                        if (!cv) return;
+                        const pos = getCanvasPointerPos(e);
+                        const ctx = cv.getContext('2d');
+                        ctx.lineTo(pos.x, pos.y);
+                        ctx.stroke();
+                      }}
+                      onMouseUp={() => {
+                        if (!isDrawingSigRef.current) return;
+                        isDrawingSigRef.current = false;
+                        if (sigCanvasRef.current) {
+                          setSigDraftDataUrl(processSignatureCanvasToPng(sigCanvasRef.current, false));
+                        }
+                      }}
+                      onMouseLeave={() => {
+                        if (!isDrawingSigRef.current) return;
+                        isDrawingSigRef.current = false;
+                        if (sigCanvasRef.current) {
+                          setSigDraftDataUrl(processSignatureCanvasToPng(sigCanvasRef.current, false));
+                        }
+                      }}
+                      onTouchStart={(e) => {
+                        e.preventDefault();
+                        const cv = sigCanvasRef.current;
+                        if (!cv) return;
+                        isDrawingSigRef.current = true;
+                        const pos = getCanvasPointerPos(e);
+                        const ctx = cv.getContext('2d');
+                        ctx.strokeStyle = sigInkColor;
+                        ctx.lineWidth = 2.8;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(pos.x, pos.y);
+                      }}
+                      onTouchMove={(e) => {
+                        e.preventDefault();
+                        if (!isDrawingSigRef.current) return;
+                        const cv = sigCanvasRef.current;
+                        if (!cv) return;
+                        const pos = getCanvasPointerPos(e);
+                        const ctx = cv.getContext('2d');
+                        ctx.lineTo(pos.x, pos.y);
+                        ctx.stroke();
+                      }}
+                      onTouchEnd={() => {
+                        if (!isDrawingSigRef.current) return;
+                        isDrawingSigRef.current = false;
+                        if (sigCanvasRef.current) {
+                          setSigDraftDataUrl(processSignatureCanvasToPng(sigCanvasRef.current, false));
+                        }
+                      }}
+                      className="w-full h-36 bg-white rounded-xl border-2 border-dashed border-indigo-300 cursor-crosshair touch-none"
+                    />
+                  </div>
+                )}
+
+                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-slate-800">Xem trước chữ ký khi chèn vào Biểu mẫu Word:</div>
+                    <div className="text-[10.5px] text-slate-500">
+                      Chỉ tự động chèn vào đúng vị trí tên của bạn sau khi bạn bấm nút Ký nhận / Ký nộp / Ký duyệt.
+                    </div>
+                  </div>
+                  <div className="h-14 w-36 bg-white rounded-xl border border-slate-300 flex items-center justify-center p-1 shrink-0">
+                    {sigDraftDataUrl ? (
+                      <img src={sigDraftDataUrl} alt="Xem trước chữ ký" className="max-h-12 max-w-full object-contain" />
+                    ) : (
+                      <span className="text-[10px] text-slate-400 italic">Chưa có chữ ký</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                  {sigStaff?.signatureDataUrl ? (
+                    <button
+                      type="button"
+                      onClick={handleRemovePersonalSignature}
+                      className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold"
+                    >
+                      Xóa chữ ký đã lưu
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSignatureModal(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-100 font-bold"
+                    >
+                      Đóng
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSavePersonalSignature}
+                      className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold shadow"
+                    >
+                      ✓ Lưu Chữ ký cá nhân
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
