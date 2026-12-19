@@ -222,6 +222,16 @@ const formatElectronicStamp = (info, signerObj = null, showPendingText = true) =
 };
 
 const PARTY_REGISTRY_VERSION = 20261219;
+const VP_CATALOG_VERSION = 20261220;
+const VP_CATALOG_IDS = new Set([
+  'VT04_TTVP',
+  'VT12_THU_VIEN',
+  'VT13_THIET_BI',
+  'VT14_Y_TE',
+  'VT15_VAN_THU',
+  'VT16_BAO_VE',
+  'VT17_PHUC_VU',
+]);
 
 // DANH SÁCH CHÍNH THỨC ĐẢNG VIÊN CHI BỘ TRƯỜNG THPT NAM TRỰC (ĐẢNG BỘ XÃ NAM TRỰC - TỈNH NINH BÌNH)
 // Gồm 43 đồng chí có tên trong danh sách (11 Nam, 32 Nữ)
@@ -542,15 +552,15 @@ const RAW_INITIAL_STAFF_LIST = [
   { id: 79, name: 'Lê Xuân Tiến', birthYearExp: '1986/15', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GDQP&AN', subject: 'GDQP&AN', teachingClasses: 'Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11', teachingPeriods: 17, extraPeriods: '0', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'GDQP&AN Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11 (17t)', specialTask: 'Giảng dạy GDQP&AN' },
   { id: 70, name: 'Đoàn Thị Hoa', birthYearExp: '1990/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GDQP&AN', subject: 'GDQP&AN', teachingClasses: 'Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'GDQP&AN Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8 (16t)', specialTask: 'Giảng dạy GDQP&AN' },
 
-  // VIII. TỔ VĂN PHÒNG (CÁN BỘ, NHÂN VIÊN HÀNH CHÍNH) (8)
-  { id: 92, name: 'Lê Thị Thịnh', birthYearExp: '1980/18', gender: 'Nữ', role: 'Tổ trưởng Tổ VP (Kế toán viên)', code: 'VCQL 03/GD-THPT', dept: 'VAN_PHONG', group: 1, catalogId: 'VT04_TTVP', isHead: true, isParty: true, eduLevel: 'Đại học Kế toán', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Biên chế (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Kế toán, quản lý tài chính, ngân sách và chế độ chính sách', specialTask: 'Tổ trưởng Tổ VP; Kế toán, quản lý tài chính, ngân sách và chế độ chính sách' },
-  { id: 93, name: 'Bùi Thu Hà', birthYearExp: '1982/22', gender: 'Nữ', role: 'Nhân viên Thiết bị thí nghiệm', code: 'VCHT04/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT13_THIET_BI', isParty: false, eduLevel: 'Cao đẳng Thiết bị thí nghiệm', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Biên chế (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Phụ trách thiết bị dạy học', specialTask: 'Phụ trách thiết bị dạy học' },
-  { id: 94, name: 'Nguyễn Thị Mai', birthYearExp: '1973/25', gender: 'Nữ', role: 'Văn thư - Thủ quỹ', code: 'VCHT14/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT15_VAN_THU', isParty: true, eduLevel: 'Hành chính văn thư', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Biên chế (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Quản lý công văn, lưu trữ hồ sơ, quản lý con dấu, thủ quỹ, giáo vụ', specialTask: 'Quản lý công văn, lưu trữ hồ sơ, quản lý con dấu, thủ quỹ. Công tác giáo vụ, quản lý hồ sơ học sinh, sổ điểm' },
-  { id: 96, name: 'Vũ Thị Phượng', birthYearExp: '1990/15', gender: 'Nữ', role: 'Nhân viên Y tế', code: 'VCHT06/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT14_Y_TE', isParty: false, eduLevel: 'Trung cấp Y tế học đường', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Chăm sóc sức khỏe học sinh, phòng chống dịch bệnh, BHYT', specialTask: 'Chăm sóc sức khỏe học sinh, phòng chống dịch bệnh, BHYT' },
-  { id: 95, name: 'Vũ Thị Minh Nguyệt', birthYearExp: '1984/17', gender: 'Nữ', role: 'Nhân viên Thư viện', code: 'VCHT07/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT12_THU_VIEN', isParty: false, eduLevel: 'Trung cấp Thư viện', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Công tác thư viện, sổ đầu bài', specialTask: 'Công tác thư viện, sổ đầu bài' },
-  { id: 98, name: 'Đặng Tất Thắng', birthYearExp: '1970/27', gender: 'Nam', role: 'Phục vụ', code: 'HĐLĐ', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_HDLD', isParty: false, eduLevel: 'Cao đẳng', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Phục vụ, tạp vụ, vệ sinh môi trường', specialTask: 'Phục vụ, tạp vụ, vệ sinh môi trường' },
-  { id: 99, name: 'Lê Anh Vũ', birthYearExp: '1974/19', gender: 'Nam', role: 'Nhân viên Bảo vệ', code: 'HĐLĐ', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_HDLD', isParty: false, eduLevel: '', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Bảo vệ', specialTask: 'Bảo vệ' },
-  { id: 97, name: 'Trần Văn Năm', birthYearExp: '1983/2', gender: 'Nam', role: 'Nhân viên Bảo vệ', code: 'HĐLĐ', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_HDLD', isParty: false, eduLevel: '', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Bảo vệ', specialTask: 'Bảo vệ' },
+  // VIII. TỔ VĂN PHÒNG (07 VỊ TRÍ VIỆC LÀM / 08 THÀNH VIÊN THEO QĐ 5464/QĐ-SGDĐT & QĐ 173/QĐ-THPT NT)
+  { id: 92, name: 'Lê Thị Thịnh', birthYearExp: '1980/18', gender: 'Nữ', role: 'Tổ trưởng Tổ VP (Kế toán)', code: 'VCHT12/GD-THPT', dept: 'VAN_PHONG', group: 1, catalogId: 'VT04_TTVP', isHead: true, isParty: true, eduLevel: 'Đại học Kế toán', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Biên chế (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Kế toán (Bậc 3), Tổ trưởng Tổ Văn phòng', specialTask: 'Tổ trưởng Tổ VP; Tham mưu công tác cán bộ, HĐLĐ, tiếp tân, hỗ trợ giáo vụ' },
+  { id: 93, name: 'Bùi Thu Hà', birthYearExp: '1982/22', gender: 'Nữ', role: 'Nhân viên Thiết bị, thí nghiệm', code: 'VCHT04/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT13_THIET_BI', isParty: true, eduLevel: 'Cao đẳng Thiết bị thí nghiệm', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Biên chế (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Thiết bị, thí nghiệm (Bậc 3)', specialTask: 'Giúp việc PHT chuyên môn, tiếp tân, hỗ trợ giáo vụ' },
+  { id: 94, name: 'Nguyễn Thị Mai', birthYearExp: '1973/25', gender: 'Nữ', role: 'Nhân viên Văn thư', code: 'VCHT14/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT15_VAN_THU', isParty: true, eduLevel: 'Hành chính văn thư', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Biên chế (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Văn thư (Bậc 3), kiêm Thủ quỹ & Giáo vụ', specialTask: 'Kiêm Thủ quỹ (VCHT13 – Bậc 2), Giáo vụ (VCHT03 – Bậc 3), tiếp tân' },
+  { id: 96, name: 'Vũ Thị Phượng', birthYearExp: '1990/15', gender: 'Nữ', role: 'Nhân viên Y tế trường học', code: 'VCHT06/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT14_Y_TE', isParty: false, eduLevel: 'Trung cấp Y tế học đường', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Y tế trường học (Bậc 2)', specialTask: 'Giúp việc PHT CSVC/Học sinh, giám sát vệ sinh, tiếp tân, hỗ trợ giáo vụ' },
+  { id: 95, name: 'Vũ Thị Minh Nguyệt', birthYearExp: '1984/17', gender: 'Nữ', role: 'Thư viện viên', code: 'VCHT07/GD-THPT', dept: 'VAN_PHONG', group: 3, catalogId: 'VT12_THU_VIEN', isParty: false, eduLevel: 'Trung cấp Thư viện', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Thư viện viên (Bậc 3)', specialTask: 'Phô tô công văn/tài liệu, kiểm kê tài sản, tiếp tân, hỗ trợ giáo vụ' },
+  { id: 98, name: 'Đặng Tất Thắng', birthYearExp: '1970/27', gender: 'Nam', role: 'Nhân viên Phục vụ (Tạp vụ)', code: 'HĐ (NĐ 111/2022)', dept: 'VAN_PHONG', group: 4, catalogId: 'VT17_PHUC_VU', isParty: false, eduLevel: 'Cao đẳng', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (NĐ 111/2022)', teachingLoad: 'Làm việc 40h/tuần — Vệ sinh công sở, đánh trống, hậu cần, tiếp tân', specialTask: 'Gắn nhiệm vụ vệ sinh công sở, đánh trống, hậu cần, tiếp tân' },
+  { id: 99, name: 'Lê Anh Vũ', birthYearExp: '1974/19', gender: 'Nam', role: 'Nhân viên Bảo vệ', code: 'HĐ (NĐ 111/2022)', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_BAO_VE', isParty: false, eduLevel: '', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (NĐ 111/2022)', teachingLoad: 'Làm việc theo ca trực — Bảo vệ an ninh, an toàn, PCCC trụ sở', specialTask: 'Gắn nhiệm vụ an ninh, an toàn, PCCC trụ sở (nhóm Quản trị công sở)' },
+  { id: 97, name: 'Trần Văn Năm', birthYearExp: '1983/2', gender: 'Nam', role: 'Nhân viên Bảo vệ', code: 'HĐ (NĐ 111/2022)', dept: 'VAN_PHONG', group: 4, catalogId: 'VT16_BAO_VE', isParty: false, eduLevel: '', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Hợp đồng (NĐ 111/2022)', teachingLoad: 'Làm việc theo ca trực — Bảo vệ an ninh, an toàn, PCCC trụ sở', specialTask: 'Gắn nhiệm vụ an ninh, an toàn, PCCC trụ sở (nhóm Quản trị công sở)' },
 ];
 
 // Áp dụng chuẩn xác 100% Danh sách 43 Đảng viên Chi bộ Trường THPT Nam Trực (kèm Ngày sinh, SĐT, CCCD, Ngày vào Đảng/Chính thức)
@@ -671,7 +681,7 @@ const ORG_TASKS_VP = [
 ];
 
 // ============================================================================
-// 4. 17 DANH MỤC SẢN PHẨM, CÔNG VIỆC CHI TIẾT THEO VỊ TRÍ VIỆC LÀM (70 ĐIỂM/QUÝ)
+// 4. 18 DANH MỤC SẢN PHẨM, CÔNG VIỆC CHI TIẾT THEO VỊ TRÍ VIỆC LÀM (70 ĐIỂM/QUÝ)
 // ============================================================================
 const mkTask = (axis, code, name, quantity, quality, deadline, evidence, points) => ({
   axis,
@@ -706,6 +716,142 @@ const GV_21_TASKS = [
   mkTask('T6', 'GV6.01', 'Chấp hành kỷ luật lao động, giờ giấc lên lớp, nội quy và quy tắc ứng xử văn hóa học đường', '100% ngày công & quy định', 'Không đi muộn về sớm, chuẩn mực trong giao tiếp sư phạm', 'Hằng ngày', 'Sổ chấm công, theo dõi nền nếp Trường', 2.5),
   mkTask('T6', 'GV6.02', 'Tham gia trực tuần, coi chấm thi khảo sát, tuyển sinh lớp 10 và nhiệm vụ đột xuất', '100% lượt phân công', 'Thực hiện nghiêm túc quy chế thi, đảm bảo an toàn', 'Theo lịch phân công', 'Biên bản coi chấm thi, sổ trực tuần', 2.5),
   mkTask('T6', 'GV6.03', 'Thực hiện chế độ báo cáo, thống kê, cập nhật minh chứng KPI hằng tháng đúng thời hạn', '100% báo cáo & cập nhật MC', 'Số liệu trung thực, đầy đủ minh chứng trực tuyến', 'Cuối mỗi tháng/quý', 'Dữ liệu minh chứng trên hệ thống KPI', 2),
+];
+
+const VP_KE_TOAN_17_TASKS = [
+  mkTask("T1", "KT1.01", "Trực tiếp ghi chép, hạch toán kế toán thu – chi các nguồn kinh phí; soát xét, phê duyệt chứng từ theo quy trình của đơn vị; tham mưu xây dựng, cập nhật Quy chế chi tiêu nội bộ và quy trình thanh toán chi thường xuyên, mua sắm, sửa chữa CSVC", "Sổ sách kế toán; dự thảo Quy chế chi tiêu nội bộ; quy trình, hồ sơ thanh toán được soát xét", "Đúng quy định pháp luật tài chính – kế toán; hoàn thành 100% nhiệm vụ đúng quy trình, rõ hồ sơ, kịp thời cập nhật chế độ mới", "Tháng/năm/khi phát sinh", "Sổ kế toán, Quy chế chi tiêu nội bộ, văn bản tham mưu, bộ chứng từ", 8.5),
+  mkTask("T1", "KT1.02", "Lập dự toán, dự trù chi tiêu; triển khai lập Báo cáo tài chính, Báo cáo kế toán quản trị, Báo cáo quyết toán định kỳ theo chế độ kế toán; ký các báo cáo liên quan theo phân quyền", "Dự toán thu – chi; Báo cáo tài chính, Báo cáo quyết toán tháng/quý/năm", "Số liệu chính xác, khớp đúng chứng từ – kho bạc – sổ quỹ; đúng mục lục ngân sách và thời hạn nộp báo cáo", "Tháng/quý/năm", "Dự toán được duyệt, Báo cáo tài chính, Báo cáo quyết toán tháng/quý/năm", 8.5),
+  mkTask("T1", "KT1.03", "Hoàn thành thủ tục chuyển kinh phí chi lương cho CBGVNV trước ngày 15 hàng tháng và giải quyết kịp thời, chính xác các chế độ, chính sách cho CBGVNV, học sinh", "Bảng lương, chứng từ chuyển lương và hồ sơ chi trả chế độ, chính sách", "Đúng đối tượng, đúng định mức, đúng hạn (trước ngày 15 hàng tháng); không để chậm, thiếu quyền lợi người hưởng", "Tháng/đợt", "Bảng thanh toán lương, ủy nhiệm chi, hồ sơ chi trả chế độ chính sách", 8),
+  mkTask("T2", "KT2.01", "Bảo đảm dự trù, thanh quyết toán kịp thời kinh phí phục vụ dạy học, các kỳ thi, hội thi, hội họp và hoạt động giáo dục; phân tích, đánh giá tình hình sử dụng kinh phí, đề xuất biện pháp tiết kiệm, hiệu quả", "Hồ sơ dự trù, chứng từ thanh toán hoạt động chuyên môn; báo cáo phân tích sử dụng kinh phí", "Đáp ứng kịp thời tiến độ hoạt động giáo dục; chứng từ hợp pháp, hợp lệ; đề xuất giải pháp sử dụng ngân sách tiết kiệm, hiệu quả", "Đợt/quý", "Dự trù được duyệt, chứng từ thanh toán, báo cáo phân tích tài chính", 5),
+  mkTask("T2", "KT2.02", "Chuẩn bị nội dung, lập bảng biểu, tổ chức niêm yết và thực hiện công khai Báo cáo tài chính, công khai các loại quỹ ngoài ngân sách theo quy định của pháp luật", "Bộ biểu mẫu công khai tài chính, biên bản niêm yết và báo cáo công khai", "Đầy đủ biểu mẫu, đúng kỳ hạn công khai, số liệu minh bạch, thống nhất tuyệt đối với báo cáo quyết toán", "Quý/năm", "Biểu mẫu công khai, biên bản niêm yết, báo cáo công khai", 5),
+  mkTask("T3", "KT3.01", "Tham mưu công tác cán bộ; theo dõi nâng lương, phụ cấp thâm niên (PCTN), lập biểu mẫu họp Hội đồng lương và theo dõi, đối chiếu, cập nhật sổ/dữ liệu bảo hiểm (BHXH, BHYT, BHTN) cho CBGVNV", "Danh sách theo dõi nâng lương/PCTN; hồ sơ Hội đồng lương; dữ liệu đối chiếu BHXH", "Theo dõi sát thời hạn, không bỏ sót đối tượng; báo tăng/giảm bảo hiểm kịp thời, không phát sinh nợ đọng, lãi phạt", "Tháng/quý/đợt", "Sổ theo dõi lương, biên bản Hội đồng lương, thông báo đóng BHXH", 3.5),
+  mkTask("T3", "KT3.02", "Nghiên cứu văn bản, đề xuất phương án và dự thảo các hợp đồng lao động trong nhà trường; giao tiếp chuẩn mực, hướng dẫn tận tình CBGVNV, học sinh, phụ huynh hoàn thiện thủ tục tài chính", "Phương án đề xuất và dự thảo hợp đồng lao động; kết quả hỗ trợ thủ tục tài chính", "Đúng quy định pháp luật lao động, phù hợp VTVL và nguồn kinh phí; thái độ phục vụ chuẩn mực, thân thiện, minh bạch", "Năm/đợt", "Tờ trình, dự thảo và bản hợp đồng lao động đã ký, phản hồi CBGVNV", 3.5),
+  mkTask("T3", "KT3.03", "Tham gia đầy đủ các lớp tập huấn, đào tạo, bồi dưỡng, tự bồi dưỡng cập nhật chính sách, chế độ kế toán – tài chính nhà nước nâng cao năng lực chuyên môn bậc 3", "Chứng nhận/kết quả bồi dưỡng; tài liệu cập nhật chính sách tài chính mới", "Hoàn thành 100% kế hoạch đào tạo, bồi dưỡng; vận dụng kịp thời quy định pháp luật mới vào nghiệp vụ đơn vị", "Năm/đợt", "Giấy chứng nhận bồi dưỡng, tài liệu tập huấn, văn bản áp dụng mới", 3),
+  mkTask("T4", "KT4.01", "Bảo quản, lưu trữ hồ sơ, tài liệu, chứng từ kế toán đúng nguyên tắc tài chính và bảo mật thông tin; phòng ngừa sai sót, thất thoát công quỹ và chi sai chế độ", "Hệ thống chứng từ, hồ sơ kế toán được đóng tập, phân loại, bảo quản an toàn", "Đầy đủ, khoa học, dễ truy xuất; bảo mật thông tin; tuyệt đối không mất chứng từ, không thất thoát hoặc chi sai chế độ", "Tháng/năm", "Kho chứng từ kế toán, danh mục hồ sơ lưu trữ", 3.5),
+  mkTask("T4", "KT4.02", "Phối hợp cùng thủ quỹ kiểm kê quỹ tiền mặt định kỳ hàng tháng và báo cáo tình hình thu – chi, tồn quỹ với Hiệu trưởng", "Biên bản kiểm kê quỹ tiền mặt; báo cáo tình hình thu – chi và tồn quỹ", "Số liệu sổ kế toán, sổ quỹ và tiền mặt thực tế khớp tuyệt đối; lập biên bản đầy đủ chữ ký theo quy định", "Tháng", "Biên bản kiểm kê quỹ hàng tháng, báo cáo trình Hiệu trưởng", 3.5),
+  mkTask("T4", "KT4.03", "Theo dõi sổ sách tài sản công, công cụ dụng cụ; phối hợp kiểm kê tài sản định kỳ, đánh giá hiệu quả quản lý sử dụng tài sản và hoàn thiện hồ sơ mua sắm, sửa chữa CSVC", "Sổ tài sản cố định, biên bản kiểm kê tài sản, hồ sơ mua sắm/sửa chữa", "Phản ánh đúng hiện trạng tăng/giảm tài sản, tính hao mòn chính xác, đúng quy định quản lý sử dụng tài sản công", "Quý/năm", "Sổ tài sản, biên bản kiểm kê, hồ sơ thanh toán mua sắm/CSVC", 3),
+  mkTask("T5", "KT5.01", "Vận hành thành thạo phần mềm kế toán, dịch vụ công Kho bạc điện tử, hóa đơn điện tử, BHXH điện tử, thanh toán không dùng tiền mặt và hướng dẫn CBGVNV/phụ huynh sử dụng DVC trực tuyến liên quan", "Dữ liệu hạch toán số; chứng từ giao dịch điện tử; kết quả thanh toán không tiền mặt", "Thành thạo kỹ năng số, dữ liệu đồng bộ, bảo mật tài khoản/chữ ký số, tăng tỷ lệ giao dịch không dùng tiền mặt", "Tháng/quý", "Nhật ký giao dịch DVC Kho bạc, dữ liệu phần mềm kế toán", 4),
+  mkTask("T5", "KT5.02", "Đổi mới, chuẩn hóa biểu mẫu chứng từ, số hóa sổ sách tài chính và cải tiến quy trình thanh toán nội bộ; kịp thời tổng hợp vướng mắc và đề xuất giải pháp tháo gỡ", "Bộ biểu mẫu chuẩn hóa; quy trình thanh toán rút gọn; báo cáo đề xuất tháo gỡ vướng mắc", "Giảm thao tác lặp lại, hạn chế hồ sơ phải trả sửa nhiều lần, rút ngắn thời gian giải quyết chứng từ", "Quý/năm", "Bộ mẫu biểu, kho lưu trữ số, báo cáo kết quả cải tiến", 4),
+  mkTask("T6", "KT6.01", "Triển khai thực hiện công tác tự kiểm tra tài chính – kế toán theo quy định; phối hợp kiểm tra nội bộ, thanh tra/kiểm toán, cung cấp hồ sơ giải trình và khắc phục sau kiểm tra", "Báo cáo tự kiểm tra tài chính – kế toán; hồ sơ giải trình và báo cáo khắc phục", "Tự kiểm tra thường xuyên đúng quy định; giải trình trung thực, đầy đủ, đúng hạn; khắc phục triệt để kiến nghị (nếu có)", "Quý/năm/đợt", "Biên bản tự kiểm tra, biên bản kiểm tra/kiểm toán, báo cáo khắc phục", 2),
+  mkTask("T6", "KT6.02", "Thực hiện đầy đủ, đúng hạn chế độ báo cáo định kỳ, đột xuất về thu – chi tài chính, tài sản công gửi Hiệu trưởng, Sở GD&ĐT và cơ quan chức năng", "Các báo cáo định kỳ, đột xuất đúng biểu mẫu quy định", "Thông tin, số liệu chính xác, đầy đủ, đúng hạn, thống nhất giữa các kỳ báo cáo và đáp ứng yêu cầu quản lý", "Tháng/quý/đột xuất", "Văn bản báo cáo, xác nhận nộp trên hệ thống báo cáo", 2),
+  mkTask("T6", "KT6.03", "Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập", "Kết quả thực hiện tiếp tân và phần việc giáo vụ được giao", "Văn minh, lịch sự, chu đáo; hoàn thành chính xác phần việc giáo vụ khi được huy động", "Đợt", "Lịch phân công, xác nhận của Lãnh đạo phụ trách", 1.5),
+  mkTask("T6", "KT6.04", "Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị", "Sản phẩm/kết quả theo từng nhiệm vụ được phân công cụ thể", "Hoàn thành đúng mục tiêu, đúng tiến độ, bảo đảm chất lượng và tinh thần phối hợp cao", "Nhiệm vụ", "Văn bản/phiếu giao việc, sản phẩm và xác nhận hoàn thành", 1.5),
+];
+
+const VP_THU_VIEN_17_TASKS = [
+  mkTask("T1", "TV1.01", "Xây dựng kế hoạch thư viện phục vụ năm học và kế hoạch công tác năm, quý, tháng, tuần của cá nhân; tổ chức thực hiện đầy đủ quy trình nghiệp vụ thư viện (nhập kho, đăng ký, phân loại, biên mục, sắp xếp kho sách) sau khi được phê duyệt", "Kế hoạch hoạt động thư viện năm học và kế hoạch cá nhân được duyệt; hệ thống sổ sách nghiệp vụ thư viện", "Kế hoạch bám sát kế hoạch giáo dục nhà trường, khả thi; thực hiện chuẩn xác 100% quy trình nghiệp vụ thư viện và đúng tiến độ", "Năm học/quý/tháng", "Kế hoạch thư viện được duyệt, kế hoạch cá nhân, sổ đăng ký tổng quát/cá biệt", 8.5),
+  mkTask("T1", "TV1.02", "Quản lý toàn bộ sách, báo, tạp chí, tài liệu tham khảo và tổ chức phục vụ đọc tại chỗ, mượn – trả nghiên cứu, tham khảo cho CB, GV, NV và học sinh nhà trường theo quy định", "Sổ theo dõi bạn đọc, phiếu/sổ mượn – trả sách; không gian phòng đọc ngăn nắp, sẵn sàng phục vụ", "Mở cửa phục vụ đúng lịch quy định; quản lý chặt chẽ tài liệu mượn – trả, không thất thoát; đáp ứng kịp thời nhu cầu nghiên cứu, học tập", "Hàng ngày", "Sổ theo dõi mượn – trả sách báo, thẻ bạn đọc, nhật ký phòng đọc", 8.5),
+  mkTask("T1", "TV1.03", "Hàng tháng biên soạn, giới thiệu thư mục sách, báo, tạp chí phục vụ GV và học sinh; rà soát, đề xuất bổ sung các loại sách, báo, tạp chí phục vụ giảng dạy và giáo dục trong nhà trường", "Thư mục giới thiệu sách/báo/tạp chí hàng tháng; tờ trình, danh mục đề xuất bổ sung tài liệu", "Giới thiệu thư mục đều đặn 100% các tháng học, nội dung chọn lọc thiết thực; đề xuất bổ sung sách sát Chương trình GDPT 2018", "Hàng tháng/năm học", "Bản giới thiệu thư mục sách hàng tháng, tờ trình đề xuất mua bổ sung sách báo", 8),
+  mkTask("T2", "TV2.01", "Kết hợp với Đoàn Thanh niên, các tổ chuyên môn và câu lạc bộ đọc sách hàng năm tổ chức các cuộc thi liên quan đến công tác thư viện, Ngày Sách và Văn hóa đọc, Tuần lễ hưởng ứng học tập suốt đời", "Kế hoạch phối hợp, thể lệ và kết quả tổ chức các cuộc thi, hoạt động phát triển văn hóa đọc", "Tổ chức sáng tạo, đúng tiến độ, thu hút đông đảo học sinh và giáo viên tham gia, tạo sức lan tỏa văn hóa đọc trong nhà trường", "Năm học/đợt", "Kế hoạch phối hợp, biên bản/báo cáo kết quả cuộc thi, hình ảnh hoạt động", 5),
+  mkTask("T2", "TV2.02", "Liên kết hoạt động thư viện giữa các trường nhằm trao đổi, làm phong phú nguồn tài liệu nghiên cứu, tham khảo phục vụ CBGV và học sinh; hỗ trợ nguồn tài liệu phục vụ dạy học, ôn thi, bồi dưỡng HSG", "Kế hoạch/biên bản liên kết thư viện liên trường; danh mục tài liệu chia sẻ và kết quả phục vụ", "Mở rộng nguồn học liệu thiết thực, có minh chứng trao đổi/liên kết cụ thể; nâng cao tỷ lệ CBGV và học sinh khai thác tài liệu tham khảo", "Học kỳ/năm học", "Biên bản/văn bản liên kết thư viện, danh mục tài liệu trao đổi, số liệu bạn đọc", 5),
+  mkTask("T3", "TV3.01", "Tham dự đầy đủ các cuộc họp, hội thảo liên quan đến lĩnh vực chuyên môn thư viện trong và ngoài đơn vị theo phân công; tham gia góp ý các chương trình công tác, chương trình làm việc của Lãnh đạo khi được phân công", "Tài liệu chuẩn bị họp, biên bản tham dự và nội dung góp ý chương trình công tác", "Tham dự đầy đủ, chuẩn bị chu đáo tài liệu và ý kiến phát biểu/góp ý chất lượng, đúng tiến độ theo yêu cầu của người chủ trì", "Đợt/quý", "Giấy triệu tập/lịch họp, tài liệu chuẩn bị, bản góp ý văn bản", 3.5),
+  mkTask("T3", "TV3.02", "Phối hợp hiệu quả với các tổ chuyên môn, GVCN, CBGVNV và học sinh trong khai thác thư viện; duy trì giao tiếp ứng xử rõ ràng, chuẩn mực, thân thiện và tinh thần phục vụ tận tình", "Kết quả phối hợp khai thác sách theo tổ/lớp; phản hồi hài lòng của bạn đọc", "Tạo mối quan hệ công tác phối hợp thông suốt, hiệu quả; thái độ phục vụ văn minh, tận tình, không có phản ánh tiêu cực", "Tháng/học kỳ", "Sổ theo dõi lượt bạn đọc theo lớp/tổ, nhận xét của Lãnh đạo và đồng nghiệp", 3.5),
+  mkTask("T3", "TV3.03", "Tham gia đầy đủ các lớp tập huấn, đào tạo, bồi dưỡng; tự học, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ thông tin – thư viện và năng lực bậc 3", "Chứng chỉ/giấy chứng nhận bồi dưỡng; kế hoạch và kết quả tự bồi dưỡng cá nhân", "Hoàn thành 100% kế hoạch đào tạo, bồi dưỡng; nắm vững quy định chuẩn thư viện cơ sở giáo dục phổ thông", "Năm học/đợt", "Giấy chứng nhận bồi dưỡng, sổ tự học/tài liệu tập huấn nghiệp vụ thư viện", 3),
+  mkTask("T4", "TV4.01", "Thứ 6 hàng tuần thực hiện vệ sinh, bảo quản, sắp xếp và tu sửa sách, báo, tài liệu; phòng chống ẩm mốc, mối mọt, hư hỏng kho sách và phòng đọc", "Nhật ký vệ sinh, bảo quản sách báo Thứ 6 hàng tuần; hiện trạng kho sách sạch sẽ, nguyên vẹn", "Thực hiện đều đặn đúng Thứ 6 hàng tuần; kho sách, giá sách gọn gàng, sạch bụi, kịp thời tu sửa sách rách, không để ẩm mốc, hư hại", "Hàng tuần (Thứ 6)", "Sổ nhật ký vệ sinh – bảo quản thư viện Thứ 6 hàng tuần, kết quả kiểm tra thực tế", 4),
+  mkTask("T4", "TV4.02", "Thực hiện kiểm kê định kỳ sách, báo, tạp chí và thiết bị thư viện; tham gia công tác kiểm kê tài sản định kỳ hàng năm của nhà trường và đề xuất thanh lý tài liệu rách nát, lạc hậu đúng quy định", "Biên bản kiểm kê kho sách và biên bản kiểm kê tài sản định kỳ hàng năm; danh mục đề xuất thanh lý", "Số liệu kiểm kê khớp đúng sổ sách đăng ký và sổ kế toán; xác định rõ tình trạng sách, không để thất thoát tài sản công", "Năm học", "Biên bản kiểm kê thư viện, biên bản kiểm kê tài sản năm học, tờ trình thanh lý", 3),
+  mkTask("T4", "TV4.03", "Bảo đảm an toàn, an ninh, phòng chống cháy nổ (PCCC) phòng thư viện, kho tài liệu; quản lý, bảo quản và sử dụng an toàn máy tính và trang thiết bị được giao", "Hiện trạng an toàn điện – PCCC phòng thư viện", "Tuân thủ nghiêm quy định PCCC kho sách, ngắt nguồn điện sau giờ làm việc", "Thường xuyên", "Nội quy phòng đọc, biên bản kiểm tra an toàn", 3),
+  mkTask("T5", "TV5.01", "Ứng dụng CNTT trong quản lý thư viện; vận hành phần mềm quản lý thư viện, xây dựng, cập nhật và duy trì hiệu quả thư viện điện tử (kho học liệu số, sách điện tử, thư mục số)", "Cơ sở dữ liệu phần mềm quản lý thư viện; thư viện điện tử vận hành ổn định, thường xuyên cập nhật", "Dữ liệu biên mục số đầy đủ, chuẩn hóa, dễ tra cứu; thư viện điện tử phong phú, hỗ trợ hiệu quả dạy học và tự học trực tuyến", "Tháng/quý/năm", "Dữ liệu phần mềm quản lý thư viện, đường dẫn/kho học liệu thư viện điện tử", 4),
+  mkTask("T5", "TV5.02", "Tham gia nghiên cứu, ứng dụng thành tựu khoa học – công nghệ, đổi mới phương thức giới thiệu sách và cải tiến quy trình mượn – trả, tra cứu tài liệu trực tuyến; hướng dẫn bạn đọc khai thác học liệu số", "Giải pháp/quy trình cải tiến nghiệp vụ thư viện; bài giới thiệu sách số trên Website/Facebook trường", "Rút ngắn thời gian tìm kiếm và mượn – trả sách; tăng lượt tương tác và truy cập kho tài liệu số của giáo viên, học sinh", "Quý/học kỳ", "Quy trình/mẫu biểu cải tiến, bài đăng giới thiệu sách trên kênh số, số liệu truy cập", 4),
+  mkTask("T6", "TV6.01", "Cuối năm lập báo cáo tổng kết kết quả công tác thư viện, tổng hợp số lượng, tình trạng sách, báo, tài liệu nộp Phó Hiệu trưởng phụ trách (bà Nguyễn Thị Nhàn); phối hợp kiểm tra nội bộ và hoàn thiện hồ sơ minh chứng thư viện chuẩn/kiểm định", "Báo cáo tổng kết công tác thư viện cuối năm; bảng tổng hợp số lượng, tình trạng sách báo; hồ sơ kiểm tra/kiểm định", "Báo cáo đầy đủ, số liệu chính xác, nộp đúng hạn; hồ sơ minh chứng chuẩn thư viện khoa học, khắc phục kịp thời tồn tại sau kiểm tra", "Học kỳ/năm/đột xuất", "Báo cáo tổng kết năm nộp PHT phụ trách, biên bản kiểm tra nội bộ, hồ sơ kiểm định", 2),
+  mkTask("T6", "TV6.02", "Thực hiện phô tô kịp thời, chính xác, bảo mật các loại công văn, đề kiểm tra, tài liệu của nhà trường khi được Lãnh đạo yêu cầu", "Sổ theo dõi phô tô tài liệu; các văn bản, tài liệu, đề thi được nhân bản đúng yêu cầu", "Hoàn thành kịp thời đúng tiến độ công việc, bản in sắc nét, tiết kiệm giấy/mực, tuân thủ tuyệt đối bảo mật tài liệu và đề kiểm tra", "Thường xuyên/đợt", "Sổ nhật ký phô tô công văn/tài liệu, xác nhận của Lãnh đạo và bộ phận yêu cầu", 2),
+  mkTask("T6", "TV6.03", "Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập", "Kết quả thực hiện tiếp tân và phần việc giáo vụ được giao", "Văn minh, lịch sự, chu đáo; hoàn thành chính xác phần việc giáo vụ khi được huy động", "Đợt", "Lịch phân công, xác nhận của Lãnh đạo phụ trách", 1.5),
+  mkTask("T6", "TV6.04", "Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị", "Sản phẩm/kết quả theo từng nhiệm vụ được phân công cụ thể", "Hoàn thành đúng tiến độ, bảo đảm chất lượng theo yêu cầu từng việc cụ thể", "Nhiệm vụ", "Văn bản/phiếu giao việc, sản phẩm và xác nhận hoàn thành", 1.5),
+];
+
+const VP_THIET_BI_17_TASKS = [
+  mkTask("T1", "TB1.01", "Lập kế hoạch phục vụ dạy học, kế hoạch sử dụng, mua sắm, sửa chữa thiết bị năm học; tiếp nhận đăng ký sử dụng phòng chức năng, phòng thực hành và theo dõi việc thực hiện các tiết dạy tại phòng chức năng", "Kế hoạch sử dụng, mua sắm, sửa chữa thiết bị được duyệt; sổ/lịch đăng ký phòng chức năng", "Kế hoạch sát chương trình GDPT 2018, khả thi; bố trí phòng thực hành khoa học, không chồng chéo giờ dạy", "Năm học/tuần", "Kế hoạch năm học được duyệt, sổ đăng ký và theo dõi phòng chức năng", 8.5),
+  mkTask("T1", "TB1.02", "Phối hợp với giáo viên chuẩn bị kịp thời, đầy đủ thiết bị, hóa chất, vật liệu cần thiết cho các bài thực hành, thí nghiệm tại các phòng thí nghiệm Vật lý, Hóa – Sinh, phòng vi tính, phòng Nghe – Nhìn", "Thiết bị, hóa chất, vật liệu thực hành sẵn sàng trước tiết dạy; sổ giao nhận thiết bị", "Cung cấp đúng chủng loại, đủ số lượng, bảo đảm độ chính xác thí nghiệm và đúng thời gian đăng ký của giáo viên", "Hàng ngày/tiết thực hành", "Phiếu/sổ mượn trả thiết bị, nhật ký phòng thí nghiệm, phản hồi của GV", 8.5),
+  mkTask("T1", "TB1.03", "Quản lý, bảo quản, sử dụng toàn bộ tài sản, thiết bị các phòng học vi tính, phòng thí nghiệm Vật lý, Hóa – Sinh, phòng Nghe – Nhìn; lưu giữ hồ sơ thiết bị và trực tiếp sửa chữa thiết bị đơn giản", "Hệ thống thiết bị hoạt động tốt; hồ sơ, sổ sách thiết bị; nhật ký bảo dưỡng, sửa chữa", "Quản lý, bảo quản đúng quy định; thiết bị luôn sạch, sẵn sàng khai thác; khắc phục nhanh các hỏng hóc đơn giản", "Thường xuyên/tháng", "Sổ tài sản thiết bị, hồ sơ kỹ thuật, sổ nhật ký sửa chữa/bảo dưỡng", 8),
+  mkTask("T2", "TB2.01", "Chủ trì các nội dung sinh hoạt chuyên đề về thiết bị, thí nghiệm ở trường; chủ trì tổ chức làm đồ dùng dạy học, thiết bị đơn giản với vật liệu dễ kiếm ở địa phương", "Tài liệu sinh hoạt chuyên đề được duyệt; kế hoạch và sản phẩm đồ dùng dạy học tự làm", "Tổ chức chuyên đề thiết thực, đúng tiến độ; đồ dùng tự làm bảo đảm tính khoa học, sư phạm, an toàn và hiệu quả dạy học", "Học kỳ/năm", "Kế hoạch, tài liệu, biên bản sinh hoạt chuyên đề; sản phẩm/biên bản nghiệm thu đồ dùng", 5),
+  mkTask("T2", "TB2.02", "Phối hợp tổ chức, hỗ trợ kỹ thuật và tham gia đánh giá các cuộc thi khoa học kỹ thuật (KHKT), STEM của học sinh có liên quan đến thí nghiệm từ cấp trường trở lên", "Biên bản phối hợp, hỗ trợ thí nghiệm và đánh giá sản phẩm KHKT/STEM của học sinh", "Tham gia đầy đủ theo phân công; hỗ trợ hiệu quả điều kiện thí nghiệm, đánh giá khách quan, chính xác", "Đợt/năm", "Quyết định phân công, biên bản hỗ trợ/chấm thi KHKT – STEM", 5),
+  mkTask("T3", "TB3.01", "Trực tiếp giúp việc Phó Hiệu trưởng phụ trách (ông Nguyễn Văn Nam); phối hợp chặt chẽ với các tổ chuyên môn, giáo viên và học sinh trong khai thác hiệu quả thiết bị dạy học", "Báo cáo tổng hợp tình hình khai thác thiết bị; kết quả phối hợp hỗ trợ dạy học", "Chủ động, chính xác, thái độ phục vụ chuẩn mực, tận tình hỗ trợ giáo viên và học sinh", "Tuần/tháng", "Sổ theo dõi sử dụng thiết bị, xác nhận của Phó Hiệu trưởng phụ trách", 3.5),
+  mkTask("T3", "TB3.02", "Thứ 6 hàng tuần kiểm tra kỹ thuật, vệ sinh các thiết bị, phòng học chức năng; báo cáo Phó Hiệu trưởng phụ trách số tiết giáo viên không dạy theo kế hoạch dạy học và lịch đăng ký giảng dạy", "Phiếu kiểm tra kỹ thuật – vệ sinh hàng tuần; báo cáo đối chiếu tiết dạy phòng chức năng", "Thực hiện đều đặn đúng Thứ 6 hàng tuần; thống kê trung thực, khách quan số tiết thực hiện và không thực hiện theo đăng ký", "Hàng tuần (Thứ 6)", "Sổ kiểm tra kỹ thuật Thứ 6 hàng tuần, báo cáo gửi Phó Hiệu trưởng", 3.5),
+  mkTask("T3", "TB3.03", "Hoàn thành các chương trình bồi dưỡng; tự học, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ về thiết bị, thí nghiệm và kỹ năng nghề nghiệp bậc 3", "Chứng chỉ/giấy chứng nhận bồi dưỡng; kế hoạch tự bồi dưỡng cá nhân", "Hoàn thành 100% kế hoạch đào tạo, bồi dưỡng; làm chủ quy trình vận hành các bộ thiết bị mới theo Chương trình GDPT 2018", "Năm học/đợt", "Chứng nhận bồi dưỡng, sổ tự bồi dưỡng chuyên môn", 3),
+  mkTask("T4", "TB4.01", "Bảo đảm đầy đủ các điều kiện về an toàn lao động, an toàn hóa chất, điện và phòng chống cháy nổ (PCCC) trong suốt quá trình chuẩn bị, thực hành, thí nghiệm và lưu kho", "Nội quy phòng thí nghiệm; sổ kiểm tra an toàn hóa chất – điện – PCCC; tình trạng an toàn tuyệt đối", "Sắp xếp hóa chất độc hại/dễ cháy đúng chuẩn; trang bị sẵn phương tiện PCCC, sơ cứu; không để xảy ra sự cố mất an toàn", "Thường xuyên/tiết thực hành", "Sổ quản lý hóa chất, nhật ký kiểm tra an toàn PCCC phòng thí nghiệm", 4),
+  mkTask("T4", "TB4.02", "Báo cáo và đề xuất với Hiệu trưởng phương án thanh lý, tiêu hủy thiết bị, hóa chất hỏng, hết hạn sử dụng theo đúng quy định", "Tờ trình, danh mục và biên bản thanh lý, tiêu hủy thiết bị, hóa chất hỏng/hết hạn", "Phát hiện kịp thời hóa chất hết hạn/thiết bị không thể sửa chữa; lập hồ sơ thanh lý, tiêu hủy đúng quy trình và bảo vệ môi trường", "Năm học/đợt", "Tờ trình đề xuất, quyết định và biên bản thanh lý/tiêu hủy", 3),
+  mkTask("T4", "TB4.03", "Kiểm kê định kỳ trang thiết bị, hóa chất, đồ dùng dạy học; tham gia công tác kiểm kê tài sản định kỳ hàng năm của nhà trường", "Biên bản kiểm kê thiết bị, hóa chất định kỳ và biên bản kiểm kê tài sản năm", "Kiểm đếm đầy đủ, số liệu khớp sổ sách kế toán, xác định rõ tình trạng sử dụng, không để thất thoát tài sản", "Học kỳ/năm", "Biên bản kiểm kê định kỳ, báo cáo đề xuất mua sắm/sửa chữa", 3),
+  mkTask("T5", "TB5.01", "Chủ trì khai thác, vận hành phần mềm ứng dụng quản lý thiết bị dạy học đúng quy trình; số hóa danh mục thiết bị, hóa chất và sổ theo dõi thực hành", "Cơ sở dữ liệu thiết bị trên phần mềm quản lý được cập nhật thường xuyên, đồng bộ", "Vận hành phần mềm đúng quy trình, dữ liệu chính xác, truy xuất nhanh báo cáo sử dụng và tồn kho thiết bị", "Tháng/học kỳ", "Dữ liệu trích xuất từ phần mềm quản lý thiết bị, nhật ký cập nhật", 4),
+  mkTask("T5", "TB5.02", "Cải tiến phương thức đăng ký mượn thiết bị/phòng bộ môn trực tuyến; ứng dụng CNTT hỗ trợ giáo viên khai thác hiệu quả phòng vi tính, phòng Nghe – Nhìn và thí nghiệm số", "Biểu mẫu/lịch đăng ký trực tuyến; hướng dẫn kỹ thuật vận hành thiết bị số", "Giảm thao tác thủ công, thuận tiện cho giáo viên đăng ký; nâng cao tỷ lệ khai thác thiết bị hiện đại trong dạy học", "Quý/học kỳ", "Link/lịch đăng ký trực tuyến, tài liệu hướng dẫn, số liệu khai thác", 4),
+  mkTask("T6", "TB6.01", "Lập báo cáo định kỳ, thường xuyên về công tác thiết bị, thí nghiệm; kết thúc Học kỳ I và năm học báo cáo thống kê số tiết thực hành, thí nghiệm, số tiết dạy học sử dụng CNTT và phương tiện nghe nhìn", "Báo cáo định kỳ công tác thiết bị; báo cáo thống kê tiết thực hành/CNTT cuối HK I và cuối năm", "Số liệu thống kê đầy đủ, trung thực, đúng biểu mẫu và nộp đúng thời hạn theo yêu cầu của Lãnh đạo và Sở GD&ĐT", "Học kỳ/năm/đột xuất", "Báo cáo định kỳ, báo cáo thống kê HK I và cả năm", 2),
+  mkTask("T6", "TB6.02", "Phối hợp kiểm tra nội bộ công tác thiết bị, thí nghiệm và chuẩn bị hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng trường chuẩn quốc gia", "Hồ sơ minh chứng tiêu chuẩn thiết bị dạy học; báo cáo khắc phục sau kiểm tra", "Hồ sơ đầy đủ, khoa học, sẵn sàng kiểm tra; khắc phục kịp thời các tồn tại về bảo quản và khai thác thiết bị", "Học kỳ/năm", "Biên bản kiểm tra nội bộ, bộ minh chứng kiểm định chất lượng", 2),
+  mkTask("T6", "TB6.03", "Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập", "Kết quả thực hiện tiếp tân và phần việc giáo vụ được giao", "Văn minh, lịch sự, chu đáo; hoàn thành chính xác công việc giáo vụ khi được huy động", "Đợt", "Lịch phân công, xác nhận của Lãnh đạo phụ trách", 1.5),
+  mkTask("T6", "TB6.04", "Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị", "Sản phẩm/kết quả theo từng nhiệm vụ được phân công cụ thể", "Hoàn thành đúng tiến độ, bảo đảm chất lượng theo yêu cầu từng việc cụ thể", "Nhiệm vụ", "Văn bản/phiếu giao việc, xác nhận kết quả thực hiện", 1.5),
+];
+
+const VP_Y_TE_17_TASKS = [
+  mkTask("T1", "YT1.01", "Lập kế hoạch y tế trường học năm học; tham mưu và tổ chức khám, kiểm tra sức khỏe định kỳ đầu năm học cho học sinh; lập và cập nhật sổ theo dõi sức khỏe học sinh theo quy định", "Kế hoạch y tế trường học được duyệt; kết quả khám sức khỏe; sổ theo dõi sức khỏe học sinh", "Tổ chức khám đạt tỷ lệ cao, ghi chép đầy đủ, chính xác chỉ số sức khỏe, phân loại sức khỏe đúng quy định và tiến độ", "Năm học/đợt", "Kế hoạch năm học, biên bản khám sức khỏe, sổ theo dõi sức khỏe HS", 8.5),
+  mkTask("T1", "YT1.02", "Thực hiện khám bệnh, chữa bệnh thông thường, sơ cứu, sơ cấp cứu ban đầu cho người học, CBGVNV; tư vấn cho người học về bệnh tật, yếu tố nguy cơ sức khỏe, dinh dưỡng hợp lý, phát triển thể chất, tinh thần và hoạt động thể lực", "Sổ theo dõi khám, cấp phát thuốc, xử trí sơ cấp cứu và tư vấn sức khỏe học sinh", "Có mặt kịp thời, xử trí đúng chuyên môn y tế, phối hợp chuyển tuyến và báo gia đình kịp thời; tư vấn thiết thực, khoa học", "Hàng ngày/đột xuất", "Sổ trực y tế, sổ cấp phát thuốc, sổ tư vấn sức khỏe, biên bản xử lý sự cố", 8.5),
+  mkTask("T1", "YT1.03", "Lập sổ theo dõi vệ sinh học đường ghi đầy đủ tình trạng vệ sinh hàng ngày từng lớp và toàn trường; từng buổi học kiểm tra vệ sinh, bàn ghế, ánh sáng, độ an toàn phòng học; triển khai vệ sinh và phòng chống dịch bệnh trong trường", "Sổ theo dõi vệ sinh học đường; nhật ký kiểm tra phòng học từng buổi; kết quả phòng chống dịch", "Kiểm tra đầy đủ từng buổi học, ghi nhận khách quan; triển khai kịp thời biện pháp phòng chống dịch bệnh, không để bùng phát dịch trong trường", "Hàng ngày/buổi học", "Sổ theo dõi vệ sinh học đường, nhật ký kiểm tra phòng học, hồ sơ phòng dịch", 8),
+  mkTask("T2", "YT2.01", "Tuyên truyền, giáo dục sức khỏe, phòng chống bệnh học đường, HIV/AIDS, vệ sinh an toàn thực phẩm; bảo đảm an toàn, vệ sinh lao động, phòng chống tai nạn thương tích trong quá trình học tập, thực hành", "Tài liệu truyền thông; kết quả các đợt tuyên truyền và phòng chống tai nạn thương tích", "Nội dung đúng hướng dẫn ngành Y tế và GD&ĐT, phù hợp học sinh THPT, góp phần giảm thiểu nguy cơ tai nạn thương tích", "Đợt/học kỳ", "Bài tuyên truyền, kế hoạch, ảnh/biên bản các buổi truyền thông", 5),
+  mkTask("T2", "YT2.02", "Bảo đảm công tác trực y tế, cơ số thuốc và dụng cụ sơ cứu phục vụ các kỳ thi, hội thao, hoạt động trải nghiệm, ngoại khóa và hoạt động tập thể của nhà trường", "Phương án trực y tế và kết quả phục vụ các sự kiện, kỳ thi", "Chuẩn bị đủ cơ số thuốc, dụng cụ sơ cứu; trực đúng vị trí, xử trí nhanh các tình huống phát sinh", "Đợt", "Lịch trực y tế kỳ thi/sự kiện, xác nhận của Ban Tổ chức", 5),
+  mkTask("T3", "YT3.01", "Hàng ngày hướng dẫn và giám sát nhân viên vệ sinh quét dọn vệ sinh trường học; chịu trách nhiệm trước Hiệu trưởng về vệ sinh học đường", "Nhật ký giám sát công tác vệ sinh; nhận xét chất lượng vệ sinh định kỳ", "Giám sát sát sao, nhắc nhở và chấn chỉnh kịp thời; bảo đảm khuôn viên, hành lang, lớp học, khu vệ sinh luôn sạch sẽ", "Hàng ngày/tuần", "Sổ giám sát vệ sinh, báo cáo đánh giá hàng tuần/tháng", 3.5),
+  mkTask("T3", "YT3.02", "Xây dựng mối liên hệ giữa nhà trường với gia đình, GVCN, Đoàn trường và cộng đồng để giúp đỡ, hỗ trợ, chăm sóc sức khỏe người học và chấn chỉnh nề nếp vệ sinh các lớp", "Thông báo phối hợp; kết quả theo dõi sức khỏe học sinh và chấm điểm vệ sinh lớp", "Trao đổi kịp thời, chuẩn mực, tận tình; tạo sự đồng thuận và chuyển biến rõ rệt trong chăm sóc sức khỏe, vệ sinh học đường", "Tuần/tháng", "Sổ phối hợp gia đình/GVCN, bảng tổng hợp vệ sinh lớp gửi Đoàn trường", 3.5),
+  mkTask("T3", "YT3.03", "Tham gia đầy đủ các lớp tập huấn, bồi dưỡng chuyên môn nghiệp vụ y tế trường học, phòng chống dịch bệnh và sơ cấp cứu nâng cao năng lực vị trí việc làm", "Giấy chứng nhận tập huấn/bồi dưỡng; hồ sơ cập nhật hướng dẫn chuyên môn y tế", "Hoàn thành 100% kế hoạch bồi dưỡng; cập nhật và vận dụng chuẩn xác quy trình chuyên môn y tế mới nhất", "Năm/đợt", "Giấy chứng nhận bồi dưỡng, tài liệu tập huấn y tế", 3),
+  mkTask("T4", "YT4.01", "Tham mưu Ban Giám hiệu bảo đảm CSVC, trang thiết bị phòng y tế, tủ thuốc thiết yếu và vật tư tiêu hao; quản lý xuất – nhập thuốc chặt chẽ, lập dự trù bổ sung kịp thời", "Sổ quản lý thuốc/vật tư y tế; bảng dự trù bổ sung; hiện trạng phòng y tế đạt chuẩn", "Phòng y tế sạch sẽ, sắp xếp khoa học; danh mục thuốc đúng quy định, tuyệt đối không để thuốc quá hạn sử dụng", "Quý/năm", "Sổ xuất – nhập thuốc, biên bản kiểm kê tủ thuốc, dự trù", 3.5),
+  mkTask("T4", "YT4.02", "Giám sát bảo đảm vệ sinh môi trường học tập, nguồn nước uống, công trình vệ sinh, thu gom và xử lý chất thải, phế liệu trong nhà trường; đề xuất khắc phục kịp thời hư hỏng gây mất an toàn phòng học", "Báo cáo hiện trạng vệ sinh môi trường, công trình vệ sinh, an toàn phòng học; phiếu đề xuất sửa chữa", "Thu gom xử lý rác thải đúng quy trình; phát hiện sớm hư hỏng (bàn ghế, chiếu sáng, quạt, trơn trượt...) để xử lý kịp thời", "Tuần/tháng", "Sổ theo dõi phòng học/công trình vệ sinh, phiếu đề xuất sửa chữa", 3.5),
+  mkTask("T4", "YT4.03", "Quản lý, lưu trữ bảo mật hồ sơ y tế trường học, hồ sơ phòng chống dịch bệnh và phối hợp quản lý dữ liệu bảo hiểm y tế (BHYT) học sinh", "Hệ thống hồ sơ y tế lưu trữ đầy đủ, khoa học, bảo mật", "Hồ sơ đủ danh mục theo tiêu chuẩn trường học an toàn/kiểm định chất lượng; bảo mật tuyệt đối thông tin sức khỏe cá nhân", "Quý/năm", "Tủ hồ sơ y tế, danh mục hồ sơ lưu trữ, danh sách BHYT học sinh", 3),
+  mkTask("T5", "YT5.01", "Số hóa danh sách theo dõi sức khỏe học sinh, sổ vệ sinh học đường; cập nhật dữ liệu y tế trên hệ thống quản lý của trường/ngành và hướng dẫn học sinh sử dụng DVC trực tuyến liên quan (BHYT/sổ sức khỏe)", "Bảng dữ liệu số sức khỏe học sinh và vệ sinh trường học; kết quả cập nhật hệ thống", "Dữ liệu chuẩn hóa, dễ tra cứu, thống kê nhanh tỷ lệ sức khỏe – vệ sinh phục vụ báo cáo và tự đánh giá", "Học kỳ/năm", "File dữ liệu số, báo cáo trích xuất từ phần mềm/CSDL", 4),
+  mkTask("T5", "YT5.02", "Cải tiến phương thức kiểm tra và phản hồi nhanh tình trạng vệ sinh, an toàn phòng học từng buổi học qua bảng kiểm chuẩn hóa và kênh điều hành số", "Bảng kiểm vệ sinh – an toàn chuẩn hóa; nhật ký phản hồi nhanh trên nhóm Zalo trường", "Giảm thời gian tổng hợp; thông tin phản ánh kèm hình ảnh rõ ràng giúp các lớp và bộ phận liên quan khắc phục ngay trong ngày", "Tháng/quý", "Mẫu bảng kiểm, nhật ký phản hồi trên nhóm Zalo nhà trường", 4),
+  mkTask("T6", "YT6.01", "Trực tiếp giúp việc Phó Hiệu trưởng phụ trách (bà Nguyễn Thị Nhàn) về công tác y tế, lao động vệ sinh, xây dựng trường học xanh – sạch – đẹp, an toàn và hồ sơ kiểm định", "Dự thảo kế hoạch, bảng tổng hợp số liệu, hồ sơ minh chứng tiêu chuẩn kiểm định", "Chủ động tham mưu, hoàn thành đúng tiến độ và chất lượng các phần việc Phó Hiệu trưởng giao", "Tháng/quý", "Kế hoạch, báo cáo tổng hợp, hồ sơ minh chứng kiểm định", 2),
+  mkTask("T6", "YT6.02", "Làm đầu mối phối hợp với cơ sở y tế địa phương (Trạm Y tế xã) triển khai hoạt động y tế trường học; thực hiện thống kê, báo cáo định kỳ, đột xuất theo quy định", "Biên bản phối hợp y tế địa phương; báo cáo thống kê y tế học đường định kỳ/đột xuất", "Phối hợp đúng quy định, thống kê số liệu chính xác, báo cáo đúng hạn, đặc biệt kịp thời khi có tình huống dịch bệnh", "Quý/đột xuất", "Văn bản/biên bản phối hợp y tế, các báo cáo định kỳ và đột xuất", 2),
+  mkTask("T6", "YT6.03", "Thực hiện công tác tiếp tân khi nhà trường có khách và làm thêm công việc giáo vụ khi được triệu tập", "Kết quả tiếp tân và phần việc giáo vụ được phân công", "Thái độ niềm nở, lịch sự, chu đáo; hoàn thành chính xác phần việc giáo vụ khi được huy động", "Đợt", "Lịch phân công, xác nhận của Lãnh đạo phụ trách", 1.5),
+  mkTask("T6", "YT6.04", "Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Ban Giám hiệu", "Sản phẩm/kết quả theo từng nhiệm vụ giao cụ thể", "Hoàn thành 100% đúng tiến độ, chất lượng theo yêu cầu, tích cực phối hợp trong tập thể", "Nhiệm vụ", "Phiếu/văn bản giao việc, xác nhận kết quả thực hiện", 1.5),
+];
+
+const VP_VAN_THU_17_TASKS = [
+  mkTask("T1", "VT1.01", "Trực tiếp thực thi nhiệm vụ văn thư: tiếp nhận, vào sổ công văn đi – đến; hàng ngày 02 lần (sáng, chiều) cập nhật Gmail trường (thptnamtruc@namdinh.edu.vn) và hệ thống vnptioffice.vn, chuyển văn bản kịp thời tới Lãnh đạo", "Sổ đăng ký văn bản đi – đến; nhật ký tiếp nhận và chuyển xử lý văn bản hàng ngày", "Đúng quy trình nghiệp vụ văn thư, chuyển văn bản hỏa tốc/đến ngay trong buổi, không bỏ sót hoặc chậm trễ văn bản chỉ đạo", "Hàng ngày (02 lần/ngày)", "Sổ công văn đi – đến, nhật ký hệ thống vnptioffice.vn và Gmail trường", 9),
+  mkTask("T1", "VT1.02", "Quản lý, sử dụng an toàn con dấu nhà trường; soát xét thể thức văn bản ban hành; thực hiện quản lý, cấp phát văn bằng, chứng chỉ đúng quy định", "Sổ quản lý, cấp phát văn bằng; văn bản ban hành đúng thể thức và đóng dấu đúng thẩm quyền", "Đóng dấu đúng thẩm quyền, đúng thể thức văn bản; quản lý phôi/bằng và cấp phát chặt chẽ, tuyệt đối không sai sót, thất lạc", "Đợt/năm", "Sổ cấp phát bằng, biên bản bàn giao bằng, hồ sơ quản lý sử dụng con dấu", 8),
+  mkTask("T1", "VT1.03", "Thực hiện quản lý, lập hồ sơ, lưu giữ và thống kê lưu trữ văn bản đi – đến cùng các loại hồ sơ, sổ sách chung của nhà trường (bản giấy và Google Drive) theo nghiệp vụ công tác văn thư", "Kho hồ sơ lưu trữ giấy, thư mục lưu trữ Google Drive; bảng thống kê tài liệu lưu trữ", "Phân loại khoa học đúng Danh mục hồ sơ, đầy đủ thành phần, dễ tra cứu, bảo đảm quy trình và tiến độ thống kê lưu trữ", "Tháng/năm", "Danh mục hồ sơ lưu trữ, tủ hồ sơ, kho lưu trữ Google Drive, bảng thống kê", 8),
+  mkTask("T2", "VT2.01", "Thực hiện công tác giáo vụ (kiêm nhiệm): quản lý, chuẩn hóa, lưu trữ và hoàn thiện hệ thống hồ sơ, sổ sách học sinh (hồ sơ đầu vào, học bạ, sổ đăng bộ, chuyển trường, thi lại...)", "Bộ hồ sơ học sinh các khối lớp hoàn chỉnh, đồng bộ và chính xác", "Đầy đủ, chính xác thông tin cá nhân và kết quả học tập/rèn luyện; kiểm đếm chặt chẽ khi giao nhận với GVCN và học sinh", "Học kỳ/năm", "Sổ đăng bộ, hồ sơ học sinh, biên bản giao nhận hồ sơ", 5),
+  mkTask("T2", "VT2.02", "Phối hợp thực hiện công tác tuyển sinh lớp 10, kiểm tra định kỳ, thi tốt nghiệp THPT, đánh giá học sinh và tổng hợp kết quả học tập, rèn luyện của học sinh theo yêu cầu", "Hồ sơ giáo vụ, danh sách phòng thi, biểu mẫu và bảng tổng hợp kết quả học tập – rèn luyện", "Chính xác, kịp thời, bảo mật hồ sơ thi cử; hỗ trợ thông suốt các kỳ thi và tiến độ chuyên môn nhà trường", "Đợt/học kỳ", "Hồ sơ tuyển sinh/kỳ thi, danh sách phòng thi, báo cáo tổng hợp giáo vụ", 5),
+  mkTask("T3", "VT3.01", "Trực tiếp giúp việc Phó Hiệu trưởng phụ trách chuyên môn (ông Nguyễn Văn Nam) trong tổng hợp, quản lý sổ sách và triển khai hồ sơ chuyên môn, giáo vụ", "Bảng tổng hợp, hồ sơ chuyên môn trình ký và lưu trữ theo phân công", "Chủ động, chính xác, hoàn thành đúng tiến độ và chất lượng các phần việc giúp việc Phó Hiệu trưởng", "Tuần/tháng", "Hồ sơ chuyên môn, xác nhận của Phó Hiệu trưởng phụ trách", 3.5),
+  mkTask("T3", "VT3.02", "Phối hợp các tổ chuyên môn, GVCN, CBGVNV, phụ huynh và học sinh trong luân chuyển văn bản, sao y, xác nhận và trả hồ sơ hành chính", "Sổ theo dõi cấp giấy xác nhận/chứng thực/giao nhận hồ sơ", "Thủ tục đúng quy định, giao tiếp rõ ràng, chuẩn mực, thân thiện, đúng hẹn, không gây phiền hà cho người dân và học sinh", "Hàng ngày/đợt", "Sổ giao nhận hồ sơ, sổ cấp giấy xác nhận, phản hồi của phụ huynh/CBGVNV", 3.5),
+  mkTask("T3", "VT3.03", "Hoàn thành các chương trình bồi dưỡng, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ văn thư – lưu trữ, giáo vụ và thủ quỹ đáp ứng chuẩn bậc 3", "Chứng chỉ/giấy chứng nhận bồi dưỡng; kế hoạch tự học, tự bồi dưỡng", "Hoàn thành 100% kế hoạch đào tạo, bồi dưỡng; cập nhật kịp thời quy định về văn thư điện tử và quản lý quỹ", "Năm/đợt", "Giấy chứng nhận bồi dưỡng, sổ theo dõi cập nhật văn bản nghiệp vụ", 3),
+  mkTask("T4", "VT4.01", "Kiêm nhiệm thủ quỹ: thu – chi tiền mặt, giấy tờ có giá theo chứng từ; bảo quản an toàn tuyệt đối tiền mặt; cập nhật sổ quỹ chính xác, chấp hành kiểm kê quỹ cuối ngày/hàng tháng và báo cáo Hiệu trưởng", "Sổ quỹ tiền mặt; phiếu thu – chi đầy đủ chữ ký; biên bản kiểm kê quỹ và báo cáo tồn quỹ hàng tháng", "Thu – chi đúng chứng từ được duyệt; tiền mặt khớp sổ quỹ tuyệt đối, không để thâm hụt, mất mát; tuân thủ quy trình kiểm soát quỹ", "Hàng ngày/tháng", "Sổ quỹ tiền mặt, biên bản kiểm kê quỹ, báo cáo Hiệu trưởng hàng tháng", 4),
+  mkTask("T4", "VT4.02", "Bảo đảm an ninh, bảo mật con dấu, tài liệu mật, phôi văn bằng và dữ liệu hồ sơ học sinh, CBGVNV", "Biện pháp bảo quản an toàn (két sắt, tủ khóa, phân quyền truy cập số)", "Tuân thủ nghiêm quy định bảo mật và Nghị định về công tác văn thư; không để lộ lọt thông tin hoặc đóng dấu khống", "Thường xuyên", "Nhật ký bảo quản dấu/tài liệu, kết quả kiểm tra nội bộ", 3),
+  mkTask("T4", "VT4.03", "Tham gia công tác kiểm kê tài sản định kỳ hàng năm và bảo quản thiết bị văn phòng được giao sử dụng", "Biên bản kiểm kê tài sản định kỳ; hiện trạng thiết bị văn phòng được giao", "Tham gia đầy đủ, đối chiếu trung thực số lượng – tình trạng tài sản; sử dụng thiết bị văn phòng an toàn, bền bỉ", "Năm", "Quyết định/biên bản kiểm kê tài sản hàng năm", 3),
+  mkTask("T5", "VT5.01", "Vận hành thông suốt, hiệu quả hệ thống quản lý tài liệu điện tử (vnptioffice.vn), ký số, lập hồ sơ điện tử chuẩn hóa trên Google Drive và hướng dẫn CBGVNV/phụ huynh sử dụng DVC trực tuyến khi cần", "100% văn bản đi – đến (trừ văn bản mật) được xử lý, lập hồ sơ và lưu trữ điện tử chuẩn hóa", "Vận hành hệ thống thông suốt; đặt tên tệp, phân thư mục khoa học, truy xuất nhanh; thao tác chuẩn kỹ năng số", "Hàng ngày/quý", "Hệ thống vnptioffice.vn, kho hồ sơ điện tử Google Drive của trường", 4),
+  mkTask("T5", "VT5.02", "Cải tiến quy trình tiếp nhận, phân luồng văn bản, thống kê lưu trữ và giải quyết thủ tục hồ sơ học sinh theo hướng số hóa, tinh gọn", "Quy trình/mẫu biểu cải tiến; kết quả rút ngắn thời gian xử lý và giảm sai sót", "Giảm bước trung gian, hạn chế sai sót thể thức văn bản ban hành, nâng cao tốc độ trả hồ sơ cho CBGVNV và học sinh", "Quý/năm", "Mẫu biểu chuẩn hóa, báo cáo kết quả cải tiến quy trình", 4),
+  mkTask("T6", "VT6.01", "Phối hợp kiểm tra nội bộ công tác văn thư – lưu trữ, kiểm kê quỹ tiền mặt và hoàn thiện hồ sơ minh chứng phục vụ tự đánh giá, kiểm định chất lượng", "Hồ sơ chuẩn bị kiểm tra; báo cáo khắc phục tồn tại", "Hồ sơ sẵn sàng, trung thực; khắc phục nhanh các thiếu sót về thể thức hoặc sắp xếp lưu trữ", "Quý/năm", "Biên bản kiểm tra nội bộ, hồ sơ khắc phục", 2),
+  mkTask("T6", "VT6.02", "Thực hiện đầy đủ, đúng hạn chế độ báo cáo, thống kê định kỳ và đột xuất về công tác văn thư – lưu trữ, cấp phát bằng, giáo vụ và báo cáo sử dụng tiền mặt", "Các báo cáo thống kê định kỳ và đột xuất đầy đủ, đúng biểu mẫu", "Số liệu chính xác, đầy đủ, đúng hạn gửi Lãnh đạo phụ trách và cấp có thẩm quyền", "Tháng/quý/đột xuất", "Văn bản báo cáo, nhật ký nộp báo cáo", 2),
+  mkTask("T6", "VT6.03", "Thực hiện công tác tiếp tân khi nhà trường có khách đến công tác, làm việc", "Kết quả thực hiện công tác tiếp tân", "Văn minh, lịch sự, đúng nghi thức công sở, tạo hình ảnh tốt cho nhà trường", "Đợt", "Lịch tiếp khách, đánh giá của Lãnh đạo", 1.5),
+  mkTask("T6", "VT6.04", "Thực hiện các nhiệm vụ đột xuất khác theo phân công của Hiệu trưởng/Lãnh đạo đơn vị", "Sản phẩm/kết quả theo từng nhiệm vụ giao cụ thể", "Hoàn thành đúng tiến độ, bảo đảm chất lượng theo yêu cầu, tinh thần trách nhiệm cao", "Nhiệm vụ", "Văn bản/phiếu giao việc, sản phẩm hoàn thành", 1.5),
+];
+
+const VP_BAO_VE_15_TASKS = [
+  mkTask("T1", "BV1.01", "Bảo vệ tài sản nhà trường; bảo vệ tính mạng, tài sản của CBGVNV, học sinh khi đến trường công tác, học tập", "Tình trạng an toàn tài sản và con người trong ca trực phụ trách", "Đảm bảo an toàn tuyệt đối, không để xảy ra mất mát, hư hỏng tài sản do thiếu trách nhiệm (phải đền bù theo giá trị thực tế nếu để mất/hỏng do chủ quan)", "Hàng ngày/ca trực", "Sổ giao nhận ca, biên bản kiểm kê, báo cáo an ninh", 9),
+  mkTask("T1", "BV1.02", "Thường xuyên đóng cổng, kiểm soát người và phương tiện ra, vào cơ quan cả ngày lẫn đêm; không cho người không phận sự vào trường và không cho học sinh ra ngoài trong giờ học", "Sổ theo dõi khách/người ra vào; trật tự cổng trường", "Đóng/mở cổng đúng giờ quy định; kiểm soát chặt chẽ 100% khách lạ; chỉ cho học sinh ra ngoài giờ học khi ốm đau nhập viện hoặc có ý kiến Lãnh đạo", "Hàng ngày/ca trực", "Sổ đăng ký ra vào cổng, giấy xin phép có xác nhận Lãnh đạo, camera cổng", 8),
+  mkTask("T1", "BV1.03", "Nghiêm túc trực 24/24 theo lịch phân công giữa 02 nhân viên; thực hiện tuần tra ban đêm và bàn giao ca chặt chẽ", "Bảng lịch trực; sổ tuần tra đêm và biên bản bàn giao ca", "Có mặt đúng giờ, không bỏ vị trí trực, tuần tra đủ lượt ban đêm tại các dãy nhà/khu vực trọng yếu, bàn giao ca rõ hiện trạng", "Hàng ngày/ca trực", "Lịch trực, sổ giao nhận ca có đủ chữ ký 2 bên, dữ liệu camera", 8),
+  mkTask("T2", "BV2.01", "Khóa, mở cửa các phòng học, phòng họp, phòng chức năng theo thời khóa biểu và lịch công tác", "Hiện trạng mở/khóa phòng học, phòng họp đúng giờ", "Mở cửa trước giờ học/họp kịp thời, khóa chắc chắn sau giờ; kiểm tra cửa sổ, khóa cửa đầy đủ", "Hàng ngày/buổi học", "Nhật ký mở/khóa phòng, phản hồi của GVCN và Lãnh đạo trực", 5),
+  mkTask("T2", "BV2.02", "Bảo đảm trật tự an ninh khu vực cổng, sân trường, nhà xe; phục vụ công tác bảo vệ các kỳ thi, lễ khai giảng, hội họp và hoạt động tập thể", "Phương án phân luồng cổng/sân; trật tự an toàn trong các sự kiện", "Không xảy ra ùn tắc cục bộ trong sân trường, lộn xộn khu vực thi hoặc mất an ninh tại các sự kiện lớn", "Đợt/tuần", "Lịch trực sự kiện/kỳ thi, xác nhận của Lãnh đạo phụ trách", 5),
+  mkTask("T3", "BV3.01", "Chấp hành kỷ luật lao động, nội quy cơ quan, lịch trực luân phiên; trang phục gọn gàng, lịch sự khi làm việc", "Kết quả chấp hành ngày công, giờ trực và tác phong làm việc", "Đúng giờ, mặc trang phục bảo vệ gọn gàng, tuyệt đối không uống rượu bia hoặc làm việc riêng gây lơ là trong ca trực", "Tháng/quý", "Bảng chấm công, sổ trực lãnh đạo, kết quả kiểm tra đột xuất", 5),
+  mkTask("T3", "BV3.02", "Ứng xử văn hóa khi tiếp khách đến trường; nhiệt tình, chu đáo hướng dẫn khách đến đúng bộ phận làm việc", "Kết quả đón tiếp, hướng dẫn khách tại cổng và phòng bảo vệ", "Ngôn ngữ chuẩn mực, thái độ lịch sự, tôn trọng phụ huynh, khách và học sinh; không có phản ánh tiêu cực", "Hàng ngày", "Sổ theo dõi khách, phản hồi của CBGVNV, khách và phụ huynh", 5),
+  mkTask("T4", "BV4.01", "Phát hiện, ngăn chặn, trấn áp kịp thời kẻ xấu đột nhập vào trường ngày cũng như đêm; bảo vệ danh dự, thân thể, tài sản của nhà trường và các thành viên", "Hồ sơ xử lý tình huống an ninh (nếu có); duy trì trường học không xảy ra đột nhập", "Cảnh giác cao, phản ứng nhanh, dứt khoát và đúng pháp luật; báo ngay Lãnh đạo và công an khi vượt khả năng xử lý tại chỗ", "Thường xuyên/đột xuất", "Sổ trực an ninh, biên bản xử lý sự việc (nếu phát sinh)", 4),
+  mkTask("T4", "BV4.02", "Kiểm tra, phát hiện các lớp/cá nhân làm hư hỏng tài sản nhà trường; báo ngay Lãnh đạo trực và lập biên bản xử lý", "Biên bản ghi nhận hư hỏng tài sản; báo cáo kịp thời", "Phát hiện sớm, ghi nhận đúng hiện trường, đúng đối tượng; không bao che hoặc bỏ qua vi phạm gây thất thoát tài sản", "Khi phát sinh", "Biên bản lập tại hiện trường, sổ báo cáo Lãnh đạo trực", 3),
+  mkTask("T4", "BV4.03", "Kiểm tra an toàn phòng chống cháy nổ (PCCC), phòng chống thiên tai, hệ thống điện, nước và khu vực thi công/dễ phát sinh rủi ro trong ca trực", "Nhật ký kiểm tra an toàn điện, nước, PCCC và phòng chống thiên tai", "Nắm vững thao tác sử dụng bình chữa cháy, cầu dao tổng; chủ động phòng ngừa cháy nổ, chập điện, ngập úng, tai nạn thi công", "Hàng ngày/tuần", "Sổ trực PCCC, biên bản diễn tập/kiểm tra an toàn trụ sở", 3),
+  mkTask("T5", "BV5.01", "Khai thác hiệu quả hệ thống camera an ninh và sử dụng kênh liên lạc nhanh (nhóm Zalo trực/điện thoại) để báo cáo kịp thời tình huống", "Nhật ký theo dõi camera; thông tin/hình ảnh báo cáo nhanh khi có sự cố", "Theo dõi thường xuyên màn hình camera, phát hiện sớm điểm bất thường hoặc camera lỗi; gửi báo cáo kèm hình ảnh kịp thời", "Hàng ngày/đột xuất", "Nhật ký kiểm tra camera, lịch sử báo cáo gửi Lãnh đạo", 4),
+  mkTask("T5", "BV5.02", "Cải tiến lộ trình tuần tra, kiểm soát an ninh và thực hành tiết kiệm điện, nước tại các dãy phòng học, sân trường sau giờ làm việc", "Kết quả tắt điện, quạt, điều hòa, khóa nước sau giờ; đề xuất khắc phục điểm yếu an ninh", "Không để điện sáng, quạt chạy hoặc rò rỉ nước qua đêm; chủ động đề xuất bổ sung đèn chiếu sáng, khóa cửa tại các vị trí thiếu an toàn", "Hàng ngày/quý", "Sổ trực, đề xuất sửa chữa/cải tiến gửi Phó Hiệu trưởng CSVC", 4),
+  mkTask("T6", "BV6.01", "Phối hợp với chính quyền địa phương, Công an xã và lực lượng bảo vệ pháp luật trong bảo đảm an ninh, trật tự địa bàn và cổng trường", "Kết quả phối hợp bảo đảm an ninh trật tự quanh khu vực trường", "Giữ mối liên hệ thường xuyên, phối hợp xử lý kịp thời các vụ việc mất trật tự trước cổng trường", "Đợt/quý", "Sổ liên hệ/biên bản phối hợp với Công an xã, chính quyền", 2.5),
+  mkTask("T6", "BV6.02", "Ghi chép đầy đủ sổ giao ca, sổ theo dõi ra vào và báo cáo định kỳ, đột xuất tình hình an ninh, cơ sở vật chất cho Lãnh đạo", "Sổ trực bảo vệ đầy đủ; báo cáo tình hình an ninh định kỳ/đột xuất", "Ghi chép rõ ràng, trung thực, đúng sự thật; báo cáo ngay các sự cố bất thường không chậm trễ", "Tuần/tháng/đột xuất", "Sổ trực, báo cáo tình hình an ninh", 2.5),
+  mkTask("T6", "BV6.03", "Thực hiện các nhiệm vụ đột xuất khác theo sự phân công của Lãnh đạo nhà trường", "Kết quả thực hiện công việc đột xuất được giao", "Sẵn sàng tiếp nhận, hoàn thành đúng yêu cầu và tiến độ", "Nhiệm vụ", "Lịch/phiếu giao việc, xác nhận của Lãnh đạo", 2),
+];
+
+const VP_PHUC_VU_15_TASKS = [
+  mkTask("T1", "PV1.01", "Làm vệ sinh khu hiệu bộ, các phòng làm việc của Lãnh đạo đơn vị, phòng chờ giáo viên và khu vực được phân công", "Không gian khu hiệu bộ, phòng làm việc, phòng chờ sạch sẽ, gọn gàng", "Quét lau sạch sẽ trước giờ làm việc, không bụi bẩn, rác tồn đọng; sắp xếp bàn ghế, đồ dùng ngăn nắp", "Hàng ngày", "Nhật ký kiểm tra vệ sinh của Y tế/Lãnh đạo, hiện trạng thực tế", 9),
+  mkTask("T1", "PV1.02", "Đánh trống trường, duy trì chính xác hiệu lệnh ra/vào tiết, chào cờ, kiểm tra, thi cử và các hoạt động tập thể theo quy định", "Hiệu lệnh trống trường đúng khung giờ quy định hàng ngày", "Chính xác tuyệt đối thời gian theo thời khóa biểu và lịch thi; không đánh sai giờ, không quên hiệu lệnh", "Hàng ngày/đợt", "Lịch đánh trống, phản hồi từ Ban Giám hiệu và giáo viên trực", 8.5),
+  mkTask("T1", "PV1.03", "Chuẩn bị nước uống phục vụ cán bộ, giáo viên tại phòng chờ và các phòng làm việc", "Nước uống đầy đủ, sạch sẽ, đảm bảo vệ sinh tại các khu vực quy định", "Chuẩn bị kịp thời trước giờ lên lớp/làm việc; ấm chén, bình nước, ly tách luôn sạch, hợp vệ sinh", "Hàng ngày", "Hiện trạng phục vụ hàng ngày, đánh giá của CBGVNV", 7.5),
+  mkTask("T2", "PV2.01", "Chuẩn bị hậu cần (vệ sinh, bàn ghế, nước uống, ấm chén) phục vụ các cuộc họp, hội nghị, tập huấn, lễ kỷ niệm, họp phụ huynh", "Phòng họp, hội trường sạch đẹp và đầy đủ nước uống phục vụ hội họp", "Chuẩn bị xong trước giờ khai mạc ít nhất 15–30 phút; thu dọn gọn gàng ngay sau khi kết thúc", "Đợt/tuần", "Lịch họp/sự kiện, xác nhận của bộ phận tổ chức", 5),
+  mkTask("T2", "PV2.02", "Hỗ trợ hậu cần, vệ sinh khu vực hội đồng thi, phòng chấm thi và các đợt kiểm tra, đánh giá quan trọng của nhà trường", "Khu vực phục vụ thi sạch sẽ, đủ nước uống, bảo đảm quy định hội đồng thi", "Tuân thủ nghiêm kỷ luật khu vực thi, phục vụ chu đáo, đúng thời điểm theo điều động của Hội đồng thi", "Đợt", "Lịch phục vụ kỳ thi, xác nhận của Lãnh đạo Hội đồng thi", 5),
+  mkTask("T3", "PV3.01", "Thực hiện công tác tiếp tân khi nhà trường có khách đến công tác, làm việc", "Công tác đón tiếp, pha trà/nước phục vụ khách chu đáo", "Trang phục gọn gàng, thái độ niềm nở, lịch sự, ứng xử văn hóa, đáp ứng nhanh yêu cầu tiếp khách", "Đợt", "Lịch tiếp khách, nhận xét của Lãnh đạo đơn vị", 5),
+  mkTask("T3", "PV3.02", "Chấp hành sự hướng dẫn, giám sát chuyên môn của nhân viên y tế học đường; phối hợp tốt với tổ văn phòng trong giữ gìn vệ sinh chung và cảnh quan cơ quan", "Kết quả phối hợp thực hiện vệ sinh học đường và cảnh quan khu hiệu bộ", "Nghiêm túc tiếp thu góp ý, phối hợp nhịp nhàng với đồng nghiệp trong tổng vệ sinh và các đợt cao điểm", "Hàng ngày/tuần", "Sổ giám sát vệ sinh của Y tế học đường, nhận xét của Tổ trưởng/PHT", 5),
+  mkTask("T4", "PV4.01", "Quản lý, bảo quản tài sản, ấm chén, thiết bị, dụng cụ và hóa chất vệ sinh được giao; dự trù bổ sung vật tư kịp thời", "Dụng cụ, vật tư vệ sinh được bảo quản gọn gàng; phiếu đề xuất vật tư", "Không làm thất thoát, hư hỏng dụng cụ do chủ quan; cất giữ hóa chất tẩy rửa an toàn, tránh xa tầm tay học sinh", "Tháng/quý", "Danh mục dụng cụ bàn giao, phiếu lĩnh vật tư", 3.5),
+  mkTask("T4", "PV4.02", "Bảo đảm vệ sinh an toàn nguồn nước uống; thu gom, phân loại rác thải khu hiệu bộ đúng nơi quy định", "Quy trình vệ sinh dụng cụ uống nước và thu gom rác đạt chuẩn", "Rác thải được thu gom, đổ đúng nơi quy định cuối mỗi buổi; không để tồn đọng gây mùi, mất mỹ quan", "Hàng ngày", "Kết quả kiểm tra vệ sinh học đường của Y tế/Ban Giám hiệu", 3.5),
+  mkTask("T4", "PV4.03", "Kiểm tra tắt điện, quạt, điều hòa, khóa nước và đóng khóa cửa khu hiệu bộ, phòng chờ giáo viên sau khi dọn vệ sinh và hết giờ", "Hiện trạng tắt thiết bị điện, khóa nước, khóa cửa an toàn", "Phòng ngừa cháy nổ, lãng phí điện nước và mất cắp tài sản tại khu hiệu bộ sau giờ làm việc", "Hàng ngày", "Sổ trực bảo vệ, kết quả kiểm tra đột xuất của Lãnh đạo", 3),
+  mkTask("T5", "PV5.01", "Chủ động cập nhật lịch công tác tuần, lịch họp, thay đổi giờ học/giờ trống qua bảng lịch hoặc nhóm Zalo cơ quan", "Việc thực hiện lịch trống và chuẩn bị phòng họp sát lịch điều chỉnh", "Nắm bắt nhanh thông tin thay đổi đột xuất về giờ trống, lịch họp, lịch đón khách; không để xảy ra bị động", "Hàng ngày/tuần", "Tương tác tiếp nhận thông tin trên nhóm Zalo/lịch tuần, kết quả thực tế", 4),
+  mkTask("T5", "PV5.02", "Sắp xếp quy trình làm việc khoa học theo khung giờ; sử dụng tiết kiệm điện, nước, chè và vật tư vệ sinh", "Quy trình vệ sinh hợp lý; mức tiêu hao vật tư tiết kiệm", "Dọn dẹp gọn, sạch, không gây ảnh hưởng giờ họp/làm việc của Lãnh đạo và giáo viên; tránh lãng phí vật tư", "Tháng/quý", "Định mức cấp phát vật tư, đánh giá của Lãnh đạo phụ trách", 4),
+  mkTask("T6", "PV6.01", "Phối hợp kiểm tra vệ sinh định kỳ với Y tế học đường, Lãnh đạo phụ trách và khắc phục kịp thời các điểm chưa đạt yêu cầu", "Kết quả khắc phục các tồn tại về vệ sinh khu hiệu bộ", "Khắc phục ngay trong ngày các điểm được nhắc nhở, không để lặp lại lỗi vệ sinh cũ", "Tuần/tháng", "Sổ theo dõi vệ sinh, xác nhận khắc phục của Y tế học đường", 2.5),
+  mkTask("T6", "PV6.02", "Kịp thời phát hiện, phản ánh với Lãnh đạo/bộ phận CSVC khi có hư hỏng thiết bị điện, nước, bàn ghế, khóa cửa tại khu vực phụ trách", "Thông tin phản ánh/báo cáo tình trạng hư hỏng CSVC", "Phát hiện sớm, thông báo ngay để sửa chữa kịp thời, không để hư hỏng lan rộng gây mất an toàn", "Khi phát sinh", "Tin nhắn/sổ báo hỏng gửi Phó Hiệu trưởng phụ trách CSVC", 2.5),
+  mkTask("T6", "PV6.03", "Thực hiện các nhiệm vụ đột xuất khác do Lãnh đạo đơn vị phân công", "Kết quả thực hiện công việc đột xuất được giao", "Hoàn thành đúng thời hạn, tinh thần nhiệt tình, trách nhiệm", "Nhiệm vụ", "Lịch/phiếu giao việc, xác nhận của Lãnh đạo", 2),
 ];
 
 const buildManagerOrSupportCatalog = (id, title, code, prefix, coreTasks) => {
@@ -743,11 +889,7 @@ const POSITION_CATALOGS = [
     mkTask('T1', 'TT1.02', 'Xây dựng kế hoạch giáo dục tổ, phân công chuyên môn và điều hành sinh hoạt tổ', '≥ 01 buổi SHCM/02 tuần', 'Điều hành khoa học, đoàn kết, phát huy nội lực tổ', 'Định kỳ 02 tuần', 'Kế hoạch tổ, biên bản SHCM', 9),
     mkTask('T1', 'TT1.03', 'Giao nhiệm vụ, kiểm tra minh chứng và chấm điểm KPI quý cho thành viên trong tổ', '100% thành viên tổ', 'Khách quan, công bằng, đúng tiến độ Quy chế 243', 'Cuối mỗi quý', 'BM 02, BM 03, Biên bản họp tổ', 7),
   ]),
-  buildManagerOrSupportCatalog('VT04_TTVP', 'Tổ trưởng Tổ Văn phòng kiêm Kế toán', 'VCQL 03/GD-THPT', 'VP', [
-    mkTask('T1', 'VP1.01', 'Thực hiện nghiệp vụ kế toán, lập dự toán, thanh quyết toán và báo cáo tài chính công khai', '100% chứng từ, báo cáo', 'Chính xác, kịp thời, đúng quy định tài chính công', 'Hằng tháng/quý', 'Sổ kế toán, báo cáo tài chính, kho bạc', 11),
-    mkTask('T1', 'VP1.02', 'Điều hành Tổ Văn phòng, tổ chức sinh hoạt định kỳ và chấm điểm KPI thành viên tổ', '≥ 01 buổi/tháng & 100% TV', 'Kỷ cương, phục vụ hiệu quả hoạt động dạy học', 'Hằng tháng/quý', 'Biên bản họp tổ, BM 03, TC-03', 8),
-    mkTask('T1', 'VP1.03', 'Tổng hợp kết quả xếp loại toàn Trường (BM 06, TC-05) và lưu trữ hồ sơ viên chức', '100% hồ sơ 84 CBGVNV', 'Đầy đủ, chính xác, cập nhật CSDL ngành đúng hạn', 'Cuối kỳ/năm', 'BM 06, TC-05, hồ sơ lưu trữ', 6),
-  ]),
+  { id: 'VT04_TTVP', title: 'Kế toán — Tổ trưởng Tổ Văn phòng (VCHT12/GD-THPT - Bậc 3)', code: 'VCHT12/GD-THPT', tasks: VP_KE_TOAN_17_TASKS },
   buildManagerOrSupportCatalog('VT05_TPCM', 'Phó Tổ trưởng chuyên môn (VCQL 04/GD-THPT)', 'VCQL 04/GD-THPT', 'TP', [
     mkTask('T1', 'TP1.01', 'Giảng dạy bộ môn chính khóa theo phân công chuyên môn', '100% số tiết phân công', 'Chất lượng giảng dạy tốt, đúng tiến độ chương trình', 'Hằng tuần', 'Sổ đầu bài vnEdu, lịch báo giảng', 10),
     mkTask('T1', 'TP1.02', 'Thực hiện công tác chủ nhiệm lớp hoặc quản lý chuyên đề, đội tuyển được phân công', '100% nhiệm vụ giao', 'Duy trì nền nếp, nâng cao kết quả học tập của lớp', 'Hằng tuần/tháng', 'Sổ chủ nhiệm, sổ điểm vnEdu', 8),
@@ -779,31 +921,12 @@ const POSITION_CATALOGS = [
     mkTask('T1', 'GVU1.02', 'Quản lý hồ sơ học sinh, học bạ điện tử, chuyển trường, xác nhận học tập và thống kê sĩ số', '100% hồ sơ 1.448 HS', 'Chính xác tuyệt đối, giải quyết đúng quy trình', 'Thường xuyên', 'Sổ đăng bộ, hồ sơ học bạ, vnEdu', 9),
     mkTask('T1', 'GVU1.03', 'Phối hợp tổ chức các kỳ kiểm tra chung, thi khảo sát, tốt nghiệp THPT và tuyển sinh lớp 10', '100% kỳ thi trong quý', 'Danh sách phòng thi, biểu mẫu đầy đủ không sai sót', 'Theo lịch thi', 'Hồ sơ kỳ thi, danh sách phòng thi', 6),
   ]),
-  buildManagerOrSupportCatalog('VT12_THU_VIEN', 'Nhân viên Thư viện (VCHT07/GD-THPT)', 'VCHT07/GD-THPT', 'TV', [
-    mkTask('T1', 'TV1.01', 'Tổ chức phục vụ bạn đọc (giáo viên, học sinh), quản lý mượn trả sách giáo khoa, sách tham khảo', '100% ngày làm việc/quý', 'Phục vụ tận tình, sổ mượn trả rõ ràng, đúng giờ', 'Hằng ngày', 'Sổ mượn trả sách, thống kê lượt bạn đọc', 10),
-    mkTask('T1', 'TV1.02', 'Xử lý kỹ thuật nghiệp vụ thư viện, biên mục, bảo quản kho sách và kiểm kê tài sản thư viện', '100% đầu sách nhập mới', 'Phân loại khoa học, không thất thoát tài liệu', 'Hằng tháng/quý', 'Sổ đăng ký tổng quát, biên bản kiểm kê', 8),
-    mkTask('T1', 'TV1.03', 'Xây dựng thư viện số, giới thiệu sách mới và tổ chức phong trào phát triển văn hóa đọc', '≥ 01 hoạt động/quý', 'Thu hút đông đảo học sinh, đạt chuẩn thư viện', 'Theo KH quý', 'Danh mục sách mới, ảnh hoạt động đọc', 7),
-  ]),
-  buildManagerOrSupportCatalog('VT13_THIET_BI', 'Nhân viên Thiết bị, Thí nghiệm (VCHT04/GD-THPT)', 'VCHT04/GD-THPT', 'TB', [
-    mkTask('T1', 'TB1.01', 'Chuẩn bị, bàn giao thiết bị dạy học, hóa chất, dụng cụ thực hành cho các tiết học thí nghiệm', '100% phiếu báo mượn', 'Đầy đủ, đúng giờ, đảm bảo an toàn thí nghiệm', 'Hằng ngày', 'Sổ đăng ký & mượn trả thiết bị dạy học', 10),
-    mkTask('T1', 'TB1.02', 'Quản lý, bảo dưỡng, vệ sinh phòng học bộ môn, sắp xếp thiết bị khoa học và kiểm kê định kỳ', '100% phòng bộ môn', 'Thiết bị luôn sẵn sàng sử dụng, không thất thoát', 'Hằng tuần/quý', 'Sổ theo dõi tài sản, biên bản kiểm kê', 9),
-    mkTask('T1', 'TB1.03', 'Đề xuất mua sắm, bổ sung, sửa chữa thiết bị hư hỏng và lập danh mục thiết bị tối thiểu', 'Đầy đủ tờ trình theo kỳ', 'Sát nhu cầu thực tế các tổ chuyên môn', 'Đầu kỳ/quý', 'Tờ trình đề xuất, sổ theo dõi bảo trì', 6),
-  ]),
-  buildManagerOrSupportCatalog('VT14_Y_TE', 'Nhân viên Y tế trường học (VCHT06/GD-THPT)', 'VCHT06/GD-THPT', 'YT', [
-    mkTask('T1', 'YT1.01', 'Trực phòng y tế, sơ cấp cứu ban đầu, chăm sóc sức khỏe cho học sinh và CBGVNV hằng ngày', '100% ca trực & ca xử lý', 'Kịp thời, đúng phác đồ, đảm bảo an toàn tính mạng', 'Hằng ngày', 'Sổ theo dõi khám sơ cứu, tủ thuốc y tế', 10),
-    mkTask('T1', 'YT1.02', 'Triển khai công tác BHYT học sinh, khám sức khỏe định kỳ và phòng chống dịch bệnh học đường', '100% HS tham gia BHYT', 'Hồ sơ BHYT chuẩn xác, tuyên truyền phòng dịch kịp thời', 'Theo KH năm/quý', 'Danh sách BHYT, báo cáo y tế trường học', 9),
-    mkTask('T1', 'YT1.03', 'Kiểm tra vệ sinh môi trường, an toàn thực phẩm, nguồn nước uống và báo cáo y tế định kỳ', '≥ 01 lần/tuần', 'Giữ môi trường học đường xanh, sạch, an toàn', 'Hằng tuần/tháng', 'Sổ kiểm tra vệ sinh, báo cáo định kỳ', 6),
-  ]),
-  buildManagerOrSupportCatalog('VT15_VAN_THU', 'Nhân viên Văn thư - Thủ quỹ (VCHT14/GD-THPT)', 'VCHT14/GD-THPT', 'VT', [
-    mkTask('T1', 'VT1.01', 'Tiếp nhận, đăng ký, chuyển giao văn bản đến; kiểm tra thể thức, phát hành văn bản đi & quản lý dấu', '100% văn bản đi/đến', 'Nhanh chóng, đúng thể thức NĐ 30, bảo mật con dấu', 'Hằng ngày', 'Hệ thống iOffice, sổ văn bản đi/đến', 10),
-    mkTask('T1', 'VT1.02', 'Thực hiện nghiệp vụ thủ quỹ: thu, chi tiền mặt theo phiếu, quản lý quỹ và đối chiếu kế toán', '100% chứng từ thu/chi', 'Chính xác tuyệt đối, không chênh lệch sổ quỹ', 'Hằng tháng', 'Sổ quỹ tiền mặt, biên bản kiểm kê quỹ', 9),
-    mkTask('T1', 'VT1.03', 'Lập danh mục, thu nhận, sắp xếp và bảo quản hồ sơ lưu trữ cơ quan theo quy định', '100% hồ sơ lưu trữ', 'Khoa học, dễ tra cứu phục vụ thanh tra, kiểm tra', 'Theo quý/năm', 'Mục lục hồ sơ lưu trữ, tủ hồ sơ', 6),
-  ]),
-  buildManagerOrSupportCatalog('VT16_HDLD', 'Nhân viên Bảo vệ / Phục vụ (HĐLĐ)', 'HĐLĐ', 'HD', [
-    mkTask('T1', 'HD1.01', 'Trực bảo vệ 24/24h hoặc phục vụ hội họp, tổng vệ sinh trường lớp theo phân công', '100% ca trực/ngày công', 'Đảm bảo tuyệt đối an ninh trật tự, PCCC hoặc vệ sinh sạch sẽ', 'Hằng ngày', 'Sổ giao ca trực, kiểm tra thực tế', 11),
-    mkTask('T1', 'HD1.02', 'Kiểm soát người/phương tiện ra vào cổng, đóng mở phòng học hoặc chuẩn bị điều kiện hội họp', '100% lượt hoạt động', 'Đúng giờ quy định, ứng xử văn minh, lịch sự', 'Hằng ngày', 'Sổ theo dõi khách, lịch hội họp', 8),
-    mkTask('T1', 'HD1.03', 'Phát hiện, báo cáo kịp thời các sự cố điện nước, cơ sở vật chất, an toàn trường học', '100% sự cố phát sinh', 'Xử lý ban đầu an toàn, báo cáo ngay Tổ VP/BGH', 'Ngay khi phát sinh', 'Sổ ghi nhận sự việc, bàn giao', 6),
-  ]),
+  { id: 'VT12_THU_VIEN', title: 'Thư viện viên (VCHT07/GD-THPT - Bậc 3)', code: 'VCHT07/GD-THPT', tasks: VP_THU_VIEN_17_TASKS },
+  { id: 'VT13_THIET_BI', title: 'Thiết bị, thí nghiệm (VCHT04/GD-THPT - Bậc 3)', code: 'VCHT04/GD-THPT', tasks: VP_THIET_BI_17_TASKS },
+  { id: 'VT14_Y_TE', title: 'Y tế trường học (VCHT06/GD-THPT - Bậc 2)', code: 'VCHT06/GD-THPT', tasks: VP_Y_TE_17_TASKS },
+  { id: 'VT15_VAN_THU', title: 'Văn thư — Kiêm Thủ quỹ, Giáo vụ (VCHT14/GD-THPT - Bậc 3)', code: 'VCHT14/GD-THPT', tasks: VP_VAN_THU_17_TASKS },
+  { id: 'VT16_BAO_VE', title: 'Bảo vệ — Hợp đồng lao động (HĐ NĐ 111/2022)', code: 'HĐ (NĐ 111/2022)', tasks: VP_BAO_VE_15_TASKS },
+  { id: 'VT17_PHUC_VU', title: 'Phục vụ (Tạp vụ) — Hợp đồng lao động (HĐ NĐ 111/2022)', code: 'HĐ (NĐ 111/2022)', tasks: VP_PHUC_VU_15_TASKS },
 ];
 
 // ============================================================================
@@ -1022,27 +1145,39 @@ const customizeTaskNameForStaff = (staff, task) => {
     return `Thực hiện công tác Giáo viên chủ nhiệm lớp ${staff.homeroom} (quản lý sĩ số, nền nếp, hạnh kiểm & phối hợp CMHS)`;
   }
 
-  if (staff.catalogId === 'VT16_HDLD') {
-    const isJanitor = /Phục vụ/i.test(staff.role);
-    if (task.code === 'HD1.01') {
-      return isJanitor
-        ? 'Phục vụ hội họp, khánh tiết, nước uống văn phòng và tổng vệ sinh các khu vực hành chính, sân trường hằng ngày'
-        : 'Trực bảo vệ 24/24h theo ca, tuần tra canh gác bảo đảm an ninh trật tự, an toàn tài sản 33 phòng học và PCCC';
-    }
-    if (task.code === 'HD1.02') {
-      return isJanitor
-        ? 'Mở cửa, kiểm tra vệ sinh phòng họp, hội trường, khu vệ sinh và chuẩn bị điều kiện phục vụ các hoạt động của Trường'
-        : 'Kiểm soát chặt chẽ khách và phương tiện ra vào cổng trường; đóng mở cổng và các dãy phòng học đúng giờ quy định';
-    }
-  }
-
   return task.name;
 };
+
+const resolveVpCatalogIdForStaff = (staff) => {
+  if (!staff) return null;
+  const sid = Number(staff.id);
+  if (sid === 92) return 'VT04_TTVP';
+  if (sid === 93) return 'VT13_THIET_BI';
+  if (sid === 94) return 'VT15_VAN_THU';
+  if (sid === 95) return 'VT12_THU_VIEN';
+  if (sid === 96) return 'VT14_Y_TE';
+  if (sid === 98) return 'VT17_PHUC_VU';
+  if (sid === 97 || sid === 99) return 'VT16_BAO_VE';
+
+  const isVp =
+    staff.dept === 'VAN_PHONG' ||
+    staff.catalogId === 'VT16_HDLD' ||
+    VP_CATALOG_IDS.has(staff.catalogId);
+  if (!isVp) return null;
+
+  const roleText = `${staff.role || ''} ${staff.specialTask || ''}`;
+  if (/Kế toán/i.test(roleText)) return 'VT04_TTVP';
+  if (/Thiết bị/i.test(roleText)) return 'VT13_THIET_BI';
+  if (/Y tế/i.test(roleText)) return 'VT14_Y_TE';
+  if (/Văn thư|Thủ quỹ/i.test(roleText)) return 'VT15_VAN_THU';
+  if (/Thư viện/i.test(roleText)) return 'VT12_THU_VIEN';
+  if (/Phục vụ|Tạp vụ/i.test(roleText)) return 'VT17_PHUC_VU';
+  if (/Bảo vệ/i.test(roleText)) return 'VT16_BAO_VE';
+  return VP_CATALOG_IDS.has(staff.catalogId) ? staff.catalogId : 'VT15_VAN_THU';
+};
+
 const buildDefaultTasksForStaff = (staff, catalogsList = POSITION_CATALOGS) => {
-  // Bảo đảm tuyệt đối cô Vũ Thị Minh Nguyệt dùng danh mục Thư viện & đ/c Hoàng Quốc Việt dùng CNTT
-  let catalogId = staff.catalogId;
-  if (staff.id === 95) catalogId = 'VT12_THU_VIEN';
-  if (staff.id === 93) catalogId = 'VT13_THIET_BI';
+  let catalogId = resolveVpCatalogIdForStaff(staff) || staff.catalogId;
   if (staff.id === 3) catalogId = 'VT09_CNTT';
 
   const cat =
@@ -1144,6 +1279,7 @@ const createInitialData = () => {
     cloudUrl: DEFAULT_CLOUD_URL,
     driveRootFolderId: '',
     partyRegistryVersion: PARTY_REGISTRY_VERSION,
+    vpCatalogVersion: VP_CATALOG_VERSION,
     schoolExcellent25: false,
     schoolConfig: { ...DEFAULT_SCHOOL_CONFIG },
     departments: DEPARTMENTS.map((d) => ({ ...d })),
@@ -1189,10 +1325,43 @@ const normalizeAppData = (raw) => {
       ? raw.departments
       : base.departments;
 
-  const catalogs =
-    Array.isArray(raw.catalogs) && raw.catalogs.length > 0
-      ? raw.catalogs
-      : base.catalogs;
+  const needVpCatalogMigration =
+    Number(raw.vpCatalogVersion || 0) < VP_CATALOG_VERSION;
+
+  const catalogs = (() => {
+    if (!Array.isArray(raw.catalogs) || raw.catalogs.length === 0) {
+      return base.catalogs;
+    }
+    const baseById = new Map(POSITION_CATALOGS.map((c) => [c.id, JSON.parse(JSON.stringify(c))]));
+    const upgraded = [];
+    const seen = new Set();
+    raw.catalogs.forEach((c) => {
+      if (!c || !c.id || c.id === 'VT16_HDLD') return;
+      if (VP_CATALOG_IDS.has(c.id)) {
+        const hasLegacyTeachingInVp =
+          needVpCatalogMigration ||
+          !Array.isArray(c.tasks) ||
+          c.tasks.some(
+            (t) =>
+              /^(VP|HD|GV)\d/i.test(String(t.code || '')) ||
+              /giáo án|dự giờ|kế hoạch bài dạy|lên lớp/i.test(String(t.name || ''))
+          );
+        const chosen = hasLegacyTeachingInVp && baseById.has(c.id) ? baseById.get(c.id) : c;
+        upgraded.push(chosen);
+        seen.add(c.id);
+      } else {
+        upgraded.push(c);
+        seen.add(c.id);
+      }
+    });
+    POSITION_CATALOGS.forEach((bc) => {
+      if (!seen.has(bc.id)) {
+        upgraded.push(JSON.parse(JSON.stringify(bc)));
+        seen.add(bc.id);
+      }
+    });
+    return upgraded;
+  })();
 
   const mergedStaff = {};
   const rawStaffKeys =
@@ -1227,12 +1396,43 @@ const normalizeAppData = (raw) => {
         }
       }
 
-      const needUpgradeTasks = (qTasks) => {
+      const resolvedVpCat = resolveVpCatalogIdForStaff(staffBase);
+      const isVpStaff = Boolean(resolvedVpCat);
+      if (resolvedVpCat) {
+        staffBase.catalogId = resolvedVpCat;
+        if (baseMatch && (needVpCatalogMigration || /sổ đầu bài/i.test(String(staffBase.specialTask || '')) || staffBase.code === 'HĐLĐ')) {
+          staffBase.role = baseMatch.role;
+          staffBase.code = baseMatch.code;
+          staffBase.contractType = baseMatch.contractType;
+          staffBase.teachingLoad = baseMatch.teachingLoad;
+          staffBase.specialTask = baseMatch.specialTask;
+          staffBase.subject = 'Không';
+          staffBase.teachingClasses = 'Không';
+          staffBase.teachingPeriods = 0;
+          staffBase.totalPeriods = 0;
+        }
+      }
+
+      const hasLegacyVpTeachingTasks = (qTasks) =>
+        Array.isArray(qTasks) &&
+        qTasks.some(
+          (t) =>
+            /^(VP|HD|GV)\d/i.test(String(t?.code || '')) ||
+            /giáo án|dự giờ|kế hoạch bài dạy|tiết dạy trong quý|lên lớp|thao giảng/i.test(
+              String(t?.name || '')
+            )
+        );
+
+      const needUpgradeTasks = (qTasks, freshTasks) => {
         if (!Array.isArray(qTasks) || qTasks.length === 0) return true;
+        if (isVpStaff) {
+          if (needVpCatalogMigration) return true;
+          if (hasLegacyVpTeachingTasks(qTasks)) return true;
+          if (qTasks.length < freshTasks.length) return true;
+          return false;
+        }
         if (baseMatch && qTasks.length < 16) return true;
         if (baseMatch && staffBase.catalogId === 'VT06_GV' && qTasks.length < 21) return true;
-        if (staffBase.id === 95 && qTasks.some((t) => String(t.code).startsWith('GV1'))) return true;
-        if (staffBase.id === 93 && qTasks.some((t) => String(t.code).startsWith('GV1'))) return true;
         if ([8, 11, 13].includes(staffBase.id) && qTasks.some((t) => String(t.code).startsWith('CNTT')))
           return true;
         return false;
@@ -1240,12 +1440,18 @@ const normalizeAppData = (raw) => {
 
       const mergeQuarterTasks = (qTasks) => {
         const freshTasks = buildDefaultTasksForStaff(staffBase, catalogs);
-        if (!needUpgradeTasks(qTasks)) return qTasks;
+        if (!needUpgradeTasks(qTasks, freshTasks)) return qTasks;
         if (!Array.isArray(qTasks) || qTasks.length === 0) return freshTasks;
+        const hadLegacyTeaching = isVpStaff && hasLegacyVpTeachingTasks(qTasks);
         return freshTasks.map((ft) => {
-          const oldMatch =
-            qTasks.find((ot) => ot.code === ft.code) ||
-            qTasks.find((ot) => ot.axis === ft.axis && (ot.selfSL > 0 || ot.evalSL > 0 || ot.evidenceNote));
+          const oldMatch = hadLegacyTeaching
+            ? qTasks.find(
+                (ot) =>
+                  ot.code === ft.code &&
+                  !/giáo án|dự giờ|kế hoạch bài dạy|lên lớp/i.test(String(ot?.name || ''))
+              )
+            : qTasks.find((ot) => ot.code === ft.code) ||
+              qTasks.find((ot) => ot.axis === ft.axis && (ot.selfSL > 0 || ot.evalSL > 0 || ot.evidenceNote));
           if (!oldMatch) return ft;
           return {
             ...ft,
@@ -1342,6 +1548,7 @@ const normalizeAppData = (raw) => {
     cloudUrl: resolvedCloudUrl,
     driveRootFolderId: raw.driveRootFolderId || '',
     partyRegistryVersion: PARTY_REGISTRY_VERSION,
+    vpCatalogVersion: VP_CATALOG_VERSION,
     schoolExcellent25: Boolean(raw.schoolExcellent25),
     schoolConfig,
     departments,
@@ -4719,7 +4926,7 @@ function MainApp() {
       <p>&nbsp;&nbsp;Vào mục <b>3. Xếp loại Năm (BM 01 &amp; 07)</b> &rarr; tự chấm các tiêu chí chung 30 điểm (ý thức kỷ luật, đạo đức nghề nghiệp, phối hợp công tác...) &rarr; bấm <b>Ký nộp Tự ĐG Năm</b> &rarr; bấm <b>Lưu &amp; Đẩy lên Cloud</b>.</p>
 
       <h3 style="background:#334155; color:#ffffff; padding:5pt 8pt;">7. HƯỚNG DẪN DÀNH CHO QUẢN TRỊ VIÊN KỸ THUẬT HỆ THỐNG (Tài khoản Admin)</h3>
-      <p>• Vào <b>Phân hệ 6 (Hồ sơ &amp; Cloud)</b> để quản trị <b>05 mô-đun khai báo &amp; vận hành hệ thống</b>: (1) Khai báo Đa Năm học &amp; Thông tin Đơn vị; (2) Nhập PCCM &amp; Kiêm nhiệm tự động gán đầu việc 6 Trục (70,00đ); (3) Quản lý 07 Tổ, Danh mục 17 Vị trí việc làm, Nạp danh sách CBGVNV từ vnEdu &amp; Đồng bộ chuẩn danh sách 43 Đảng viên Chi bộ; (4) Sao lưu &amp; Phục hồi mốc Quý/Năm (.JSON); (5) Cấp lại mật khẩu, quản lý chữ ký ảnh hộ CBGVNV, kiểm tra kết nối Google Apps Script Cloud &amp; Google Drive.</p>
+      <p>• Vào <b>Phân hệ 6 (Hồ sơ &amp; Cloud)</b> để quản trị <b>05 mô-đun khai báo &amp; vận hành hệ thống</b>: (1) Khai báo Đa Năm học &amp; Thông tin Đơn vị; (2) Nhập PCCM &amp; Kiêm nhiệm tự động gán đầu việc 6 Trục (70,00đ); (3) Quản lý 07 Tổ, Danh mục 18 Vị trí việc làm (gồm 07 vị trí Tổ Văn phòng chuẩn QĐ 5464/QĐ-SGDĐT), Nạp danh sách CBGVNV từ vnEdu &amp; Đồng bộ chuẩn danh sách 43 Đảng viên Chi bộ; (4) Sao lưu &amp; Phục hồi mốc Quý/Năm (.JSON); (5) Cấp lại mật khẩu, quản lý chữ ký ảnh hộ CBGVNV, kiểm tra kết nối Google Apps Script Cloud &amp; Google Drive.</p>
       <p>• Vào <b>Phân hệ 7 (Nhật ký Admin)</b> để tra cứu lịch sử thao tác theo 05 bộ lọc (Tổ, Người dùng, Từ ngày, Đến ngày, Từ khóa) và xuất báo cáo kiểm toán.</p>
 
       <h3>PHẦN III. LỊCH TRÌNH THỰC HIỆN NĂM HỌC 2026 – 2027 (PHỤ LỤC 4 QUY CHẾ 243)</h3>
@@ -4816,7 +5023,7 @@ function MainApp() {
     const html = `
       ${getHeaderWordHtml()}
       <h2>DANH MỤC SẢN PHẨM, CÔNG VIỆC THEO VỊ TRÍ VIỆC LÀM NĂM HỌC 2026 - 2027</h2>
-      <div class="center italic" style="margin-bottom:8pt;">(Ban hành kèm theo Quy chế đánh giá, xếp loại chất lượng số 243/QĐ-THPTNT của Trường THPT Nam Trực — 17 Vị trí việc làm chi tiết)</div>
+      <div class="center italic" style="margin-bottom:8pt;">(Ban hành kèm theo Quy chế đánh giá, xếp loại chất lượng số 243/QĐ-THPTNT của Trường THPT Nam Trực — ${activeCatalogs.length} Vị trí việc làm chi tiết)</div>
       ${sections}
     `;
     downloadWordHtml('Danh_muc_Cong_viec_Vi_tri_viec_lam_THPT_Nam_Truc_2026_2027.doc', 'Danh mục vị trí việc làm', html, true);
@@ -10252,7 +10459,7 @@ function MainApp() {
                       onClick={exportPositionCatalogsWord}
                       className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold"
                     >
-                      Danh mục 17 Vị trí việc làm (.doc)
+                      Danh mục {activeCatalogs.length} Vị trí việc làm (.doc)
                     </button>
                   </div>
                 </div>
