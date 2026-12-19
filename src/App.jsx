@@ -1811,6 +1811,7 @@ const downloadWordHtml = (filename, title, bodyHtml, isLandscape = false) => {
           xmlns:w='urn:schemas-microsoft-com:office:word'
           xmlns='http://www.w3.org/TR/REC-html40'>
     <head>
+      <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
       <meta charset="utf-8" />
       <title>${title}</title>
       <style>
@@ -1893,6 +1894,7 @@ const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
           xmlns:x="urn:schemas-microsoft-com:office:excel"
           xmlns="http://www.w3.org/TR/REC-html40">
     <head>
+      <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
       <meta charset="utf-8" />
       <!--[if gte mso 9]>
       <xml>
@@ -2025,7 +2027,7 @@ const decodeQuotedPrintableUtf8 = (qpStr, charset = 'utf-8') => {
   }
 };
 
-// Giải mã tệp Word / Excel lưu dưới dạng Web Archive MHTML (.doc / .xls / .mht)
+// Giải mã tệp Word / Excel lưu dưới dạng Web Archive MHTML (.doc / .xls / .mht) — nối đầy đủ mọi sheet/part chứa bảng
 const decodeMhtmlIfNeeded = (rawText) => {
   const text = String(rawText || '');
   if (!/MIME-Version\s*:/i.test(text) && !/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(text)) {
@@ -2035,29 +2037,36 @@ const decodeMhtmlIfNeeded = (rawText) => {
   if (boundaryMatch) {
     const boundary = boundaryMatch[1];
     const parts = text.split(`--${boundary}`);
+    const htmlBodies = [];
     for (const part of parts) {
-      if (/Content-Type\s*:\s*text\/html/i.test(part)) {
+      if (/Content-Type\s*:\s*(text\/html|application\/xhtml\+xml|text\/xml)/i.test(part)) {
         const splitIdx = part.search(/\r?\n\r?\n/);
         if (splitIdx !== -1) {
           const headers = part.slice(0, splitIdx);
           const body = part.slice(splitIdx).replace(/^\r?\n\r?\n/, '');
           const csMatch = headers.match(/charset\s*=\s*["']?([a-zA-Z0-9_-]+)/i);
           const charset = csMatch?.[1] || 'utf-8';
+          let decodedBody = body;
           if (/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(headers)) {
-            return decodeQuotedPrintableUtf8(body, charset);
-          }
-          if (/Content-Transfer-Encoding\s*:\s*base64/i.test(headers)) {
+            decodedBody = decodeQuotedPrintableUtf8(body, charset);
+          } else if (/Content-Transfer-Encoding\s*:\s*base64/i.test(headers)) {
             try {
               const bin = atob(body.replace(/\s+/g, ''));
               const arr = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
-              return new TextDecoder(charset).decode(arr);
+              decodedBody = new TextDecoder(charset).decode(arr);
             } catch {
-              return body;
+              decodedBody = body;
             }
           }
-          return body;
+          if (decodedBody && decodedBody.trim()) {
+            htmlBodies.push(decodedBody);
+          }
         }
       }
+    }
+    if (htmlBodies.length > 0) {
+      const tableParts = htmlBodies.filter((b) => /<table|<tr/i.test(b));
+      return (tableParts.length > 0 ? tableParts : htmlBodies).join('\n');
     }
   }
   if (/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(text)) {
@@ -2188,6 +2197,25 @@ const extractRowsFromDocxBuffer = async (arrayBuffer, preEntries = null) => {
         );
         const rowCells = [];
         let colCursor = 0;
+
+        // Hỗ trợ w:gridBefore nếu dòng bảng có thụt cột đầu trong OpenXML
+        const trPr = Array.from(tr.childNodes).find((n) => n.localName === 'trPr');
+        if (trPr) {
+          const gb = Array.from(trPr.childNodes).find((n) => n.localName === 'gridBefore');
+          if (gb) {
+            const gbVal =
+              parseInt(
+                gb.getAttribute('w:val') ||
+                  gb.getAttribute('val') ||
+                  gb.getAttributeNS?.('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'val'),
+                10
+              ) || 0;
+            for (let b = 0; b < Math.min(gbVal, 20); b++) {
+              rowCells.push('');
+              colCursor++;
+            }
+          }
+        }
 
         directTcs.forEach((tc) => {
           while (activeRowSpans[colCursor] > 0) {
@@ -2389,7 +2417,73 @@ const extractRowsFromBinaryDocBuffer = (arrayBuffer) => {
     entries.find((e) => e.name === tableName) ||
     entries.find((e) => e.name === '1Table' || e.name === '0Table');
 
+  // Dò chính xác vị trí kết thúc dòng bảng (TTP - sprmPFTtp 0x2417 / 0x244B) từ PlcfBtePapx để ô trống không làm đứt dòng
+  const ttpFcLimSet = new Set();
+  if (tableEntry && wordStream.length >= 0x010a) {
+    try {
+      const tableStreamForPapx = readEntryStream(tableEntry);
+      const fcPlcfBtePapx = wView.getUint32(0x0102, true);
+      const lcbPlcfBtePapx = wView.getUint32(0x0106, true);
+      if (
+        tableStreamForPapx &&
+        lcbPlcfBtePapx >= 12 &&
+        fcPlcfBtePapx + lcbPlcfBtePapx <= tableStreamForPapx.length
+      ) {
+        const plc = tableStreamForPapx.subarray(fcPlcfBtePapx, fcPlcfBtePapx + lcbPlcfBtePapx);
+        const pView = new DataView(plc.buffer, plc.byteOffset, plc.byteLength);
+        const nPn = Math.floor((lcbPlcfBtePapx - 4) / 8);
+        const pnBase = (nPn + 1) * 4;
+        for (let i = 0; i < nPn; i++) {
+          const pn = pView.getUint32(pnBase + i * 4, true) & 0x003fffff;
+          const fkpOff = pn * 512;
+          if (fkpOff + 512 > wordStream.length) continue;
+          const crun = wordStream[fkpOff + 511];
+          const fkpView = new DataView(wordStream.buffer, wordStream.byteOffset + fkpOff, 512);
+          const bxBase = (crun + 1) * 4;
+          for (let r = 0; r < crun; r++) {
+            const fcLim = fkpView.getUint32((r + 1) * 4, true);
+            const bOffset = wordStream[fkpOff + bxBase + r * 13];
+            if (!bOffset) continue;
+            const papxPos = fkpOff + bOffset * 2;
+            if (papxPos + 2 >= fkpOff + 512) continue;
+            let cb = wordStream[papxPos];
+            let grpStart = papxPos + 1;
+            let grpLen = cb * 2 - 1;
+            if (cb === 0 && papxPos + 1 < fkpOff + 512) {
+              cb = wordStream[papxPos + 1];
+              grpStart = papxPos + 2;
+              grpLen = cb * 2;
+            }
+            if (grpLen < 2) continue;
+            // Bỏ qua istd (2 byte đầu của GrpPrlAndIstd)
+            let sp = grpStart + 2;
+            const spEnd = Math.min(fkpOff + 511, grpStart + grpLen);
+            while (sp + 2 <= spEnd) {
+              const sprm = wordStream[sp] | (wordStream[sp + 1] << 8);
+              const spra = (sprm >>> 13) & 0x07;
+              if ((sprm === 0x2417 || sprm === 0x244b) && sp + 2 < spEnd && wordStream[sp + 2] !== 0) {
+                ttpFcLimSet.add(fcLim);
+              }
+              let opLen = 1;
+              if (spra === 0 || spra === 1) opLen = 1;
+              else if (spra === 2 || spra === 4 || spra === 5) opLen = 2;
+              else if (spra === 3) opLen = 4;
+              else if (spra === 7) opLen = 3;
+              else if (spra === 6) {
+                opLen = sp + 2 < spEnd ? wordStream[sp + 2] + 1 : 999;
+              }
+              sp += 2 + opLen;
+            }
+          }
+        }
+      }
+    } catch {
+      // Nếu PlcfBtePapx khác chuẩn thì dùng bộ ghép dòng cấu trúc bên dưới
+    }
+  }
+
   let fullText = '';
+  const charFcLimArr = [];
   if (tableEntry && wordStream.length >= 0x01aa) {
     const tableStream = readEntryStream(tableEntry);
     const fcClx = wView.getUint32(0x01a2, true);
@@ -2422,11 +2516,19 @@ const extractRowsFromBinaryDocBuffer = (arrayBuffer) => {
           if (isCompressed) {
             const byteOff = (fcRaw & ~0x40000000) >>> 1;
             const slice = wordStream.subarray(byteOff, Math.min(wordStream.length, byteOff + charCount));
-            textParts.push(ansiDecoder.decode(slice));
+            const decoded = ansiDecoder.decode(slice);
+            textParts.push(decoded);
+            for (let k = 0; k < decoded.length; k++) {
+              charFcLimArr.push(byteOff + k + 1);
+            }
           } else {
             const byteOff = fcRaw & 0x3fffffff;
             const slice = wordStream.subarray(byteOff, Math.min(wordStream.length, byteOff + charCount * 2));
-            textParts.push(utf16Decoder.decode(slice));
+            const decoded = utf16Decoder.decode(slice);
+            textParts.push(decoded);
+            for (let k = 0; k < decoded.length; k++) {
+              charFcLimArr.push(byteOff + (k + 1) * 2);
+            }
           }
         }
         fullText = textParts.join('');
@@ -2434,27 +2536,56 @@ const extractRowsFromBinaryDocBuffer = (arrayBuffer) => {
     }
   }
 
-  // Trong định dạng MS-DOC nhị phân, mỗi ô bảng kết thúc bằng \x07 và cuối dòng bảng có thêm một \x07
+  // Trong định dạng MS-DOC nhị phân, mỗi ô bảng kết thúc bằng \x07 và cuối dòng bảng có thêm một \x07 (có cờ TTP)
   const rows = [];
   if (fullText.includes('\x07')) {
-    let currentRow = [];
-    const segments = fullText.split('\x07');
-    for (let i = 0; i < segments.length - 1; i++) {
-      const seg = segments[i];
-      if ((seg === '' || seg === '\r' || seg === '\n' || seg === '\r\n') && currentRow.length > 0) {
-        if (currentRow.some((c) => c !== '')) rows.push(currentRow);
-        currentRow = [];
-      } else {
-        // Nếu đoạn có lẫn văn bản ngoài bảng ở đầu (ngăn cách bởi \r), chỉ lấy phần sau \r cuối nếu currentRow đang rỗng
-        let cellRaw = seg;
-        if (currentRow.length === 0 && cellRaw.includes('\r')) {
-          const parts = cellRaw.split('\r');
-          cellRaw = parts[parts.length - 1];
+    if (ttpFcLimSet.size > 0 && charFcLimArr.length === fullText.length) {
+      let currentRow = [];
+      let segStart = 0;
+      for (let ci = 0; ci < fullText.length; ci++) {
+        if (fullText.charCodeAt(ci) === 0x07) {
+          const seg = fullText.slice(segStart, ci);
+          segStart = ci + 1;
+          const fcLim = charFcLimArr[ci];
+          if (ttpFcLimSet.has(fcLim)) {
+            if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+            currentRow = [];
+          } else {
+            let cellRaw = seg;
+            if (currentRow.length === 0 && cellRaw.includes('\r')) {
+              const nonEmptyParts = cellRaw.split('\r').filter((p) => p.trim() !== '');
+              cellRaw = nonEmptyParts.length > 0 ? nonEmptyParts[nonEmptyParts.length - 1] : '';
+            }
+            currentRow.push(cleanCellText(cellRaw));
+          }
         }
-        currentRow.push(cleanCellText(cellRaw));
       }
+      if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+    } else {
+      let currentRow = [];
+      const segments = fullText.split('\x07');
+      for (let i = 0; i < segments.length - 1; i++) {
+        const seg = segments[i];
+        const isBlankMark = seg === '' || seg === '\r' || seg === '\n' || seg === '\r\n';
+        const nextSeg = cleanCellText(segments[i + 1] || '');
+        const looksLikeNewRowStart =
+          (segments[i + 1] || '').includes('\r') ||
+          /^\d{1,2}$/.test(nextSeg) ||
+          /^(TT|STT|Cộng|Tổng|Xếp loại)/i.test(nextSeg);
+        if (isBlankMark && currentRow.length >= 3 && (looksLikeNewRowStart || currentRow.length >= 13)) {
+          if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+          currentRow = [];
+        } else {
+          let cellRaw = seg;
+          if (currentRow.length === 0 && cellRaw.includes('\r')) {
+            const nonEmptyParts = cellRaw.split('\r').filter((p) => p.trim() !== '');
+            cellRaw = nonEmptyParts.length > 0 ? nonEmptyParts[nonEmptyParts.length - 1] : '';
+          }
+          currentRow.push(cleanCellText(cellRaw));
+        }
+      }
+      if (currentRow.some((c) => c !== '')) rows.push(currentRow);
     }
-    if (currentRow.some((c) => c !== '')) rows.push(currentRow);
   } else if (fullText.trim()) {
     fullText
       .split(/[\r\n]+/)
@@ -6471,83 +6602,172 @@ function MainApp() {
     const q = staffObj.quarters?.[qKey] || { tasks: [] };
     const qNum = qKey.replace('Q', '');
     const startRow = 7;
-    const endRow = startRow + q.tasks.length - 1;
-
-    const rows = q.tasks
-      .map((t, idx) => {
-        const r = startRow + idx;
-        const evText = [t.evidenceNote, ...(t.evidenceFiles || []).map((f) => f.driveUrl || f.name)]
-          .filter(Boolean)
-          .join('; ');
-        return `
-        <tr>
-          <td class="center">${idx + 1}</td>
-          <td class="center bold">${t.axis}</td>
-          <td class="center bold">${t.code}</td>
-          <td>${t.name}</td>
-          <td class="num bold">${Number(t.assignedPoints) || 0}</td>
-          <td>${evText}</td>
-          <td class="center">${isScoreFieldEntered(t, 'selfSL') ? Number(t.selfSL) || 0 : ''}</td>
-          <td class="center">${isScoreFieldEntered(t, 'selfCL') ? Number(t.selfCL) || 0 : ''}</td>
-          <td class="center">${isScoreFieldEntered(t, 'selfTD') ? Number(t.selfTD) || 0 : ''}</td>
-          <td class="num bold" x:fmla="=IF(LEN(TRIM(F${r}))=0,0,ROUND(E${r}*(G${r}*0.2+H${r}*0.65+I${r}*0.15)/100,2))"></td>
-          <td class="center">${isScoreFieldEntered(t, 'evalSL') ? Number(t.evalSL) || 0 : ''}</td>
-          <td class="center">${isScoreFieldEntered(t, 'evalCL') ? Number(t.evalCL) || 0 : ''}</td>
-          <td class="center">${isScoreFieldEntered(t, 'evalTD') ? Number(t.evalTD) || 0 : ''}</td>
-          <td class="pct" x:fmla="=IF(LEN(TRIM(F${r}))=0,0,ROUND(K${r}*0.2+L${r}*0.65+M${r}*0.15,2))"></td>
-          <td class="num bold" x:fmla="=IF(LEN(TRIM(F${r}))=0,0,ROUND(E${r}*N${r}/100,2))"></td>
-        </tr>`;
-      })
-      .join('');
-
+    const endRow = Math.max(startRow, startRow + q.tasks.length - 1);
     const totalRow = endRow + 1;
-    const html = `
-      <table>
-        <tr class="no-border"><td colspan="15" class="center bold" style="font-size:13pt;">BẢNG THEO DÕI VÀ TÍNH ĐIỂM KPI QUÝ ${qNum} (BIỂU MẪU 03 — CÓ CÔNG THỨC TỰ ĐỘNG)</td></tr>
-        <tr class="no-border"><td colspan="15" class="center">Họ và tên: <b>${staffObj.name}</b> — Chức vụ: <b>${staffObj.role} (${staffObj.code})</b> — Tổ: <b>${deptName}</b></td></tr>
-        <tr class="no-border"><td colspan="15" class="center italic">Ghi chú: Nhập trực tiếp tỷ lệ vào các cột SL%, CL%, TĐ% (G..I hoặc K..M), Excel tự động tính KPI% và Điểm đạt. Có thể lưu tệp và nhập ngược lại phần mềm.</td></tr>
-        <tr><td colspan="15"></td></tr>
-        <tr>
-          <th rowspan="2">TT</th>
-          <th rowspan="2">Trục</th>
-          <th rowspan="2">Mã SP</th>
-          <th rowspan="2">Sản phẩm, công việc giao</th>
-          <th rowspan="2">Điểm giao</th>
-          <th rowspan="2">Minh chứng / Link Drive</th>
-          <th colspan="4">Viên chức tự chấm</th>
-          <th colspan="5">Người đánh giá chấm</th>
-        </tr>
-        <tr>
-          <th>SL (%)</th>
-          <th>CL (%)</th>
-          <th>TĐ (%)</th>
-          <th>Điểm đạt</th>
-          <th>SL (%)</th>
-          <th>CL (%)</th>
-          <th>TĐ (%)</th>
-          <th>KPI (%)</th>
-          <th>Điểm đạt</th>
-        </tr>
-        ${rows}
-        <tr>
-          <td colspan="4" class="right bold">CỘNG ĐIỂM B QUÝ ${qNum}</td>
-          <td class="num bold" x:fmla="=SUM(E${startRow}:E${endRow})"></td>
-          <td></td>
-          <td colspan="3"></td>
-          <td class="num bold" x:fmla="=SUM(J${startRow}:J${endRow})"></td>
-          <td colspan="4"></td>
-          <td class="num bold" x:fmla="=SUM(O${startRow}:O${endRow})"></td>
-        </tr>
-        <tr>
-          <td colspan="4" class="right bold">XẾP LOẠI QUÝ (ĐIỀU 24 QUY CHẾ)</td>
-          <td colspan="5"></td>
-          <td class="center bold" x:fmla='=IF(J${totalRow}>=63,"HTXS",IF(J${totalRow}>=49,"HTT",IF(J${totalRow}>=35,"HT","KHT")))'></td>
-          <td colspan="4"></td>
-          <td class="center bold" x:fmla='=IF(O${totalRow}>=63,"HTXS",IF(O${totalRow}>=49,"HTT",IF(O${totalRow}>=35,"HT","KHT")))'></td>
-        </tr>
-      </table>
-    `;
-    downloadExcelHtml(`BM03_KPI_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.xls`, `BM03_${qKey}`, html);
+
+    const aoa = [
+      [`BẢNG THEO DÕI VÀ TÍNH ĐIỂM KPI QUÝ ${qNum} (BIỂU MẪU 03 — CÓ CÔNG THỨC TỰ ĐỘNG)`],
+      [`Họ và tên: ${staffObj.name} — Chức vụ: ${staffObj.role} (${staffObj.code}) — Tổ: ${deptName}`],
+      ['Ghi chú: Nhập trực tiếp tỷ lệ (0–100) vào cột SL (%), CL (%), TĐ (%) tại vùng Tự chấm (G..I) hoặc Người đánh giá chấm (K..M), lưu tệp (.xlsx) và tải ngược lên phần mềm.'],
+      [],
+      [
+        'TT',
+        'Trục',
+        'Mã SP',
+        'Sản phẩm, công việc giao',
+        'Điểm giao',
+        'Minh chứng / Link Drive',
+        'Viên chức tự chấm',
+        '',
+        '',
+        '',
+        'Người đánh giá chấm',
+        '',
+        '',
+        '',
+        '',
+      ],
+      [
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        'SL (%)',
+        'CL (%)',
+        'TĐ (%)',
+        'Điểm đạt',
+        'SL (%)',
+        'CL (%)',
+        'TĐ (%)',
+        'KPI (%)',
+        'Điểm đạt',
+      ],
+    ];
+
+    q.tasks.forEach((t, idx) => {
+      const r = startRow + idx;
+      const sc = calcTaskKPI(t, 'self');
+      const ec = calcTaskKPI(t, 'eval');
+      const evText = [t.evidenceNote, ...(t.evidenceFiles || []).map((f) => f.driveUrl || f.name)]
+        .filter(Boolean)
+        .join('; ');
+      aoa.push([
+        idx + 1,
+        t.axis,
+        t.code,
+        t.name,
+        Number(t.assignedPoints) || 0,
+        evText,
+        isScoreFieldEntered(t, 'selfSL') ? Number(t.selfSL) || 0 : '',
+        isScoreFieldEntered(t, 'selfCL') ? Number(t.selfCL) || 0 : '',
+        isScoreFieldEntered(t, 'selfTD') ? Number(t.selfTD) || 0 : '',
+        {
+          t: 'n',
+          v: sc.pts,
+          f: `IF(LEN(TRIM(F${r}))=0,0,ROUND(E${r}*(G${r}*0.2+H${r}*0.65+I${r}*0.15)/100,2))`,
+        },
+        isScoreFieldEntered(t, 'evalSL') ? Number(t.evalSL) || 0 : '',
+        isScoreFieldEntered(t, 'evalCL') ? Number(t.evalCL) || 0 : '',
+        isScoreFieldEntered(t, 'evalTD') ? Number(t.evalTD) || 0 : '',
+        {
+          t: 'n',
+          v: ec.kpi,
+          f: `IF(LEN(TRIM(F${r}))=0,0,ROUND(K${r}*0.2+L${r}*0.65+M${r}*0.15,2))`,
+        },
+        {
+          t: 'n',
+          v: ec.pts,
+          f: `IF(LEN(TRIM(F${r}))=0,0,ROUND(E${r}*N${r}/100,2))`,
+        },
+      ]);
+    });
+
+    const totalAssigned = round2(q.tasks.reduce((s, t) => s + (Number(t.assignedPoints) || 0), 0));
+    const totalSelf = calcQuarterTotal(q.tasks, 'self');
+    const totalEval = calcQuarterTotal(q.tasks, 'eval');
+
+    aoa.push([
+      `CỘNG ĐIỂM B QUÝ ${qNum}`,
+      '',
+      '',
+      '',
+      { t: 'n', v: totalAssigned, f: `SUM(E${startRow}:E${endRow})` },
+      '',
+      '',
+      '',
+      '',
+      { t: 'n', v: totalSelf, f: `SUM(J${startRow}:J${endRow})` },
+      '',
+      '',
+      '',
+      '',
+      { t: 'n', v: totalEval, f: `SUM(O${startRow}:O${endRow})` },
+    ]);
+
+    aoa.push([
+      'XẾP LOẠI QUÝ (ĐIỀU 24 QUY CHẾ)',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      {
+        t: 's',
+        v: getQuarterRankShort(totalSelf),
+        f: `IF(J${totalRow}>=63,"HTXS",IF(J${totalRow}>=49,"HTT",IF(J${totalRow}>=35,"HT","KHT")))`,
+      },
+      '',
+      '',
+      '',
+      '',
+      {
+        t: 's',
+        v: getQuarterRankShort(totalEval),
+        f: `IF(O${totalRow}>=63,"HTXS",IF(O${totalRow}>=49,"HTT",IF(O${totalRow}>=35,"HT","KHT")))`,
+      },
+    ]);
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 14 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 14 } },
+      { s: { r: 4, c: 0 }, e: { r: 5, c: 0 } },
+      { s: { r: 4, c: 1 }, e: { r: 5, c: 1 } },
+      { s: { r: 4, c: 2 }, e: { r: 5, c: 2 } },
+      { s: { r: 4, c: 3 }, e: { r: 5, c: 3 } },
+      { s: { r: 4, c: 4 }, e: { r: 5, c: 4 } },
+      { s: { r: 4, c: 5 }, e: { r: 5, c: 5 } },
+      { s: { r: 4, c: 6 }, e: { r: 4, c: 9 } },
+      { s: { r: 4, c: 10 }, e: { r: 4, c: 14 } },
+      { s: { r: totalRow - 1, c: 0 }, e: { r: totalRow - 1, c: 3 } },
+      { s: { r: totalRow, c: 0 }, e: { r: totalRow, c: 3 } },
+    ];
+    ws['!cols'] = [
+      { wch: 5 },
+      { wch: 6 },
+      { wch: 10 },
+      { wch: 46 },
+      { wch: 10 },
+      { wch: 38 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 10 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 10 },
+      { wch: 10 },
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, `BM03_${qKey}`);
+    XLSX.writeFile(wb, `BM03_KPI_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.xlsx`);
   };
 
   const exportQuarterlyOrgSummaryExcel = (deptId, qKey) => {
@@ -7659,12 +7879,15 @@ function MainApp() {
 
   // Phân tích dữ liệu nhập ngược từ file Word / Excel BM 03 (.docx, .doc, .xlsx, .xls, .csv, Copy-Paste)
   const parseBM03FromRows = (rows, sourcePref = bm03ImportSource) => {
+    setBm03ImportError('');
     if (!Array.isArray(rows) || rows.length === 0) {
       setBm03PreviewRows([]);
+      setBm03ImportError('Tệp hoặc nội dung vừa nạp không có dữ liệu bảng.');
       return;
     }
 
     const matched = [];
+    let emptyEvalCount = 0;
     const preferEval =
       sourcePref === 'eval' ||
       (sourcePref === 'auto' &&
@@ -7683,105 +7906,178 @@ function MainApp() {
         .replace(/[^a-z0-9àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]+/gi, ' ')
         .trim();
 
-    // 1. Tự động dò vị trí các cột SL, CL, TĐ & Minh chứng từ dòng tiêu đề bảng (nếu có)
-    let detectedEvidenceCol = -1;
-    const detectedSlCols = [];
-    const detectedClCols = [];
-    const detectedTdCols = [];
+    const titleSimilarity = (a, b) => {
+      if (!a || !b) return 0;
+      if (a.slice(0, 24) === b.slice(0, 24)) return 0.95;
+      const wa = a.split(' ').filter((w) => w.length >= 2);
+      const wbSet = new Set(b.split(' ').filter((w) => w.length >= 2));
+      if (wa.length === 0 || wbSet.size === 0) return 0;
+      let hit = 0;
+      wa.forEach((w) => {
+        if (wbSet.has(w)) hit++;
+      });
+      return hit / Math.max(1, Math.min(wa.length, wbSet.size));
+    };
 
-    for (let r = 0; r < Math.min(rows.length, 15); r++) {
+    // 1. Quét toàn bộ dòng tiêu đề bảng để nhận diện vị trí cột Minh chứng, Tự chấm (SL/CL/TĐ) & Người đánh giá (SL/CL/TĐ)
+    // Ghi nhận cả độ dài dòng tiêu đề (hdrLen) để tự động bù độ lệch cột khi Copy-Paste văn bản thuần từ Word (bị khuyết 6 ô rowspan đầu dòng 2)
+    let detectedEvidenceHeader = null;
+    let headerTripletInfos = [];
+    const groupRoleHints = []; // [{ col, role: 'self' | 'eval', hdrLen }]
+
+    const isSlHeader = (txt) =>
+      /^(?:%\s*)?SL\b|^SL\s*[%()]|^Số\s*lượng\b/i.test(txt) && txt.length <= 28;
+    const isClHeader = (txt) =>
+      /^(?:%\s*)?CL\b|^CL\s*[%()]|^Chất\s*lượng\b/i.test(txt) && txt.length <= 28;
+    const isTdHeader = (txt) =>
+      /^(?:%\s*)?T[ĐDÐ]\b|^T[ĐDÐ]\s*[%()]|^Tiến\s*độ\b/i.test(txt) && txt.length <= 28;
+
+    for (let r = 0; r < rows.length; r++) {
       const row = rows[r] || [];
+      const rowSl = [];
+      const rowCl = [];
+      const rowTd = [];
       row.forEach((cell, cIdx) => {
         const txt = String(cell || '').trim();
         if (!txt) return;
         if (
-          detectedEvidenceCol === -1 &&
+          !detectedEvidenceHeader &&
           /minh\s*chứng|kết\s*quả\s*thực\s*hiện|link\s*drive/i.test(txt) &&
-          txt.length < 60
+          txt.length < 64
         ) {
-          detectedEvidenceCol = cIdx;
+          detectedEvidenceHeader = { col: cIdx, hdrLen: row.length, rowIdx: r };
         }
-        if (/^SL\b|^SL\s*[%()]|^Số\s*lượng\s*\(?\s*%/i.test(txt)) {
-          if (!detectedSlCols.includes(cIdx)) detectedSlCols.push(cIdx);
-        } else if (/^CL\b|^CL\s*[%()]|^Chất\s*lượng\s*\(?\s*%/i.test(txt)) {
-          if (!detectedClCols.includes(cIdx)) detectedClCols.push(cIdx);
-        } else if (/^T[ĐD]\b|^T[ĐD]\s*[%()]|^Tiến\s*độ\s*\(?\s*%/i.test(txt)) {
-          if (!detectedTdCols.includes(cIdx)) detectedTdCols.push(cIdx);
+        if (/tự\s*chấm|tự\s*đánh\s*giá/i.test(txt) && txt.length < 48) {
+          groupRoleHints.push({ col: cIdx, role: 'self', hdrLen: row.length, rowIdx: r });
+        } else if (/người\s*đánh\s*giá|tổ\s*trưởng\s*chấm|cấp\s*trên|thẩm\s*định/i.test(txt) && txt.length < 48) {
+          groupRoleHints.push({ col: cIdx, role: 'eval', hdrLen: row.length, rowIdx: r });
         }
+        if (isSlHeader(txt)) rowSl.push(cIdx);
+        else if (isClHeader(txt)) rowCl.push(cIdx);
+        else if (isTdHeader(txt)) rowTd.push(cIdx);
       });
+
+      if (rowSl.length > 0 && rowCl.length > 0 && rowTd.length > 0) {
+        const tripletsInRow = [];
+        rowSl.forEach((slIdx) => {
+          const clIdx = rowCl.find((c) => c > slIdx && c <= slIdx + 2);
+          const tdIdx =
+            clIdx !== undefined
+              ? rowTd.find((tIdx) => tIdx > clIdx && tIdx <= clIdx + 2)
+              : undefined;
+          if (clIdx !== undefined && tdIdx !== undefined) {
+            tripletsInRow.push({
+              cols: [slIdx, clIdx, tdIdx],
+              hdrLen: row.length,
+              rowIdx: r,
+            });
+          }
+        });
+        if (tripletsInRow.length > headerTripletInfos.length) {
+          headerTripletInfos = tripletsInRow;
+        }
+      }
     }
 
-    const headerTriplets = [];
-    detectedSlCols
-      .sort((a, b) => a - b)
-      .forEach((slIdx) => {
-        const clIdx = detectedClCols.find((c) => c > slIdx && c <= slIdx + 2);
-        const tdIdx =
-          clIdx !== undefined
-            ? detectedTdCols.find((tIdx) => tIdx > clIdx && tIdx <= clIdx + 2)
-            : undefined;
-        if (clIdx !== undefined && tdIdx !== undefined) {
-          headerTriplets.push([slIdx, clIdx, tdIdx]);
+    const isValidPct = (n) => n !== null && !isNaN(n) && n >= 0 && n <= 100;
+    const isHeaderLikeRow = (row) => {
+      let hdrHits = 0;
+      (row || []).forEach((c) => {
+        const s = String(c || '').trim();
+        if (isSlHeader(s) || isClHeader(s) || isTdHeader(s) || /^(TT|STT|Mã\s*SP|Điểm\s*giao)$/i.test(s)) {
+          hdrHits++;
         }
       });
+      return hdrHits >= 3;
+    };
 
-    const isValidPct = (n) => n !== null && !isNaN(n) && n >= 0 && n <= 100;
     const usedRowIndices = new Set();
 
-    quarterObj.tasks.forEach((t) => {
+    quarterObj.tasks.forEach((t, taskIdx) => {
+      const expectedStt = taskIdx + 1;
       const targetCodeNorm = normCode(t.code);
       const targetNameNorm = normTitle(t.name);
       let foundRow = null;
       let foundRowIdx = -1;
       let codeIdx = -1;
 
-      // Bước dò A: Khớp chính xác Mã SP trên toàn bộ các dòng dữ liệu trước
+      // Bước dò A & B: Khớp Mã SP (ưu tiên dòng khớp cả STT hoặc nội dung tên công việc khi có mã trùng như PHT1.01, TT1.01, TP1.01)
+      const escapedCode = String(t.code).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
+      const tokenRe = new RegExp(`(?:^|[^A-Z0-9])${escapedCode}(?:$|[^A-Z0-9])`, 'i');
+      const codeCandidates = [];
+
       for (let r = 0; r < rows.length; r++) {
         if (usedRowIndices.has(r)) continue;
         const row = rows[r] || [];
-        const idx = row.findIndex((cell) => normCode(cell) === targetCodeNorm);
-        if (idx !== -1) {
-          foundRow = row;
-          foundRowIdx = r;
-          codeIdx = idx;
-          break;
-        }
-      }
-
-      // Bước dò B: Khớp Mã SP nằm chung trong ô (VD: "T1 - GV1.01"), bỏ qua các ô văn bản quá dài (> 80 ký tự)
-      if (!foundRow) {
-        const escapedCode = String(t.code).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
-        const tokenRe = new RegExp(`(?:^|[^A-Z0-9])${escapedCode}(?:$|[^A-Z0-9])`, 'i');
-        for (let r = 0; r < rows.length; r++) {
-          if (usedRowIndices.has(r)) continue;
-          const row = rows[r] || [];
-          const idx = row.findIndex((cell) => {
+        if (isHeaderLikeRow(row)) continue;
+        let idx = row.findIndex((cell) => normCode(cell) === targetCodeNorm);
+        let exact = true;
+        if (idx === -1) {
+          exact = false;
+          idx = row.findIndex((cell) => {
             const s = String(cell || '').trim();
             return s.length > 0 && s.length <= 80 && tokenRe.test(s);
           });
-          if (idx !== -1) {
-            foundRow = row;
-            foundRowIdx = r;
-            codeIdx = idx;
-            break;
-          }
+        }
+        if (idx !== -1) {
+          const rowStt = parseInt(String(row[0] || '').trim(), 10);
+          const sttMatch = rowStt === expectedStt;
+          const titleCell = String(row[idx + 1] || row[idx + 2] || '');
+          const sim = titleSimilarity(targetNameNorm, normTitle(titleCell));
+          codeCandidates.push({ r, row, idx, exact, sttMatch, sim });
         }
       }
 
-      // Bước dò C: Khớp theo Tên sản phẩm, công việc (phòng trường hợp bảng Word/Excel của người dùng không có cột Mã SP)
-      if (!foundRow && targetNameNorm.length >= 12) {
-        const prefixKey = targetNameNorm.slice(0, 32);
+      if (codeCandidates.length > 0) {
+        codeCandidates.sort(
+          (a, b) =>
+            Number(b.sttMatch) - Number(a.sttMatch) ||
+            Number(b.exact) - Number(a.exact) ||
+            b.sim - a.sim ||
+            a.r - b.r
+        );
+        foundRow = codeCandidates[0].row;
+        foundRowIdx = codeCandidates[0].r;
+        codeIdx = codeCandidates[0].idx;
+      }
+
+      // Bước dò C: Khớp mềm theo Tên sản phẩm, công việc (kể cả khi danh sách lớp dạy ở cuối câu đã cập nhật mới)
+      if (!foundRow && targetNameNorm.length >= 10) {
+        let bestTitleCand = null;
         for (let r = 0; r < rows.length; r++) {
           if (usedRowIndices.has(r)) continue;
           const row = rows[r] || [];
-          const idx = row.findIndex((cell) => {
+          if (isHeaderLikeRow(row)) continue;
+          row.forEach((cell, idx) => {
             const cn = normTitle(cell);
-            return cn.length >= 12 && (cn.includes(prefixKey) || targetNameNorm.includes(cn.slice(0, 32)));
+            if (cn.length < 10) return;
+            const sim = titleSimilarity(targetNameNorm, cn);
+            if (sim >= 0.62 && (!bestTitleCand || sim > bestTitleCand.sim)) {
+              bestTitleCand = { r, row, idx, sim };
+            }
           });
-          if (idx !== -1) {
+        }
+        if (bestTitleCand) {
+          foundRow = bestTitleCand.row;
+          foundRowIdx = bestTitleCand.r;
+          codeIdx = Math.max(0, bestTitleCand.idx - 1);
+        }
+      }
+
+      // Bước dò D: Khớp theo cặp (STT + Trục T1..T6) nếu biểu mẫu người dùng xóa cột Mã SP
+      if (!foundRow) {
+        for (let r = 0; r < rows.length; r++) {
+          if (usedRowIndices.has(r)) continue;
+          const row = rows[r] || [];
+          if (isHeaderLikeRow(row)) continue;
+          const rowStt = parseInt(String(row[0] || '').trim(), 10);
+          const axisIdx = row.findIndex(
+            (c, ci) => ci <= 3 && String(c || '').trim().toUpperCase() === String(t.axis || '').toUpperCase()
+          );
+          if (rowStt === expectedStt && axisIdx !== -1) {
             foundRow = row;
             foundRowIdx = r;
-            codeIdx = Math.max(0, idx - 1);
+            codeIdx = axisIdx + 1 < row.length && normTitle(row[axisIdx + 1]).length < 12 ? axisIdx + 1 : axisIdx;
             break;
           }
         }
@@ -7789,30 +8085,78 @@ function MainApp() {
 
       if (!foundRow || foundRowIdx === -1) return;
 
-      // Trích xuất Minh chứng từ dòng tìm được (nếu có nội dung chữ/link, không phải số thuần túy hay tiêu đề)
+      // Xác định vùng cột thông tin đầu dòng (Mã SP -> Tên công việc -> Điểm giao -> Minh chứng) để CHỐNG LỆCH CỘT tuyệt đối
+      // Mọi ô điểm SL%, CL%, TĐ% bắt buộc phải nằm SAU cột Điểm giao và cột Minh chứng!
+      const titleCol = codeIdx + 1;
+      const possiblePtsVal = parseNumVN(foundRow[codeIdx + 2]);
+      const hasAssignedPtsCol =
+        codeIdx + 2 < foundRow.length &&
+        possiblePtsVal !== null &&
+        possiblePtsVal > 0 &&
+        possiblePtsVal <= 30;
+      const assignedPtsCol = hasAssignedPtsCol ? codeIdx + 2 : -1;
+
+      // Tính vị trí cột Minh chứng (bù độ lệch nếu dòng tiêu đề ngắn hơn dòng dữ liệu)
+      let evColCandidate = -1;
+      if (detectedEvidenceHeader) {
+        const hdrEvShift =
+          detectedEvidenceHeader.col <= codeIdx && foundRow.length > detectedEvidenceHeader.hdrLen
+            ? foundRow.length - detectedEvidenceHeader.hdrLen
+            : 0;
+        const shiftedEvCol = detectedEvidenceHeader.col + hdrEvShift;
+        if (shiftedEvCol > codeIdx && shiftedEvCol < foundRow.length) {
+          evColCandidate = shiftedEvCol;
+        }
+      }
+      if (evColCandidate === -1 && codeIdx + 3 < foundRow.length) {
+        evColCandidate = codeIdx + 3;
+      }
+
       let extractedEvidence = '';
-      const evColCandidate =
-        detectedEvidenceCol !== -1 && detectedEvidenceCol < foundRow.length
-          ? detectedEvidenceCol
-          : codeIdx + 3 < foundRow.length
-          ? codeIdx + 3
-          : -1;
-      if (evColCandidate !== -1 && evColCandidate > codeIdx) {
+      let confirmedEvidenceCol = -1;
+      if (evColCandidate !== -1 && evColCandidate > codeIdx && evColCandidate !== assignedPtsCol) {
         const rawEv = String(foundRow[evColCandidate] || '').trim();
-        if (
-          rawEv &&
+        if (!rawEv) {
+          confirmedEvidenceCol = evColCandidate;
+        } else if (
           parseNumVN(rawEv) === null &&
           !/^(kết quả thực hiện|minh chứng|sl%|cl%|tđ%)$/i.test(rawEv)
         ) {
           extractedEvidence = rawEv;
+          confirmedEvidenceCol = evColCandidate;
         }
       }
 
+      // Cột tối thiểu được phép chứa điểm SL%, CL%, TĐ% (luôn đứng sau Tên SP, Điểm giao và Minh chứng)
+      const minScoreCol = Math.max(
+        titleCol + 1,
+        assignedPtsCol !== -1 ? assignedPtsCol + 1 : 0,
+        confirmedEvidenceCol !== -1 ? confirmedEvidenceCol + 1 : 0
+      );
+
+      // Căn chỉnh các cụm cột tiêu đề [SL, CL, TĐ]: nếu Copy-Paste từ Word làm dòng tiêu đề 2 mất 6 cột rowspan đầu (hdrLen=9 so với foundRow.length=15),
+      // tự động cộng bù +6 để [0,1,2] & [4,5,6] về đúng [6,7,8] (Tự chấm) & [10,11,12] (Người đánh giá)!
+      const alignedHeaderTriplets = headerTripletInfos
+        .map((info) => {
+          let shift = 0;
+          if (info.cols[0] < minScoreCol && foundRow.length > info.hdrLen) {
+            shift = foundRow.length - info.hdrLen;
+          }
+          const shifted = info.cols.map((c) => c + shift);
+          return shifted[0] >= minScoreCol ? shifted : null;
+        })
+        .filter(Boolean);
+
       const readTriplet = (cols) => {
-        if (!cols || cols.some((idx) => idx >= foundRow.length)) return null;
-        const v1 = parseNumVN(foundRow[cols[0]]);
-        const v2 = parseNumVN(foundRow[cols[1]]);
-        const v3 = parseNumVN(foundRow[cols[2]]);
+        if (!cols || cols.some((idx) => idx < minScoreCol || idx >= foundRow.length)) return null;
+        const rawCells = cols.map((idx) => String(foundRow[idx] ?? '').trim());
+        // Nếu ô nằm trong cụm là đường link / chữ minh chứng dài thì tuyệt đối không coi là cụm điểm
+        if (rawCells.some((s) => s.length > 0 && parseNumVN(s) === null && s.length > 4)) {
+          return null;
+        }
+        const v1 = parseNumVN(rawCells[0]);
+        const v2 = parseNumVN(rawCells[1]);
+        const v3 = parseNumVN(rawCells[2]);
         if (!isValidPct(v1) && !isValidPct(v2) && !isValidPct(v3)) return null;
         return {
           sl: isValidPct(v1) ? v1 : 0,
@@ -7826,22 +8170,35 @@ function MainApp() {
       let selfTriplet = null;
       let evalTriplet = null;
 
-      if (headerTriplets.length >= 2) {
-        selfTriplet = readTriplet(headerTriplets[0]);
-        evalTriplet = readTriplet(headerTriplets[1]);
-      } else if (headerTriplets.length === 1) {
-        const single = readTriplet(headerTriplets[0]);
-        selfTriplet = single;
-        evalTriplet = single;
+      if (alignedHeaderTriplets.length >= 2) {
+        selfTriplet = readTriplet(alignedHeaderTriplets[0]);
+        evalTriplet = readTriplet(alignedHeaderTriplets[1]);
+      } else if (alignedHeaderTriplets.length === 1) {
+        const onlyCols = alignedHeaderTriplets[0];
+        const single = readTriplet(onlyCols);
+        const evalHintOnly =
+          groupRoleHints.some((h) => h.role === 'eval') &&
+          !groupRoleHints.some((h) => h.role === 'self');
+        if (evalHintOnly) {
+          evalTriplet = single;
+        } else {
+          selfTriplet = single;
+          evalTriplet = single;
+        }
       }
 
-      // Nếu không có dòng tiêu đề (ví dụ chỉ chọn vùng dữ liệu) thì dùng độ lệch cột chuẩn BM 03
-      if (!selfTriplet && !evalTriplet && foundRow.length >= codeIdx + 7) {
-        selfTriplet = readTriplet([codeIdx + 4, codeIdx + 5, codeIdx + 6]);
-        if (foundRow.length > codeIdx + 10) {
-          evalTriplet = readTriplet([codeIdx + 8, codeIdx + 9, codeIdx + 10]);
-        } else if (foundRow.length > codeIdx + 9) {
-          evalTriplet = readTriplet([codeIdx + 7, codeIdx + 8, codeIdx + 9]);
+      // Nếu người dùng chỉ bôi đen & dán các dòng dữ liệu (không copy phần tiêu đề bảng) -> dùng độ lệch cột chuẩn sau minScoreCol
+      if (!selfTriplet && !evalTriplet && alignedHeaderTriplets.length === 0) {
+        const baseCol = Math.max(minScoreCol, codeIdx + 4);
+        if (foundRow.length >= baseCol + 3) {
+          selfTriplet = readTriplet([baseCol, baseCol + 1, baseCol + 2]);
+        }
+        if (foundRow.length >= baseCol + 7) {
+          // Chuẩn BM 03: [SL, CL, TĐ, Đạt] (4 cột Tự chấm) rồi đến [SL, CL, TĐ, ...] của Người đánh giá
+          evalTriplet =
+            readTriplet([baseCol + 4, baseCol + 5, baseCol + 6]) ||
+            readTriplet([baseCol + 5, baseCol + 6, baseCol + 7]) ||
+            readTriplet([baseCol + 3, baseCol + 4, baseCol + 5]);
         }
       }
 
@@ -7857,22 +8214,29 @@ function MainApp() {
         if (evalTriplet) {
           picked = evalTriplet;
           pickedFrom = 'Người ĐG';
-        } else if (selfTriplet && headerTriplets.length === 1) {
+        } else if (selfTriplet && alignedHeaderTriplets.length <= 1) {
           picked = selfTriplet;
           pickedFrom = 'Bảng 1 cột';
+        } else if (selfTriplet) {
+          emptyEvalCount++;
         }
       } else {
-        // Chế độ Tự động: ưu tiên cột có điểm thực tế (> 0) để không bị cột 0% mặc định của Excel đè mất điểm đã chấm
         if (preferEval) {
           if (evalTriplet?.hasPositive) {
             picked = evalTriplet;
             pickedFrom = 'Người ĐG';
-          } else if (selfTriplet?.hasPositive) {
-            picked = selfTriplet;
-            pickedFrom = 'Tự chấm';
-          } else if (evalTriplet) {
+          } else if (evalTriplet && !selfTriplet?.hasPositive) {
             picked = evalTriplet;
             pickedFrom = 'Người ĐG';
+          } else if (selfTriplet?.hasPositive) {
+            if (alignedHeaderTriplets.length >= 2 && !evalTriplet) {
+              emptyEvalCount++;
+            }
+            picked = selfTriplet;
+            pickedFrom =
+              alignedHeaderTriplets.length >= 2 && !evalTriplet
+                ? 'Tự chấm (cột Người ĐG đang trống)'
+                : 'Tự chấm';
           } else if (selfTriplet) {
             picked = selfTriplet;
             pickedFrom = 'Tự chấm';
@@ -7894,31 +8258,37 @@ function MainApp() {
         }
       }
 
-      // Dự phòng quét các ô số hợp lệ 0..100 sau cột Mã SP nếu bố cục cột đặc biệt
-      if (!picked) {
-        const afterCells = foundRow.slice(codeIdx + 1);
+      // Dự phòng quét các cụm 3 ô số liên tiếp hợp lệ (0..100) nằm hoàn toàn phía sau minScoreCol (bỏ qua Điểm giao & Minh chứng)
+      if (!picked && !(sourcePref === 'eval' && alignedHeaderTriplets.length >= 2 && !evalTriplet)) {
         const pctCandidates = [];
-        afterCells.forEach((cellVal, idxOffset) => {
-          // Bỏ qua cột đầu ngay sau Mã SP nếu là Điểm giao (thường <= 20 và đứng cạnh tên công việc)
-          const n = parseNumVN(cellVal);
+        for (let col = minScoreCol; col < foundRow.length; col++) {
+          const rawS = String(foundRow[col] ?? '').trim();
+          if (!rawS || /%$/.test(rawS) === false && rawS.includes('http')) continue;
+          const n = parseNumVN(rawS);
           if (isValidPct(n)) {
-            pctCandidates.push({ n, col: codeIdx + 1 + idxOffset });
+            pctCandidates.push({ n, col });
           }
-        });
-        // Tìm cụm 3 ô liên tiếp có giá trị 0..100
+        }
         const consecutiveTriplets = [];
-        for (let i = 0; i + 2 < pctCandidates.length; i++) {
+        let cursor = 0;
+        while (cursor + 2 < pctCandidates.length) {
           if (
-            pctCandidates[i + 1].col === pctCandidates[i].col + 1 &&
-            pctCandidates[i + 2].col === pctCandidates[i].col + 2
+            pctCandidates[cursor + 1].col === pctCandidates[cursor].col + 1 &&
+            pctCandidates[cursor + 2].col === pctCandidates[cursor].col + 2
           ) {
             consecutiveTriplets.push({
-              sl: pctCandidates[i].n,
-              cl: pctCandidates[i + 1].n,
-              td: pctCandidates[i + 2].n,
+              sl: pctCandidates[cursor].n,
+              cl: pctCandidates[cursor + 1].n,
+              td: pctCandidates[cursor + 2].n,
               hasPositive:
-                pctCandidates[i].n > 0 || pctCandidates[i + 1].n > 0 || pctCandidates[i + 2].n > 0,
+                pctCandidates[cursor].n > 0 ||
+                pctCandidates[cursor + 1].n > 0 ||
+                pctCandidates[cursor + 2].n > 0,
             });
+            // Nhảy qua cụm 3 cột + cột tổng hợp (Đạt / KPI%) để không trượt sang cụm sai
+            cursor += 4;
+          } else {
+            cursor++;
           }
         }
         if (consecutiveTriplets.length > 0) {
@@ -7966,6 +8336,22 @@ function MainApp() {
     });
 
     setBm03PreviewRows(matched);
+
+    if (matched.length === 0) {
+      if (emptyEvalCount > 0) {
+        setBm03ImportError(
+          'Trong tệp/bảng vừa nạp, cột "Người đánh giá chấm (SL/CL/TĐ)" đang để trống (chưa lưu điểm chấm). Hãy lưu tệp Word/Excel sau khi nhập điểm Người đánh giá rồi tải lại, hoặc chọn mục 1 là "Lấy cột Viên chức tự chấm" nếu muốn lấy điểm tự chấm.'
+        );
+      } else {
+        setBm03ImportError(
+          `Chưa nhận diện được dòng điểm BM 03 nào khớp với hồ sơ ${targetStaff.name} (cần có cột điểm SL%, CL%, TĐ% từ 0–100 tương ứng các đầu việc của vị trí này).`
+        );
+      }
+    } else if (emptyEvalCount > 0 && preferEval) {
+      setBm03ImportError(
+        `Lưu ý: Trong tệp vừa nạp, cột "Người đánh giá chấm" đang để trống ở ${emptyEvalCount} đầu việc nên hệ thống đang tạm đọc từ cột "Viên chức tự chấm". Nếu bạn vừa gõ điểm Người đánh giá trên Word/Excel, hãy bấm Lưu (Ctrl+S) trên tệp đó rồi chọn tải lại.`
+      );
+    }
   };
 
   const parseBM03Text = (rawText, sourcePref = bm03ImportSource) => {
@@ -8741,7 +9127,7 @@ function MainApp() {
                     className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
-                    BM 03 (.xls công thức)
+                    BM 03 (.xlsx công thức)
                   </button>
                   {canEditEval && (
                     <button
@@ -8758,6 +9144,9 @@ function MainApp() {
                       type="button"
                       onClick={() => {
                         setBm03ImportError('');
+                        setBm03FileName('');
+                        setBm03PasteText('');
+                        setBm03ParsedRows([]);
                         setBm03PreviewRows([]);
                         setBm03ImportModal(true);
                       }}
@@ -10635,8 +11024,8 @@ function MainApp() {
                   >
                     <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
                     <div>
-                      <div>Biểu mẫu 03 (.xls)</div>
-                      <div className="text-[10px] font-normal text-emerald-700">Excel có sẵn công thức</div>
+                      <div>Biểu mẫu 03 (.xlsx)</div>
+                      <div className="text-[10px] font-normal text-emerald-700">Excel chuẩn có công thức</div>
                     </div>
                   </button>
                   <button
@@ -12756,17 +13145,32 @@ function MainApp() {
                 <textarea
                   rows={3}
                   value={bm03PasteText}
+                  onPaste={(e) => {
+                    const htmlClip = e.clipboardData?.getData('text/html') || '';
+                    if (htmlClip && /<table|<tr/i.test(htmlClip)) {
+                      const htmlRows = extractRowsFromHtmlString(decodeMhtmlIfNeeded(htmlClip));
+                      if (htmlRows.length > 0) {
+                        e.preventDefault();
+                        const cleanTsv = htmlRows.map((r) => r.join('\t')).join('\n');
+                        setBm03FileName('');
+                        setBm03PasteText(cleanTsv);
+                        setBm03ParsedRows(htmlRows);
+                        parseBM03FromRows(htmlRows, bm03ImportSource);
+                      }
+                    }
+                  }}
                   onChange={(e) => {
+                    setBm03FileName('');
                     setBm03PasteText(e.target.value);
                     parseBM03Text(e.target.value, bm03ImportSource);
                   }}
-                  placeholder="Dán nội dung bảng Biểu mẫu 03 vào đây..."
+                  placeholder="Dán nội dung bảng Biểu mẫu 03 từ Word / Excel vào đây (hỗ trợ giữ nguyên cấu trúc cột gộp)..."
                   className="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-[11px]"
                 />
               </div>
 
               {bm03ImportError && (
-                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold">
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 font-bold leading-relaxed">
                   {bm03ImportError}
                 </div>
               )}
@@ -12988,6 +13392,17 @@ function MainApp() {
               <textarea
                 rows={4}
                 value={bm07PasteText}
+                onPaste={(e) => {
+                  const htmlClip = e.clipboardData?.getData('text/html') || '';
+                  if (htmlClip && /<table|<tr/i.test(htmlClip)) {
+                    const htmlRows = extractRowsFromHtmlString(decodeMhtmlIfNeeded(htmlClip));
+                    if (htmlRows.length > 0) {
+                      e.preventDefault();
+                      setBm07PasteText(htmlRows.map((r) => r.join('\t')).join('\n'));
+                      parseBM07FromRows(htmlRows);
+                    }
+                  }
+                }}
                 onChange={(e) => {
                   setBm07PasteText(e.target.value);
                   parseBM07Text(e.target.value);
@@ -13060,6 +13475,17 @@ function MainApp() {
               <textarea
                 rows={4}
                 value={tc06PasteText}
+                onPaste={(e) => {
+                  const htmlClip = e.clipboardData?.getData('text/html') || '';
+                  if (htmlClip && /<table|<tr/i.test(htmlClip)) {
+                    const htmlRows = extractRowsFromHtmlString(decodeMhtmlIfNeeded(htmlClip));
+                    if (htmlRows.length > 0) {
+                      e.preventDefault();
+                      setTc06PasteText(htmlRows.map((r) => r.join('\t')).join('\n'));
+                      parseTC06FromRows(htmlRows);
+                    }
+                  }
+                }}
                 onChange={(e) => {
                   setTc06PasteText(e.target.value);
                   parseTC06Text(e.target.value);
