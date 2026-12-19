@@ -6595,6 +6595,32 @@ function MainApp() {
               Tải Tài liệu Hướng dẫn Sử dụng (.doc)
             </button>
           </form>
+
+          {/* CHÂN TRANG MÀN HÌNH ĐĂNG NHẬP */}
+          <div className="px-5 py-3.5 bg-slate-900 border-t border-emerald-400/40 text-center text-[11px] sm:text-xs text-slate-300 leading-relaxed">
+            <div>
+              Bản quyền thuộc về <b className="text-white">Ban CNTT - Trường THPT Nam Trực</b> - Email:{' '}
+              <a
+                href="mailto:thpt-namtruc@namdinh.edu.vn"
+                className="text-sky-300 hover:underline font-semibold"
+              >
+                thpt-namtruc@namdinh.edu.vn
+              </a>{' '}
+              - Zalo:{' '}
+              <a
+                href="https://zalo.me/0979900086"
+                target="_blank"
+                rel="noreferrer"
+                className="text-emerald-300 hover:underline font-semibold"
+              >
+                0979900086
+              </a>{' '}
+              - <b className="text-amber-300">GV Hoàng Quốc Việt</b>.{' '}
+              <span className="inline-block mt-1 sm:mt-0 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold">
+                Phiên bản hiện thời: KPI.NT_v1
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -7747,7 +7773,7 @@ function MainApp() {
   // GIAO DIỆN CHÍNH SAU KHI ĐĂNG NHẬP
   // ==========================================================================
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 pb-12">
+    <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col">
       {/* TOAST THÔNG BÁO */}
       {toast && (
         <div
@@ -7924,7 +7950,7 @@ function MainApp() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+      <main className="max-w-7xl w-full mx-auto px-4 pt-6 pb-10 space-y-6 flex-1">
         {/* ================================================================== */}
         {/* PHÂN HỆ 1: TỔNG QUAN & QUY CHẾ 243/QĐ-THPTNT                       */}
         {/* ================================================================== */}
@@ -11751,6 +11777,34 @@ function MainApp() {
           </div>
         )}
       </main>
+
+      {/* CHÂN TRANG BẢN QUYỀN & PHIÊN BẢN HỆ THỐNG */}
+      <footer className="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-950 text-slate-300 border-t-2 border-emerald-400 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-col md:flex-row items-center justify-between gap-2 text-[11.5px] sm:text-xs text-center md:text-left">
+          <div className="leading-relaxed">
+            Bản quyền thuộc về <b className="text-white">Ban CNTT - Trường THPT Nam Trực</b> - Email:{' '}
+            <a
+              href="mailto:thpt-namtruc@namdinh.edu.vn"
+              className="text-sky-300 hover:underline font-semibold"
+            >
+              thpt-namtruc@namdinh.edu.vn
+            </a>{' '}
+            - Zalo:{' '}
+            <a
+              href="https://zalo.me/0979900086"
+              target="_blank"
+              rel="noreferrer"
+              className="text-emerald-300 hover:underline font-semibold"
+            >
+              0979900086
+            </a>{' '}
+            - <b className="text-amber-300">GV Hoàng Quốc Việt</b>.
+          </div>
+          <div className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 font-extrabold tracking-wide">
+            Phiên bản hiện thời: KPI.NT_v1
+          </div>
+        </div>
+      </footer>
 
       {/* ==================================================================== */}
       {/* MODAL 12: NHẬP BỔ SUNG THÔNG TIN CBGVNV TỪ FILE VNEDU (giao_vien.xls)*/}
