@@ -1888,66 +1888,108 @@ const getHeaderWordHtml = (cfg = DEFAULT_SCHOOL_CONFIG) => `
   </table>
 `;
 
+// Xuất mọi bảng báo cáo/biểu mẫu sang chuẩn Excel gốc (.xlsx — Office Open XML) giữ nguyên gộp ô, công thức & số liệu,
+// khắc phục triệt để việc Microsoft Excel tách tệp HTML .xls cũ thành khung frameset + thư mục con _files/sheet001.htm khi bấm Ctrl+S
 const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
-  const fullHtml = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office"
-          xmlns:x="urn:schemas-microsoft-com:office:excel"
-          xmlns="http://www.w3.org/TR/REC-html40">
-    <head>
-      <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-      <meta charset="utf-8" />
-      <!--[if gte mso 9]>
-      <xml>
-        <x:ExcelWorkbook>
-          <x:ExcelWorksheets>
-            <x:ExcelWorksheet>
-              <x:Name>${sheetName}</x:Name>
-              <x:WorksheetOptions>
-                <x:DisplayGridlines/>
-              </x:WorksheetOptions>
-            </x:ExcelWorksheet>
-          </x:ExcelWorksheets>
-        </x:ExcelWorkbook>
-      </xml>
-      <![endif]-->
-      <style>
-        body, table, td, th {
-          font-family: "Times New Roman", serif;
-          font-size: 11pt;
+  const xlsxFilename = String(filename || 'Bieu_mau.xlsx').replace(/\.xls$/i, '.xlsx');
+  const safeSheetName =
+    String(sheetName || 'Sheet1')
+      .replace(/[\\/?*[\]:]/g, '_')
+      .slice(0, 31) || 'Sheet1';
+
+  const doc = new DOMParser().parseFromString(String(bodyHtml || ''), 'text/html');
+  const tbl = doc.querySelector('table');
+  if (!tbl) return;
+
+  const trs = Array.from(tbl.querySelectorAll('tr')).filter((tr) => tr.closest('table') === tbl);
+  const grid = [];
+  const merges = [];
+  let maxCols = 0;
+
+  trs.forEach((tr, rIdx) => {
+    if (!grid[rIdx]) grid[rIdx] = [];
+    let cIdx = 0;
+    const cells = Array.from(tr.children).filter(
+      (el) => el.tagName === 'TD' || el.tagName === 'TH'
+    );
+
+    cells.forEach((cell) => {
+      while (grid[rIdx][cIdx] !== undefined) cIdx++;
+      const txt = cleanCellText(cell.textContent || '');
+      const fmlaRaw = (cell.getAttribute('x:fmla') || '').trim();
+      const colspan = Math.min(30, Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1));
+      const rowspan = Math.min(200, Math.max(1, parseInt(cell.getAttribute('rowspan') || '1', 10) || 1));
+
+      if (colspan > 1 || rowspan > 1) {
+        merges.push({
+          s: { r: rIdx, c: cIdx },
+          e: { r: rIdx + rowspan - 1, c: cIdx + colspan - 1 },
+        });
+      }
+
+      let cellObj = txt;
+      if (fmlaRaw.startsWith('=')) {
+        const expr = fmlaRaw.slice(1);
+        const isStringFormula = /"(HTXS|HTT|HT|KHT)/i.test(expr);
+        cellObj = isStringFormula
+          ? { t: 's', v: txt || '', f: expr }
+          : { t: 'n', v: Number(txt) || 0, f: expr };
+      } else if (txt !== '') {
+        const isExplicitNum =
+          cell.classList.contains('num') || cell.classList.contains('pct');
+        const looksNumericNoLeadingZero =
+          /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(txt);
+        if (isExplicitNum || looksNumericNoLeadingZero) {
+          const parsedN = Number(txt.replace(',', '.'));
+          if (!Number.isNaN(parsedN)) {
+            cellObj = parsedN;
+          }
         }
-        table { border-collapse: collapse; }
-        th, td {
-          border: 1px solid #000000;
-          padding: 4px 6px;
-          vertical-align: middle;
+      }
+
+      for (let dr = 0; dr < rowspan; dr++) {
+        if (!grid[rIdx + dr]) grid[rIdx + dr] = [];
+        for (let dc = 0; dc < colspan; dc++) {
+          grid[rIdx + dr][cIdx + dc] = dr === 0 && dc === 0 ? cellObj : '';
         }
-        th {
-          background-color: #e8eef5;
-          font-weight: bold;
-          text-align: center;
-        }
-        .no-border td, .no-border th { border: none !important; }
-        .center { text-align: center; }
-        .right { text-align: right; }
-        .bold { font-weight: bold; }
-        .num { mso-number-format: "0.00"; text-align: center; }
-        .pct { mso-number-format: "0.0"; text-align: center; }
-      </style>
-    </head>
-    <body>${bodyHtml}</body>
-    </html>
-  `;
-  const blob = new Blob(['\ufeff', fullHtml], {
-    type: 'application/vnd.ms-excel;charset=utf-8',
+      }
+      cIdx += colspan;
+      if (cIdx > maxCols) maxCols = cIdx;
+    });
   });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+
+  const normalizedAoa = grid.map((row) =>
+    Array.from({ length: maxCols }, (_, ci) => (row && row[ci] !== undefined ? row[ci] : ''))
+  );
+
+  const ws = XLSX.utils.aoa_to_sheet(normalizedAoa);
+  if (merges.length > 0) {
+    ws['!merges'] = merges;
+  }
+
+  // Tự động căn độ rộng cột vừa vặn nội dung (bỏ qua các dòng tiêu đề gộp ngang toàn bảng)
+  const colWidths = Array.from({ length: maxCols }, () => 10);
+  trs.forEach((tr, rIdx) => {
+    const row = normalizedAoa[rIdx] || [];
+    const hasWideSpan = merges.some(
+      (m) => m.s.r === rIdx && m.e.c - m.s.c >= 3
+    );
+    if (hasWideSpan) return;
+    row.forEach((val, ci) => {
+      const str =
+        val && typeof val === 'object'
+          ? String(val.v ?? '')
+          : String(val ?? '');
+      if (str.length > 0) {
+        colWidths[ci] = Math.min(52, Math.max(colWidths[ci], str.length + 3));
+      }
+    });
+  });
+  ws['!cols'] = colWidths.map((wch) => ({ wch }));
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+  XLSX.writeFile(wb, xlsxFilename);
 };
 
 const cleanCellText = (str) =>
@@ -2027,7 +2069,9 @@ const decodeQuotedPrintableUtf8 = (qpStr, charset = 'utf-8') => {
   }
 };
 
-// Giải mã tệp Word / Excel lưu dưới dạng Web Archive MHTML (.doc / .xls / .mht) — nối đầy đủ mọi sheet/part chứa bảng
+const MHTML_PART_SEPARATOR = '<!--__KPI_MHTML_PART_SPLIT__-->';
+
+// Giải mã tệp Word / Excel lưu dưới dạng Web Archive MHTML (.doc / .xls / .mht) — loại bỏ phần khung frameset/tabstrip của Excel và tách riêng từng sheet
 const decodeMhtmlIfNeeded = (rawText) => {
   const text = String(rawText || '');
   if (!/MIME-Version\s*:/i.test(text) && !/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(text)) {
@@ -2037,7 +2081,7 @@ const decodeMhtmlIfNeeded = (rawText) => {
   if (boundaryMatch) {
     const boundary = boundaryMatch[1];
     const parts = text.split(`--${boundary}`);
-    const htmlBodies = [];
+    const htmlParts = [];
     for (const part of parts) {
       if (/Content-Type\s*:\s*(text\/html|application\/xhtml\+xml|text\/xml)/i.test(part)) {
         const splitIdx = part.search(/\r?\n\r?\n/);
@@ -2046,6 +2090,8 @@ const decodeMhtmlIfNeeded = (rawText) => {
           const body = part.slice(splitIdx).replace(/^\r?\n\r?\n/, '');
           const csMatch = headers.match(/charset\s*=\s*["']?([a-zA-Z0-9_-]+)/i);
           const charset = csMatch?.[1] || 'utf-8';
+          const locMatch = headers.match(/Content-Location\s*:\s*([^\r\n]+)/i);
+          const location = locMatch?.[1]?.trim() || '';
           let decodedBody = body;
           if (/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(headers)) {
             decodedBody = decodeQuotedPrintableUtf8(body, charset);
@@ -2059,14 +2105,26 @@ const decodeMhtmlIfNeeded = (rawText) => {
             }
           }
           if (decodedBody && decodedBody.trim()) {
-            htmlBodies.push(decodedBody);
+            const isFramesetOrTabstrip =
+              /tabstrip\.htm|filelist\.xml/i.test(location) ||
+              /<frameset\b|Excel Workbook Frameset|fnBuildTabStrip|fnBuildFrameset/i.test(decodedBody);
+            htmlParts.push({ body: decodedBody, isFramesetOrTabstrip });
           }
         }
       }
     }
-    if (htmlBodies.length > 0) {
-      const tableParts = htmlBodies.filter((b) => /<table|<tr/i.test(b));
-      return (tableParts.length > 0 ? tableParts : htmlBodies).join('\n');
+    if (htmlParts.length > 0) {
+      const dataSheetParts = htmlParts.filter(
+        (p) => !p.isFramesetOrTabstrip && /<table|<tr/i.test(p.body)
+      );
+      if (dataSheetParts.length > 0) {
+        return dataSheetParts.map((p) => p.body).join(MHTML_PART_SEPARATOR);
+      }
+      const nonFramesetParts = htmlParts.filter((p) => !p.isFramesetOrTabstrip);
+      if (nonFramesetParts.length > 0) {
+        return nonFramesetParts.map((p) => p.body).join(MHTML_PART_SEPARATOR);
+      }
+      return htmlParts.map((p) => p.body).join(MHTML_PART_SEPARATOR);
     }
   }
   if (/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(text)) {
@@ -2623,54 +2681,89 @@ const extractRowsViaSheetJS = (arrayBuffer) => {
   return collected;
 };
 
-// Trích xuất bảng từ chuỗi HTML (.doc / .xls HTML / Copy-Paste HTML) có mở rộng đúng colspan & rowspan
+// Loại bỏ mã JavaScript/Frameset vỏ bọc của Excel trước khi phân tích HTML để không bắt nhầm chuỗi "<table>...&#171;..." trong fnBuildTabStrip()
+const sanitizeOfficeHtmlChunk = (chunk) =>
+  String(chunk || '')
+    .replace(/<script\b[^>]*>[\s\S]*?\/\/-->\s*<\/script>/gi, '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<frameset\b[^>]*>[\s\S]*?<\/frameset>/gi, '');
+
+const isExcelTabstripArtifactRow = (row) => {
+  const nonEmpty = (row || []).filter((c) => c !== '');
+  if (nonEmpty.length === 0) return true;
+  return nonEmpty.every((c) =>
+    /^["'+=\s]*(?:&#171;|&#187;|&lt;?|&gt;?|[«»<>]|fnBuild|clScroll|szHTML)["'+=\s;]*$/i.test(c)
+  );
+};
+
+// Trích xuất bảng từ chuỗi HTML (.doc / .xls HTML / MHTML đa sheet / Copy-Paste HTML) có mở rộng đúng colspan & rowspan
 const extractRowsFromHtmlString = (htmlText) => {
-  const doc = new DOMParser().parseFromString(htmlText, 'text/html');
-  const tables = Array.from(doc.querySelectorAll('table'));
+  const rawStr = String(htmlText || '');
+  const rawChunks = rawStr.includes(MHTML_PART_SEPARATOR)
+    ? rawStr.split(MHTML_PART_SEPARATOR)
+    : [rawStr];
+
   const allRows = [];
 
-  if (tables.length === 0) {
-    const trNodes = Array.from(doc.querySelectorAll('tr'));
-    return trNodes
-      .map((tr) => Array.from(tr.querySelectorAll('td, th')).map((cell) => cleanCellText(cell.textContent)))
-      .filter((r) => r.some((c) => c !== ''));
-  }
+  rawChunks.forEach((rawChunk) => {
+    const cleanedHtml = sanitizeOfficeHtmlChunk(rawChunk);
+    if (!/<table|<tr/i.test(cleanedHtml)) return;
 
-  tables.forEach((tbl) => {
-    const directTrs = Array.from(tbl.querySelectorAll('tr')).filter(
-      (tr) => tr.closest('table') === tbl
-    );
-    const grid = [];
+    const doc = new DOMParser().parseFromString(cleanedHtml, 'text/html');
+    const tables = Array.from(doc.querySelectorAll('table'));
 
-    directTrs.forEach((tr, rIdx) => {
-      if (!grid[rIdx]) grid[rIdx] = [];
-      let cIdx = 0;
-      const directCells = Array.from(tr.children).filter(
-        (el) => el.tagName === 'TD' || el.tagName === 'TH'
+    if (tables.length === 0) {
+      const trNodes = Array.from(doc.querySelectorAll('tr'));
+      trNodes
+        .map((tr) =>
+          Array.from(tr.querySelectorAll('td, th')).map((cell) =>
+            cleanCellText(cell.textContent)
+          )
+        )
+        .filter((r) => r.some((c) => c !== '') && !isExcelTabstripArtifactRow(r))
+        .forEach((r) => allRows.push(r));
+      return;
+    }
+
+    tables.forEach((tbl) => {
+      const directTrs = Array.from(tbl.querySelectorAll('tr')).filter(
+        (tr) => tr.closest('table') === tbl
       );
+      const grid = [];
 
-      directCells.forEach((cell) => {
-        while (grid[rIdx][cIdx] !== undefined) cIdx++;
-        // Nếu ô chỉ đóng vai trò bao ngoài một bảng con thì bỏ qua để không nuốt cả bảng con vào 1 ô
-        const hasChildTable = cell.querySelector('table') !== null;
-        const text = hasChildTable ? '' : cleanCellText(cell.textContent || '');
-        const colspan = Math.min(30, Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1));
-        const rowspan = Math.min(100, Math.max(1, parseInt(cell.getAttribute('rowspan') || '1', 10) || 1));
+      directTrs.forEach((tr, rIdx) => {
+        if (!grid[rIdx]) grid[rIdx] = [];
+        let cIdx = 0;
+        const directCells = Array.from(tr.children).filter(
+          (el) => el.tagName === 'TD' || el.tagName === 'TH'
+        );
 
-        for (let dr = 0; dr < rowspan; dr++) {
-          if (!grid[rIdx + dr]) grid[rIdx + dr] = [];
-          for (let dc = 0; dc < colspan; dc++) {
-            grid[rIdx + dr][cIdx + dc] = dr === 0 && dc === 0 ? text : '';
+        directCells.forEach((cell) => {
+          while (grid[rIdx][cIdx] !== undefined) cIdx++;
+          // Nếu ô chỉ đóng vai trò bao ngoài một bảng con thì bỏ qua để không nuốt cả bảng con vào 1 ô
+          const hasChildTable = cell.querySelector('table') !== null;
+          const text = hasChildTable ? '' : cleanCellText(cell.textContent || '');
+          const colspan = Math.min(30, Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1));
+          const rowspan = Math.min(100, Math.max(1, parseInt(cell.getAttribute('rowspan') || '1', 10) || 1));
+
+          for (let dr = 0; dr < rowspan; dr++) {
+            if (!grid[rIdx + dr]) grid[rIdx + dr] = [];
+            for (let dc = 0; dc < colspan; dc++) {
+              grid[rIdx + dr][cIdx + dc] = dr === 0 && dc === 0 ? text : '';
+            }
           }
-        }
-        cIdx += colspan;
+          cIdx += colspan;
+        });
       });
-    });
 
-    grid.forEach((row) => {
-      if (!row) return;
-      const normalized = Array.from({ length: row.length }, (_, i) => row[i] ?? '');
-      if (normalized.some((c) => c !== '')) allRows.push(normalized);
+      grid.forEach((row) => {
+        if (!row) return;
+        const normalized = Array.from({ length: row.length }, (_, i) => row[i] ?? '');
+        if (normalized.some((c) => c !== '') && !isExcelTabstripArtifactRow(normalized)) {
+          allRows.push(normalized);
+        }
+      });
     });
   });
 
@@ -2806,13 +2899,46 @@ const extractTableRowsFromFile = async (file) => {
     }
   }
 
-  if (/<Workbook|<Worksheet|<Row/i.test(text) || lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls') || lowerName.endsWith('.ods')) {
+  // Phát hiện trường hợp tệp .xls HTML cũ khi người dùng bấm Ctrl+S trong Microsoft Excel bị Excel biến thành tệp khung Frameset
+  // và tách toàn bộ bảng điểm thực tế sang thư mục con "<Tên_file>_files/sheet001.htm" trên ổ cứng
+  const isExcelFramesetShell =
+    /<meta[^>]+Excel Workbook Frameset/i.test(rawDecoded) ||
+    (/<frameset\b/i.test(rawDecoded) && /fnBuildTabStrip|fnBuildFrameset|sheet0*1\.htm/i.test(rawDecoded));
+
+  if (isExcelFramesetShell) {
+    const linkMatch =
+      rawDecoded.match(/<frame[^>]+name=["']?frSheet["']?[^>]+src=["']([^"']+)["']/i) ||
+      rawDecoded.match(/<link[^>]+id=["']?shLink["']?[^>]+href=["']([^"']+)["']/i) ||
+      rawDecoded.match(/src=["']([^"']*sheet0*1\.htm[^"']*)["']/i);
+    let sheetRelPath = linkMatch?.[1] || `${String(file.name || '').replace(/\.[^.]+$/, '')}_files/sheet001.htm`;
+    try {
+      sheetRelPath = decodeURIComponent(sheetRelPath);
+    } catch {
+      // giữ nguyên nếu đường dẫn không mã hóa URI
+    }
+    const partsPath = sheetRelPath.split(/[\\/]/);
+    const subFolderName = partsPath.length > 1 ? partsPath[partsPath.length - 2] : `${String(file.name || '').replace(/\.[^.]+$/, '')}_files`;
+    const sheetFileName = partsPath[partsPath.length - 1] || 'sheet001.htm';
+    throw new Error(
+      `Tệp "${file.name}" là tệp .xls định dạng Web cũ: khi bạn bấm Lưu (Ctrl+S) trong Excel, Excel đã tự động chuyển toàn bộ bảng điểm bạn vừa nhập sang tệp "${sheetFileName}" nằm trong thư mục con "${subFolderName}" ngay cạnh tệp này. 👉 Để nạp ngay điểm vừa chấm (không cần gõ lại): Bấm "Choose File" ở Cách 1 → mở thư mục "${subFolderName}" → chọn tệp "${sheetFileName}" (hoặc bên cửa sổ Excel bấm Ctrl+A → Ctrl+C rồi dán vào Cách 2 bên dưới). Các tệp mới tải từ nút "BM 03 (.xlsx công thức)" hiện đã là chuẩn .xlsx gốc nên lưu và nạp trực tiếp 100%.`
+    );
+  }
+
+  const isHtmlDocument = /<!DOCTYPE\s+html|<html\b/i.test(rawDecoded);
+  if (
+    !isHtmlDocument &&
+    (/<Workbook|<Worksheet|<Row/i.test(text) ||
+      lowerName.endsWith('.xlsx') ||
+      lowerName.endsWith('.xls') ||
+      lowerName.endsWith('.ods'))
+  ) {
     try {
       const sheetRows = extractRowsViaSheetJS(buffer);
-      if (sheetRows.length > 0) {
+      const validSheetRows = sheetRows.filter((r) => !isExcelTabstripArtifactRow(r));
+      if (validSheetRows.length > 0) {
         return {
-          rows: sheetRows,
-          previewText: sheetRows.map((r) => r.join('\t')).join('\n'),
+          rows: validSheetRows,
+          previewText: validSheetRows.map((r) => r.join('\t')).join('\n'),
         };
       }
     } catch {
@@ -2820,7 +2946,11 @@ const extractTableRowsFromFile = async (file) => {
     }
   }
 
-  const rows = extractRowsFromPlainText(text);
+  if (isHtmlDocument) {
+    throw new Error('Không tìm thấy dữ liệu bảng hợp lệ trong tệp HTML này.');
+  }
+
+  const rows = extractRowsFromPlainText(text).filter((r) => !isExcelTabstripArtifactRow(r));
   return {
     rows,
     previewText: rows.map((r) => r.join('\t')).join('\n'),
@@ -13109,29 +13239,46 @@ function MainApp() {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Cách 1: Chọn tệp Biểu mẫu 03 từ Word hoặc Excel (.xlsx, .xls, .docx, .doc, .csv, .txt)
+                  Cách 1: Chọn tệp Biểu mẫu 03 từ Word hoặc Excel (.xlsx, .xls, .docx, .doc, sheet001.htm, .csv)
                 </label>
                 <input
                   type="file"
+                  multiple
                   accept=".xlsx,.xls,.docx,.doc,.csv,.ods,.html,.htm,.mht,.mhtml,.xml,.txt"
                   onChange={async (e) => {
-                    const f = e.target.files?.[0];
+                    const files = Array.from(e.target.files || []);
                     e.target.value = '';
-                    if (!f) return;
+                    if (files.length === 0) return;
                     setBm03ImportError('');
-                    setBm03FileName(f.name);
-                    try {
-                      const { rows, previewText } = await extractTableRowsFromFile(f);
-                      setBm03PasteText(previewText);
-                      setBm03ParsedRows(rows);
-                      parseBM03FromRows(rows, bm03ImportSource);
-                    } catch (err) {
-                      setBm03ImportError(err?.message || 'Không đọc được tệp.');
+                    setBm03FileName(files.map((x) => x.name).join(', '));
+                    let collectedRows = [];
+                    let collectedPreview = [];
+                    let lastErr = null;
+                    for (const f of files) {
+                      try {
+                        const { rows, previewText } = await extractTableRowsFromFile(f);
+                        if (rows.length > 0) {
+                          collectedRows = collectedRows.concat(rows);
+                          if (previewText) collectedPreview.push(previewText);
+                        }
+                      } catch (err) {
+                        lastErr = err;
+                      }
+                    }
+                    if (collectedRows.length > 0) {
+                      setBm03PasteText(collectedPreview.join('\n'));
+                      setBm03ParsedRows(collectedRows);
+                      parseBM03FromRows(collectedRows, bm03ImportSource);
+                    } else {
+                      setBm03PasteText('');
+                      setBm03ParsedRows([]);
+                      setBm03PreviewRows([]);
+                      setBm03ImportError(lastErr?.message || 'Không đọc được dữ liệu bảng từ tệp đã chọn.');
                     }
                   }}
                   className="w-full p-2 rounded-xl border border-slate-300 bg-slate-50"
                 />
-                {bm03FileName && (
+                {bm03FileName && bm03PreviewRows.length > 0 && (
                   <div className="text-[11px] text-emerald-700 font-bold mt-1">
                     ✓ Đã tải tệp: {bm03FileName} (nhận diện {bm03PreviewRows.length}/{quarterObj.tasks.length} Mã SP)
                   </div>
