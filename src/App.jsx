@@ -223,6 +223,7 @@ const formatElectronicStamp = (info, signerObj = null, showPendingText = true) =
 
 const PARTY_REGISTRY_VERSION = 20261219;
 const VP_CATALOG_VERSION = 20261220;
+const PCCM_VERSION = 20261220;
 const VP_CATALOG_IDS = new Set([
   'VT04_TTVP',
   'VT12_THU_VIEN',
@@ -232,6 +233,168 @@ const VP_CATALOG_IDS = new Set([
   'VT16_BAO_VE',
   'VT17_PHUC_VU',
 ]);
+
+// TỪ ĐIỂN CHUẨN HÓA MÔN HỌC VIẾT TẮT TỪ PHẦN MỀM TKB SANG TÊN MÔN CHÍNH THỨC GDPT 2018 & ĐỊNH MỨC TIẾT/LỚP/TUẦN
+const PCCM_SUBJECT_ABBR_LIST = [
+  { abbrs: ['Toán'], subject: 'Toán', rate: 3, kind: 'core' },
+  { abbrs: ['Toán-CĐ', 'CĐ Toán', 'Chuyên đề Toán'], subject: 'Chuyên đề Toán', rate: 1, kind: 'topic' },
+  { abbrs: ['Văn', 'Ngữ văn'], subject: 'Ngữ văn', rate: 3, kind: 'core' },
+  { abbrs: ['Văn-CĐ', 'CĐ Văn', 'CĐ Ngữ văn', 'Chuyên đề Ngữ văn'], subject: 'Chuyên đề Ngữ văn', rate: 1, kind: 'topic' },
+  { abbrs: ['Lý', 'Lí', 'Vật lý', 'Vật lí'], subject: 'Vật lí', rate: 2, kind: 'core' },
+  { abbrs: ['Lý-CĐ', 'Lí-CĐ', 'CĐ Lý', 'CĐ Vật lí', 'Chuyên đề Vật lí'], subject: 'Chuyên đề Vật lí', rate: 1, kind: 'topic' },
+  { abbrs: ['Hoá', 'Hóa', 'Hoá học', 'Hóa học'], subject: 'Hóa học', rate: 2, kind: 'core' },
+  { abbrs: ['Hóa-CĐ', 'Hoá-CĐ', 'CĐ Hóa', 'CĐ Hoá', 'Chuyên đề Hóa học'], subject: 'Chuyên đề Hóa học', rate: 1, kind: 'topic' },
+  { abbrs: ['Sinh', 'Sinh học'], subject: 'Sinh học', rate: 2, kind: 'core' },
+  { abbrs: ['Sinh-CĐ', 'CĐ Sinh', 'Chuyên đề Sinh học'], subject: 'Chuyên đề Sinh học', rate: 1, kind: 'topic' },
+  { abbrs: ['Anh', 'Tiếng Anh', 'Ngoại ngữ'], subject: 'Tiếng Anh', rate: 3, kind: 'core' },
+  { abbrs: ['Anh-CĐ', 'CĐ Anh', 'Chuyên đề Tiếng Anh'], subject: 'Chuyên đề Tiếng Anh', rate: 1, kind: 'topic' },
+  { abbrs: ['Sử', 'Lịch sử'], subject: 'Lịch sử', rate: 1.5, kind: 'core' },
+  { abbrs: ['Sử-CĐ', 'CĐ Sử', 'Chuyên đề Lịch sử'], subject: 'Chuyên đề Lịch sử', rate: 1, kind: 'topic' },
+  { abbrs: ['Địa', 'Địa lý', 'Địa lí'], subject: 'Địa lí', rate: 2, kind: 'core' },
+  { abbrs: ['Địa-CĐ', 'CĐ Địa', 'Chuyên đề Địa lí'], subject: 'Chuyên đề Địa lí', rate: 1, kind: 'topic' },
+  { abbrs: ['KTPL', 'GDKT&PL', 'GDKTPL', 'KT&PL', 'Giáo dục kinh tế và pháp luật'], subject: 'Giáo dục kinh tế và pháp luật', rate: 2, kind: 'core' },
+  { abbrs: ['KTPL-CĐ', 'CĐ KTPL', 'Chuyên đề GDKT&PL'], subject: 'Chuyên đề Giáo dục kinh tế và pháp luật', rate: 1, kind: 'topic' },
+  { abbrs: ['CN', 'Công nghệ'], subject: 'Công nghệ', rate: 2, kind: 'core' },
+  { abbrs: ['CN-CĐ', 'CĐ CN', 'Chuyên đề Công nghệ'], subject: 'Chuyên đề Công nghệ', rate: 1, kind: 'topic' },
+  { abbrs: ['Thể dục', 'TD', 'GDTC', 'Giáo dục thể chất'], subject: 'Giáo dục thể chất', rate: 2, kind: 'core' },
+  { abbrs: ['QPAN', 'GDQP', 'GDQP&AN', 'GDQPAN', 'Giáo dục quốc phòng và an ninh'], subject: 'Giáo dục quốc phòng và an ninh', rate: 1, kind: 'core' },
+  { abbrs: ['Tin', 'Tin học'], subject: 'Tin học', rate: 2, kind: 'core' },
+  { abbrs: ['Tin-CĐ', 'CĐ Tin', 'Chuyên đề Tin học'], subject: 'Chuyên đề Tin học', rate: 1, kind: 'topic' },
+  { abbrs: ['CĐ AI', 'AI', 'GD AI', 'Giáo dục AI', 'Chuyên đề Giáo dục AI'], subject: 'Chuyên đề Giáo dục AI', rate: 1, kind: 'topic' },
+  { abbrs: ['GDĐP', 'Giáo dục địa phương'], subject: 'Giáo dục địa phương', rate: 1, kind: 'topic' },
+  { abbrs: ['TN-CĐ', 'HĐTN', 'HĐTN-HN', 'HĐTN, HN', 'Tr.N', 'Hoạt động trải nghiệm, hướng nghiệp'], subject: 'Hoạt động trải nghiệm, hướng nghiệp', rate: 3, kind: 'topic' },
+];
+
+const normalizeVnSpelling = (str) =>
+  String(str || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/thuý/g, 'thúy')
+    .replace(/hoá/g, 'hóa')
+    .replace(/lí/g, 'lý');
+
+const resolveExpandedSubjectInfo = (rawAbbr) => {
+  const key = normalizeVnSpelling(rawAbbr);
+  for (const item of PCCM_SUBJECT_ABBR_LIST) {
+    if (item.abbrs.some((a) => normalizeVnSpelling(a) === key)) {
+      return item;
+    }
+  }
+  const clean = String(rawAbbr || '').trim();
+  const isTopic = /chuyên đề|-cđ|trải nghiệm|địa phương|ai\b/i.test(clean);
+  return { subject: clean, rate: isTopic ? 1 : 2, kind: isTopic ? 'topic' : 'core' };
+};
+
+const sumExtraPeriodsExpr = (expr) => {
+  if (!expr) return 0;
+  return String(expr)
+    .split('+')
+    .reduce((acc, part) => acc + (Number(part.trim()) || 0), 0);
+};
+
+const fmtPeriodNum = (n) => {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  return Number.isInteger(v) ? String(v) : String(v);
+};
+
+// Phân tích chuỗi PCCM từ TKB dạng: "Văn (10A2, 10A10, 11A3) + TN-CĐ (12A2) + Văn-CĐ (10A10)"
+const parseAndExpandPccmFormula = (rawFormula) => {
+  const text = String(rawFormula || '').trim();
+  if (!text || !text.includes('(') || !text.includes(')')) return null;
+  const parts = text.split('+').map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+
+  const parsedSegments = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    const m = parts[i].match(/^([^(]+)\(([^)]+)\)$/);
+    if (!m) return null;
+    const rawSubj = m[1].trim();
+    const rawInner = m[2].trim();
+    // Nếu trong ngoặc là số tiết giảm trừ (VD: "TTCM (3t)") thì không phải chuỗi TKB thuần
+    if (/^\d+(\.\d+)?\s*t(iết)?$/i.test(rawInner)) return null;
+    const classes = rawInner.split(/[,;]/).map((c) => c.trim()).filter(Boolean);
+    if (classes.length === 0) return null;
+    const info = resolveExpandedSubjectInfo(rawSubj);
+    const priority =
+      info.kind === 'core'
+        ? 0
+        : info.subject.startsWith('Chuyên đề')
+        ? 1
+        : info.subject.includes('trải nghiệm')
+        ? 2
+        : 3;
+    parsedSegments.push({
+      priority,
+      idx: i,
+      subject: info.subject,
+      kind: info.kind,
+      rate: info.rate,
+      classes,
+      periods: Math.round(info.rate * classes.length * 100) / 100,
+    });
+  }
+
+  parsedSegments.sort((a, b) => a.priority - b.priority || a.idx - b.idx);
+  const coreSeg = parsedSegments.find((s) => s.kind === 'core');
+  const primarySubject = coreSeg ? coreSeg.subject : parsedSegments[0].subject;
+  const teachingPeriods =
+    Math.round(parsedSegments.reduce((acc, s) => acc + s.periods, 0) * 100) / 100;
+  const teachingClasses = parsedSegments
+    .map((s) => `${s.subject}: ${s.classes.join(', ')}`)
+    .join(' | ');
+  const teachingLoadSegments = parsedSegments.map(
+    (s) => `${s.subject} (${s.classes.join(', ')} - ${fmtPeriodNum(s.periods)}t)`
+  );
+
+  return {
+    primarySubject,
+    teachingPeriods,
+    teachingClasses,
+    teachingLoadSegments,
+    segments: parsedSegments,
+  };
+};
+
+// Đối chiếu tên giáo viên linh hoạt (hỗ trợ tên rút gọn chữ đệm "Thị"/"Hồng" hoặc không dấu từ phần mềm TKB)
+const PCCM_NAME_ALIAS_ID_MAP = {
+  'trần minh ngọc': 9,
+  'doan hoa': 14,
+  'trần khánh linh': 27,
+  'trần hải ly': 34,
+  'lê xuân thu': 77,
+  'vũ thị gấm': 68,
+};
+
+const matchStaffForPccmName = (rawName, staffArray) => {
+  const normTarget = normalizeVnSpelling(rawName);
+  if (!normTarget) return null;
+  const exact = staffArray.find((s) => normalizeVnSpelling(s.name) === normTarget);
+  if (exact) return exact;
+
+  const aliasId = PCCM_NAME_ALIAS_ID_MAP[normTarget];
+  if (aliasId) {
+    const byId = staffArray.find((s) => Number(s.id) === aliasId);
+    if (byId) return byId;
+  }
+
+  if (normTarget === 'doan hoa') {
+    const mathPlaceholder = staffArray.find(
+      (s) => Number(s.id) === 14 || /gv mới.*toán/i.test(s.name)
+    );
+    if (mathPlaceholder) return mathPlaceholder;
+  }
+
+  const stripMiddle = (n) =>
+    normalizeVnSpelling(n)
+      .split(' ')
+      .filter((w, i, arr) => !(i > 0 && i < arr.length - 1 && (w === 'thị' || w === 'hồng')))
+      .join(' ');
+  const strippedMatches = staffArray.filter(
+    (s) => s.dept !== 'VAN_PHONG' && stripMiddle(s.name) === stripMiddle(rawName)
+  );
+  return strippedMatches.length === 1 ? strippedMatches[0] : null;
+};
 
 // DANH SÁCH CHÍNH THỨC ĐẢNG VIÊN CHI BỘ TRƯỜNG THPT NAM TRỰC (ĐẢNG BỘ XÃ NAM TRỰC - TỈNH NINH BÌNH)
 // Gồm 43 đồng chí có tên trong danh sách (11 Nam, 32 Nữ)
@@ -462,95 +625,95 @@ function doPost(e) {
 // ============================================================================
 const RAW_INITIAL_STAFF_LIST = [
   // I. BAN GIÁM HIỆU / LÃNH ĐẠO (3)
-  { id: 101, name: 'Đào Văn Duẩn', birthYearExp: '1974/29', gender: 'Nam', role: 'Hiệu trưởng', code: 'VCQL 01/GD-THPT', dept: 'VAT_LY_CN', group: 0, catalogId: 'VT01_HT', isPrincipal: true, isParty: true, eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '', teachingPeriods: 0, extraPeriods: '15+3', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Quản lý toàn Trường (15t) + Dạy HĐTN-HN Khối 11 (01 lớp - 3t) = 18t', specialTask: 'Hiệu trưởng (15 tiết quy đổi); Dạy HĐTN-HN Khối 11 (01 lớp); phụ trách Tổ Vật lý - CN' },
-  { id: 60, name: 'Nguyễn Văn Nam', birthYearExp: '1981/21', gender: 'Nam', role: 'Phó Hiệu trưởng', code: 'VCQL 02/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT02_PHT_CM', isVicePrincipal: true, isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '12A2', teachingPeriods: 3, extraPeriods: '13', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Hóa học 12A2 (3t) + Phó Hiệu trưởng (13t) = 16t', specialTask: 'Phó Hiệu trưởng (13 tiết quy đổi); phụ trách Tổ Toán - Tin, Hóa - Sinh, Tổ hợp' },
-  { id: 21, name: 'Nguyễn Thị Nhàn', birthYearExp: '1977/26', gender: 'Nữ', role: 'Phó Hiệu trưởng', code: 'VCQL 02/GD-THPT', dept: 'NGU_VAN', group: 1, catalogId: 'VT02_PHT_CS', isVicePrincipal: true, isParty: true, eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '', teachingPeriods: 0, extraPeriods: '13+2+3', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Phó Hiệu trưởng (13t) + Tư vấn TL (2t) + Dạy HĐTN-HN Khối 11 (01 lớp - 3t) = 18t', specialTask: 'Phó Hiệu trưởng (13 tiết), Tư vấn TL (2 tiết), Dạy HĐTN-HN Khối 11 (01 lớp); phụ trách Ngữ văn, Tiếng Anh, Văn phòng' },
+  { id: 101, name: 'Đào Văn Duẩn', birthYearExp: '1974/29', gender: 'Nam', role: 'Hiệu trưởng', code: 'VCQL 01/GD-THPT', dept: 'VAT_LY_CN', group: 0, catalogId: 'VT01_HT', isPrincipal: true, isParty: true, eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Hoạt động trải nghiệm, hướng nghiệp: 11A2', teachingPeriods: 3, extraPeriods: '15', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Hoạt động trải nghiệm, hướng nghiệp (11A2 - 3t) + Hiệu trưởng (15t) = 18t', specialTask: 'Hiệu trưởng (15 tiết quy đổi); phụ trách Tổ Vật lý - CN' },
+  { id: 60, name: 'Nguyễn Văn Nam', birthYearExp: '1981/21', gender: 'Nam', role: 'Phó Hiệu trưởng', code: 'VCQL 02/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT02_PHT_CM', isVicePrincipal: true, isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: 'Hóa học: 12A2 | Chuyên đề Hóa học: 12A2', teachingPeriods: 3, extraPeriods: '13', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Hóa học (12A2 - 2t) + Chuyên đề Hóa học (12A2 - 1t) + Phó Hiệu trưởng (13t) = 16t', specialTask: 'Phó Hiệu trưởng (13 tiết quy đổi); phụ trách Tổ Toán - Tin, Hóa - Sinh, Tổ hợp' },
+  { id: 21, name: 'Nguyễn Thị Nhàn', birthYearExp: '1977/26', gender: 'Nữ', role: 'Phó Hiệu trưởng', code: 'VCQL 02/GD-THPT', dept: 'NGU_VAN', group: 1, catalogId: 'VT02_PHT_CS', isVicePrincipal: true, isParty: true, eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Hoạt động trải nghiệm, hướng nghiệp: 11A6', teachingPeriods: 3, extraPeriods: '13+2', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Hoạt động trải nghiệm, hướng nghiệp (11A6 - 3t) + Phó Hiệu trưởng (13t) + Tư vấn tâm lý (2t) = 18t', specialTask: 'Phó Hiệu trưởng (13 tiết), Tư vấn tâm lý (2 tiết); phụ trách Ngữ văn, Tiếng Anh, Văn phòng' },
 
   // II. TỔ CHUYÊN MÔN TOÁN - TIN (14)
-  { id: 1, name: 'Đỗ Hải Thu', birthYearExp: '1980/23', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '10A6, 12A7, 12A10; 11A5 (HKI)', teachingPeriods: 14, extraPeriods: '3', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Toán 10A6, 12A7, 12A10; 11A5 (HKI) (14t) + TTCM (3t) = 17t', specialTask: 'TTCM Toán - Tin (3 tiết)' },
-  { id: 14, name: 'GV mới (Tổ Toán - Tin)', birthYearExp: '', gender: '', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '10A10, 10A11, 11A8, 11A11', teachingPeriods: 15, extraPeriods: '0', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Toán 10A10, 10A11, 11A8, 11A11 (15t)', specialTask: 'Giảng dạy Toán khối 10, 11' },
-  { id: 5, name: 'Vũ Đức Đoàn', birthYearExp: '1982/22', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '10A8, 10A9, 11A4, 11A7', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Toán 10A8, 10A9, 11A4, 11A7 (16t)', specialTask: 'Giảng dạy Toán khối 10, 11' },
-  { id: 6, name: 'Đoàn Thị Hậu', birthYearExp: '1983/20', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '11A3, 11A9, 12A4, 12A5', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Toán 11A3, 11A9, 12A4, 12A5 (16t)', specialTask: 'Giảng dạy Toán & Ôn thi tốt nghiệp 12A4, 12A5' },
-  { id: 7, name: 'Tô Thị Huệ', birthYearExp: '1985/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A2', eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '10A2, 12A2, 12A8', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Toán 10A2, 12A2, 12A8 (12t) + GVCN 12A2 (4t) = 16t', specialTask: 'GVCN 12A2 (4t)' },
-  { id: 9, name: 'Trần Thị Minh Ngọc', birthYearExp: '1985/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '11A10, 12A1, 12A3', teachingPeriods: 12, extraPeriods: '2', totalPeriods: 14, contractType: 'Biên chế', teachingLoad: 'Toán 11A10, 12A1, 12A3 (12t) + Bồi dưỡng HSG (2t) = 14t', specialTask: 'Bồi dưỡng HSG Toán (2t)' },
-  { id: 10, name: 'Cao Thị Thắm', birthYearExp: '1988/16', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '11A1, 11A6, 12A6, 12A11', teachingPeriods: 15, extraPeriods: '0.5', totalPeriods: 15.5, contractType: 'Biên chế', teachingLoad: 'Toán 11A1, 11A6, 12A6, 12A11 (15t) + Rà soát Hồ sơ CM (0.5t) = 15.5t', specialTask: 'Rà soát Hồ sơ CM (0.5t)' },
-  { id: 2, name: 'Bùi Thị Thủy', birthYearExp: '1988/16', gender: 'Nữ', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '10A1', eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '10A1, 10A4, 11A2', teachingPeriods: 12, extraPeriods: '4+1', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Toán 10A1, 10A4, 11A2 (12t) + GVCN 10A1 (4t) + TPCM (1t) = 17t', specialTask: 'GVCN 10A1, TPCM (4+1t)' },
-  { id: 12, name: 'Trần Thanh Tùng', birthYearExp: '1989/13', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: '10A3, 10A5, 10A7, 12A9', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Toán 10A3, 10A5, 10A7, 12A9 (16t)', specialTask: 'Giảng dạy Toán & Ôn thi tốt nghiệp 12A9' },
-  { id: 4, name: 'Đặng Quang Bốn', birthYearExp: '1988/16', gender: 'Nam', role: 'Giáo viên (kiêm Giáo vụ)', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT11_GIAO_VU', isParty: false, eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A3, 10A4, 11A3, 12A3, 12A5 (10t) | AI: Từ 12A2 đến 12A5 (4t)', teachingPeriods: 14, extraPeriods: '4', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Tin học 10A3, 10A4, 11A3, 12A3, 12A5 (10t) + Giáo dục AI từ 12A2 đến 12A5 (4t) + Giáo vụ (4t) = 18t (Thực dạy: 14t/tuần)', specialTask: 'Giáo vụ (4 tiết/tuần); Giáo dục AI từ 12A2 đến 12A5 (4 tiết)' },
-  { id: 11, name: 'Nguyễn Thị Ngọc', birthYearExp: '1987/17', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A5, 10A11, 11A11, 12A10 (8t) | AI: 11A2, 12A6, 12A11 (3t) | Tr.N: 10A10 (3t)', teachingPeriods: 14, extraPeriods: '3+1+0.5', totalPeriods: 18.5, contractType: 'Biên chế', teachingLoad: 'Tin học 10A5, 10A11, 11A11, 12A10 (8t) + AI 11A2, 12A6, 12A11 (3t) + Tr.N 10A10 (3t) + Con nhỏ (3t) + CLB (1t) + Hồ sơ CM, KTNT (0.5t) = 18.5t (Thực dạy: 14t/tuần)', specialTask: 'Tr.N 10A10 (3t), Con nhỏ (3t/tuần), CLB (1t/tuần), Hồ sơ CM, KTNT (0.5t/tuần)' },
-  { id: 13, name: 'Nguyễn Thị Thanh', birthYearExp: '1990/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A2, 10A6, 11A4, 12A7, 12A11 (10t) | AI: Cả khối 10 (11t) | Tr.N: 12A1 (3t)', teachingPeriods: 22, extraPeriods: '0', totalPeriods: 24, contractType: 'Biên chế', teachingLoad: 'Tin học 10A2, 10A6, 11A4, 12A7, 12A11 (10t) + Giáo dục AI cả khối 10 (11t) + Tr.N 12A1 (3t) = 24t (Thực dạy: 22t/tuần)', specialTask: 'Giáo dục AI cả khối 10 (11 lớp), Tr.N 12A1 (3t)' },
-  { id: 3, name: 'Hoàng Quốc Việt', birthYearExp: '1985/18', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT09_CNTT', isDeputy: true, isParty: true, eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A1, 11A1, 12A1, 12A2 (8t) | AI: 11A1, 12A1, 12A7 đến 12A10 (6t)', teachingPeriods: 16, extraPeriods: '3+1+2', totalPeriods: 20, contractType: 'Biên chế', teachingLoad: 'Tin học 10A1, 11A1, 12A1, 12A2 (8t) + AI 11A1, 12A1, 12A7 đến 12A10 (6t) + CNTT (3t) + TPCM (1t) + HSG (2t) = 20t (Thực dạy: 16t/tuần)', specialTask: 'CNTT (3t/tuần), TPCM (1t/tuần), HSG (2t/tuần), Giáo dục AI 6 lớp' },
-  { id: 8, name: 'Đàm Thuý Vinh', birthYearExp: '1983/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A10', eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A10, 11A2, 12A4, 12A6 (8t) | AI: Khối 11 - Trừ 11A1 (9t)', teachingPeriods: 17, extraPeriods: '4', totalPeriods: 21, contractType: 'Biên chế', teachingLoad: 'Tin học 10A10, 11A2, 12A4, 12A6 (8t) + AI Khối 11 trừ 11A1 (9t) + GVCN 10A10 (4t) = 21t (Thực dạy: 17t/tuần)', specialTask: 'GVCN 10A10 (4 tiết/tuần); Giáo dục AI Khối 11 trừ 11A1 (9 lớp)' },
+  { id: 1, name: 'Đỗ Hải Thu', birthYearExp: '1980/23', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 10A6, 11A5, 12A7, 12A10 | Chuyên đề Toán: 10A6, 11A5, 12A7, 12A10', teachingPeriods: 16, extraPeriods: '3', totalPeriods: 19, contractType: 'Biên chế', teachingLoad: 'Toán (10A6, 11A5, 12A7, 12A10 - 12t) + Chuyên đề Toán (10A6, 11A5, 12A7, 12A10 - 4t) + TTCM (3t) = 19t', specialTask: 'TTCM Toán - Tin (3 tiết)' },
+  { id: 14, name: 'Doan Hoa', birthYearExp: '', gender: '', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 10A10, 10A11, 11A8, 11A11 | Chuyên đề Toán: 10A11, 11A8, 11A11', teachingPeriods: 15, extraPeriods: '0', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Toán (10A10, 10A11, 11A8, 11A11 - 12t) + Chuyên đề Toán (10A11, 11A8, 11A11 - 3t) = 15t', specialTask: 'Giảng dạy Toán & Chuyên đề Toán khối 10, 11' },
+  { id: 5, name: 'Vũ Đức Đoàn', birthYearExp: '1982/22', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 10A8, 10A9, 11A4, 11A7 | Chuyên đề Toán: 10A8, 10A9, 11A4, 11A7', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Toán (10A8, 10A9, 11A4, 11A7 - 12t) + Chuyên đề Toán (10A8, 10A9, 11A4, 11A7 - 4t) = 16t', specialTask: 'Giảng dạy Toán & Chuyên đề Toán khối 10, 11' },
+  { id: 6, name: 'Đoàn Thị Hậu', birthYearExp: '1983/20', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 11A3, 11A9, 12A4, 12A5 | Chuyên đề Toán: 11A3, 11A9, 12A4, 12A5', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Toán (11A3, 11A9, 12A4, 12A5 - 12t) + Chuyên đề Toán (11A3, 11A9, 12A4, 12A5 - 4t) = 16t', specialTask: 'Giảng dạy Toán, Chuyên đề Toán & Ôn thi tốt nghiệp 12A4, 12A5' },
+  { id: 7, name: 'Tô Thị Huệ', birthYearExp: '1985/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A2', eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 10A2, 12A2, 12A8 | Chuyên đề Toán: 10A2, 12A2, 12A8', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Toán (10A2, 12A2, 12A8 - 9t) + Chuyên đề Toán (10A2, 12A2, 12A8 - 3t) + GVCN 12A2 (4t) = 16t', specialTask: 'GVCN 12A2 (4 tiết)' },
+  { id: 9, name: 'Trần Thị Minh Ngọc', birthYearExp: '1985/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 11A10, 12A1, 12A3 | Chuyên đề Toán: 11A10, 12A1, 12A3', teachingPeriods: 12, extraPeriods: '2', totalPeriods: 14, contractType: 'Biên chế', teachingLoad: 'Toán (11A10, 12A1, 12A3 - 9t) + Chuyên đề Toán (11A10, 12A1, 12A3 - 3t) + Bồi dưỡng HSG Toán (2t) = 14t', specialTask: 'Bồi dưỡng HSG Toán (2 tiết)' },
+  { id: 10, name: 'Cao Thị Thắm', birthYearExp: '1988/16', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 11A1, 11A6, 12A6, 12A11 | Chuyên đề Toán: 11A1, 11A6, 12A6', teachingPeriods: 15, extraPeriods: '0.5', totalPeriods: 15.5, contractType: 'Biên chế', teachingLoad: 'Toán (11A1, 11A6, 12A6, 12A11 - 12t) + Chuyên đề Toán (11A1, 11A6, 12A6 - 3t) + Rà soát Hồ sơ CM (0.5t) = 15.5t', specialTask: 'Rà soát Hồ sơ CM (0.5 tiết)' },
+  { id: 2, name: 'Bùi Thị Thủy', birthYearExp: '1988/16', gender: 'Nữ', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '10A1', eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 10A1, 10A4, 11A2 | Chuyên đề Toán: 10A1, 10A4, 11A2', teachingPeriods: 12, extraPeriods: '4+1', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Toán (10A1, 10A4, 11A2 - 9t) + Chuyên đề Toán (10A1, 10A4, 11A2 - 3t) + GVCN 10A1 (4t) + Tổ phó CM (1t) = 17t', specialTask: 'GVCN 10A1 (4 tiết), Tổ phó CM (1 tiết)' },
+  { id: 12, name: 'Trần Thanh Tùng', birthYearExp: '1989/13', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Toán học', subject: 'Toán', teachingClasses: 'Toán: 10A3, 10A5, 10A7, 12A9 | Chuyên đề Toán: 10A3, 10A5, 10A7, 12A9', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Toán (10A3, 10A5, 10A7, 12A9 - 12t) + Chuyên đề Toán (10A3, 10A5, 10A7, 12A9 - 4t) = 16t', specialTask: 'Giảng dạy Toán, Chuyên đề Toán & Ôn thi tốt nghiệp 12A9' },
+  { id: 4, name: 'Đặng Quang Bốn', birthYearExp: '1988/16', gender: 'Nam', role: 'Giáo viên (kiêm Giáo vụ)', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT11_GIAO_VU', isParty: false, eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A3, 10A4, 11A3, 12A3, 12A5 | Chuyên đề Giáo dục AI: 12A2, 12A3, 12A4, 12A5, 12A6', teachingPeriods: 15, extraPeriods: '4', totalPeriods: 19, contractType: 'Biên chế', teachingLoad: 'Tin học (10A3, 10A4, 11A3, 12A3, 12A5 - 10t) + Chuyên đề Giáo dục AI (12A2, 12A3, 12A4, 12A5, 12A6 - 5t) + Giáo vụ (4t) = 19t', specialTask: 'Giáo vụ (4 tiết/tuần)' },
+  { id: 11, name: 'Nguyễn Thị Ngọc', birthYearExp: '1987/17', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A5, 10A11, 11A11, 12A10 | Chuyên đề Giáo dục AI: 10A9, 10A10, 10A11, 12A11 | Hoạt động trải nghiệm, hướng nghiệp: 10A10', teachingPeriods: 15, extraPeriods: '3+1+0.5', totalPeriods: 19.5, contractType: 'Biên chế', teachingLoad: 'Tin học (10A5, 10A11, 11A11, 12A10 - 8t) + Chuyên đề Giáo dục AI (10A9, 10A10, 10A11, 12A11 - 4t) + Hoạt động trải nghiệm, hướng nghiệp (10A10 - 3t) + Con nhỏ (3t) + CLB (1t) + Hồ sơ CM, KTNT (0.5t) = 19.5t', specialTask: 'Con nhỏ (3 tiết/tuần), CLB (1 tiết/tuần), Hồ sơ CM, KTNT (0.5 tiết/tuần)' },
+  { id: 13, name: 'Nguyễn Thị Thanh', birthYearExp: '1990/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A2, 10A6, 11A4, 12A7, 12A11 | Chuyên đề Giáo dục AI: 10A1, 10A2, 10A3, 10A4, 10A5, 10A6, 10A7, 10A8 | Hoạt động trải nghiệm, hướng nghiệp: 12A1', teachingPeriods: 21, extraPeriods: '0', totalPeriods: 21, contractType: 'Biên chế', teachingLoad: 'Tin học (10A2, 10A6, 11A4, 12A7, 12A11 - 10t) + Chuyên đề Giáo dục AI (10A1, 10A2, 10A3, 10A4, 10A5, 10A6, 10A7, 10A8 - 8t) + Hoạt động trải nghiệm, hướng nghiệp (12A1 - 3t) = 21t', specialTask: 'Giảng dạy Tin học, Chuyên đề Giáo dục AI (08 lớp K10) & HĐTN-HN (12A1)' },
+  { id: 3, name: 'Hoàng Quốc Việt', birthYearExp: '1985/18', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TOAN_TIN', group: 1, catalogId: 'VT09_CNTT', isDeputy: true, isParty: true, eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A1, 11A1, 12A1, 12A2 | Chuyên đề Giáo dục AI: 12A1, 12A7, 12A8, 12A9, 12A10', teachingPeriods: 13, extraPeriods: '3+1+2', totalPeriods: 19, contractType: 'Biên chế', teachingLoad: 'Tin học (10A1, 11A1, 12A1, 12A2 - 8t) + Chuyên đề Giáo dục AI (12A1, 12A7, 12A8, 12A9, 12A10 - 5t) + CNTT (3t) + Tổ phó CM (1t) + Bồi dưỡng HSG (2t) = 19t', specialTask: 'Phụ trách CNTT (3 tiết/tuần), Tổ phó CM (1 tiết/tuần), Bồi dưỡng HSG (2 tiết/tuần)' },
+  { id: 8, name: 'Đàm Thuý Vinh', birthYearExp: '1983/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TOAN_TIN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A10', eduLevel: 'Đại học Tin học', subject: 'Tin học', teachingClasses: 'Tin học: 10A10, 11A2, 12A4, 12A6 | Chuyên đề Giáo dục AI: 11A1, 11A2, 11A3, 11A4, 11A5, 11A6, 11A7, 11A8, 11A9, 11A10, 11A11', teachingPeriods: 19, extraPeriods: '4', totalPeriods: 23, contractType: 'Biên chế', teachingLoad: 'Tin học (10A10, 11A2, 12A4, 12A6 - 8t) + Chuyên đề Giáo dục AI (11A1, 11A2, 11A3, 11A4, 11A5, 11A6, 11A7, 11A8, 11A9, 11A10, 11A11 - 11t) + GVCN 10A10 (4t) = 23t', specialTask: 'GVCN 10A10 (4 tiết/tuần)' },
 
   // III. TỔ CHUYÊN MÔN VẬT LÝ - CÔNG NGHỆ (12)
-  { id: 40, name: 'Đoàn Văn Doanh', birthYearExp: '1981/22', gender: 'Nam', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'VAT_LY_CN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, homeroom: '10A6', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '10A6, 10A8, 11A6', teachingPeriods: 9, extraPeriods: '3+1+4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí 10A6, 10A8, 11A6 (9t) + TTCM (3t) + CLB Vật lí (1t) + GVCN 10A6 (4t) = 17t', specialTask: 'TTCM (3), CLB Vật lí (1), GVCN 10A6 (4)' },
-  { id: 46, name: 'Vũ Thị Minh Ngọc', birthYearExp: '1977/27', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A5', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '10A5, 11A5, 11A8', teachingPeriods: 9, extraPeriods: '4+3+0.2', totalPeriods: 16.2, contractType: 'Biên chế', teachingLoad: 'Vật lí 10A5, 11A5, 11A8 (9t) + GVCN 10A5 (4t) + HĐTN 11 (3t) + GDĐP (0.2t) = 16.2t', specialTask: 'GVCN 10A5 (4), HĐTN 11 (3), GDĐP (0.2)' },
-  { id: 41, name: 'Trần Văn Toan', birthYearExp: '1981/21', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A1', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '10A3, 12A1, 12A8', teachingPeriods: 9, extraPeriods: '2+4', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Vật lí 10A3, 12A1, 12A8 (9t) + Bồi dưỡng HSG (2t) + GVCN 12A1 (4t) = 15t', specialTask: 'Bồi dưỡng HSG (2), GVCN 12A1 (4)' },
-  { id: 43, name: 'Vũ Hữu Ích', birthYearExp: '1982/19', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A5', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '11A2, 12A5, 12A7', teachingPeriods: 8, extraPeriods: '4+1.5+3', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Vật lí 11A2, 12A5, 12A7 (8t) + GVCN 12A5 (4t) + Hồ sơ CM & TS (1.5t) + HĐTN 01 lớp (3t) = 16.5t', specialTask: 'GVCN 12A5 (4), Hồ sơ CM & TS (1.5), HĐTN 01 lớp (3)' },
-  { id: 42, name: 'Nguyễn Thị Bích', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A4', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '10A4, 10A9, 11A4', teachingPeriods: 9, extraPeriods: '4+1.5+1', totalPeriods: 15.5, contractType: 'Biên chế', teachingLoad: 'Vật lí 10A4, 10A9, 11A4 (9t) + GVCN 11A4 (4t) + Hồ sơ CM, TS (1.5t) + CLB (1t) = 15.5t', specialTask: 'GVCN 11A4 (4), Hồ sơ CM, TS (1.5), CLB (1)' },
-  { id: 49, name: 'Nguyễn Thị Phượng', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A9', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '11A3, 12A9, 12A10', teachingPeriods: 8, extraPeriods: '4+3+0.2', totalPeriods: 15.2, contractType: 'Biên chế', teachingLoad: 'Vật lí 11A3, 12A9, 12A10 (8t) + GVCN 12A9 (4t) + HĐTN 11 (3t) + GDĐP 11 (0.2t) = 15.2t', specialTask: 'GVCN 12A9 (4), HĐTN 11 (3), GDĐP 11 (0.2)' },
-  { id: 44, name: 'Đoàn Thị Mơ', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '10A7, 10A10, 11A10, 11A11', teachingPeriods: 10, extraPeriods: '6+0.5', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Vật lí 10A7, 10A10, 11A10, 11A11 (10t) + HĐTN 02 lớp (6t) + GDĐP 03 lớp (0.5t) = 16.5t', specialTask: 'HĐTN 02 lớp (6), GDĐP 03 lớp (0.5)' },
-  { id: 50, name: 'Nguyễn Lệ Thủy', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A1', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '11A1, 12A3, 12A6', teachingPeriods: 9, extraPeriods: '4+3+0.2', totalPeriods: 16.2, contractType: 'Biên chế', teachingLoad: 'Vật lí 11A1, 12A3, 12A6 (9t) + GVCN 11A1 (4t) + HĐTN 01 lớp (3t) + GDĐP (0.2t) = 16.2t', specialTask: 'GVCN 11A1 (4), HĐTN 01 lớp (3), GDĐP (0.2)' },
-  { id: 45, name: 'Trần Thị Ngân', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A9', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '10A2, 11A7, 11A9', teachingPeriods: 9, extraPeriods: '4+3+0.2', totalPeriods: 16.2, contractType: 'Biên chế', teachingLoad: 'Vật lí 10A2, 11A7, 11A9 (9t) + GVCN 11A9 (4t) + HĐTN 01 lớp (3t) + GDĐP (0.2t) = 16.2t', specialTask: 'GVCN 11A9 (4), HĐTN 01 lớp (3), GDĐP (0.2)' },
-  { id: 51, name: 'Trần Thị Xuyến', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '12A2', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: '10A1, 12A2, 12A4', teachingPeriods: 9, extraPeriods: '4+3+0.2', totalPeriods: 16.2, contractType: 'Biên chế', teachingLoad: 'Vật lí 10A1, 12A2, 12A4 (9t) + GVCN 12A2 (4t) + HĐTN 01 lớp (3t) + GDĐP (0.2t) = 16.2t', specialTask: 'GVCN 12A2 (4), HĐTN 01 lớp (3), GDĐP (0.2)' },
-  { id: 47, name: 'Đoàn Văn Ngư', birthYearExp: '1984/18', gender: 'Nam', role: 'Giáo viên (Bí thư Đoàn)', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT07_BI_THU', isParty: true, eduLevel: 'Đại học Kỹ thuật CN', subject: 'Công nghệ', teachingClasses: '12A9, 12A10', teachingPeriods: 4, extraPeriods: '14.5', totalPeriods: 18.5, contractType: 'Biên chế', teachingLoad: 'Công nghệ 12A9, 12A10 (4t) + Bí thư Đoàn trường (14.5t) = 18.5t', specialTask: 'Bí thư Đoàn trường (14.5 tiết)' },
-  { id: 48, name: 'Đoàn Thị Phương', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Kỹ thuật CN', subject: 'Công nghệ', teachingClasses: '10A7,8,9,10; 11A9,10,11; 12A8', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Công nghệ 10A7,8,9,10; 11A9,10,11; 12A8 (16t)', specialTask: 'Giảng dạy Công nghệ KTCN khối 10, 11, 12' },
+  { id: 40, name: 'Đoàn Văn Doanh', birthYearExp: '1981/22', gender: 'Nam', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'VAT_LY_CN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, homeroom: '10A6', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A6, 10A8, 11A6 | Chuyên đề Vật lí: 10A6, 10A8, 11A6', teachingPeriods: 9, extraPeriods: '3+1+4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A6, 10A8, 11A6 - 6t) + Chuyên đề Vật lí (10A6, 10A8, 11A6 - 3t) + TTCM (3t) + CLB Vật lí (1t) + GVCN 10A6 (4t) = 17t', specialTask: 'TTCM (3 tiết), CLB Vật lí (1 tiết), GVCN 10A6 (4 tiết)' },
+  { id: 46, name: 'Vũ Thị Minh Ngọc', birthYearExp: '1977/27', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A5', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A5, 11A5, 11A8 | Chuyên đề Vật lí: 10A5, 11A5, 11A8 | Hoạt động trải nghiệm, hướng nghiệp: 11A4 | Giáo dục địa phương: 11A1', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A5, 11A5, 11A8 - 6t) + Chuyên đề Vật lí (10A5, 11A5, 11A8 - 3t) + Hoạt động trải nghiệm, hướng nghiệp (11A4 - 3t) + Giáo dục địa phương (11A1 - 1t) + GVCN 10A5 (4t) = 17t', specialTask: 'GVCN 10A5 (4 tiết)' },
+  { id: 41, name: 'Trần Văn Toan', birthYearExp: '1981/21', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A1', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A3, 12A1, 12A8 | Chuyên đề Vật lí: 10A3, 12A1, 12A8 | Giáo dục địa phương: 11A2', teachingPeriods: 10, extraPeriods: '2+4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A3, 12A1, 12A8 - 6t) + Chuyên đề Vật lí (10A3, 12A1, 12A8 - 3t) + Giáo dục địa phương (11A2 - 1t) + Bồi dưỡng HSG (2t) + GVCN 12A1 (4t) = 16t', specialTask: 'Bồi dưỡng HSG Vật lí (2 tiết), GVCN 12A1 (4 tiết)' },
+  { id: 43, name: 'Vũ Hữu Ích', birthYearExp: '1982/19', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A5', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 11A2, 12A5, 12A7 | Chuyên đề Vật lí: 11A2, 12A5 | Hoạt động trải nghiệm, hướng nghiệp: 11A7 | Giáo dục địa phương: 11A4', teachingPeriods: 12, extraPeriods: '4+1.5', totalPeriods: 17.5, contractType: 'Biên chế', teachingLoad: 'Vật lí (11A2, 12A5, 12A7 - 6t) + Chuyên đề Vật lí (11A2, 12A5 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (11A7 - 3t) + Giáo dục địa phương (11A4 - 1t) + GVCN 12A5 (4t) + Hồ sơ CM & TS (1.5t) = 17.5t', specialTask: 'GVCN 12A5 (4 tiết), Hồ sơ CM & TS (1.5 tiết)' },
+  { id: 42, name: 'Nguyễn Thị Bích', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A4', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A4, 10A9, 11A4 | Chuyên đề Vật lí: 10A4, 10A9, 11A4 | Giáo dục địa phương: 11A3', teachingPeriods: 10, extraPeriods: '4+1.5+1', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A4, 10A9, 11A4 - 6t) + Chuyên đề Vật lí (10A4, 10A9, 11A4 - 3t) + Giáo dục địa phương (11A3 - 1t) + GVCN 11A4 (4t) + Hồ sơ CM, TS (1.5t) + CLB (1t) = 16.5t', specialTask: 'GVCN 11A4 (4 tiết), Hồ sơ CM, TS (1.5 tiết), CLB (1 tiết)' },
+  { id: 49, name: 'Nguyễn Thị Phượng', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A9', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 11A3, 12A9, 12A10 | Chuyên đề Vật lí: 11A3, 12A9 | Hoạt động trải nghiệm, hướng nghiệp: 11A11 | Giáo dục địa phương: 11A5', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Vật lí (11A3, 12A9, 12A10 - 6t) + Chuyên đề Vật lí (11A3, 12A9 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (11A11 - 3t) + Giáo dục địa phương (11A5 - 1t) + GVCN 12A9 (4t) = 16t', specialTask: 'GVCN 12A9 (4 tiết)' },
+  { id: 44, name: 'Đoàn Thị Mơ', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A7, 10A10, 11A10, 11A11 | Chuyên đề Vật lí: 10A7, 11A10 | Hoạt động trải nghiệm, hướng nghiệp: 11A1, 11A3 | Giáo dục địa phương: 11A7, 11A8, 11A11', teachingPeriods: 19, extraPeriods: '0', totalPeriods: 19, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A7, 10A10, 11A10, 11A11 - 8t) + Chuyên đề Vật lí (10A7, 11A10 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (11A1, 11A3 - 6t) + Giáo dục địa phương (11A7, 11A8, 11A11 - 3t) = 19t', specialTask: 'Giảng dạy Vật lí, Chuyên đề Vật lí, HĐTN-HN (11A1, 11A3) & Giáo dục địa phương (11A7, 11A8, 11A11)' },
+  { id: 50, name: 'Nguyễn Lệ Thủy', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A1', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 11A1, 12A3, 12A6 | Chuyên đề Vật lí: 11A1, 12A3, 12A6 | Hoạt động trải nghiệm, hướng nghiệp: 11A9 | Giáo dục địa phương: 11A6', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (11A1, 12A3, 12A6 - 6t) + Chuyên đề Vật lí (11A1, 12A3, 12A6 - 3t) + Hoạt động trải nghiệm, hướng nghiệp (11A9 - 3t) + Giáo dục địa phương (11A6 - 1t) + GVCN 11A1 (4t) = 17t', specialTask: 'GVCN 11A1 (4 tiết)' },
+  { id: 45, name: 'Trần Thị Ngân', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A9', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A2, 11A7, 11A9 | Chuyên đề Vật lí: 10A2, 11A7, 11A9 | Hoạt động trải nghiệm, hướng nghiệp: 11A8 | Giáo dục địa phương: 11A9', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A2, 11A7, 11A9 - 6t) + Chuyên đề Vật lí (10A2, 11A7, 11A9 - 3t) + Hoạt động trải nghiệm, hướng nghiệp (11A8 - 3t) + Giáo dục địa phương (11A9 - 1t) + GVCN 11A9 (4t) = 17t', specialTask: 'GVCN 11A9 (4 tiết)' },
+  { id: 51, name: 'Trần Thị Xuyến', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '12A2', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A1, 12A2, 12A4 | Chuyên đề Vật lí: 10A1, 12A2, 12A4 | Hoạt động trải nghiệm, hướng nghiệp: 11A10 | Giáo dục địa phương: 11A10', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A1, 12A2, 12A4 - 6t) + Chuyên đề Vật lí (10A1, 12A2, 12A4 - 3t) + Hoạt động trải nghiệm, hướng nghiệp (11A10 - 3t) + Giáo dục địa phương (11A10 - 1t) + GVCN 12A2 (4t) = 17t', specialTask: 'GVCN 12A2 (4 tiết)' },
+  { id: 47, name: 'Đoàn Văn Ngư', birthYearExp: '1984/18', gender: 'Nam', role: 'Giáo viên (Bí thư Đoàn)', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT07_BI_THU', isParty: true, eduLevel: 'Đại học Kỹ thuật CN', subject: 'Công nghệ', teachingClasses: 'Công nghệ: 12A9, 12A10', teachingPeriods: 4, extraPeriods: '14.5', totalPeriods: 18.5, contractType: 'Biên chế', teachingLoad: 'Công nghệ (12A9, 12A10 - 4t) + Bí thư Đoàn trường (14.5t) = 18.5t', specialTask: 'Bí thư Đoàn trường (14.5 tiết)' },
+  { id: 48, name: 'Đoàn Thị Phương', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Kỹ thuật CN', subject: 'Công nghệ', teachingClasses: 'Công nghệ: 10A7, 10A8, 10A9, 10A10, 11A9, 11A10, 11A11, 12A8', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Công nghệ (10A7, 10A8, 10A9, 10A10, 11A9, 11A10, 11A11, 12A8 - 16t)', specialTask: 'Giảng dạy Công nghệ khối 10, 11, 12' },
 
   // IV. TỔ CHUYÊN MÔN HÓA - SINH (12)
-  { id: 52, name: 'Trần Thị Dừa', birthYearExp: '1988/16', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '10A2, 10A8, 11A3, 11A9', teachingPeriods: 12, extraPeriods: '3+2', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Hóa học 10A2, 10A8, 11A3, 11A9 (12t) + TTCM (3t) + Tư vấn tâm lý (2t) = 17t', specialTask: 'TTCM (3), Tư vấn tâm lý (2)' },
-  { id: 57, name: 'Triệu Thị Hảo', birthYearExp: '1988/16', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A8', eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '10A3, 10A11, 11A8, 11A10', teachingPeriods: 11, extraPeriods: '4', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Hóa học 10A3, 10A11, 11A8, 11A10 (11t) + GVCN 11A8 (4t) = 15t', specialTask: 'GVCN 11A8 (4)' },
-  { id: 56, name: 'Trần Thị Dung', birthYearExp: '1987/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A3', eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '10A1, 10A9, 12A3, 12A6', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Hóa học 10A1, 10A9, 12A3, 12A6 (12t) + GVCN 12A3 (4t) = 16t', specialTask: 'GVCN 12A3 (4)' },
-  { id: 59, name: 'Trương Thị Nga', birthYearExp: '1990/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A5', eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '11A1, 11A5, 12A5, 12A9', teachingPeriods: 12, extraPeriods: '4+2', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Hóa học 11A1, 11A5, 12A5, 12A9 (12t) + GVCN 11A5 (4t) + Khởi nghiệp (2t) = 18t', specialTask: 'GVCN 11A5 (4), Khởi nghiệp (2)' },
-  { id: 61, name: 'Trần Văn Ngọc', birthYearExp: '1987/17', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '10A4, 10A7, 12A1, 12A7, 12A11', teachingPeriods: 14, extraPeriods: '2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Hóa học 10A4, 10A7, 12A1, 12A7, 12A11 (14t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'Bồi dưỡng HSG Hóa học (2)' },
-  { id: 54, name: 'Vũ Ngọc Ánh', birthYearExp: '1985/19', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '11A2, 11A7, 12A4, 12A8', teachingPeriods: 12, extraPeriods: '3', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Hóa học 11A2, 11A7, 12A4, 12A8 (12t) + Dạy HĐTN-HN 10A10 (3t) = 15t', specialTask: 'Dạy HĐTN-HN 10A10 (3)' },
-  { id: 55, name: 'Hoàng Văn Đoàn', birthYearExp: '1984/18', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: '10A5, 10A6, 11A4, 11A6', teachingPeriods: 12, extraPeriods: '3', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Hóa học 10A5, 10A6, 11A4, 11A6 (12t) + Dạy HĐTN-HN 10A9 (3t) = 15t', specialTask: 'Dạy HĐTN-HN 10A9 (3)' },
-  { id: 53, name: 'Trần Văn Chiêm', birthYearExp: '1977/25', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: '10A1, 10A5, 12A2, 12A5', teachingPeriods: 8, extraPeriods: '1+6+0.4', totalPeriods: 15.4, contractType: 'Biên chế', teachingLoad: 'Sinh học 10A1, 10A5, 12A2, 12A5 (8t) + Tổ phó CM (1t) + HĐTN 02 lớp (6t) + GDĐP 12 (0.4t) = 15.4t', specialTask: 'Tổ phó CM (1), HĐTN 02 lớp (6), GDĐP 12 (0.4)' },
-  { id: 64, name: 'Trần Thị Tho', birthYearExp: '1982/22', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A2', eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: '11A2, 11A4, 12A1, 12A7', teachingPeriods: 9, extraPeriods: '4+2', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Sinh học 11A2, 11A4, 12A1, 12A7 (9t) + GVCN 11A2 (4t) + Bồi dưỡng HSG (2t) = 15t', specialTask: 'GVCN 11A2 (4), Bồi dưỡng HSG (2)' },
-  { id: 58, name: 'Đặng Thị Huệ', birthYearExp: '1983/21', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A4', eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: '10A4, 10A6, 12A3, 12A4, 12A6', teachingPeriods: 10, extraPeriods: '4+0.5', totalPeriods: 14.5, contractType: 'Biên chế', teachingLoad: 'Sinh học 10A4, 10A6, 12A3, 12A4, 12A6 (10t) + GVCN 10A4 (4t) + Hồ sơ CM (0.5t) = 14.5t', specialTask: 'GVCN 10A4 (4), Hồ sơ CM (0.5)' },
-  { id: 63, name: 'Nguyễn Như Quỳnh', birthYearExp: '1983/20', gender: 'Nữ', role: 'Giáo viên (kiêm Tư vấn HS)', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT10_TU_VAN_HS', isParty: false, homeroom: '10A2', eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: '10A2, 10A3, 11A1, 11A3', teachingPeriods: 8, extraPeriods: '4+2+1+2', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Sinh học 10A2, 10A3, 11A1, 11A3 (8t) + GVCN 10A2 (4t) + TVTL (2t) + HSTS (1t) + KHKT (2t) = 17t', specialTask: 'GVCN 10A2 (4), TVTL (2), HSTS (1), KHKT (2)' },
-  { id: 62, name: 'Vũ Thị Nhàn', birthYearExp: '1984/5', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: '11A5, 11A7, 11A8', teachingPeriods: 6, extraPeriods: '6+1.5+0.5', totalPeriods: 14, contractType: 'Biên chế', teachingLoad: 'Sinh học 11A5, 11A7, 11A8 (6t) + HĐTN 02 lớp (6t) + GDĐP 10 lớp (1.5t) + Hồ sơ CM (0.5t) = 14t', specialTask: 'HĐTN 02 lớp (6), GDĐP 10 lớp (1.5), Hồ sơ CM (0.5)' },
+  { id: 52, name: 'Trần Thị Dừa', birthYearExp: '1988/16', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: 'Hóa học: 10A2, 10A8, 11A3, 11A9 | Chuyên đề Hóa học: 10A2, 10A8, 11A3, 11A9', teachingPeriods: 12, extraPeriods: '3+2', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Hóa học (10A2, 10A8, 11A3, 11A9 - 8t) + Chuyên đề Hóa học (10A2, 10A8, 11A3, 11A9 - 4t) + TTCM (3t) + Tư vấn tâm lý (2t) = 17t', specialTask: 'TTCM (3 tiết), Tư vấn tâm lý (2 tiết)' },
+  { id: 57, name: 'Triệu Thị Hảo', birthYearExp: '1988/16', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A8', eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: 'Hóa học: 10A3, 10A11, 11A8, 11A10 | Chuyên đề Hóa học: 10A3, 11A8, 11A10', teachingPeriods: 11, extraPeriods: '4', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Hóa học (10A3, 10A11, 11A8, 11A10 - 8t) + Chuyên đề Hóa học (10A3, 11A8, 11A10 - 3t) + GVCN 11A8 (4t) = 15t', specialTask: 'GVCN 11A8 (4 tiết)' },
+  { id: 56, name: 'Trần Thị Dung', birthYearExp: '1987/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A3', eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: 'Hóa học: 10A1, 10A9, 12A3, 12A6 | Chuyên đề Hóa học: 10A1, 10A9, 12A3, 12A6', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Hóa học (10A1, 10A9, 12A3, 12A6 - 8t) + Chuyên đề Hóa học (10A1, 10A9, 12A3, 12A6 - 4t) + GVCN 12A3 (4t) = 16t', specialTask: 'GVCN 12A3 (4 tiết)' },
+  { id: 59, name: 'Trương Thị Nga', birthYearExp: '1990/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A5', eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: 'Hóa học: 11A1, 11A5, 12A5, 12A9 | Chuyên đề Hóa học: 11A1, 11A5, 12A5, 12A9', teachingPeriods: 12, extraPeriods: '4+2', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Hóa học (11A1, 11A5, 12A5, 12A9 - 8t) + Chuyên đề Hóa học (11A1, 11A5, 12A5, 12A9 - 4t) + GVCN 11A5 (4t) + Khởi nghiệp (2t) = 18t', specialTask: 'GVCN 11A5 (4 tiết), Hướng dẫn Khởi nghiệp (2 tiết)' },
+  { id: 61, name: 'Trần Văn Ngọc', birthYearExp: '1987/17', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: 'Hóa học: 10A4, 10A7, 12A1, 12A7, 12A11 | Chuyên đề Hóa học: 10A4, 10A7, 12A1, 12A7', teachingPeriods: 14, extraPeriods: '2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Hóa học (10A4, 10A7, 12A1, 12A7, 12A11 - 10t) + Chuyên đề Hóa học (10A4, 10A7, 12A1, 12A7 - 4t) + Bồi dưỡng HSG Hóa học (2t) = 16t', specialTask: 'Bồi dưỡng HSG Hóa học (2 tiết)' },
+  { id: 54, name: 'Vũ Ngọc Ánh', birthYearExp: '1985/19', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: 'Hóa học: 11A2, 11A7, 12A4, 12A8 | Chuyên đề Hóa học: 11A2, 11A7, 12A4, 12A8 | Hoạt động trải nghiệm, hướng nghiệp: 10A11', teachingPeriods: 15, extraPeriods: '0', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Hóa học (11A2, 11A7, 12A4, 12A8 - 8t) + Chuyên đề Hóa học (11A2, 11A7, 12A4, 12A8 - 4t) + Hoạt động trải nghiệm, hướng nghiệp (10A11 - 3t) = 15t', specialTask: 'Giảng dạy Hóa học, Chuyên đề Hóa học & HĐTN-HN (10A11)' },
+  { id: 55, name: 'Hoàng Văn Đoàn', birthYearExp: '1984/18', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Hóa học', subject: 'Hóa học', teachingClasses: 'Hóa học: 10A5, 10A6, 11A4, 11A6 | Chuyên đề Hóa học: 10A5, 10A6, 11A4, 11A6 | Hoạt động trải nghiệm, hướng nghiệp: 10A9', teachingPeriods: 15, extraPeriods: '0', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Hóa học (10A5, 10A6, 11A4, 11A6 - 8t) + Chuyên đề Hóa học (10A5, 10A6, 11A4, 11A6 - 4t) + Hoạt động trải nghiệm, hướng nghiệp (10A9 - 3t) = 15t', specialTask: 'Giảng dạy Hóa học, Chuyên đề Hóa học & HĐTN-HN (10A9)' },
+  { id: 53, name: 'Trần Văn Chiêm', birthYearExp: '1977/25', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'HOA_SINH', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: 'Sinh học: 10A1, 10A5, 12A2, 12A5 | Hoạt động trải nghiệm, hướng nghiệp: 12A5, 12A6', teachingPeriods: 14, extraPeriods: '1', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Sinh học (10A1, 10A5, 12A2, 12A5 - 8t) + Hoạt động trải nghiệm, hướng nghiệp (12A5, 12A6 - 6t) + Tổ phó CM (1t) = 15t', specialTask: 'Tổ phó CM (1 tiết)' },
+  { id: 64, name: 'Trần Thị Tho', birthYearExp: '1982/22', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A2', eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: 'Sinh học: 11A2, 11A4, 12A1, 12A7 | Chuyên đề Sinh học: 12A7', teachingPeriods: 9, extraPeriods: '4+2', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Sinh học (11A2, 11A4, 12A1, 12A7 - 8t) + Chuyên đề Sinh học (12A7 - 1t) + GVCN 11A2 (4t) + Bồi dưỡng HSG (2t) = 15t', specialTask: 'GVCN 11A2 (4 tiết), Bồi dưỡng HSG Sinh học (2 tiết)' },
+  { id: 58, name: 'Đặng Thị Huệ', birthYearExp: '1983/21', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A4', eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: 'Sinh học: 10A4, 10A6, 12A3, 12A4, 12A6', teachingPeriods: 10, extraPeriods: '4+0.5', totalPeriods: 14.5, contractType: 'Biên chế', teachingLoad: 'Sinh học (10A4, 10A6, 12A3, 12A4, 12A6 - 10t) + GVCN 10A4 (4t) + Hồ sơ CM (0.5t) = 14.5t', specialTask: 'GVCN 10A4 (4 tiết), Hồ sơ CM (0.5 tiết)' },
+  { id: 63, name: 'Nguyễn Như Quỳnh', birthYearExp: '1983/20', gender: 'Nữ', role: 'Giáo viên (kiêm Tư vấn HS)', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT10_TU_VAN_HS', isParty: false, homeroom: '10A2', eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: 'Sinh học: 10A2, 10A3, 11A1, 11A3', teachingPeriods: 8, extraPeriods: '4+2+1+2', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Sinh học (10A2, 10A3, 11A1, 11A3 - 8t) + GVCN 10A2 (4t) + Tư vấn tâm lý (2t) + HSTS (1t) + KHKT (2t) = 17t', specialTask: 'GVCN 10A2 (4 tiết), Tư vấn tâm lý (2 tiết), HSTS (1 tiết), KHKT (2 tiết)' },
+  { id: 62, name: 'Vũ Thị Nhàn', birthYearExp: '1984/5', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'HOA_SINH', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Sinh học', subject: 'Sinh học', teachingClasses: 'Sinh học: 11A5, 11A7, 11A8 | Hoạt động trải nghiệm, hướng nghiệp: 12A4, 12A10', teachingPeriods: 12, extraPeriods: '0.5', totalPeriods: 12.5, contractType: 'Biên chế', teachingLoad: 'Sinh học (11A5, 11A7, 11A8 - 6t) + Hoạt động trải nghiệm, hướng nghiệp (12A4, 12A10 - 6t) + Hồ sơ CM (0.5t) = 12.5t', specialTask: 'Hồ sơ CM (0.5 tiết)' },
 
   // V. TỔ CHUYÊN MÔN NGỮ VĂN (11)
-  { id: 20, name: 'Trần Thị Thìn', birthYearExp: '1978/26', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'NGU_VAN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, homeroom: '12A6', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '11A7, 12A2, 12A6', teachingPeriods: 9, extraPeriods: '3+4+2+0.2', totalPeriods: 18.2, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 11A7, 12A2, 12A6 (9t) + TTCM (3t) + GVCN 12A6 (4t) + KHKT (2t) + GDĐP (0.2t) = 18.2t', specialTask: 'TTCM (3), GVCN 12A6 (4), KHKT (2), GDĐP (0.2)' },
-  { id: 22, name: 'Mai Thu Đông', birthYearExp: '1971/28', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '11A5, 11A8, 11A9', teachingPeriods: 9, extraPeriods: '6', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 11A5, 11A8, 11A9 (9t) + Dạy HĐTN-HN (10A4, 10A5) (6t) = 15t', specialTask: 'Dạy HĐTN-HN (10A4, 10A5) (6t)' },
-  { id: 30, name: 'Lê Thị Ánh Tuyết', birthYearExp: '1977/27', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A7', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '10A4, 10A7, 12A5', teachingPeriods: 9, extraPeriods: '4+2', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 10A4, 10A7, 12A5 (9t) + GVCN 10A7 (4t) + GDĐP 08 lớp (2t) = 15t', specialTask: 'GVCN 10A7 (4), GDĐP 08 lớp (2)' },
-  { id: 28, name: 'Trần Thị Xuân Nhiệm', birthYearExp: '1977/27', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A7', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '10A1, 10A8, 12A7', teachingPeriods: 9, extraPeriods: '4+1+1.8', totalPeriods: 15.8, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 10A1, 10A8, 12A7 (9t) + GVCN 12A7 (4t) + CLB (1t) + GDĐP 07 lớp (1.8t) = 15.8t', specialTask: 'GVCN 12A7 (4), CLB (1), GDĐP 07 lớp (1.8)' },
-  { id: 25, name: 'Vũ Thị Hoài', birthYearExp: '1978/24', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A9', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '10A9, 12A8, 12A10', teachingPeriods: 10, extraPeriods: '4+1.5', totalPeriods: 15.5, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 10A9, 12A8, 12A10 (10t) + GVCN 10A9 (4t) + GDĐP 06 lớp (1.5t) = 15.5t', specialTask: 'GVCN 10A9 (4), GDĐP 06 lớp (1.5)' },
-  { id: 31, name: 'Nguyễn Thị Vân', birthYearExp: '1979/24', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A11', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '10A6, 12A1, 12A11', teachingPeriods: 10, extraPeriods: '4+2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 10A6, 12A1, 12A11 (10t) + GVCN 12A11 (4t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'GVCN 12A11 (4), Bồi dưỡng HSG (2)' },
-  { id: 29, name: 'Lương Thị Phương', birthYearExp: '1981/20', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '10A3, 10A5, 11A1', teachingPeriods: 9, extraPeriods: '6+1+0.5', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 10A3, 10A5, 11A1 (9t) + HĐTN (10A1, 10A3) (6t) + HSTS (1t) + Hồ sơ CM (0.5t) = 16.5t', specialTask: 'HĐTN (10A1, 10A3) (6), HSTS (1), Hồ sơ CM (0.5)' },
-  { id: 27, name: 'Trần Thị Khánh Linh', birthYearExp: '1981/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A3', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '10A2, 10A10, 11A3', teachingPeriods: 9, extraPeriods: '4+1.5', totalPeriods: 14.5, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 10A2, 10A10, 11A3 (9t) + GVCN 11A3 (4t) + GDĐP 06 lớp (1.5t) = 14.5t', specialTask: 'GVCN 11A3 (4), GDĐP 06 lớp (1.5)' },
-  { id: 24, name: 'Nguyễn Thị Hoa', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A10', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '11A2, 11A10, 12A4', teachingPeriods: 9, extraPeriods: '4+3+0.5', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 11A2, 11A10, 12A4 (9t) + GVCN 11A10 (4t) + HĐTN (10A2) (3t) + Hồ sơ CM (0.5t) = 16.5t', specialTask: 'GVCN 11A10 (4), HĐTN (10A2) (3), Hồ sơ CM (0.5)' },
-  { id: 26, name: 'Lê Kiêm Huyền', birthYearExp: '1989/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A11', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: '11A4, 11A6, 11A11', teachingPeriods: 10, extraPeriods: '4+1+0.8', totalPeriods: 15.8, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 11A4, 11A6, 11A11 (10t) + GVCN 11A11 (4t) + HSTS (1t) + GDĐP 03 lớp (0.8t) = 15.8t', specialTask: 'GVCN 11A11 (4), HSTS (1), GDĐP 03 lớp (0.8)' },
-  { id: 23, name: 'Vũ Thị Hiền', birthYearExp: '1992/12', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A11', eduLevel: 'Đại học Ngữ văn', subject: 'Ngữ văn', teachingClasses: '10A11, 12A3, 12A9', teachingPeriods: 10, extraPeriods: '4+2+0.5', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Ngữ văn 10A11, 12A3, 12A9 (10t) + GVCN 10A11 (4t) + Tư vấn tâm lý (2t) + GDĐP 02 lớp (0.5t) = 16.5t', specialTask: 'GVCN 10A11 (4), Tư vấn tâm lý (2), GDĐP 02 lớp (0.5)' },
+  { id: 20, name: 'Trần Thị Thìn', birthYearExp: '1978/26', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'NGU_VAN', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, homeroom: '12A6', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 11A7, 12A2, 12A6', teachingPeriods: 9, extraPeriods: '3+4+2', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (11A7, 12A2, 12A6 - 9t) + TTCM (3t) + GVCN 12A6 (4t) + KHKT (2t) = 18t', specialTask: 'TTCM (3 tiết), GVCN 12A6 (4 tiết), KHKT (2 tiết)' },
+  { id: 22, name: 'Mai Thu Đông', birthYearExp: '1971/28', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 11A5, 11A8, 11A9 | Hoạt động trải nghiệm, hướng nghiệp: 10A4, 10A5', teachingPeriods: 15, extraPeriods: '0', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (11A5, 11A8, 11A9 - 9t) + Hoạt động trải nghiệm, hướng nghiệp (10A4, 10A5 - 6t) = 15t', specialTask: 'Giảng dạy Ngữ văn & HĐTN-HN (10A4, 10A5)' },
+  { id: 30, name: 'Lê Thị Ánh Tuyết', birthYearExp: '1977/27', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A7', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 10A4, 10A7, 12A5', teachingPeriods: 9, extraPeriods: '4', totalPeriods: 13, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (10A4, 10A7, 12A5 - 9t) + GVCN 10A7 (4t) = 13t', specialTask: 'GVCN 10A7 (4 tiết)' },
+  { id: 28, name: 'Trần Thị Xuân Nhiệm', birthYearExp: '1977/27', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A7', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 10A1, 10A8, 12A7', teachingPeriods: 9, extraPeriods: '4+1', totalPeriods: 14, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (10A1, 10A8, 12A7 - 9t) + GVCN 12A7 (4t) + CLB (1t) = 14t', specialTask: 'GVCN 12A7 (4 tiết), Phụ trách CLB (1 tiết)' },
+  { id: 25, name: 'Vũ Thị Hoài', birthYearExp: '1978/24', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A9', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 10A9, 12A8, 12A10 | Chuyên đề Ngữ văn: 12A10', teachingPeriods: 10, extraPeriods: '4', totalPeriods: 14, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (10A9, 12A8, 12A10 - 9t) + Chuyên đề Ngữ văn (12A10 - 1t) + GVCN 10A9 (4t) = 14t', specialTask: 'GVCN 10A9 (4 tiết)' },
+  { id: 31, name: 'Nguyễn Thị Vân', birthYearExp: '1979/24', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A11', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 10A6, 12A1, 12A11 | Chuyên đề Ngữ văn: 12A11', teachingPeriods: 10, extraPeriods: '4+2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (10A6, 12A1, 12A11 - 9t) + Chuyên đề Ngữ văn (12A11 - 1t) + GVCN 12A11 (4t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'GVCN 12A11 (4 tiết), Bồi dưỡng HSG Ngữ văn (2 tiết)' },
+  { id: 29, name: 'Lương Thị Phương', birthYearExp: '1981/20', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 10A3, 10A5, 11A1 | Hoạt động trải nghiệm, hướng nghiệp: 10A1, 10A3', teachingPeriods: 15, extraPeriods: '1+0.5', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (10A3, 10A5, 11A1 - 9t) + Hoạt động trải nghiệm, hướng nghiệp (10A1, 10A3 - 6t) + HSTS (1t) + Hồ sơ CM (0.5t) = 16.5t', specialTask: 'HSTS (1 tiết), Hồ sơ CM (0.5 tiết)' },
+  { id: 27, name: 'Trần Thị Khánh Linh', birthYearExp: '1981/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A3', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 10A2, 10A10, 11A3 | Chuyên đề Ngữ văn: 10A10 | Hoạt động trải nghiệm, hướng nghiệp: 12A2', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (10A2, 10A10, 11A3 - 9t) + Chuyên đề Ngữ văn (10A10 - 1t) + Hoạt động trải nghiệm, hướng nghiệp (12A2 - 3t) + GVCN 11A3 (4t) = 17t', specialTask: 'GVCN 11A3 (4 tiết)' },
+  { id: 24, name: 'Nguyễn Thị Hoa', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A10', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 11A2, 11A10, 12A4 | Hoạt động trải nghiệm, hướng nghiệp: 10A2', teachingPeriods: 12, extraPeriods: '4+0.5', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (11A2, 11A10, 12A4 - 9t) + Hoạt động trải nghiệm, hướng nghiệp (10A2 - 3t) + GVCN 11A10 (4t) + Hồ sơ CM (0.5t) = 16.5t', specialTask: 'GVCN 11A10 (4 tiết), Hồ sơ CM (0.5 tiết)' },
+  { id: 26, name: 'Lê Kiêm Huyền', birthYearExp: '1989/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A11', eduLevel: 'Đại học Ngữ Văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 11A4, 11A6, 11A11 | Chuyên đề Ngữ văn: 11A11', teachingPeriods: 10, extraPeriods: '4+1', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (11A4, 11A6, 11A11 - 9t) + Chuyên đề Ngữ văn (11A11 - 1t) + GVCN 11A11 (4t) + HSTS (1t) = 15t', specialTask: 'GVCN 11A11 (4 tiết), HSTS (1 tiết)' },
+  { id: 23, name: 'Vũ Thị Hiền', birthYearExp: '1992/12', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'NGU_VAN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '10A11', eduLevel: 'Đại học Ngữ văn', subject: 'Ngữ văn', teachingClasses: 'Ngữ văn: 10A11, 12A3, 12A9 | Chuyên đề Ngữ văn: 10A11', teachingPeriods: 10, extraPeriods: '4+2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Ngữ văn (10A11, 12A3, 12A9 - 9t) + Chuyên đề Ngữ văn (10A11 - 1t) + GVCN 10A11 (4t) + Tư vấn tâm lý (2t) = 16t', specialTask: 'GVCN 10A11 (4 tiết), Tư vấn tâm lý (2 tiết)' },
 
   // VI. TỔ CHUYÊN MÔN TIẾNG ANH (8)
-  { id: 32, name: 'Trần Thị Hạnh', birthYearExp: '1978/25', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'TIENG_ANH', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: '10A3, 10A10, 12A6, 12A11', teachingPeriods: 12, extraPeriods: '3+2', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh 10A3, 10A10, 12A6, 12A11 (12t) + TTCM (3t) + Đội tuyển HSG (2t) = 17t', specialTask: 'TTCM (3), Đội tuyển HSG (2)' },
-  { id: 35, name: 'Trần Thanh Mai', birthYearExp: '1981/22', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: '10A4, 10A6, 11A4, 11A7, 11A8', teachingPeriods: 15, extraPeriods: '1', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh 10A4, 10A6, 11A4, 11A7, 11A8 (15t) + Đội tuyển IELTS (1t) = 16t', specialTask: 'Đội tuyển IELTS (1)' },
-  { id: 33, name: 'Nguyễn Ngọc Hà', birthYearExp: '1977/22', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Tiếng Anh', subject: 'HĐTN', teachingClasses: '12A3, 12A7, 12A8, 12A9 (HĐTN)', teachingPeriods: 12, extraPeriods: '1', totalPeriods: 13, contractType: 'Biên chế', teachingLoad: 'HĐTN-HN 04 lớp K12: 12A3, 12A7, 12A8, 12A9 (12t) + Đội tuyển IELTS (1t) = 13t', specialTask: 'Dạy HĐTN-HN 04 lớp K12 (12t), Đội tuyển IELTS (1t)' },
-  { id: 36, name: 'Trần Thị Nhung', birthYearExp: '1984/20', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A6', eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: '11A1, 11A6, 12A7, 12A9', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh 11A1, 11A6, 12A7, 12A9 (12t) + GVCN 11A6 (4t) = 16t', specialTask: 'GVCN 11A6 (4)' },
-  { id: 39, name: 'Vũ Thị Thúy', birthYearExp: '1983/20', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A8', eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: '10A5, 10A7, 12A2, 12A8', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh 10A5, 10A7, 12A2, 12A8 (12t) + GVCN 12A8 (4t) = 16t', specialTask: 'GVCN 12A8 (4)' },
-  { id: 38, name: 'Nguyễn Thị Thư', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: '10A2, 10A8, 11A2, 11A5, 11A10, 11A11', teachingPeriods: 18, extraPeriods: '0', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh 10A2, 10A8, 11A2, 11A5, 11A10, 11A11 (18t)', specialTask: 'Dạy thừa giờ (định mức chuẩn)' },
-  { id: 34, name: 'Trần Thị Hải Ly', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: '11A3, 11A9, 12A1, 12A3', teachingPeriods: 12, extraPeriods: '1', totalPeriods: 13, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh 11A3, 11A9, 12A1, 12A3 (12t) + Hồ sơ CM & TS (1t) = 13t', specialTask: 'Hồ sơ CM & TS (1)' },
-  { id: 37, name: 'Nguyễn Thị Mai Thu', birthYearExp: '1992/12', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: '10A1, 10A9, 10A11, 12A4, 12A5, 12A10', teachingPeriods: 18, extraPeriods: '0', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh 10A1, 10A9, 10A11, 12A4, 12A5, 12A10 (18t)', specialTask: 'Dạy thừa giờ (định mức chuẩn)' },
+  { id: 32, name: 'Trần Thị Hạnh', birthYearExp: '1978/25', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'TIENG_ANH', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: 'Tiếng Anh: 10A3, 10A10, 12A6, 12A11', teachingPeriods: 12, extraPeriods: '3+2', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh (10A3, 10A10, 12A6, 12A11 - 12t) + TTCM (3t) + Đội tuyển HSG (2t) = 17t', specialTask: 'TTCM (3 tiết), Đội tuyển HSG Tiếng Anh (2 tiết)' },
+  { id: 35, name: 'Trần Thanh Mai', birthYearExp: '1981/22', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: 'Tiếng Anh: 10A4, 10A6, 11A4, 11A7, 11A8', teachingPeriods: 15, extraPeriods: '1', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh (10A4, 10A6, 11A4, 11A7, 11A8 - 15t) + Đội tuyển IELTS (1t) = 16t', specialTask: 'Đội tuyển IELTS (1 tiết)' },
+  { id: 33, name: 'Nguyễn Ngọc Hà', birthYearExp: '1977/22', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Tiếng Anh', subject: 'Hoạt động trải nghiệm, hướng nghiệp', teachingClasses: 'Hoạt động trải nghiệm, hướng nghiệp: 12A3, 12A7, 12A8, 12A9', teachingPeriods: 12, extraPeriods: '1', totalPeriods: 13, contractType: 'Biên chế', teachingLoad: 'Hoạt động trải nghiệm, hướng nghiệp (12A3, 12A7, 12A8, 12A9 - 12t) + Đội tuyển IELTS (1t) = 13t', specialTask: 'Đội tuyển IELTS (1 tiết)' },
+  { id: 36, name: 'Trần Thị Nhung', birthYearExp: '1984/20', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A6', eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: 'Tiếng Anh: 11A1, 11A6, 12A7, 12A9', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh (11A1, 11A6, 12A7, 12A9 - 12t) + GVCN 11A6 (4t) = 16t', specialTask: 'GVCN 11A6 (4 tiết)' },
+  { id: 39, name: 'Vũ Thị Thúy', birthYearExp: '1983/20', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A8', eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: 'Tiếng Anh: 10A5, 10A7, 12A2, 12A8', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh (10A5, 10A7, 12A2, 12A8 - 12t) + GVCN 12A8 (4t) = 16t', specialTask: 'GVCN 12A8 (4 tiết)' },
+  { id: 38, name: 'Nguyễn Thị Thư', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: 'Tiếng Anh: 10A2, 10A8, 11A2, 11A5, 11A10, 11A11', teachingPeriods: 18, extraPeriods: '0', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh (10A2, 10A8, 11A2, 11A5, 11A10, 11A11 - 18t)', specialTask: 'Giảng dạy Tiếng Anh khối 10, 11' },
+  { id: 34, name: 'Trần Thị Hải Ly', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: 'Tiếng Anh: 11A3, 11A9, 12A1, 12A3', teachingPeriods: 12, extraPeriods: '1', totalPeriods: 13, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh (11A3, 11A9, 12A1, 12A3 - 12t) + Hồ sơ CM & TS (1t) = 13t', specialTask: 'Hồ sơ CM & TS (1 tiết)' },
+  { id: 37, name: 'Nguyễn Thị Mai Thu', birthYearExp: '1992/12', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TIENG_ANH', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Tiếng Anh', subject: 'Tiếng Anh', teachingClasses: 'Tiếng Anh: 10A1, 10A9, 10A11, 12A4, 12A5, 12A10', teachingPeriods: 18, extraPeriods: '0', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Tiếng Anh (10A1, 10A9, 10A11, 12A4, 12A5, 12A10 - 18t)', specialTask: 'Giảng dạy Tiếng Anh khối 10, 12' },
 
   // VII. TỔ CHUYÊN MÔN SỬ - ĐỊA - KTPL - GDTC - QPAN (17)
-  { id: 65, name: 'Nguyễn Thị Thu Hương', birthYearExp: '1985/19', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: '11A11, 12A4, 12A11', teachingPeriods: 5.5, extraPeriods: '3+3+2+1.3+1', totalPeriods: 15.8, contractType: 'Biên chế', teachingLoad: 'Lịch sử 11A11, 12A4, 12A11 (5.5t) + TTCM (3t) + HĐTN 12 (3t) + HSG (2t) + GDĐP (1.3t) + CLB (1t) = 15.8t', specialTask: 'TTCM (3), HĐTN 12 (3), HSG (2), GDĐP (1.3), CLB (1)' },
-  { id: 81, name: 'Đỗ Thị Yến', birthYearExp: '1977/27', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A7', eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: '11A1, 11A3, 11A5, 11A6, 11A7, 12A1, 12A6', teachingPeriods: 10.5, extraPeriods: '4+0.7', totalPeriods: 15.2, contractType: 'Biên chế', teachingLoad: 'Lịch sử 11A1, 11A3, 11A5, 11A6, 11A7, 12A1, 12A6 (10.5t) + GVCN 11A7 (4t) + GDĐP Sử 03 lớp (0.7t) = 15.2t', specialTask: 'GVCN 11A7 (4), GDĐP Sử 03 lớp (0.7)' },
-  { id: 77, name: 'Lê Thị Xuân Thu', birthYearExp: '1980/23', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A3', eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: '10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9', teachingPeriods: 10.5, extraPeriods: '4+0.7', totalPeriods: 15.2, contractType: 'Biên chế', teachingLoad: 'Lịch sử 10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9 (10.5t) + GVCN 10A3 (4t) + GDĐP Sử 03 lớp (0.7t) = 15.2t', specialTask: 'GVCN 10A3 (4), GDĐP Sử 03 lớp (0.7)' },
-  { id: 72, name: 'Lê Thị Mây', birthYearExp: '1985/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: '11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10', teachingPeriods: 12, extraPeriods: '3.7', totalPeriods: 15.7, contractType: 'Biên chế', teachingLoad: 'Lịch sử 11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10 (12t) + GDĐP Sử 15 lớp (3.7t) = 15.7t', specialTask: 'GDĐP Sử (15 lớp) (3.7)' },
-  { id: 76, name: 'Trần Thị Phương Thảo', birthYearExp: '1991/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: '10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7', teachingPeriods: 13, extraPeriods: '2.1+0.5', totalPeriods: 15.6, contractType: 'Biên chế', teachingLoad: 'Lịch sử 10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7 (13t) + GDĐP Sử 07 lớp (2.1t) + Rà soát hồ sơ (0.5t) = 15.6t', specialTask: 'GDĐP Sử 07 lớp (2.1), Rà soát hồ sơ (0.5)' },
-  { id: 67, name: 'Trần Quang Phụng', birthYearExp: '1980/18', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '12A10', eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: '11A8, 12A10', teachingPeriods: 5, extraPeriods: '1+4+3+2+0.5', totalPeriods: 15.5, contractType: 'Biên chế', teachingLoad: 'Địa lí 11A8, 12A10 (5t) + Tổ phó CM (1t) + GVCN 12A10 (4t) + HĐTN (3t) + HSG (2t) + GDĐP (0.5t) = 15.5t', specialTask: 'Tổ phó CM (1), GVCN 12A10 (4), HĐTN (3), HSG (2), GDĐP (0.5)' },
-  { id: 80, name: 'Nguyễn Thị Trang', birthYearExp: '1983/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: '11A7, 11A11, 12A11', teachingPeriods: 8, extraPeriods: '3+3.1', totalPeriods: 14.1, contractType: 'Biên chế', teachingLoad: 'Địa lí 11A7, 11A11, 12A11 (8t) + HĐTN 10A8 (3t) + GDĐP Địa 15 lớp (3.1t) = 14.1t', specialTask: 'HĐTN 10A8 (3), GDĐP Địa 15 lớp (3.1)' },
-  { id: 73, name: 'Lưu Thị Nga', birthYearExp: '1985/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: '10A10, 10A11, 11A6', teachingPeriods: 8, extraPeriods: '3+3.4', totalPeriods: 14.4, contractType: 'Biên chế', teachingLoad: 'Địa lí 10A10, 10A11, 11A6 (8t) + HĐTN 10A7 (3t) + GDĐP Địa 16 lớp (3.4t) = 14.4t', specialTask: 'HĐTN 10A7 (3), GDĐP Địa 16 lớp (3.4)' },
-  { id: 71, name: 'Phạm Thị Loan', birthYearExp: '1981/21', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A8', eduLevel: 'Đại học GD công dân', subject: 'GDKT&PL', teachingClasses: '10A8, 11A9, 11A10, 12A8, 12A9', teachingPeriods: 10, extraPeriods: '4+2+0.5', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'GDKT&PL 10A8, 11A9, 11A10, 12A8, 12A9 (10t) + GVCN 10A8 (4t) + GDĐP 16 lớp (2t) + Hồ sơ CM (0.5t) = 16.5t', specialTask: 'GVCN 10A8 (4), GDĐP 16 lớp (2), Hồ sơ CM (0.5)' },
-  { id: 68, name: 'Vũ Thị Hồng Gấm', birthYearExp: '1979/25', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học GD công dân', subject: 'GDKT&PL', teachingClasses: '10A7, 10A9, 10A11, 11A5, 11A6, 12A11', teachingPeriods: 12, extraPeriods: '2+1', totalPeriods: 15, contractType: 'Biên chế', teachingLoad: 'GDKT&PL 10A7, 10A9, 10A11, 11A5, 11A6, 12A11 (12t) + GDĐP 17 lớp (2t) + Hồ sơ CM (1t) = 15t', specialTask: 'GDĐP 17 lớp (2), Hồ sơ CM (1)' },
-  { id: 66, name: 'Trần Công Đắc', birthYearExp: '1986/16', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, eduLevel: 'Đại học GD Thể chất', subject: 'GDTC', teachingClasses: '11A2, 11A4, 11A6, 11A8, 11A11, 12A2, 12A4, 12A8', teachingPeriods: 16, extraPeriods: '1', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'GDTC 11A2, 11A4, 11A6, 11A8, 11A11, 12A2, 12A4, 12A8 (16t) + Tổ phó CM (1t) = 17t', specialTask: 'Tổ phó CM (1)' },
-  { id: 69, name: 'Đoàn Văn Hiện', birthYearExp: '1987/17', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GD Thể chất', subject: 'GDTC', teachingClasses: '11A1, 11A3, 11A5, 11A7, 11A9, 12A6, 12A9', teachingPeriods: 14, extraPeriods: '2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'GDTC 11A1, 11A3, 11A5, 11A7, 11A9, 12A6, 12A9 (14t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'Bồi dưỡng HSG (2)' },
-  { id: 75, name: 'Mai Thị Thanh', birthYearExp: '1986/17', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GD Thể chất', subject: 'GDTC', teachingClasses: '10A1, 10A3, 10A5, 10A7, 10A9, 10A11, 12A3, 12A11', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'GDTC 10A1, 10A3, 10A5, 10A7, 10A9, 10A11, 12A3, 12A11 (16t)', specialTask: 'Giảng dạy GDTC' },
-  { id: 74, name: 'Đỗ Văn Ngợi', birthYearExp: '1979/24', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học GD Thể chất', subject: 'GDTC', teachingClasses: '10A2, 10A4, 10A6, 10A8, 10A10, 12A5, 12A10', teachingPeriods: 14, extraPeriods: '2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'GDTC 10A2, 10A4, 10A6, 10A8, 10A10, 12A5, 12A10 (14t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'Bồi dưỡng HSG (2)' },
-  { id: 78, name: 'Trần Thị Thanh Thúy', birthYearExp: '1991/13', gender: 'Nữ', role: 'Giáo viên (Phó BT Đoàn)', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT08_PBT_DOAN', isParty: true, eduLevel: 'Đại học GD Thể chất', subject: 'GDTC', teachingClasses: '11A10, 12A1, 12A7', teachingPeriods: 6, extraPeriods: '8.5+1.01', totalPeriods: 15.51, contractType: 'Biên chế', teachingLoad: 'GDTC 11A10, 12A1, 12A7 (6t) + Phó BT Đoàn trường (8.5t) + Phụ trách CLB (1.01t) = 15.51t', specialTask: 'Phó BT Đoàn trường (8.5), Phụ trách CLB (1.01)' },
-  { id: 79, name: 'Lê Xuân Tiến', birthYearExp: '1986/15', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GDQP&AN', subject: 'GDQP&AN', teachingClasses: 'Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11', teachingPeriods: 17, extraPeriods: '0', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'GDQP&AN Khối 11 (11 lớp); 12A1, 12A3, 12A4, 12A9, 12A10, 12A11 (17t)', specialTask: 'Giảng dạy GDQP&AN' },
-  { id: 70, name: 'Đoàn Thị Hoa', birthYearExp: '1990/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GDQP&AN', subject: 'GDQP&AN', teachingClasses: 'Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'GDQP&AN Khối 10 (11 lớp); 12A2, 12A5, 12A6, 12A7, 12A8 (16t)', specialTask: 'Giảng dạy GDQP&AN' },
+  { id: 65, name: 'Nguyễn Thị Thu Hương', birthYearExp: '1985/19', gender: 'Nữ', role: 'TTCM', code: 'VCQL 03/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT03_TTCM', isHead: true, isParty: true, eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: 'Lịch sử: 11A11, 12A4, 12A11 | Chuyên đề Lịch sử: 12A11 | Hoạt động trải nghiệm, hướng nghiệp: 12A11 | Giáo dục địa phương: 10A1, 10A5, 10A11', teachingPeriods: 11.5, extraPeriods: '3+2+1', totalPeriods: 17.5, contractType: 'Biên chế', teachingLoad: 'Lịch sử (11A11, 12A4, 12A11 - 4.5t) + Chuyên đề Lịch sử (12A11 - 1t) + Hoạt động trải nghiệm, hướng nghiệp (12A11 - 3t) + Giáo dục địa phương (10A1, 10A5, 10A11 - 3t) + TTCM (3t) + Bồi dưỡng HSG (2t) + CLB (1t) = 17.5t', specialTask: 'TTCM (3 tiết), Bồi dưỡng HSG Lịch sử (2 tiết), CLB (1 tiết)' },
+  { id: 81, name: 'Đỗ Thị Yến', birthYearExp: '1977/27', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A7', eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: 'Lịch sử: 11A1, 11A3, 11A5, 11A6, 11A7, 12A1, 12A6', teachingPeriods: 10.5, extraPeriods: '4', totalPeriods: 14.5, contractType: 'Biên chế', teachingLoad: 'Lịch sử (11A1, 11A3, 11A5, 11A6, 11A7, 12A1, 12A6 - 10.5t) + GVCN 11A7 (4t) = 14.5t', specialTask: 'GVCN 11A7 (4 tiết)' },
+  { id: 77, name: 'Lê Thị Xuân Thu', birthYearExp: '1980/23', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A3', eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: 'Lịch sử: 10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9 | Hoạt động trải nghiệm, hướng nghiệp: 11A5', teachingPeriods: 13.5, extraPeriods: '4', totalPeriods: 17.5, contractType: 'Biên chế', teachingLoad: 'Lịch sử (10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9 - 10.5t) + Hoạt động trải nghiệm, hướng nghiệp (11A5 - 3t) + GVCN 10A3 (4t) = 17.5t', specialTask: 'GVCN 10A3 (4 tiết)' },
+  { id: 72, name: 'Lê Thị Mây', birthYearExp: '1985/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: 'Lịch sử: 11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10 | Giáo dục địa phương: 10A2, 10A3, 10A4, 10A6, 10A7, 10A8, 10A9, 10A10', teachingPeriods: 20, extraPeriods: '0', totalPeriods: 20, contractType: 'Biên chế', teachingLoad: 'Lịch sử (11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10 - 12t) + Giáo dục địa phương (10A2, 10A3, 10A4, 10A6, 10A7, 10A8, 10A9, 10A10 - 8t) = 20t', specialTask: 'Giảng dạy Lịch sử & Giáo dục địa phương khối 10' },
+  { id: 76, name: 'Trần Thị Phương Thảo', birthYearExp: '1991/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: 'Lịch sử: 10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7 | Chuyên đề Lịch sử: 10A10', teachingPeriods: 13, extraPeriods: '0.5', totalPeriods: 13.5, contractType: 'Biên chế', teachingLoad: 'Lịch sử (10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7 - 12t) + Chuyên đề Lịch sử (10A10 - 1t) + Rà soát hồ sơ (0.5t) = 13.5t', specialTask: 'Rà soát hồ sơ chuyên môn (0.5 tiết)' },
+  { id: 67, name: 'Trần Quang Phụng', birthYearExp: '1980/18', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '12A10', eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: 'Địa lí: 11A8, 12A10 | Chuyên đề Địa lí: 12A10 | Hoạt động trải nghiệm, hướng nghiệp: 10A6 | Giáo dục địa phương: 12A10', teachingPeriods: 9, extraPeriods: '1+4+2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Địa lí (11A8, 12A10 - 4t) + Chuyên đề Địa lí (12A10 - 1t) + Hoạt động trải nghiệm, hướng nghiệp (10A6 - 3t) + Giáo dục địa phương (12A10 - 1t) + Tổ phó CM (1t) + GVCN 12A10 (4t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'Tổ phó CM (1 tiết), GVCN 12A10 (4 tiết), Bồi dưỡng HSG Địa lí (2 tiết)' },
+  { id: 80, name: 'Nguyễn Thị Trang', birthYearExp: '1983/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: 'Địa lí: 11A7, 11A11, 12A11 | Chuyên đề Địa lí: 11A11, 12A11 | Hoạt động trải nghiệm, hướng nghiệp: 10A8 | Giáo dục địa phương: 12A1, 12A2, 12A3, 12A4, 12A11', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Địa lí (11A7, 11A11, 12A11 - 6t) + Chuyên đề Địa lí (11A11, 12A11 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (10A8 - 3t) + Giáo dục địa phương (12A1, 12A2, 12A3, 12A4, 12A11 - 5t) = 16t', specialTask: 'Giảng dạy Địa lí, Chuyên đề Địa lí, HĐTN-HN (10A8) & Giáo dục địa phương khối 12' },
+  { id: 73, name: 'Lưu Thị Nga', birthYearExp: '1985/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: 'Địa lí: 10A10, 10A11, 11A6 | Chuyên đề Địa lí: 10A10, 10A11 | Hoạt động trải nghiệm, hướng nghiệp: 10A7 | Giáo dục địa phương: 12A5, 12A6, 12A7, 12A8, 12A9', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Địa lí (10A10, 10A11, 11A6 - 6t) + Chuyên đề Địa lí (10A10, 10A11 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (10A7 - 3t) + Giáo dục địa phương (12A5, 12A6, 12A7, 12A8, 12A9 - 5t) = 16t', specialTask: 'Giảng dạy Địa lí, Chuyên đề Địa lí, HĐTN-HN (10A7) & Giáo dục địa phương khối 12' },
+  { id: 71, name: 'Phạm Thị Loan', birthYearExp: '1981/21', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A8', eduLevel: 'Đại học GD công dân', subject: 'Giáo dục kinh tế và pháp luật', teachingClasses: 'Giáo dục kinh tế và pháp luật: 10A8, 11A9, 11A10, 12A8, 12A9', teachingPeriods: 10, extraPeriods: '4+0.5', totalPeriods: 14.5, contractType: 'Biên chế', teachingLoad: 'Giáo dục kinh tế và pháp luật (10A8, 11A9, 11A10, 12A8, 12A9 - 10t) + GVCN 10A8 (4t) + Hồ sơ CM (0.5t) = 14.5t', specialTask: 'GVCN 10A8 (4 tiết), Hồ sơ CM (0.5 tiết)' },
+  { id: 68, name: 'Vũ Thị Hồng Gấm', birthYearExp: '1979/25', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học GD công dân', subject: 'Giáo dục kinh tế và pháp luật', teachingClasses: 'Giáo dục kinh tế và pháp luật: 10A7, 10A9, 10A11, 11A5, 11A6, 12A11', teachingPeriods: 12, extraPeriods: '1', totalPeriods: 13, contractType: 'Biên chế', teachingLoad: 'Giáo dục kinh tế và pháp luật (10A7, 10A9, 10A11, 11A5, 11A6, 12A11 - 12t) + Hồ sơ CM (1t) = 13t', specialTask: 'Hồ sơ CM (1 tiết)' },
+  { id: 66, name: 'Trần Công Đắc', birthYearExp: '1986/16', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, eduLevel: 'Đại học GD Thể chất', subject: 'Giáo dục thể chất', teachingClasses: 'Giáo dục thể chất: 11A2, 11A4, 11A6, 11A8, 11A11, 12A2, 12A4, 12A8', teachingPeriods: 16, extraPeriods: '1', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Giáo dục thể chất (11A2, 11A4, 11A6, 11A8, 11A11, 12A2, 12A4, 12A8 - 16t) + Tổ phó CM (1t) = 17t', specialTask: 'Tổ phó CM (1 tiết)' },
+  { id: 69, name: 'Đoàn Văn Hiện', birthYearExp: '1987/17', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GD Thể chất', subject: 'Giáo dục thể chất', teachingClasses: 'Giáo dục thể chất: 11A1, 11A3, 11A5, 11A7, 11A9, 12A6, 12A9', teachingPeriods: 14, extraPeriods: '2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Giáo dục thể chất (11A1, 11A3, 11A5, 11A7, 11A9, 12A6, 12A9 - 14t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'Bồi dưỡng HSG Giáo dục thể chất (2 tiết)' },
+  { id: 75, name: 'Mai Thị Thanh', birthYearExp: '1986/17', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GD Thể chất', subject: 'Giáo dục thể chất', teachingClasses: 'Giáo dục thể chất: 10A1, 10A3, 10A5, 10A7, 10A9, 10A11, 12A3, 12A11', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Giáo dục thể chất (10A1, 10A3, 10A5, 10A7, 10A9, 10A11, 12A3, 12A11 - 16t)', specialTask: 'Giảng dạy Giáo dục thể chất khối 10, 12' },
+  { id: 74, name: 'Đỗ Văn Ngợi', birthYearExp: '1979/24', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học GD Thể chất', subject: 'Giáo dục thể chất', teachingClasses: 'Giáo dục thể chất: 10A2, 10A4, 10A6, 10A8, 10A10, 12A5, 12A10', teachingPeriods: 14, extraPeriods: '2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Giáo dục thể chất (10A2, 10A4, 10A6, 10A8, 10A10, 12A5, 12A10 - 14t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'Bồi dưỡng HSG Giáo dục thể chất (2 tiết)' },
+  { id: 78, name: 'Trần Thị Thanh Thúy', birthYearExp: '1991/13', gender: 'Nữ', role: 'Giáo viên (Phó BT Đoàn)', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT08_PBT_DOAN', isParty: true, eduLevel: 'Đại học GD Thể chất', subject: 'Giáo dục thể chất', teachingClasses: 'Giáo dục thể chất: 11A10, 12A1, 12A7', teachingPeriods: 6, extraPeriods: '8.5+1.01', totalPeriods: 15.51, contractType: 'Biên chế', teachingLoad: 'Giáo dục thể chất (11A10, 12A1, 12A7 - 6t) + Phó BT Đoàn trường (8.5t) + Phụ trách CLB (1.01t) = 15.51t', specialTask: 'Phó BT Đoàn trường (8.5 tiết), Phụ trách CLB (1.01 tiết)' },
+  { id: 79, name: 'Lê Xuân Tiến', birthYearExp: '1986/15', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GDQP&AN', subject: 'Giáo dục quốc phòng và an ninh', teachingClasses: 'Giáo dục quốc phòng và an ninh: 11A1, 11A2, 11A3, 11A4, 11A5, 11A6, 11A7, 11A8, 11A9, 11A10, 11A11, 12A1, 12A3, 12A4, 12A9, 12A10, 12A11', teachingPeriods: 17, extraPeriods: '0', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Giáo dục quốc phòng và an ninh (11A1, 11A2, 11A3, 11A4, 11A5, 11A6, 11A7, 11A8, 11A9, 11A10, 11A11, 12A1, 12A3, 12A4, 12A9, 12A10, 12A11 - 17t)', specialTask: 'Giảng dạy Giáo dục quốc phòng và an ninh khối 11, 12' },
+  { id: 70, name: 'Đoàn Thị Hoa', birthYearExp: '1990/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học GDQP&AN', subject: 'Giáo dục quốc phòng và an ninh', teachingClasses: 'Giáo dục quốc phòng và an ninh: 10A1, 10A2, 10A3, 10A4, 10A5, 10A6, 10A7, 10A8, 10A9, 10A10, 10A11, 12A2, 12A5, 12A6, 12A7, 12A8', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Giáo dục quốc phòng và an ninh (10A1, 10A2, 10A3, 10A4, 10A5, 10A6, 10A7, 10A8, 10A9, 10A10, 10A11, 12A2, 12A5, 12A6, 12A7, 12A8 - 16t)', specialTask: 'Giảng dạy Giáo dục quốc phòng và an ninh khối 10, 12' },
 
   // VIII. TỔ VĂN PHÒNG (07 VỊ TRÍ VIỆC LÀM / 08 THÀNH VIÊN THEO QĐ 5464/QĐ-SGDĐT & QĐ 173/QĐ-THPT NT)
   { id: 92, name: 'Lê Thị Thịnh', birthYearExp: '1980/18', gender: 'Nữ', role: 'Tổ trưởng Tổ VP (Kế toán)', code: 'VCHT12/GD-THPT', dept: 'VAN_PHONG', group: 1, catalogId: 'VT04_TTVP', isHead: true, isParty: true, eduLevel: 'Đại học Kế toán', subject: 'Không', teachingClasses: 'Không', teachingPeriods: 0, extraPeriods: '0', totalPeriods: 0, contractType: 'Biên chế (40h/tuần)', teachingLoad: 'Làm việc 40h/tuần — Kế toán (Bậc 3), Tổ trưởng Tổ Văn phòng', specialTask: 'Tổ trưởng Tổ VP; Tham mưu công tác cán bộ, HĐLĐ, tiếp tân, hỗ trợ giáo vụ' },
@@ -1095,21 +1258,46 @@ const canApproveStep3 = (actor, target, departmentsList = DEPARTMENTS) => {
 const customizeTaskNameForStaff = (staff, task) => {
   const load = staff.teachingLoad || '';
   const special = staff.specialTask || '';
-  const teachPart = load.split('+')[0].trim() || load;
+  const teachClassesRaw =
+    staff.teachingClasses && staff.teachingClasses !== 'Không'
+      ? String(staff.teachingClasses).trim()
+      : '';
+  const classSegments = teachClassesRaw
+    ? teachClassesRaw.split('|').map((s) => s.trim()).filter(Boolean)
+    : [];
+  const isTopicSegment = (seg) =>
+    /^(Chuyên đề|Hoạt động trải nghiệm|HĐTN|Giáo dục địa phương|GDĐP|Giáo dục AI)/i.test(seg);
+  const coreSegments = classSegments.filter((seg) => !isTopicSegment(seg));
+  const topicSegments = classSegments.filter((seg) => isTopicSegment(seg));
+  const fullTeachingDesc =
+    classSegments.length > 0
+      ? classSegments.join(' | ')
+      : load.split('+')[0].trim() || load;
 
   if (staff.catalogId === 'VT06_GV') {
     if (task.code === 'GV1.01') {
-      return `Giảng dạy môn học chính khóa theo phân công: ${teachPart}`;
+      if (coreSegments.length > 0) {
+        return `Giảng dạy môn học chính khóa theo phân công: ${coreSegments.join(' | ')}`;
+      }
+      return `Giảng dạy theo phân công chuyên môn: ${fullTeachingDesc}`;
     }
     if (task.code === 'GV1.02') {
-      if (/HĐTN|GDĐP|Giáo dục AI/i.test(load)) {
+      if (topicSegments.length > 0 && coreSegments.length > 0) {
+        return `Giảng dạy chuyên đề học tập / hoạt động giáo dục theo phân công: ${topicSegments.join(' | ')}`;
+      }
+      if (coreSegments.length === 0 && topicSegments.length > 1) {
+        return `Giảng dạy chương trình phối hợp theo phân công: ${topicSegments.slice(1).join(' | ')}`;
+      }
+      if (/Chuyên đề|Hoạt động trải nghiệm|HĐTN|Giáo dục địa phương|GDĐP|Giáo dục AI/i.test(load) && coreSegments.length > 0) {
         const extra = load
           .split('+')
           .slice(1)
           .map((s) => s.trim())
-          .filter((s) => /HĐTN|GDĐP|Giáo dục AI/i.test(s))
+          .filter((s) => /Chuyên đề|Hoạt động trải nghiệm|HĐTN|Giáo dục địa phương|GDĐP|Giáo dục AI/i.test(s))
           .join(', ');
-        return `Giảng dạy chương trình ${extra || 'HĐTN-HN / Giáo dục địa phương / Giáo dục AI'} và chuyên đề học tập theo phân công`;
+        if (extra) {
+          return `Giảng dạy chuyên đề học tập / hoạt động giáo dục theo phân công: ${extra}`;
+        }
       }
       return 'Giảng dạy chuyên đề học tập lựa chọn / tăng cường ôn luyện bộ môn theo kế hoạch của tổ chuyên môn';
     }
@@ -1126,13 +1314,32 @@ const customizeTaskNameForStaff = (staff, task) => {
     }
   }
 
+  if (staff.catalogId === 'VT01_HT' && task.code === 'HT1.03' && /^Giảng dạy/i.test(task.name)) {
+    return `Giảng dạy theo phân công chuyên môn (${fullTeachingDesc}) và trực tiếp phụ trách, thẩm định Tổ Vật lý - CN`;
+  }
+
   if (
-    (staff.catalogId === 'VT03_TTCM' ||
-      staff.catalogId === 'VT05_TPCM' ||
-      staff.catalogId === 'VT10_TU_VAN_HS') &&
-    (task.code === 'TT1.01' || task.code === 'TP1.01' || task.code === 'TVHS1.01')
+    (staff.catalogId === 'VT02_PHT_CM' || staff.catalogId === 'VT02_PHT_CS') &&
+    task.code === 'PHT1.03' &&
+    /^Giảng dạy/i.test(task.name)
   ) {
-    return `Giảng dạy bộ môn chính khóa theo phân công: ${teachPart}`;
+    return `Giảng dạy theo phân công chuyên môn: ${fullTeachingDesc}`;
+  }
+
+  if (
+    [
+      'VT03_TTCM',
+      'VT05_TPCM',
+      'VT07_BI_THU',
+      'VT08_PBT_DOAN',
+      'VT09_CNTT',
+      'VT10_TU_VAN_HS',
+      'VT11_GIAO_VU',
+    ].includes(staff.catalogId) &&
+    ['TT1.01', 'TP1.01', 'DTN1.01', 'PBT1.01', 'CNTT1.01', 'TVHS1.01', 'GVU1.01'].includes(task.code) &&
+    /^Giảng dạy/i.test(task.name)
+  ) {
+    return `Giảng dạy theo phân công chuyên môn: ${fullTeachingDesc}`;
   }
 
   if (
@@ -1280,6 +1487,7 @@ const createInitialData = () => {
     driveRootFolderId: '',
     partyRegistryVersion: PARTY_REGISTRY_VERSION,
     vpCatalogVersion: VP_CATALOG_VERSION,
+    pccmVersion: PCCM_VERSION,
     schoolExcellent25: false,
     schoolConfig: { ...DEFAULT_SCHOOL_CONFIG },
     departments: DEPARTMENTS.map((d) => ({ ...d })),
@@ -1369,6 +1577,8 @@ const normalizeAppData = (raw) => {
 
   const needPartyRegistryMigration =
     Number(raw.partyRegistryVersion || 0) < PARTY_REGISTRY_VERSION;
+  const needPccmMigration =
+    Number(raw.pccmVersion || 0) < PCCM_VERSION;
 
   if (rawStaffKeys.length > 0) {
     rawStaffKeys.forEach((idKey) => {
@@ -1411,6 +1621,17 @@ const normalizeAppData = (raw) => {
           staffBase.teachingPeriods = 0;
           staffBase.totalPeriods = 0;
         }
+      } else if (baseMatch && needPccmMigration) {
+        if (Number(staffBase.id) === 14 && /gv mới/i.test(String(staffBase.name || ''))) {
+          staffBase.name = baseMatch.name;
+        }
+        staffBase.subject = baseMatch.subject;
+        staffBase.teachingClasses = baseMatch.teachingClasses;
+        staffBase.teachingPeriods = baseMatch.teachingPeriods;
+        staffBase.extraPeriods = baseMatch.extraPeriods;
+        staffBase.totalPeriods = baseMatch.totalPeriods;
+        staffBase.teachingLoad = baseMatch.teachingLoad;
+        staffBase.specialTask = baseMatch.specialTask;
       }
 
       const hasLegacyVpTeachingTasks = (qTasks) =>
@@ -1431,6 +1652,7 @@ const normalizeAppData = (raw) => {
           if (qTasks.length < freshTasks.length) return true;
           return false;
         }
+        if (baseMatch && needPccmMigration) return true;
         if (baseMatch && qTasks.length < 16) return true;
         if (baseMatch && staffBase.catalogId === 'VT06_GV' && qTasks.length < 21) return true;
         if ([8, 11, 13].includes(staffBase.id) && qTasks.some((t) => String(t.code).startsWith('CNTT')))
@@ -1450,7 +1672,8 @@ const normalizeAppData = (raw) => {
                   ot.code === ft.code &&
                   !/giáo án|dự giờ|kế hoạch bài dạy|lên lớp/i.test(String(ot?.name || ''))
               )
-            : qTasks.find((ot) => ot.code === ft.code) ||
+            : qTasks.find((ot) => ot.id === ft.id) ||
+              qTasks.find((ot) => ot.code === ft.code) ||
               qTasks.find((ot) => ot.axis === ft.axis && (ot.selfSL > 0 || ot.evalSL > 0 || ot.evidenceNote));
           if (!oldMatch) return ft;
           return {
@@ -1461,6 +1684,12 @@ const normalizeAppData = (raw) => {
             evalSL: Number(oldMatch.evalSL) || 0,
             evalCL: Number(oldMatch.evalCL) || 0,
             evalTD: Number(oldMatch.evalTD) || 0,
+            selfSLTouched: Boolean(oldMatch.selfSLTouched),
+            selfCLTouched: Boolean(oldMatch.selfCLTouched),
+            selfTDTouched: Boolean(oldMatch.selfTDTouched),
+            evalSLTouched: Boolean(oldMatch.evalSLTouched),
+            evalCLTouched: Boolean(oldMatch.evalCLTouched),
+            evalTDTouched: Boolean(oldMatch.evalTDTouched),
             evidenceNote: oldMatch.evidenceNote || '',
             evidenceFiles: Array.isArray(oldMatch.evidenceFiles) ? oldMatch.evidenceFiles : [],
           };
@@ -1512,6 +1741,11 @@ const normalizeAppData = (raw) => {
         quarters,
       };
     });
+    INITIAL_STAFF_LIST.forEach((baseSt) => {
+      if (!mergedStaff[baseSt.id]) {
+        mergedStaff[baseSt.id] = base.staff[baseSt.id];
+      }
+    });
   } else {
     Object.assign(mergedStaff, base.staff);
   }
@@ -1549,6 +1783,7 @@ const normalizeAppData = (raw) => {
     driveRootFolderId: raw.driveRootFolderId || '',
     partyRegistryVersion: PARTY_REGISTRY_VERSION,
     vpCatalogVersion: VP_CATALOG_VERSION,
+    pccmVersion: PCCM_VERSION,
     schoolExcellent25: Boolean(raw.schoolExcellent25),
     schoolConfig,
     departments,
@@ -3489,9 +3724,56 @@ function MainApp() {
     rows.forEach((row) => {
       if (!row || row.length < 3) return;
       const rawName = String(row[1] || '').trim();
-      if (!rawName || /họ và tên|bảng phân công/i.test(rawName)) return;
-      const found = allStaffArray.find((s) => s.name.trim().toLowerCase() === rawName.toLowerCase());
+      if (!rawName || /họ và tên|^giáo viên$|bảng phân công|trường thpt/i.test(rawName)) return;
+      const found = matchStaffForPccmName(rawName, allStaffArray);
       if (!found) return;
+
+      // Hỗ trợ trực tiếp file PCCM 3 cột xuất từ TKB: [TT, Giáo viên, Phân công chuyên môn (có môn viết tắt)]
+      const col2 = String(row[2] || '').trim();
+      const nonEmptyTail = row.slice(3).some((cell) => String(cell ?? '').trim() !== '');
+      const parsedTkb = !nonEmptyTail ? parseAndExpandPccmFormula(col2) : null;
+      if (parsedTkb) {
+        const extraNum = sumExtraPeriodsExpr(found.extraPeriods);
+        const totalPeriods = Math.round((parsedTkb.teachingPeriods + extraNum) * 100) / 100;
+        // Giữ lại các đuôi giảm trừ chức vụ/kiêm nhiệm hiện có của giáo viên
+        const oldExtraParts = String(found.teachingLoad || '')
+          .replace(/\s*=\s*[\d.,]+\s*t.*$/i, '')
+          .split('+')
+          .map((s) => s.trim())
+          .filter(
+            (s) =>
+              s &&
+              /Hiệu trưởng|Phó Hiệu trưởng|TTCM|Tổ phó|TPCM|GVCN|CNTT|Giáo vụ|Đoàn|Tư vấn|TVTL|HSG|IELTS|KHKT|Khởi nghiệp|Con nhỏ|CLB|Hồ sơ|HSTS|Rà soát/i.test(
+                s
+              )
+          );
+        const allParts = [...parsedTkb.teachingLoadSegments, ...oldExtraParts];
+        const teachingLoad =
+          allParts.length > 1
+            ? `${allParts.join(' + ')} = ${fmtPeriodNum(totalPeriods)}t`
+            : allParts[0];
+
+        matched.push({
+          id: found.id,
+          name: Number(found.id) === 14 && /gv mới/i.test(found.name) ? rawName : found.name,
+          role: found.role,
+          code: found.code,
+          dept: found.dept,
+          catalogId: found.catalogId,
+          homeroom: found.homeroom || '',
+          subject:
+            found.isPrincipal || found.isVicePrincipal
+              ? found.subject || parsedTkb.primarySubject
+              : parsedTkb.primarySubject,
+          teachingClasses: parsedTkb.teachingClasses,
+          teachingPeriods: parsedTkb.teachingPeriods,
+          totalPeriods,
+          teachingLoad,
+          specialTask: found.specialTask || '',
+        });
+        return;
+      }
+
       const role = String(row[2] || found.role).trim();
       const code = String(row[3] || found.code).trim();
       const deptRaw = String(row[4] || found.dept).trim();
@@ -3503,7 +3785,11 @@ function MainApp() {
       const catalogId =
         activeCatalogs.find((c) => c.id.toUpperCase() === catRaw.toUpperCase())?.id || found.catalogId;
       const homeroom = String(row[6] ?? found.homeroom ?? '').trim();
-      const teachingLoad = String(row[7] || found.teachingLoad || '').trim();
+      const rawLoadCol = String(row[7] || found.teachingLoad || '').trim();
+      const expandedCol7 = parseAndExpandPccmFormula(rawLoadCol);
+      const teachingLoad = expandedCol7
+        ? expandedCol7.teachingLoadSegments.join(' + ')
+        : rawLoadCol;
       const specialTask = String(row[8] ?? found.specialTask ?? '').trim();
 
       matched.push({
@@ -3514,6 +3800,12 @@ function MainApp() {
         dept,
         catalogId,
         homeroom,
+        subject: expandedCol7 ? expandedCol7.primarySubject : found.subject,
+        teachingClasses: expandedCol7 ? expandedCol7.teachingClasses : found.teachingClasses,
+        teachingPeriods: expandedCol7 ? expandedCol7.teachingPeriods : found.teachingPeriods,
+        totalPeriods: expandedCol7
+          ? Math.round((expandedCol7.teachingPeriods + sumExtraPeriodsExpr(found.extraPeriods)) * 100) / 100
+          : found.totalPeriods,
         teachingLoad,
         specialTask,
       });
@@ -3534,11 +3826,16 @@ function MainApp() {
         if (!curSt) return;
         const updatedSt = {
           ...curSt,
+          name: item.name || curSt.name,
           role: item.role,
           code: item.code,
           dept: item.dept,
           catalogId: item.catalogId,
           homeroom: item.homeroom,
+          subject: item.subject ?? curSt.subject,
+          teachingClasses: item.teachingClasses ?? curSt.teachingClasses,
+          teachingPeriods: item.teachingPeriods ?? curSt.teachingPeriods,
+          totalPeriods: item.totalPeriods ?? curSt.totalPeriods,
           teachingLoad: item.teachingLoad,
           specialTask: item.specialTask,
         };
@@ -3550,7 +3847,9 @@ function MainApp() {
           nextQuarters[qk] = {
             ...oldQ,
             tasks: freshTasks.map((ft) => {
-              const oldM = (oldQ.tasks || []).find((ot) => ot.code === ft.code);
+              const oldM =
+                (oldQ.tasks || []).find((ot) => ot.id === ft.id) ||
+                (oldQ.tasks || []).find((ot) => ot.code === ft.code);
               if (!oldM) return ft;
               return {
                 ...ft,
@@ -3560,6 +3859,12 @@ function MainApp() {
                 evalSL: oldM.evalSL || 0,
                 evalCL: oldM.evalCL || 0,
                 evalTD: oldM.evalTD || 0,
+                selfSLTouched: Boolean(oldM.selfSLTouched),
+                selfCLTouched: Boolean(oldM.selfCLTouched),
+                selfTDTouched: Boolean(oldM.selfTDTouched),
+                evalSLTouched: Boolean(oldM.evalSLTouched),
+                evalCLTouched: Boolean(oldM.evalCLTouched),
+                evalTDTouched: Boolean(oldM.evalTDTouched),
                 evidenceNote: oldM.evidenceNote || '',
                 evidenceFiles: Array.isArray(oldM.evidenceFiles) ? oldM.evidenceFiles : [],
               };
@@ -13451,7 +13756,7 @@ function MainApp() {
                     : extractRowsFromPlainText(e.target.value);
                   parsePccmBatchRows(rows);
                 }}
-                placeholder="Hoặc dán bảng 9 cột từ file Bang_PCCM_Kiem_nhiem.xls vào đây..."
+                placeholder="Hoặc dán bảng 3 cột từ TKB (TT | Giáo viên | Phân công chuyên môn - tự động dịch môn viết tắt) hoặc bảng 9 cột từ Bang_PCCM_Kiem_nhiem.xls..."
                 className="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-[11px]"
               />
               <div className="text-xs font-bold text-emerald-800">
