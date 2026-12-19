@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useId } from 'react';
 import {
   Users,
   FileText,
@@ -38,6 +38,8 @@ import {
 // BIỂU TRƯNG CHÍNH THỨC TRƯỜNG THPT NAM TRỰC (1973 - NINH BÌNH)
 // ============================================================================
 function NamTrucSchoolLogo({ className = 'w-16 h-16' }) {
+  const rawId = useId();
+  const arcId = `namTrucTopArc_${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <svg
       viewBox="0 0 300 300"
@@ -47,25 +49,40 @@ function NamTrucSchoolLogo({ className = 'w-16 h-16' }) {
       aria-label="Logo Trường THPT Nam Trực"
     >
       <defs>
-        <path id="namTrucTopArc" d="M 38,155 A 112,112 0 1,1 262,155" />
+        {/* Cung tròn 208° bán kính R=105 nằm trọn chính giữa vành trắng, không bị cắt 2 đầu */}
+        <path id={arcId} d="M 48,175 A 105,105 0 1,1 252,175" />
       </defs>
       {/* Nền tròn trắng & 3 vòng viền đồng tâm chuẩn nhận diện */}
       <circle cx="150" cy="150" r="146" fill="#ffffff" stroke="#1e2478" strokeWidth="6" />
       <circle cx="150" cy="150" r="138" fill="none" stroke="#c81e1e" strokeWidth="3" />
       <circle cx="150" cy="150" r="132" fill="none" stroke="#1e2478" strokeWidth="2.5" />
-      <circle cx="150" cy="150" r="93" fill="#ffffff" stroke="#1e2478" strokeWidth="3.5" />
+      <circle cx="150" cy="150" r="90" fill="#ffffff" stroke="#1e2478" strokeWidth="3.2" />
 
-      {/* Dòng chữ vòng cung: TRƯỜNG TRUNG HỌC PHỔ THÔNG NAM TRỰC */}
+      {/* Dòng chữ vòng cung hiển thị đầy đủ: TRƯỜNG TRUNG HỌC PHỔ THÔNG NAM TRỰC */}
       <text
         fill="#1e2478"
-        fontSize="16.5"
+        fontSize="13.4"
         fontWeight="900"
-        fontFamily="Arial, sans-serif"
-        letterSpacing="0.8"
+        fontFamily="Arial, Helvetica, sans-serif"
+        letterSpacing="0.3"
       >
-        <textPath href="#namTrucTopArc" startOffset="50%" textAnchor="middle">
+        <textPath
+          href={`#${arcId}`}
+          startOffset="50%"
+          textAnchor="middle"
+          textLength="332"
+          lengthAdjust="spacingAndGlyphs"
+        >
           TRƯỜNG TRUNG HỌC PHỔ THÔNG NAM TRỰC
         </textPath>
+      </text>
+
+      {/* Hai ngôi sao đỏ cân đối hai bên vành */}
+      <text x="56" y="184" textAnchor="middle" fill="#dc2626" fontSize="12" fontWeight="900">
+        ★
+      </text>
+      <text x="244" y="184" textAnchor="middle" fill="#dc2626" fontSize="12" fontWeight="900">
+        ★
       </text>
 
       {/* Cành nguyệt quế xanh lá bên trái */}
@@ -174,7 +191,7 @@ function NamTrucSchoolLogo({ className = 'w-16 h-16' }) {
 // ============================================================================
 const STORAGE_KEY = 'THPT_NAM_TRUC_KPI_DATA_MULTI_YEAR_v40';
 const DEFAULT_CLOUD_URL =
-  'https://script.google.com/macros/s/AKfycbxNamTrucKPI2026Placeholder/exec';
+  'https://script.google.com/macros/s/AKfycbxfBqD0ki3X19YJO4lzpy8_oYMtxsYijbyYD0Dl6PwQYeBWMsGX64ZAA6ukKkub1MPV/exec';
 const DEFAULT_SCHOOL_CONFIG = {
   deptEducation: 'SỞ GIÁO DỤC VÀ ĐÀO TẠO TỈNH NINH BÌNH',
   deptEducationShort: 'SỞ GD&ĐT NINH BÌNH',
@@ -195,7 +212,7 @@ const formatElectronicStamp = (info) => {
 
 const GOOGLE_APPS_SCRIPT_TEMPLATE = `// ============================================================================
 // MÃ GOOGLE APPS SCRIPT — TRƯỜNG THPT NAM TRỰC (NĂM HỌC 2026 - 2027)
-// Chức năng: (1) Đồng bộ CSDL JSON vào Google Sheets + (2) Lưu Minh chứng vào Google Drive
+// Chức năng: (1) Đồng bộ CSDL JSON vào Google Sheets (KPI_Database & Data_JSON) + (2) Lưu Minh chứng vào Google Drive
 // ============================================================================
 const ROOT_DRIVE_FOLDER = 'Minh_Chung_THPT_Nam_Truc_2026_2027';
 
@@ -205,25 +222,55 @@ function getOrCreateFolder(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(safeName);
 }
 
+function getOrCreateKpiSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName('KPI_Database');
+  if (!sheet) {
+    sheet = ss.insertSheet('KPI_Database');
+    sheet.appendRow(['record_key', 'updated_by', 'updated_at', 'json_data']);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function upsertRow_(sheet, rowIndexMap, key, user, timeStr, jsonStr) {
+  const existingRow = rowIndexMap[key];
+  if (existingRow) {
+    sheet.getRange(existingRow, 2, 1, 3).setValues([[user, timeStr, jsonStr]]);
+  } else {
+    sheet.appendRow([key, user, timeStr, jsonStr]);
+    rowIndexMap[key] = sheet.getLastRow();
+  }
+}
+
 function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) || 'load';
-  if (action === 'load') {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName('Data_JSON') || ss.insertSheet('Data_JSON');
-    const lastCol = sheet.getLastColumn();
-    if (lastCol < 1 || sheet.getLastRow() < 1) {
-      return ContentService.createTextOutput(JSON.stringify({ ok: true, data: null }))
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const dataSheet = ss.getSheetByName('Data_JSON');
+  if (dataSheet && dataSheet.getLastRow() >= 1 && dataSheet.getLastColumn() >= 1) {
+    const chunks = dataSheet.getRange(1, 1, 1, dataSheet.getLastColumn()).getValues()[0];
+    const jsonStr = chunks.join('');
+    if (jsonStr) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, data: JSON.parse(jsonStr) }))
         .setMimeType(ContentService.MimeType.JSON);
     }
-    const chunks = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
-    const jsonStr = chunks.join('');
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, data: jsonStr ? JSON.parse(jsonStr) : null }))
-      .setMimeType(ContentService.MimeType.JSON);
   }
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  const kpiSheet = getOrCreateKpiSheet_();
+  const rows = kpiSheet.getDataRange().getValues();
+  const records = {};
+  for (let i = 1; i < rows.length; i++) {
+    const key = rows[i][0];
+    const rawJson = rows[i][3];
+    if (key && rawJson) {
+      try { records[key] = JSON.parse(rawJson); } catch (err) {}
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, records: records }))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
   try {
     const body = JSON.parse(e.postData.contents);
     if (body.action === 'uploadEvidence') {
@@ -247,23 +294,41 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
+    const nowStr = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
+    if (body.action === 'saveBatch' && body.records) {
+      const sheet = getOrCreateKpiSheet_();
+      const data = sheet.getDataRange().getValues();
+      const rowIndexMap = {};
+      for (let i = 1; i < data.length; i++) rowIndexMap[data[i][0]] = i + 1;
+      const keys = Object.keys(body.records);
+      for (let k = 0; k < keys.length; k++) {
+        const rKey = keys[k];
+        upsertRow_(sheet, rowIndexMap, rKey, body.updated_by || 'Admin', nowStr, JSON.stringify(body.records[rKey]));
+      }
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: nowStr }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (body.action === 'save' && body.payload) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const sheet = ss.getSheetByName('Data_JSON') || ss.insertSheet('Data_JSON');
       const raw = JSON.stringify(body.payload);
       const chunkSize = 45000;
       const chunks = [];
-      for (let i = 0; i < raw.length; i += chunkSize) {
-        chunks.push(raw.slice(i, i + chunkSize));
-      }
+      for (let i = 0; i < raw.length; i += chunkSize) chunks.push(raw.slice(i, i + chunkSize));
       sheet.clearContents();
       sheet.getRange(1, 1, 1, chunks.length).setValues([chunks]);
-      sheet.getRange(2, 1).setValue('Cập nhật lúc: ' + new Date().toLocaleString('vi-VN'));
-      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+      sheet.getRange(2, 1).setValue('Cập nhật lúc: ' + nowStr);
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: nowStr }))
+        .setMimeType(ContentService.MimeType.JSON);
     }
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Invalid action' }))
+      .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
       .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
   }
 }`;
 
@@ -847,15 +912,15 @@ const createInitialData = () => {
       quarters: {
         Q1: {
           tasks: buildDefaultTasksForStaff(s, POSITION_CATALOGS),
-          approvals: { step1: null, step2: null, step3: null, step4: null },
+          approvals: { assignSigned: null, receiveSigned: null, bm02PrincipalApproved: null, step1: null, step2: null, step3: null, step4: null },
         },
         Q2: {
           tasks: buildDefaultTasksForStaff(s, POSITION_CATALOGS),
-          approvals: { step1: null, step2: null, step3: null, step4: null },
+          approvals: { assignSigned: null, receiveSigned: null, bm02PrincipalApproved: null, step1: null, step2: null, step3: null, step4: null },
         },
         Q3: {
           tasks: buildDefaultTasksForStaff(s, POSITION_CATALOGS),
-          approvals: { step1: null, step2: null, step3: null, step4: null },
+          approvals: { assignSigned: null, receiveSigned: null, bm02PrincipalApproved: null, step1: null, step2: null, step3: null, step4: null },
         },
       },
     };
@@ -967,13 +1032,20 @@ const normalizeAppData = (raw) => {
       const quarters = {};
       ['Q1', 'Q2', 'Q3'].forEach((qk) => {
         const sq = saved.quarters?.[qk];
+        const rawAp = sq?.approvals || {};
+        // Nếu bản cũ lỡ ghi nhầm phê duyệt BM02 đầu quý vào step4 khi chưa có điểm tự chấm/tổ chấm thì tự động chuyển sang bm02PrincipalApproved để không khóa sổ nhầm
+        const prematureStep4 = Boolean(rawAp.step4 && !rawAp.step1 && !rawAp.step2);
         quarters[qk] = {
           tasks: mergeQuarterTasks(sq?.tasks),
           approvals: {
-            step1: sq?.approvals?.step1 || null,
-            step2: sq?.approvals?.step2 || null,
-            step3: sq?.approvals?.step3 || null,
-            step4: sq?.approvals?.step4 || null,
+            assignSigned: rawAp.assignSigned || null,
+            receiveSigned: rawAp.receiveSigned || null,
+            bm02PrincipalApproved:
+              rawAp.bm02PrincipalApproved || (prematureStep4 ? rawAp.step4 : null),
+            step1: rawAp.step1 || null,
+            step2: rawAp.step2 || null,
+            step3: rawAp.step3 || null,
+            step4: prematureStep4 ? null : rawAp.step4 || null,
           },
         };
       });
@@ -1019,8 +1091,15 @@ const normalizeAppData = (raw) => {
     }
   });
 
+  const resolvedCloudUrl =
+    raw.cloudUrl &&
+    typeof raw.cloudUrl === 'string' &&
+    !raw.cloudUrl.toLowerCase().includes('placeholder')
+      ? raw.cloudUrl.trim()
+      : DEFAULT_CLOUD_URL;
+
   return {
-    cloudUrl: raw.cloudUrl || DEFAULT_CLOUD_URL,
+    cloudUrl: resolvedCloudUrl,
     driveRootFolderId: raw.driveRootFolderId || '',
     schoolExcellent25: Boolean(raw.schoolExcellent25),
     schoolConfig,
@@ -1400,6 +1479,11 @@ function MainApp() {
   };
 
   const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState({
+    ok: null,
+    message: 'Sẵn sàng kết nối Google Sheets Cloud',
+    checkedAt: '',
+  });
   const [isDirty, setIsDirty] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState('');
 
@@ -2411,26 +2495,132 @@ function MainApp() {
     showToast(`Đã cập nhật PCCM và tự động gán đầu việc cho ${pccmBatchPreview.length} CBGVNV!`);
   };
 
-  const handlePullFromCloud = async () => {
-    if (!appData.cloudUrl || appData.cloudUrl.includes('Placeholder')) {
-      showToast('Chưa cấu hình URL Google Apps Script thực tế (đang chạy dữ liệu cục bộ).', 'info');
+  const isValidCloudUrl = (urlStr) => {
+    const u = String(urlStr || '').trim();
+    return (
+      u.startsWith('https://script.google.com/macros/s/') &&
+      u.endsWith('/exec') &&
+      !u.toLowerCase().includes('placeholder')
+    );
+  };
+
+  const reassembleCloudData = (json) => {
+    if (!json || !json.ok) return { found: false, data: null };
+    if (json.data && typeof json.data === 'object') {
+      return { found: true, data: json.data };
+    }
+    if (json.records && typeof json.records === 'object') {
+      const manifest = json.records.v40_manifest;
+      if (manifest && Number(manifest.chunkCount) > 0) {
+        let joined = '';
+        for (let i = 0; i < Number(manifest.chunkCount); i++) {
+          const part = json.records[`v40_chunk_${i}`];
+          if (typeof part !== 'string') {
+            throw new Error(`Thiếu mảnh dữ liệu Cloud v40_chunk_${i}`);
+          }
+          joined += part;
+        }
+        return { found: true, data: JSON.parse(joined) };
+      }
+      return { found: false, legacySheetReady: true, recordCount: Object.keys(json.records).length };
+    }
+    return { found: false, data: null };
+  };
+
+  const handleTestCloudConnection = async () => {
+    const url = String(appData.cloudUrl || '').trim();
+    if (!isValidCloudUrl(url)) {
+      setCloudStatus({
+        ok: false,
+        message: 'URL chưa đúng chuẩn https://script.google.com/macros/s/.../exec',
+        checkedAt: new Date().toLocaleTimeString('vi-VN'),
+      });
+      showToast('Đường dẫn Web App phải bắt đầu bằng https://script.google.com/macros/s/ và kết thúc bằng /exec.', 'error');
       return;
     }
     setCloudLoading(true);
     try {
-      const sep = appData.cloudUrl.includes('?') ? '&' : '?';
-      const res = await fetch(`${appData.cloudUrl}${sep}action=load&t=${Date.now()}`);
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`, {
+        method: 'GET',
+        redirect: 'follow',
+      });
       const json = await res.json();
-      if (json && json.ok && json.data) {
-        setAppData(normalizeAppData(json.data));
+      const nowTime = new Date().toLocaleTimeString('vi-VN');
+      const parsed = reassembleCloudData(json);
+      if (parsed.found) {
+        setCloudStatus({
+          ok: true,
+          message: `Kết nối tốt — Đã có dữ liệu KPI đồng bộ trên Google Sheets (kiểm tra lúc ${nowTime})`,
+          checkedAt: nowTime,
+        });
+        showToast('Kết nối Google Sheets thành công! Trên bảng tính đã có dữ liệu KPI đồng bộ.');
+      } else if (parsed.legacySheetReady || json?.ok) {
+        setCloudStatus({
+          ok: true,
+          message: `Kết nối Google Sheets thông suốt (chưa có bản đẩy v40 — hãy bấm "Đẩy lên Cloud" để khởi tạo)`,
+          checkedAt: nowTime,
+        });
+        showToast('Kết nối Google Sheets thông suốt! Hãy bấm "Đẩy lên Cloud" lần đầu để lưu bộ dữ liệu hiện tại lên bảng tính.');
+      } else {
+        throw new Error(json?.error || 'Phản hồi không hợp lệ');
+      }
+    } catch (err) {
+      const nowTime = new Date().toLocaleTimeString('vi-VN');
+      setCloudStatus({
+        ok: false,
+        message: `Không kết nối được Web App (${err?.message || 'Lỗi mạng/CORS'})`,
+        checkedAt: nowTime,
+      });
+      showToast('Không thể kết nối tới Google Apps Script Cloud. Vui lòng kiểm tra lại URL Web App.', 'error');
+    } finally {
+      setCloudLoading(false);
+    }
+  };
+
+  const handlePullFromCloud = async () => {
+    const url = String(appData.cloudUrl || '').trim();
+    if (!isValidCloudUrl(url)) {
+      showToast('Chưa cấu hình URL Google Apps Script hợp lệ (cần dạng https://script.google.com/macros/s/.../exec).', 'info');
+      return;
+    }
+    setCloudLoading(true);
+    try {
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`, {
+        method: 'GET',
+        redirect: 'follow',
+      });
+      const json = await res.json();
+      const nowTime = new Date().toLocaleTimeString('vi-VN');
+      const parsed = reassembleCloudData(json);
+      if (parsed.found && parsed.data) {
+        setAppData(normalizeAppData({ ...parsed.data, cloudUrl: url }));
         setIsDirty(false);
-        setLastSavedAt(new Date().toLocaleTimeString('vi-VN'));
+        setLastSavedAt(nowTime);
+        setCloudStatus({
+          ok: true,
+          message: `Đã tải từ Google Sheets lúc ${nowTime}`,
+          checkedAt: nowTime,
+        });
         appendLog(currentUser, 'Tải dữ liệu đồng bộ từ Google Sheets Cloud về máy');
         showToast('Đã tải dữ liệu mới nhất từ Google Sheets Cloud thành công!');
+      } else if (parsed.legacySheetReady || json?.ok) {
+        setCloudStatus({
+          ok: true,
+          message: `Kết nối Google Sheets tốt (chờ bấm "Đẩy lên Cloud" lần đầu)`,
+          checkedAt: nowTime,
+        });
+        showToast('Kết nối Google Sheets đã sẵn sàng! Trên bảng tính chưa có bản lưu v40 — hãy bấm "Đẩy lên Cloud" để khởi tạo.', 'info');
       } else {
         showToast('Trên Cloud chưa có dữ liệu lưu trữ hoặc phản hồi trống.', 'info');
       }
     } catch {
+      setCloudStatus({
+        ok: false,
+        message: 'Lỗi kết nối khi tải từ Google Sheets Cloud',
+        checkedAt: new Date().toLocaleTimeString('vi-VN'),
+      });
       showToast('Không thể kết nối tới Google Apps Script Cloud.', 'error');
     } finally {
       setCloudLoading(false);
@@ -2438,26 +2628,71 @@ function MainApp() {
   };
 
   const handlePushToCloud = async () => {
-    if (!appData.cloudUrl || appData.cloudUrl.includes('Placeholder')) {
+    const url = String(appData.cloudUrl || '').trim();
+    if (!isValidCloudUrl(url)) {
       setIsDirty(false);
       setLastSavedAt(new Date().toLocaleTimeString('vi-VN'));
-      showToast('Đã lưu dữ liệu cục bộ an toàn (hãy cấu hình URL Google Apps Script để đồng bộ trực tuyến).');
+      showToast('Đã lưu dữ liệu cục bộ (hãy cấu hình URL Google Apps Script hợp lệ để đồng bộ lên Google Sheets).', 'info');
       return;
     }
     setCloudLoading(true);
     try {
-      await fetch(appData.cloudUrl, {
+      // Đóng gói dữ liệu hoạt động (tách backups dung lượng lớn để đồng bộ nhanh & không vượt giới hạn ô Google Sheets)
+      const syncPayload = {
+        ...appData,
+        cloudUrl: url,
+        backups: { Q1: null, Q2: null, Q3: null, YEAR: null },
+        auditLogs: (appData.auditLogs || []).slice(0, 250),
+      };
+      const rawJson = JSON.stringify(syncPayload);
+      const chunkSize = 35000;
+      const chunkRecords = {};
+      let chunkCount = 0;
+      for (let i = 0; i < rawJson.length; i += chunkSize) {
+        chunkRecords[`v40_chunk_${chunkCount}`] = rawJson.slice(i, i + chunkSize);
+        chunkCount++;
+      }
+      chunkRecords.v40_manifest = {
+        version: 40,
+        chunkCount,
+        totalChars: rawJson.length,
+        updatedAt: new Date().toLocaleString('vi-VN'),
+        updatedBy: currentUser?.name || 'Admin',
+        activeYear: appData.schoolConfig?.activeYear || '2026 - 2027',
+      };
+
+      const res = await fetch(url, {
         method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'save', payload: appData }),
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveBatch',
+          updated_by: currentUser?.name || 'Admin',
+          records: chunkRecords,
+          payload: syncPayload,
+        }),
       });
+      const json = await res.json();
+      if (!json || !json.ok) {
+        throw new Error(json?.error || 'Apps Script từ chối lưu dữ liệu');
+      }
+      const nowTime = new Date().toLocaleTimeString('vi-VN');
       setIsDirty(false);
-      setLastSavedAt(new Date().toLocaleTimeString('vi-VN'));
-      appendLog(currentUser, 'Đẩy dữ liệu 84 CBGVNV & 07 Tổ lên Google Sheets Cloud');
-      showToast('Đã đẩy dữ liệu lên Google Sheets Cloud thành công!');
-    } catch {
-      showToast('Lỗi khi đẩy dữ liệu lên Cloud.', 'error');
+      setLastSavedAt(nowTime);
+      setCloudStatus({
+        ok: true,
+        message: `Đã đồng bộ lên Google Sheets lúc ${nowTime} (${chunkCount} gói dữ liệu)`,
+        checkedAt: nowTime,
+      });
+      appendLog(currentUser, `Đẩy dữ liệu 84 CBGVNV & 07 Tổ lên Google Sheets Cloud (${chunkCount} gói)`);
+      showToast(`Đã lưu & đồng bộ dữ liệu lên Google Sheets thành công lúc ${nowTime}!`);
+    } catch (err) {
+      setCloudStatus({
+        ok: false,
+        message: `Lỗi đẩy dữ liệu lên Cloud: ${err?.message || 'Không phản hồi'}`,
+        checkedAt: new Date().toLocaleTimeString('vi-VN'),
+      });
+      showToast(`Lỗi khi đẩy dữ liệu lên Google Sheets Cloud (${err?.message || 'Kiểm tra kết nối mạng'}).`, 'error');
     } finally {
       setCloudLoading(false);
     }
@@ -2672,7 +2907,7 @@ function MainApp() {
   }, [allStaffArray, appData.schoolExcellent25]);
 
   const calcOrgStats = (deptId) => {
-    const deptInfo = DEPARTMENTS.find((d) => d.id === deptId) || DEPARTMENTS[0];
+    const deptInfo = activeDepartments.find((d) => d.id === deptId) || activeDepartments[0];
     const orgEval = appData?.orgEvaluations?.[deptId] || createDefaultOrgEval(deptInfo);
     let selfA = 0;
     let evalA = 0;
@@ -2764,6 +2999,113 @@ function MainApp() {
     return allStaffArray.find((s) => s.id === deptObj?.headId) || null;
   };
 
+  // Kiểm tra đúng thẩm quyền giao nhiệm vụ đầu quý (Biểu mẫu 02) theo Quy chế 243/QĐ-THPTNT
+  const canAssignTaskBM02 = (actor, target) => {
+    if (!actor || !target || target.isPrincipal || target.id === 101) return false;
+    if (actor.id === 'ADMIN') return true;
+    // Hiệu trưởng giao trực tiếp cho 02 Phó Hiệu trưởng và Tổ trưởng Tổ Vật lý - CN (tổ HT trực tiếp phụ trách)
+    if (actor.id === 101 || actor.isPrincipal) {
+      return Boolean(target.isVicePrincipal || (target.dept === 'VAT_LY_CN' && target.isHead));
+    }
+    // Phó Hiệu trưởng giao trực tiếp cho Tổ trưởng các tổ thuộc phạm vi phụ trách
+    if (actor.isVicePrincipal) {
+      const d = activeDepartments.find((x) => x.id === target.dept);
+      return Boolean(d && d.phtId === actor.id && target.isHead);
+    }
+    // Tổ trưởng giao trực tiếp cho toàn bộ thành viên trong Tổ của mình (trừ BGH và chính Tổ trưởng)
+    if (actor.isHead) {
+      return Boolean(
+        target.dept === actor.dept &&
+          !target.isPrincipal &&
+          !target.isVicePrincipal &&
+          !target.isHead
+      );
+    }
+    return false;
+  };
+
+  const handleToggleSingleAssignTask = () => {
+    if (!currentUser || !targetStaff) return;
+    if (targetStaff.isPrincipal || targetStaff.id === 101) {
+      showToast('Hiệu trưởng thực hiện theo kế hoạch năm học của Sở GD&ĐT, không áp dụng ký giao BM 02.', 'info');
+      return;
+    }
+    const isDirectAssigner = canAssignTaskBM02(currentUser, targetStaff);
+    const isPrincipalOverride = currentUser.id === 101;
+    if (!isDirectAssigner && !isPrincipalOverride) {
+      const expectedAssigner = getAssignerForStaff(targetStaff);
+      showToast(
+        `Hồ sơ của ${targetStaff.name} thuộc thẩm quyền giao việc của ${expectedAssigner?.name || 'cấp quản lý trực tiếp'}.`,
+        'error'
+      );
+      return;
+    }
+    const curQ = targetStaff.quarters?.[selectedQuarter];
+    if (curQ?.approvals?.step4 && currentUser.id !== 'ADMIN') {
+      showToast('Quý này đã khóa sổ kết quả cuối quý (Bước 4), không thể thay đổi chữ ký giao việc.', 'error');
+      return;
+    }
+
+    const alreadyAssigned = Boolean(curQ?.approvals?.assignSigned);
+    if (!alreadyAssigned) {
+      const totalPts = round2(
+        (curQ?.tasks || []).reduce((s, t) => s + (Number(t.assignedPoints) || 0), 0)
+      );
+      if (Math.abs(totalPts - 70) > 0.01) {
+        showToast(
+          `Tổng điểm giao của ${targetStaff.name} đang là ${fmtVN(totalPts)} / 70,00đ. Vui lòng điều chỉnh đủ 70,00đ trước khi ký giao việc!`,
+          'error'
+        );
+        return;
+      }
+    }
+
+    const nowStr = new Date().toLocaleString('vi-VN');
+    const stamp = alreadyAssigned ? null : { by: currentUser.name, at: nowStr };
+    const alsoPrincipalApprove =
+      !alreadyAssigned &&
+      (currentUser.id === 101 ||
+        (currentUser.id === 'ADMIN' &&
+          (targetStaff.isVicePrincipal || (targetStaff.dept === 'VAT_LY_CN' && targetStaff.isHead))));
+
+    setIsDirty(true);
+    setAppData((prev) => {
+      const st = prev.staff[targetStaff.id];
+      const q = st.quarters[selectedQuarter];
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                approvals: {
+                  ...q.approvals,
+                  assignSigned: stamp,
+                  ...(alsoPrincipalApprove ? { bm02PrincipalApproved: stamp } : {}),
+                  ...(alreadyAssigned ? { receiveSigned: null, bm02PrincipalApproved: null } : {}),
+                },
+              },
+            },
+          },
+        },
+      };
+    });
+
+    appendLog(
+      currentUser,
+      `${alreadyAssigned ? 'Mở lại chữ ký giao việc' : 'Ký giao nhiệm vụ BM 02'} (${selectedQuarter}) cho ${targetStaff.name}`
+    );
+    showToast(
+      alreadyAssigned
+        ? `Đã mở lại trạng thái giao việc ${selectedQuarter} của ${targetStaff.name} để điều chỉnh đầu việc.`
+        : `Đã ký giao nhiệm vụ ${selectedQuarter} cho ${targetStaff.name} (${nowStr})!`
+    );
+  };
+
   const handleSignReceiveTask = () => {
     if (!currentUser || !targetStaff) return;
     if (currentUser.id !== 'ADMIN' && currentUser.id !== targetStaff.id) {
@@ -2774,7 +3116,28 @@ function MainApp() {
       showToast('Hiệu trưởng không thực hiện ký nhận việc trên Phiếu BM 02.', 'info');
       return;
     }
-    const stamp = { by: currentUser.name, at: new Date().toLocaleString('vi-VN') };
+    const curQ = targetStaff.quarters?.[selectedQuarter];
+    if (curQ?.approvals?.step4 && currentUser.id !== 'ADMIN') {
+      showToast('Kỳ đánh giá đã khóa sổ (Bước 4), không thể thay đổi.', 'error');
+      return;
+    }
+    const alreadyReceived = Boolean(curQ?.approvals?.receiveSigned);
+    if (!alreadyReceived && !curQ?.approvals?.assignSigned && currentUser.id !== 'ADMIN') {
+      const assigner = getAssignerForStaff(targetStaff);
+      showToast(
+        `Phiếu giao nhiệm vụ chưa được người giao việc (${assigner?.name || 'Tổ trưởng / Lãnh đạo phụ trách'}) ký giao. Vui lòng đề nghị ký giao trước khi ký nhận!`,
+        'error'
+      );
+      return;
+    }
+    if (alreadyReceived && curQ?.approvals?.step1 && currentUser.id !== 'ADMIN') {
+      showToast('Bạn đã xác nhận Tự chấm (Bước 1). Nếu cần hủy nhận việc, hãy mở lại Bước 1 trước.', 'info');
+      return;
+    }
+
+    const stamp = alreadyReceived
+      ? null
+      : { by: targetStaff.name, at: new Date().toLocaleString('vi-VN') };
     setIsDirty(true);
     setAppData((prev) => {
       const st = prev.staff[targetStaff.id];
@@ -2796,42 +3159,161 @@ function MainApp() {
         },
       };
     });
-    appendLog(currentUser, `Ký nhận việc đầu quý (${selectedQuarter}) cho ${targetStaff.name}`);
-    showToast(`Đã ký nhận việc ${selectedQuarter} (${stamp.at})!`);
+    appendLog(
+      currentUser,
+      `${alreadyReceived ? 'Hủy ký nhận việc' : 'Ký nhận việc đầu quý'} (${selectedQuarter}) của ${targetStaff.name}`
+    );
+    showToast(
+      alreadyReceived
+        ? `Đã hủy xác nhận nhận việc ${selectedQuarter} của ${targetStaff.name}.`
+        : `Đã ký nhận việc ${selectedQuarter} (${stamp.at}) — Đã mở khóa cột Tự chấm KPI!`
+    );
   };
 
   const handleBulkAssignSignQuarter = () => {
     if (!currentUser) return;
     const nowStr = new Date().toLocaleString('vi-VN');
-    const stamp = { by: currentUser.name, at: nowStr };
     let count = 0;
+    let invalidPtsCount = 0;
+
+    const nextStaffPreview = { ...appData.staff };
+    Object.keys(nextStaffPreview).forEach((k) => {
+      const st = nextStaffPreview[k];
+      if (!st || st.isPrincipal || st.id === 101) return;
+      const q = st.quarters?.[selectedQuarter];
+      if (!q || q.approvals?.step4) return;
+      if (!canAssignTaskBM02(currentUser, st)) return;
+
+      const totalPts = round2(
+        (q.tasks || []).reduce((s, t) => s + (Number(t.assignedPoints) || 0), 0)
+      );
+      if (Math.abs(totalPts - 70) > 0.01) {
+        invalidPtsCount++;
+        return;
+      }
+
+      const assignerObj = currentUser.id === 'ADMIN' ? getAssignerForStaff(st) : currentUser;
+      const stamp = {
+        by: assignerObj?.name || currentUser.name,
+        at: nowStr,
+      };
+      const autoApproveBM02 =
+        currentUser.id === 101 ||
+        Boolean(st.isVicePrincipal || (st.dept === 'VAT_LY_CN' && st.isHead));
+
+      count++;
+      nextStaffPreview[k] = {
+        ...st,
+        quarters: {
+          ...st.quarters,
+          [selectedQuarter]: {
+            ...q,
+            approvals: {
+              ...q.approvals,
+              assignSigned: q.approvals?.assignSigned || stamp,
+              ...(autoApproveBM02
+                ? { bm02PrincipalApproved: q.approvals?.bm02PrincipalApproved || stamp }
+                : {}),
+            },
+          },
+        },
+      };
+    });
+
+    if (count === 0) {
+      if (invalidPtsCount > 0) {
+        showToast(
+          `Có ${invalidPtsCount} hồ sơ chưa đủ tổng 70,00 điểm giao nên chưa thể ký giao hàng loạt.`,
+          'error'
+        );
+      } else {
+        showToast('Không có hồ sơ thuộc thẩm quyền giao việc của bạn trong quý này.', 'info');
+      }
+      return;
+    }
 
     setIsDirty(true);
+    setAppData((prev) => ({ ...prev, staff: nextStaffPreview }));
+    appendLog(
+      currentUser,
+      `Ký giao nhiệm vụ BM 02 hàng loạt (${count} hồ sơ, ${selectedQuarter})`
+    );
+    showToast(
+      `Đã ký giao nhiệm vụ ${selectedQuarter} cho ${count} hồ sơ đúng thẩm quyền${
+        invalidPtsCount > 0 ? ` (bỏ qua ${invalidPtsCount} hồ sơ lệch 70,00đ)` : ''
+      }!`
+    );
+  };
+
+  const handleToggleSinglePrincipalBM02 = () => {
+    if (!currentUser || !targetStaff) return;
+    if (currentUser.id !== 'ADMIN' && currentUser.id !== 101) {
+      showToast('Chỉ Hiệu trưởng (hoặc Admin) mới có quyền phê duyệt Phiếu giao việc BM 02.', 'error');
+      return;
+    }
+    const curQ = targetStaff.quarters?.[selectedQuarter];
+    const alreadyApproved = Boolean(curQ?.approvals?.bm02PrincipalApproved);
+    if (!alreadyApproved && !curQ?.approvals?.assignSigned) {
+      showToast('Phiếu cần được Người giao nhiệm vụ ký giao trước khi Hiệu trưởng phê duyệt BM 02.', 'error');
+      return;
+    }
+    const principalName = principalUser?.name || 'Đào Văn Duẩn';
+    const stamp = alreadyApproved
+      ? null
+      : { by: currentUser.id === 101 ? currentUser.name : principalName, at: new Date().toLocaleString('vi-VN') };
+    setIsDirty(true);
     setAppData((prev) => {
-      const nextStaff = { ...prev.staff };
-      Object.keys(nextStaff).forEach((k) => {
-        const st = nextStaff[k];
-        if (!st || st.isPrincipal || st.id === 101) return;
-        const q = st.quarters?.[selectedQuarter];
-        if (!q || q.approvals?.step4) return;
+      const st = prev.staff[targetStaff.id];
+      const q = st.quarters[selectedQuarter];
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                approvals: { ...q.approvals, bm02PrincipalApproved: stamp },
+              },
+            },
+          },
+        },
+      };
+    });
+    appendLog(
+      currentUser,
+      `${alreadyApproved ? 'Mở lại phê duyệt BM 02' : 'Phê duyệt Phiếu giao việc BM 02'} (${selectedQuarter}) cho ${targetStaff.name}`
+    );
+    showToast(
+      alreadyApproved
+        ? `Đã mở lại phê duyệt BM 02 của ${targetStaff.name}.`
+        : `Hiệu trưởng đã phê duyệt Phiếu giao nhiệm vụ BM 02 (${selectedQuarter}) cho ${targetStaff.name}!`
+    );
+  };
 
-        let authorized = false;
-        let autoApproveStep4 = false;
-
-        if (currentUser.id === 'ADMIN') {
-          authorized = true;
-        } else if (currentUser.id === 101) {
-          authorized = Boolean(st.isVicePrincipal || st.dept === 'VAT_LY_CN');
-          autoApproveStep4 = authorized;
-        } else if (currentUser.isVicePrincipal) {
-          const d = activeDepartments.find((x) => x.id === st.dept);
-          authorized = Boolean(d && d.phtId === currentUser.id && st.isHead);
-        } else if (currentUser.isHead) {
-          authorized = st.dept === currentUser.dept && !st.isVicePrincipal;
-        }
-
-        if (!authorized) return;
-        count++;
+  const handlePrincipalConfirmAllSchool = () => {
+    if (!currentUser || (currentUser.id !== 'ADMIN' && currentUser.id !== 101)) {
+      showToast('Chỉ Hiệu trưởng (hoặc Admin) mới có quyền xác nhận phê duyệt Phiếu giao việc toàn Trường.', 'error');
+      return;
+    }
+    const principalName = principalUser?.name || 'Đào Văn Duẩn';
+    const stamp = {
+      by: currentUser.id === 101 ? currentUser.name : principalName,
+      at: new Date().toLocaleString('vi-VN'),
+    };
+    let updated = 0;
+    const nextStaff = { ...appData.staff };
+    Object.keys(nextStaff).forEach((k) => {
+      const st = nextStaff[k];
+      if (!st || st.isPrincipal || st.id === 101) return;
+      const q = st.quarters?.[selectedQuarter];
+      if (!q) return;
+      const hasAssigned = Boolean(q.approvals?.assignSigned);
+      const hasReceived = Boolean(q.approvals?.receiveSigned);
+      if (hasAssigned && hasReceived) {
+        updated++;
         nextStaff[k] = {
           ...st,
           quarters: {
@@ -2840,62 +3322,32 @@ function MainApp() {
               ...q,
               approvals: {
                 ...q.approvals,
-                assignSigned: stamp,
-                ...(autoApproveStep4 ? { step4: stamp } : {}),
+                // Lưu riêng vào bm02PrincipalApproved để KHÔNG gây khóa sổ chấm điểm cuối quý (step4)
+                bm02PrincipalApproved: q.approvals?.bm02PrincipalApproved || stamp,
               },
             },
           },
         };
-      });
-      return { ...prev, staff: nextStaff };
+      }
     });
 
-    if (count === 0) {
-      showToast('Không có hồ sơ thuộc thẩm quyền giao việc của bạn trong quý này.', 'info');
+    if (updated === 0) {
+      showToast(
+        `Chưa có hồ sơ nào hoàn tất cả 2 bước (Ký giao việc & Ký nhận việc) trong ${selectedQuarter} để phê duyệt hàng loạt.`,
+        'info'
+      );
       return;
     }
-    appendLog(currentUser, `Ký giao việc 1 lần cho toàn bộ tổ viên (${count} hồ sơ, ${selectedQuarter})`);
-    showToast(`Đã ký giao việc ${selectedQuarter} cho ${count} hồ sơ đúng thẩm quyền (${nowStr})!`);
-  };
 
-  const handlePrincipalConfirmAllSchool = () => {
-    if (!currentUser || (currentUser.id !== 'ADMIN' && currentUser.id !== 101)) {
-      showToast('Chỉ Hiệu trưởng (hoặc Admin) mới có quyền xác nhận phê duyệt toàn Trường.', 'error');
-      return;
-    }
-    const stamp = { by: currentUser.name, at: new Date().toLocaleString('vi-VN') };
-    let updated = 0;
     setIsDirty(true);
-    setAppData((prev) => {
-      const nextStaff = { ...prev.staff };
-      Object.keys(nextStaff).forEach((k) => {
-        const st = nextStaff[k];
-        if (!st || st.isPrincipal || st.id === 101) return;
-        const q = st.quarters?.[selectedQuarter];
-        if (!q) return;
-        const hasAssigned = Boolean(q.approvals?.assignSigned);
-        const hasReceived = Boolean(q.approvals?.receiveSigned);
-        if (hasAssigned && hasReceived) {
-          updated++;
-          nextStaff[k] = {
-            ...st,
-            quarters: {
-              ...st.quarters,
-              [selectedQuarter]: {
-                ...q,
-                approvals: {
-                  ...q.approvals,
-                  step4: q.approvals?.step4 || stamp,
-                },
-              },
-            },
-          };
-        }
-      });
-      return { ...prev, staff: nextStaff };
-    });
-    appendLog(currentUser, `Hiệu trưởng ký xác nhận phê duyệt toàn Trường (${updated} hồ sơ, ${selectedQuarter})`);
-    showToast(`Đã xác nhận phê duyệt cho ${updated} hồ sơ đã hoàn tất giao/nhận việc (${selectedQuarter})!`);
+    setAppData((prev) => ({ ...prev, staff: nextStaff }));
+    appendLog(
+      currentUser,
+      `Hiệu trưởng phê duyệt Phiếu giao nhiệm vụ BM 02 toàn Trường (${updated} hồ sơ, ${selectedQuarter})`
+    );
+    showToast(
+      `Hiệu trưởng đã phê duyệt Phiếu giao việc BM 02 cho ${updated} hồ sơ hoàn tất giao/nhận (${selectedQuarter})!`
+    );
   };
 
   const exportUserGuideWord = () => {
@@ -3037,7 +3489,7 @@ function MainApp() {
       showToast('Chỉ Ban Giám hiệu, Tổ trưởng và Quản trị viên mới có thẩm quyền xuất Danh mục vị trí việc làm toàn Trường.', 'error');
       return;
     }
-    const sections = POSITION_CATALOGS.map((cat, idx) => {
+    const sections = activeCatalogs.map((cat, idx) => {
       const rows = cat.tasks
         .map(
           (t, i) => `
@@ -3130,7 +3582,7 @@ function MainApp() {
       <table class="no-border" style="margin-top:12pt;">
         <tr>
           <td class="center" style="width:50%"><b>NGƯỜI NHẬN NHIỆM VỤ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.receiveSigned)}<br/><b>${staffObj.name}</b></td>
-          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (giao &amp; phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.assignSigned || q.approvals?.step4)}<br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:50%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (giao &amp; phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.bm02PrincipalApproved || q.approvals?.assignSigned || q.approvals?.step4)}<br/><b>Đào Văn Duẩn</b></td>
         </tr>
       </table>`
       : `
@@ -3138,7 +3590,7 @@ function MainApp() {
         <tr>
           <td class="center" style="width:33%"><b>VIÊN CHỨC (nhận nhiệm vụ)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.receiveSigned)}<br/><b>${staffObj.name}</b></td>
           <td class="center" style="width:33%"><b>NGƯỜI GIAO NHIỆM VỤ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.assignSigned)}<br/><b>${assignerName}</b></td>
-          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.step4)}<br/><b>Đào Văn Duẩn</b></td>
+          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/><br/>${formatElectronicStamp(q.approvals?.bm02PrincipalApproved || q.approvals?.step4)}<br/><b>Đào Văn Duẩn</b></td>
         </tr>
       </table>`;
 
@@ -6029,33 +6481,42 @@ function MainApp() {
                 </div>
               </div>
 
-              {/* Thanh Ký Giao việc 1 lần cho toàn bộ tổ viên & Ký Nhận việc (BM 02) */}
-              {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
-                <div className="p-3.5 rounded-xl bg-amber-50/90 border border-amber-300 space-y-2.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-extrabold text-amber-950 uppercase">
-                      Khu vực Hiệu trưởng Giao nhiệm vụ trực tiếp (02 PHT &amp; Tổ trưởng Tổ Vật lý - CN)
+              {/* Khu vực Lãnh đạo Giao nhiệm vụ trực tiếp (Hiệu trưởng -> 02 PHT & TT Tổ VL-CN | PHT -> các Tổ trưởng phụ trách) */}
+              {(currentUser.id === 'ADMIN' || currentUser.id === 101 || currentUser.isVicePrincipal) && (() => {
+                const directAssignTargets = allStaffArray.filter((s) =>
+                  currentUser.isVicePrincipal
+                    ? canAssignTaskBM02(currentUser, s)
+                    : !s.isPrincipal &&
+                      s.id !== 101 &&
+                      (s.isVicePrincipal || (s.dept === 'VAT_LY_CN' && s.isHead))
+                );
+                if (directAssignTargets.length === 0) return null;
+                return (
+                  <div className="p-3.5 rounded-xl bg-amber-50/90 border border-amber-300 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-extrabold text-amber-950 uppercase">
+                        {currentUser.isVicePrincipal
+                          ? `Khu vực Phó Hiệu trưởng Giao nhiệm vụ trực tiếp (${directAssignTargets.length} Tổ trưởng phụ trách)`
+                          : 'Khu vực Hiệu trưởng Giao nhiệm vụ trực tiếp (02 PHT & Tổ trưởng Tổ Vật lý - CN)'}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleBulkAssignSignQuarter}
+                        className="px-3 py-1.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-bold shadow-sm"
+                      >
+                        {currentUser.isVicePrincipal
+                          ? `✓ Ký Giao việc 1 lần (${directAssignTargets.length} Tổ trưởng phụ trách)`
+                          : currentUser.id === 101
+                          ? '✓ Ký Giao & Phê duyệt 1 lần (02 PHT & TT Tổ Vật lý - CN)'
+                          : '✓ Admin: Ký Giao việc hàng loạt toàn Trường'}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleBulkAssignSignQuarter}
-                      className="px-3 py-1.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-bold shadow-sm"
-                    >
-                      ✓ Ký Giao &amp; Phê duyệt 1 lần (02 PHT &amp; Tổ Vật lý - CN)
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                    {allStaffArray
-                      .filter(
-                        (s) =>
-                          !s.isPrincipal &&
-                          s.id !== 101 &&
-                          (s.isVicePrincipal || (s.dept === 'VAT_LY_CN' && s.isHead))
-                      )
-                      .map((pTarget) => {
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      {directAssignTargets.map((pTarget) => {
                         const pQ = pTarget.quarters?.[selectedQuarter] || { approvals: {} };
                         const pAssigned = pQ.approvals?.assignSigned;
                         const pReceived = pQ.approvals?.receiveSigned;
+                        const pApprovedBM02 = pQ.approvals?.bm02PrincipalApproved;
                         return (
                           <div
                             key={pTarget.id}
@@ -6063,7 +6524,9 @@ function MainApp() {
                           >
                             <div className="min-w-0">
                               <div className="font-extrabold text-slate-900 truncate">{pTarget.name}</div>
-                              <div className="text-[10.5px] text-slate-500 truncate">{pTarget.role}</div>
+                              <div className="text-[10.5px] text-slate-500 truncate">
+                                {pTarget.role} • {activeDepartments.find((d) => d.id === pTarget.dept)?.name}
+                              </div>
                               <div className="text-[10px] mt-0.5 flex flex-wrap gap-1">
                                 <span
                                   className={`px-1.5 py-0.2 rounded font-bold ${
@@ -6072,7 +6535,11 @@ function MainApp() {
                                       : 'bg-slate-100 text-slate-500'
                                   }`}
                                 >
-                                  {pAssigned ? 'Đã giao & duyệt✓' : 'Chưa giao'}
+                                  {pAssigned
+                                    ? pApprovedBM02
+                                      ? 'Đã giao & HT duyệt✓'
+                                      : 'Đã giao✓'
+                                    : 'Chưa giao'}
                                 </span>
                                 <span
                                   className={`px-1.5 py-0.2 rounded font-bold ${
@@ -6098,67 +6565,176 @@ function MainApp() {
                           </div>
                         );
                       })}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
-              {!isTargetPrincipal && (
-                <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-300 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="space-y-0.5">
-                    <div className="font-extrabold text-emerald-950">
-                      Giao / Nhận công việc đầu quý ({selectedQuarter}) — Biểu mẫu 02
+              {/* Quy trình 3 bước Ký Giao - Ký Nhận - Hiệu trưởng Phê duyệt Phiếu giao nhiệm vụ đầu quý (Biểu mẫu 02) */}
+              {!isTargetPrincipal && (() => {
+                const assignerObj = getAssignerForStaff(targetStaff);
+                const assignInfo = quarterObj.approvals?.assignSigned;
+                const receiveInfo = quarterObj.approvals?.receiveSigned;
+                const bm02ApprovedInfo = quarterObj.approvals?.bm02PrincipalApproved;
+                const canSignAssignCurrent =
+                  !isQuarterLocked &&
+                  (canAssignTaskBM02(currentUser, targetStaff) || currentUser.id === 101);
+                const canSignReceiveCurrent =
+                  !isQuarterLocked &&
+                  (currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id);
+                const canApproveBM02Current =
+                  currentUser.id === 'ADMIN' || currentUser.id === 101;
+                const bulkAssignLabel =
+                  currentUser.id === 'ADMIN'
+                    ? '✓ Ký Giao 1 lần toàn Trường'
+                    : currentUser.id === 101
+                    ? '✓ Ký Giao 1 lần (02 PHT & TT VL-CN)'
+                    : currentUser.isVicePrincipal
+                    ? '✓ Ký Giao 1 lần (Tổ trưởng phụ trách)'
+                    : '✓ Ký Giao 1 lần toàn bộ tổ viên';
+
+                return (
+                  <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-300 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-extrabold text-emerald-950 uppercase flex items-center gap-1.5">
+                          <ClipboardCheck className="w-4 h-4 text-emerald-700" />
+                          Quy trình Giao &amp; Nhận nhiệm vụ đầu quý ({selectedQuarter}) — Biểu mẫu 02
+                        </div>
+                        <p className="text-[11px] text-slate-600">
+                          Tách biệt với Khóa sổ điểm cuối quý: Ký giao việc &rarr; Viên chức ký nhận việc (mở khóa Tự chấm Bước 1) &rarr; Hiệu trưởng phê duyệt Phiếu BM 02
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(currentUser.id === 'ADMIN' ||
+                          currentUser.id === 101 ||
+                          currentUser.isVicePrincipal ||
+                          currentUser.isHead) && (
+                          <button
+                            type="button"
+                            onClick={handleBulkAssignSignQuarter}
+                            className="px-3 py-1.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-bold shadow-sm"
+                          >
+                            {bulkAssignLabel}
+                          </button>
+                        )}
+                        {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
+                          <button
+                            type="button"
+                            onClick={handlePrincipalConfirmAllSchool}
+                            className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-sm"
+                          >
+                            ✓ HT Phê duyệt BM 02 toàn Trường
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-700">
-                      Giao việc:{' '}
-                      <b>
-                        {quarterObj.approvals?.assignSigned
-                          ? `✓ ${quarterObj.approvals.assignSigned.by} (${quarterObj.approvals.assignSigned.at})`
-                          : 'Chưa ký giao'}
-                      </b>{' '}
-                      • Nhận việc:{' '}
-                      <b>
-                        {quarterObj.approvals?.receiveSigned
-                          ? `✓ ${quarterObj.approvals.receiveSigned.by} (${quarterObj.approvals.receiveSigned.at})`
-                          : 'Chưa ký nhận'}
-                      </b>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                      {/* Bước BM02-1: Người giao nhiệm vụ */}
+                      <div
+                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+                          assignInfo
+                            ? 'bg-white border-blue-300 text-blue-950'
+                            : 'bg-white/80 border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-[11.5px]">
+                            1. Người giao việc ({assignerObj?.name || 'Cấp trực tiếp'})
+                          </div>
+                          <div className="text-[10.5px] truncate">
+                            {assignInfo
+                              ? `✓ ${assignInfo.by} (${assignInfo.at})`
+                              : 'Chưa ký giao nhiệm vụ'}
+                          </div>
+                        </div>
+                        {canSignAssignCurrent && (
+                          <button
+                            type="button"
+                            onClick={handleToggleSingleAssignTask}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
+                              assignInfo
+                                ? 'bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-300'
+                                : 'bg-blue-700 hover:bg-blue-800 text-white shadow-sm'
+                            }`}
+                          >
+                            {assignInfo ? 'Mở lại' : '✓ Ký giao'}
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Bước BM02-2: Viên chức ký nhận việc */}
+                      <div
+                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+                          receiveInfo
+                            ? 'bg-white border-emerald-400 text-emerald-950'
+                            : 'bg-white/80 border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-[11.5px]">
+                            2. Viên chức nhận việc ({targetStaff.name})
+                          </div>
+                          <div className="text-[10.5px] truncate">
+                            {receiveInfo
+                              ? `✓ ${receiveInfo.by} (${receiveInfo.at})`
+                              : assignInfo
+                              ? 'Đã có phiếu giao — chờ ký nhận'
+                              : 'Chờ cấp trên ký giao trước'}
+                          </div>
+                        </div>
+                        {canSignReceiveCurrent && (
+                          <button
+                            type="button"
+                            onClick={handleSignReceiveTask}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
+                              receiveInfo
+                                ? 'bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-300'
+                                : 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm'
+                            }`}
+                          >
+                            {receiveInfo ? 'Hủy nhận' : '✓ Ký nhận'}
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Bước BM02-3: Hiệu trưởng phê duyệt Phiếu BM 02 */}
+                      <div
+                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+                          bm02ApprovedInfo
+                            ? 'bg-white border-amber-400 text-amber-950'
+                            : 'bg-white/80 border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-[11.5px]">
+                            3. Hiệu trưởng phê duyệt BM 02
+                          </div>
+                          <div className="text-[10.5px] truncate">
+                            {bm02ApprovedInfo
+                              ? `✓ ${bm02ApprovedInfo.by} (${bm02ApprovedInfo.at})`
+                              : 'Chờ Hiệu trưởng phê duyệt BM 02'}
+                          </div>
+                        </div>
+                        {canApproveBM02Current && (
+                          <button
+                            type="button"
+                            onClick={handleToggleSinglePrincipalBM02}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
+                              bm02ApprovedInfo
+                                ? 'bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-300'
+                                : 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm'
+                            }`}
+                          >
+                            {bm02ApprovedInfo ? 'Mở lại' : '✓ HT Duyệt'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {(currentUser.id === 'ADMIN' ||
-                      currentUser.id === 101 ||
-                      currentUser.isVicePrincipal ||
-                      currentUser.isHead) && (
-                      <button
-                        type="button"
-                        onClick={handleBulkAssignSignQuarter}
-                        className="px-3 py-1.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-bold shadow-sm"
-                      >
-                        Ký Giao việc 1 lần cho toàn bộ tổ viên
-                      </button>
-                    )}
-                    {(currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id) && (
-                      <button
-                        type="button"
-                        onClick={handleSignReceiveTask}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-sm"
-                      >
-                        {quarterObj.approvals?.receiveSigned
-                          ? '✓ Đã Ký Nhận việc (BM 02)'
-                          : '✓ Ký Nhận việc (BM 02)'}
-                      </button>
-                    )}
-                    {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
-                      <button
-                        type="button"
-                        onClick={handlePrincipalConfirmAllSchool}
-                        className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-sm"
-                      >
-                        ✓ HT Ký xác nhận toàn Trường
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {!hasReceivedTask && currentUser.id !== 'ADMIN' && (
                 <div className="p-3 rounded-xl bg-red-50 border border-red-300 text-xs font-bold text-red-800 flex items-center gap-2">
@@ -8037,6 +8613,54 @@ function MainApp() {
                       </div>
                     </div>
 
+                    <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        <Cloud className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <div>
+                          <div className="font-extrabold text-emerald-950">
+                            Trạng thái kết nối Google Sheets Cloud:{' '}
+                            <span
+                              className={
+                                cloudStatus.ok === true
+                                  ? 'text-emerald-700'
+                                  : cloudStatus.ok === false
+                                  ? 'text-red-600'
+                                  : 'text-slate-700'
+                              }
+                            >
+                              {cloudStatus.message}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-600">
+                            Đã gắn sẵn Web App Google Apps Script thực tế của Trường THPT Nam Trực (chia gói an toàn &lt; 35.000 ký tự/ô, không vượt giới hạn 50.000 ký tự của Google Sheets).
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={cloudLoading}
+                          onClick={handleTestCloudConnection}
+                          className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold flex items-center gap-1 shadow-sm"
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 ${cloudLoading ? 'animate-spin' : ''}`} />
+                          Kiểm tra kết nối Cloud
+                        </button>
+                        {appData.cloudUrl !== DEFAULT_CLOUD_URL && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAppData((prev) => ({ ...prev, cloudUrl: DEFAULT_CLOUD_URL }));
+                              showToast('Đã khôi phục URL Web App Google Sheets mặc định của Trường!');
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold"
+                          >
+                            Dùng link mặc định của Trường
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -8077,6 +8701,7 @@ function MainApp() {
                                 const emptyApprovals = {
                                   assignSigned: null,
                                   receiveSigned: null,
+                                  bm02PrincipalApproved: null,
                                   step1: null,
                                   step2: null,
                                   step3: null,
@@ -8946,23 +9571,29 @@ function MainApp() {
                           });
 
                           let driveUrl = '';
-                          if (appData.cloudUrl && !appData.cloudUrl.includes('Placeholder')) {
-                            const deptName = activeDepartments.find((d) => d.id === targetStaff.dept)?.name || targetStaff.dept;
-                            const res = await fetch(appData.cloudUrl, {
-                              method: 'POST',
-                              body: JSON.stringify({
-                                action: 'uploadEvidence',
-                                rootFolderId: appData.driveRootFolderId || '',
-                                deptName,
-                                staffName: targetStaff.name,
-                                quarter: selectedQuarter,
-                                fileName: file.name,
-                                mimeType: file.type,
-                                base64Data,
-                              }),
-                            });
-                            const json = await res.json();
-                            if (json?.ok && json?.driveUrl) driveUrl = json.driveUrl;
+                          if (isValidCloudUrl(appData.cloudUrl)) {
+                            try {
+                              const deptName = activeDepartments.find((d) => d.id === targetStaff.dept)?.name || targetStaff.dept;
+                              const res = await fetch(appData.cloudUrl.trim(), {
+                                method: 'POST',
+                                redirect: 'follow',
+                                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                                body: JSON.stringify({
+                                  action: 'uploadEvidence',
+                                  rootFolderId: appData.driveRootFolderId || '',
+                                  deptName,
+                                  staffName: targetStaff.name,
+                                  quarter: selectedQuarter,
+                                  fileName: file.name,
+                                  mimeType: file.type,
+                                  base64Data,
+                                }),
+                              });
+                              const json = await res.json();
+                              if (json?.ok && json?.driveUrl) driveUrl = json.driveUrl;
+                            } catch {
+                              // Nếu Apps Script chưa cập nhật hàm uploadEvidence thì vẫn đính kèm tên tệp vào hồ sơ bình thường
+                            }
                           }
 
                           const newFileEntry = {
