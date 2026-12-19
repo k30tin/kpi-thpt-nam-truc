@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useId, useRef } from 'react';
+import * as XLSX from 'xlsx';
 import {
   Users,
   FileText,
@@ -819,13 +820,81 @@ const parseNumVN = (val) => {
   return Number(cleaned);
 };
 
+// Kiểm tra đầu việc đã có nội dung minh chứng (văn bản mô tả, đường link hoặc tệp tải lên) hay chưa
+const hasTaskEvidence = (t) => {
+  if (!t) return false;
+  const hasNoteOrLink = Boolean(String(t.evidenceNote || '').trim());
+  const hasFiles = Array.isArray(t.evidenceFiles) && t.evidenceFiles.length > 0;
+  return hasNoteOrLink || hasFiles;
+};
+
+// Kiểm tra người dùng đã nhập giá trị cho ô chỉ số (SL / CL / TĐ) hay chưa
+const isScoreFieldEntered = (t, field) => {
+  if (!t) return false;
+  const v = t[field];
+  if (v === '' || v === null || v === undefined) return false;
+  const num = Number(v);
+  if (isNaN(num)) return false;
+  if (num > 0) return true;
+  return Boolean(t[`${field}Touched`]);
+};
+
+// Kiểm tra mức độ hoàn thiện dữ liệu đánh giá (SL, CL, TĐ & Minh chứng) tại từng Mã SP
+const getTaskEvaluationAudit = (t, mode = 'self') => {
+  const slKey = mode === 'self' ? 'selfSL' : 'evalSL';
+  const clKey = mode === 'self' ? 'selfCL' : 'evalCL';
+  const tdKey = mode === 'self' ? 'selfTD' : 'evalTD';
+  const hasSL = isScoreFieldEntered(t, slKey);
+  const hasCL = isScoreFieldEntered(t, clKey);
+  const hasTD = isScoreFieldEntered(t, tdKey);
+  const missingFields = [
+    !hasSL ? 'SL' : null,
+    !hasCL ? 'CL' : null,
+    !hasTD ? 'TĐ' : null,
+  ].filter(Boolean);
+  const allThreeEntered = missingFields.length === 0;
+  const anyEntered = hasSL || hasCL || hasTD;
+  const sl = hasSL ? Number(t[slKey]) || 0 : 0;
+  const cl = hasCL ? Number(t[clKey]) || 0 : 0;
+  const td = hasTD ? Number(t[tdKey]) || 0 : 0;
+  const hasPositiveScore = sl > 0 || cl > 0 || td > 0;
+  const hasEv = hasTaskEvidence(t);
+  return {
+    hasSL,
+    hasCL,
+    hasTD,
+    missingFields,
+    allThreeEntered,
+    anyEntered,
+    hasPositiveScore,
+    hasEvidence: hasEv,
+    blockedByNoEvidence: !hasEv && hasPositiveScore,
+  };
+};
+
+// Tính KPI theo Điều 18 Quy chế: Ràng buộc bắt buộc có nội dung minh chứng (text, link hoặc tệp) mới được tính KPI
 const calcTaskKPI = (t, mode = 'eval') => {
-  const sl = Number(mode === 'self' ? t.selfSL : t.evalSL) || 0;
-  const cl = Number(mode === 'self' ? t.selfCL : t.evalCL) || 0;
-  const td = Number(mode === 'self' ? t.selfTD : t.evalTD) || 0;
-  const kpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
-  const pts = round2(((Number(t.assignedPoints) || 0) * kpi) / 100);
-  return { kpi, pts };
+  const sl = Number(mode === 'self' ? t?.selfSL : t?.evalSL) || 0;
+  const cl = Number(mode === 'self' ? t?.selfCL : t?.evalCL) || 0;
+  const td = Number(mode === 'self' ? t?.selfTD : t?.evalTD) || 0;
+  const rawKpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
+  const rawPts = round2(((Number(t?.assignedPoints) || 0) * rawKpi) / 100);
+  if (!hasTaskEvidence(t)) {
+    return {
+      kpi: 0,
+      pts: 0,
+      rawKpi,
+      rawPts,
+      blockedByNoEvidence: rawKpi > 0,
+    };
+  }
+  return {
+    kpi: rawKpi,
+    pts: rawPts,
+    rawKpi,
+    rawPts,
+    blockedByNoEvidence: false,
+  };
 };
 
 const calcQuarterTotal = (tasks, mode = 'eval') => {
@@ -1437,9 +1506,132 @@ const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
   URL.revokeObjectURL(url);
 };
 
-const extractRowsFromDocxBuffer = async (arrayBuffer) => {
+const cleanCellText = (str) =>
+  String(str ?? '')
+    .replace(/\u00a0/g, ' ')
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+// Giải mã thông minh văn bản UTF-8 / UTF-16LE / UTF-16BE / Windows-1258 / MHTML Quoted-Printable
+const decodeSmartText = (bytes) => {
+  if (!bytes || bytes.length === 0) return '';
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+  }
+  // Phát hiện UTF-16LE không có BOM (các byte 0x00 xen kẽ ở ký tự ASCII '<', 't', 'h', 'm', 'l')
+  if (bytes.length >= 20) {
+    let zeroEven = 0;
+    let zeroOdd = 0;
+    const checkLen = Math.min(bytes.length, 200);
+    for (let i = 0; i < checkLen; i++) {
+      if (bytes[i] === 0) {
+        if (i % 2 === 0) zeroEven++;
+        else zeroOdd++;
+      }
+    }
+    if (zeroOdd > checkLen * 0.25 && zeroEven < checkLen * 0.05) {
+      return new TextDecoder('utf-16le').decode(bytes);
+    }
+    if (zeroEven > checkLen * 0.25 && zeroOdd < checkLen * 0.05) {
+      return new TextDecoder('utf-16be').decode(bytes);
+    }
+  }
+  const utf8Text = new TextDecoder('utf-8').decode(bytes);
+  if (utf8Text.includes('\ufffd')) {
+    const charsetMatch = utf8Text.match(/charset\s*=\s*["']?([a-zA-Z0-9_-]+)/i);
+    const declared = charsetMatch?.[1]?.toLowerCase();
+    for (const enc of [declared, 'windows-1258', 'windows-1252'].filter(Boolean)) {
+      try {
+        return new TextDecoder(enc).decode(bytes);
+      } catch {
+        // bỏ qua encoding không hỗ trợ
+      }
+    }
+  }
+  return utf8Text;
+};
+
+const decodeQuotedPrintableUtf8 = (qpStr, charset = 'utf-8') => {
+  const stripped = String(qpStr || '').replace(/=\r?\n/g, '');
+  const outBytes = [];
+  for (let i = 0; i < stripped.length; i++) {
+    if (
+      stripped[i] === '=' &&
+      i + 2 < stripped.length &&
+      /^[0-9A-Fa-f]{2}$/.test(stripped.slice(i + 1, i + 3))
+    ) {
+      outBytes.push(parseInt(stripped.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      const code = stripped.charCodeAt(i);
+      if (code < 128) {
+        outBytes.push(code);
+      } else {
+        const enc = new TextEncoder().encode(stripped[i]);
+        for (let b = 0; b < enc.length; b++) outBytes.push(enc[b]);
+      }
+    }
+  }
+  try {
+    return new TextDecoder(charset).decode(new Uint8Array(outBytes));
+  } catch {
+    return new TextDecoder('utf-8').decode(new Uint8Array(outBytes));
+  }
+};
+
+// Giải mã tệp Word / Excel lưu dưới dạng Web Archive MHTML (.doc / .xls / .mht)
+const decodeMhtmlIfNeeded = (rawText) => {
+  const text = String(rawText || '');
+  if (!/MIME-Version\s*:/i.test(text) && !/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(text)) {
+    return text;
+  }
+  const boundaryMatch = text.match(/boundary\s*=\s*["']?([^"';\r\n]+)["']?/i);
+  if (boundaryMatch) {
+    const boundary = boundaryMatch[1];
+    const parts = text.split(`--${boundary}`);
+    for (const part of parts) {
+      if (/Content-Type\s*:\s*text\/html/i.test(part)) {
+        const splitIdx = part.search(/\r?\n\r?\n/);
+        if (splitIdx !== -1) {
+          const headers = part.slice(0, splitIdx);
+          const body = part.slice(splitIdx).replace(/^\r?\n\r?\n/, '');
+          const csMatch = headers.match(/charset\s*=\s*["']?([a-zA-Z0-9_-]+)/i);
+          const charset = csMatch?.[1] || 'utf-8';
+          if (/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(headers)) {
+            return decodeQuotedPrintableUtf8(body, charset);
+          }
+          if (/Content-Transfer-Encoding\s*:\s*base64/i.test(headers)) {
+            try {
+              const bin = atob(body.replace(/\s+/g, ''));
+              const arr = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+              return new TextDecoder(charset).decode(arr);
+            } catch {
+              return body;
+            }
+          }
+          return body;
+        }
+      }
+    }
+  }
+  if (/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(text)) {
+    const splitIdx = text.search(/\r?\n\r?\n/);
+    const body = splitIdx !== -1 ? text.slice(splitIdx) : text;
+    return decodeQuotedPrintableUtf8(body, 'utf-8');
+  }
+  return text;
+};
+
+// Liệt kê & giải nén tệp bên trong gói ZIP (.docx, .xlsx, .ods)
+const readZipEntriesFromBuffer = (arrayBuffer) => {
   const bytes = new Uint8Array(arrayBuffer);
   const view = new DataView(arrayBuffer);
+  const decoder = new TextDecoder('utf-8');
+  const entries = [];
 
   let eocdOffset = -1;
   const minOffset = Math.max(0, bytes.length - 65557);
@@ -1449,119 +1641,616 @@ const extractRowsFromDocxBuffer = async (arrayBuffer) => {
       break;
     }
   }
-  if (eocdOffset === -1) {
-    throw new Error('Không đọc được cấu trúc tệp .docx hợp lệ.');
-  }
 
-  const cdEntries = view.getUint16(eocdOffset + 10, true);
-  let cdOffset = view.getUint32(eocdOffset + 16, true);
-  const decoder = new TextDecoder('utf-8');
-  let xmlString = '';
-
-  for (let i = 0; i < cdEntries; i++) {
-    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
-    const method = view.getUint16(cdOffset + 10, true);
-    const compSize = view.getUint32(cdOffset + 20, true);
-    const nameLen = view.getUint16(cdOffset + 28, true);
-    const extraLen = view.getUint16(cdOffset + 30, true);
-    const commentLen = view.getUint16(cdOffset + 32, true);
-    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
-    const fileName = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
-
-    if (fileName === 'word/document.xml') {
-      const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
-      const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
-      const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
-      const compBytes = bytes.subarray(dataStart, dataStart + compSize);
-
-      if (method === 0) {
-        xmlString = decoder.decode(compBytes);
-      } else if (method === 8) {
-        if (typeof DecompressionStream === 'undefined') {
-          throw new Error('Trình duyệt chưa hỗ trợ giải nén .docx trực tiếp, vui lòng dùng Cách 2 (Copy-Paste bảng từ Word).');
-        }
-        const stream = new Blob([compBytes])
-          .stream()
-          .pipeThrough(new DecompressionStream('deflate-raw'));
-        xmlString = await new Response(stream).text();
-      } else {
-        throw new Error('Định dạng nén .docx chưa được hỗ trợ.');
-      }
-      break;
+  if (eocdOffset !== -1) {
+    const cdEntries = view.getUint16(eocdOffset + 10, true);
+    let cdOffset = view.getUint32(eocdOffset + 16, true);
+    for (let i = 0; i < cdEntries && cdOffset + 46 <= bytes.length; i++) {
+      if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+      const method = view.getUint16(cdOffset + 10, true);
+      const compSize = view.getUint32(cdOffset + 20, true);
+      const nameLen = view.getUint16(cdOffset + 28, true);
+      const extraLen = view.getUint16(cdOffset + 30, true);
+      const commentLen = view.getUint16(cdOffset + 32, true);
+      const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+      const fileName = decoder
+        .decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen))
+        .replace(/\\/g, '/');
+      entries.push({ fileName, method, compSize, localHeaderOffset });
+      cdOffset += 46 + nameLen + extraLen + commentLen;
     }
-    cdOffset += 46 + nameLen + extraLen + commentLen;
   }
 
-  if (!xmlString) {
-    throw new Error('Không tìm thấy nội dung bảng trong tệp .docx.');
+  // Dự phòng quét Local File Header nếu Central Directory khác chuẩn
+  if (entries.length === 0) {
+    let offset = 0;
+    while (offset + 30 <= bytes.length) {
+      if (view.getUint32(offset, true) !== 0x04034b50) break;
+      const method = view.getUint16(offset + 8, true);
+      const compSize = view.getUint32(offset + 18, true);
+      const nameLen = view.getUint16(offset + 26, true);
+      const extraLen = view.getUint16(offset + 28, true);
+      const fileName = decoder
+        .decode(bytes.subarray(offset + 30, offset + 30 + nameLen))
+        .replace(/\\/g, '/');
+      entries.push({ fileName, method, compSize, localHeaderOffset: offset });
+      if (compSize === 0 && method !== 0) break;
+      offset += 30 + nameLen + extraLen + compSize;
+    }
   }
-
-  const xmlDoc = new DOMParser().parseFromString(xmlString, 'application/xml');
-  const trNodes = Array.from(xmlDoc.getElementsByTagNameNS('*', 'tr'));
-  return trNodes.map((tr) => {
-    const tcNodes = Array.from(tr.getElementsByTagNameNS('*', 'tc'));
-    return tcNodes.map((tc) => {
-      const tNodes = Array.from(tc.getElementsByTagNameNS('*', 't'));
-      return tNodes.map((t) => t.textContent || '').join('').replace(/\s+/g, ' ').trim();
-    });
-  });
+  return entries;
 };
 
+const extractZipFileText = async (arrayBuffer, entry) => {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+  const lhOffset = entry.localHeaderOffset;
+  if (lhOffset + 30 > bytes.length || view.getUint32(lhOffset, true) !== 0x04034b50) {
+    throw new Error('Cấu trúc gói nén Office không hợp lệ.');
+  }
+  const lhNameLen = view.getUint16(lhOffset + 26, true);
+  const lhExtraLen = view.getUint16(lhOffset + 28, true);
+  const dataStart = lhOffset + 30 + lhNameLen + lhExtraLen;
+  const compBytes = bytes.subarray(dataStart, dataStart + entry.compSize);
+
+  if (entry.method === 0) {
+    return new TextDecoder('utf-8').decode(compBytes);
+  }
+  if (entry.method === 8) {
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('Trình duyệt chưa hỗ trợ giải nén trực tiếp, vui lòng dùng Cách 2 (Copy-Paste).');
+    }
+    const stream = new Blob([compBytes])
+      .stream()
+      .pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(stream).text();
+  }
+  throw new Error('Phương thức nén tệp chưa được hỗ trợ.');
+};
+
+// Trích xuất bảng từ Word .docx (hỗ trợ bảng lồng nhau, gộp cột w:gridSpan, gộp dòng w:vMerge)
+const extractRowsFromDocxBuffer = async (arrayBuffer, preEntries = null) => {
+  const entries = preEntries || readZipEntriesFromBuffer(arrayBuffer);
+  const docEntry = entries.find((e) => e.fileName.toLowerCase() === 'word/document.xml');
+  if (!docEntry) {
+    throw new Error('Không tìm thấy word/document.xml trong tệp .docx.');
+  }
+  let xmlString = await extractZipFileText(arrayBuffer, docEntry);
+  xmlString = xmlString.replace(/^\ufeff/, '');
+
+  const closestLocal = (node, localName, stopAt) => {
+    let cur = node.parentNode;
+    while (cur && cur !== stopAt) {
+      if (cur.localName === localName) return cur;
+      cur = cur.parentNode;
+    }
+    return null;
+  };
+
+  const xmlDoc = new DOMParser().parseFromString(xmlString, 'application/xml');
+  const hasParseError = xmlDoc.getElementsByTagName('parsererror').length > 0;
+
+  if (!hasParseError) {
+    const allTables = Array.from(xmlDoc.getElementsByTagNameNS('*', 'tbl'));
+    const allRows = [];
+
+    allTables.forEach((tbl) => {
+      const directTrs = Array.from(tbl.getElementsByTagNameNS('*', 'tr')).filter(
+        (tr) => closestLocal(tr, 'tbl', xmlDoc) === tbl
+      );
+      const activeRowSpans = [];
+
+      directTrs.forEach((tr) => {
+        const directTcs = Array.from(tr.getElementsByTagNameNS('*', 'tc')).filter(
+          (tc) => closestLocal(tc, 'tr', tbl) === tr
+        );
+        const rowCells = [];
+        let colCursor = 0;
+
+        directTcs.forEach((tc) => {
+          while (activeRowSpans[colCursor] > 0) {
+            rowCells.push('');
+            activeRowSpans[colCursor]--;
+            colCursor++;
+          }
+
+          // Chỉ lấy các đoạn văn thuộc trực tiếp ô này (không gộp bảng con bên trong)
+          const directPs = Array.from(tc.getElementsByTagNameNS('*', 'p')).filter(
+            (p) => closestLocal(p, 'tc', tr) === tc
+          );
+          const cellText = cleanCellText(
+            directPs
+              .map((p) =>
+                Array.from(p.getElementsByTagNameNS('*', 't'))
+                  .map((t) => t.textContent || '')
+                  .join('')
+              )
+              .filter(Boolean)
+              .join(' ')
+          );
+
+          let span = 1;
+          const tcPr = Array.from(tc.childNodes).find((n) => n.localName === 'tcPr');
+          if (tcPr) {
+            const gs = Array.from(tcPr.childNodes).find((n) => n.localName === 'gridSpan');
+            if (gs) {
+              const valAttr =
+                gs.getAttribute('w:val') ||
+                gs.getAttribute('val') ||
+                gs.getAttributeNS?.('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'val');
+              const parsedSpan = parseInt(valAttr, 10);
+              if (parsedSpan > 1 && parsedSpan <= 30) span = parsedSpan;
+            }
+          }
+
+          rowCells.push(cellText);
+          for (let s = 1; s < span; s++) rowCells.push('');
+          colCursor += span;
+        });
+
+        if (rowCells.some((c) => c !== '')) {
+          allRows.push(rowCells);
+        }
+      });
+    });
+
+    if (allRows.length > 0) return allRows;
+  }
+
+  // Dự phòng quét Regex trên XML nếu tệp .docx có ký tự đặc biệt làm DOMParser báo lỗi
+  const fallbackRows = [];
+  const trMatches = xmlString.match(/<w:tr[\s>][\s\S]*?<\/w:tr>/g) || [];
+  trMatches.forEach((trXml) => {
+    const tcMatches = trXml.match(/<w:tc[\s>][\s\S]*?<\/w:tc>/g) || [];
+    const cells = [];
+    tcMatches.forEach((tcXml) => {
+      const tMatches = tcXml.match(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g) || [];
+      const txt = cleanCellText(
+        tMatches.map((m) => m.replace(/<[^>]+>/g, '')).join('')
+      );
+      const gsMatch = tcXml.match(/<w:gridSpan[^>]*w:val=["'](\d+)["']/);
+      const span = gsMatch ? Math.min(30, Math.max(1, parseInt(gsMatch[1], 10))) : 1;
+      cells.push(txt);
+      for (let s = 1; s < span; s++) cells.push('');
+    });
+    if (cells.some((c) => c !== '')) fallbackRows.push(cells);
+  });
+  return fallbackRows;
+};
+
+// Trích xuất bảng từ tệp Word 97-2003 nhị phân (.doc cũ — cấu trúc OLE2 Compound Document + Piece Table)
+const extractRowsFromBinaryDocBuffer = (arrayBuffer) => {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+  if (bytes.length < 512 || view.getUint32(0, true) !== 0xe011cfd0) {
+    throw new Error('Không phải cấu trúc tệp OLE2 hợp lệ.');
+  }
+
+  const sectorShift = view.getUint16(30, true);
+  const sectorSize = 1 << sectorShift;
+  const miniSectorShift = view.getUint16(32, true);
+  const miniSectorSize = 1 << miniSectorShift;
+  const numFatSectors = view.getUint32(44, true);
+  const firstDirSector = view.getUint32(48, true);
+  const miniCutoff = view.getUint32(56, true);
+  const firstMiniFatSector = view.getUint32(60, true);
+  const numMiniFatSectors = view.getUint32(64, true);
+  const firstDifatSector = view.getUint32(68, true);
+  const numDifatSectors = view.getUint32(72, true);
+
+  const sectorOffset = (secId) => (secId + 1) * sectorSize;
+  const difat = [];
+  for (let i = 0; i < 109 && difat.length < numFatSectors; i++) {
+    const sec = view.getUint32(76 + i * 4, true);
+    if (sec < 0xfffffffe) difat.push(sec);
+  }
+  let curDifat = firstDifatSector;
+  for (let d = 0; d < numDifatSectors && curDifat < 0xfffffffc; d++) {
+    const off = sectorOffset(curDifat);
+    if (off + sectorSize > bytes.length) break;
+    const entriesPerSec = sectorSize / 4 - 1;
+    for (let i = 0; i < entriesPerSec && difat.length < numFatSectors; i++) {
+      const sec = view.getUint32(off + i * 4, true);
+      if (sec < 0xfffffffe) difat.push(sec);
+    }
+    curDifat = view.getUint32(off + sectorSize - 4, true);
+  }
+
+  const fat = [];
+  difat.forEach((sec) => {
+    const off = sectorOffset(sec);
+    if (off + sectorSize > bytes.length) return;
+    for (let i = 0; i < sectorSize / 4; i++) {
+      fat.push(view.getUint32(off + i * 4, true));
+    }
+  });
+
+  const readChain = (startSec, maxLen = 0) => {
+    const chunks = [];
+    let total = 0;
+    let cur = startSec;
+    const visited = new Set();
+    while (cur < 0xfffffffc && !visited.has(cur)) {
+      visited.add(cur);
+      const off = sectorOffset(cur);
+      if (off + sectorSize > bytes.length) break;
+      chunks.push(bytes.subarray(off, off + sectorSize));
+      total += sectorSize;
+      if (maxLen > 0 && total >= maxLen) break;
+      cur = fat[cur] ?? 0xfffffffe;
+    }
+    const out = new Uint8Array(total);
+    let pos = 0;
+    chunks.forEach((c) => {
+      out.set(c, pos);
+      pos += c.length;
+    });
+    return maxLen > 0 ? out.subarray(0, Math.min(maxLen, out.length)) : out;
+  };
+
+  const dirBytes = readChain(firstDirSector);
+  const dirView = new DataView(dirBytes.buffer, dirBytes.byteOffset, dirBytes.byteLength);
+  const entries = [];
+  for (let off = 0; off + 128 <= dirBytes.length; off += 128) {
+    const nameBytesLen = dirView.getUint16(off + 64, true);
+    const objType = dirBytes[off + 66];
+    if (objType === 0 || nameBytesLen < 2) continue;
+    const name = new TextDecoder('utf-16le')
+      .decode(dirBytes.subarray(off, off + nameBytesLen - 2))
+      .trim();
+    const startSec = dirView.getUint32(off + 116, true);
+    const size = dirView.getUint32(off + 120, true);
+    entries.push({ name, objType, startSec, size });
+  }
+
+  const rootEntry = entries.find((e) => e.objType === 5);
+  const miniFat = [];
+  if (numMiniFatSectors > 0 && firstMiniFatSector < 0xfffffffc) {
+    const mfBytes = readChain(firstMiniFatSector);
+    const mfView = new DataView(mfBytes.buffer, mfBytes.byteOffset, mfBytes.byteLength);
+    for (let i = 0; i + 4 <= mfBytes.length; i += 4) {
+      miniFat.push(mfView.getUint32(i, true));
+    }
+  }
+  const miniStream = rootEntry && rootEntry.startSec < 0xfffffffc ? readChain(rootEntry.startSec) : new Uint8Array(0);
+
+  const readEntryStream = (entry) => {
+    if (!entry) return null;
+    if (entry.size < miniCutoff && miniStream.length > 0) {
+      const out = new Uint8Array(entry.size);
+      let pos = 0;
+      let cur = entry.startSec;
+      const visited = new Set();
+      while (cur < 0xfffffffc && pos < entry.size && !visited.has(cur)) {
+        visited.add(cur);
+        const off = cur * miniSectorSize;
+        if (off >= miniStream.length) break;
+        const take = Math.min(miniSectorSize, entry.size - pos, miniStream.length - off);
+        out.set(miniStream.subarray(off, off + take), pos);
+        pos += take;
+        cur = miniFat[cur] ?? 0xfffffffe;
+      }
+      return out;
+    }
+    return readChain(entry.startSec, entry.size);
+  };
+
+  const wordDocEntry = entries.find((e) => e.name === 'WordDocument');
+  if (!wordDocEntry) {
+    throw new Error('Không tìm thấy luồng WordDocument trong tệp .doc.');
+  }
+  const wordStream = readEntryStream(wordDocEntry);
+  const wView = new DataView(wordStream.buffer, wordStream.byteOffset, wordStream.byteLength);
+  const flags = wView.getUint16(0x000a, true);
+  const tableName = (flags & 0x0200) !== 0 ? '1Table' : '0Table';
+  const tableEntry =
+    entries.find((e) => e.name === tableName) ||
+    entries.find((e) => e.name === '1Table' || e.name === '0Table');
+
+  let fullText = '';
+  if (tableEntry && wordStream.length >= 0x01aa) {
+    const tableStream = readEntryStream(tableEntry);
+    const fcClx = wView.getUint32(0x01a2, true);
+    const lcbClx = wView.getUint32(0x01a6, true);
+    if (tableStream && lcbClx > 0 && fcClx + lcbClx <= tableStream.length) {
+      const clx = tableStream.subarray(fcClx, fcClx + lcbClx);
+      const cView = new DataView(clx.buffer, clx.byteOffset, clx.byteLength);
+      let pos = 0;
+      while (pos < clx.length && clx[pos] === 0x01) {
+        const cbGrpprl = cView.getInt16(pos + 1, true);
+        pos += 3 + Math.max(0, cbGrpprl);
+      }
+      if (pos + 5 <= clx.length && clx[pos] === 0x02) {
+        const lcbPcdt = cView.getUint32(pos + 1, true);
+        const pcdtStart = pos + 5;
+        const nPieces = Math.floor((lcbPcdt - 4) / 12);
+        const cpList = [];
+        for (let i = 0; i <= nPieces; i++) {
+          cpList.push(cView.getUint32(pcdtStart + i * 4, true));
+        }
+        const pcdOffset = pcdtStart + (nPieces + 1) * 4;
+        const ansiDecoder = new TextDecoder('windows-1252');
+        const utf16Decoder = new TextDecoder('utf-16le');
+        const textParts = [];
+        for (let i = 0; i < nPieces; i++) {
+          const charCount = cpList[i + 1] - cpList[i];
+          if (charCount <= 0) continue;
+          const fcRaw = cView.getUint32(pcdOffset + i * 8 + 2, true);
+          const isCompressed = (fcRaw & 0x40000000) !== 0;
+          if (isCompressed) {
+            const byteOff = (fcRaw & ~0x40000000) >>> 1;
+            const slice = wordStream.subarray(byteOff, Math.min(wordStream.length, byteOff + charCount));
+            textParts.push(ansiDecoder.decode(slice));
+          } else {
+            const byteOff = fcRaw & 0x3fffffff;
+            const slice = wordStream.subarray(byteOff, Math.min(wordStream.length, byteOff + charCount * 2));
+            textParts.push(utf16Decoder.decode(slice));
+          }
+        }
+        fullText = textParts.join('');
+      }
+    }
+  }
+
+  // Trong định dạng MS-DOC nhị phân, mỗi ô bảng kết thúc bằng \x07 và cuối dòng bảng có thêm một \x07
+  const rows = [];
+  if (fullText.includes('\x07')) {
+    let currentRow = [];
+    const segments = fullText.split('\x07');
+    for (let i = 0; i < segments.length - 1; i++) {
+      const seg = segments[i];
+      if ((seg === '' || seg === '\r' || seg === '\n' || seg === '\r\n') && currentRow.length > 0) {
+        if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+        currentRow = [];
+      } else {
+        // Nếu đoạn có lẫn văn bản ngoài bảng ở đầu (ngăn cách bởi \r), chỉ lấy phần sau \r cuối nếu currentRow đang rỗng
+        let cellRaw = seg;
+        if (currentRow.length === 0 && cellRaw.includes('\r')) {
+          const parts = cellRaw.split('\r');
+          cellRaw = parts[parts.length - 1];
+        }
+        currentRow.push(cleanCellText(cellRaw));
+      }
+    }
+    if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+  } else if (fullText.trim()) {
+    fullText
+      .split(/[\r\n]+/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .forEach((line) => rows.push(line.split('\t').map(cleanCellText)));
+  }
+
+  if (rows.length === 0) {
+    throw new Error('Không tìm thấy dữ liệu bảng trong tệp Word .doc này.');
+  }
+  return rows;
+};
+
+// Trích xuất dữ liệu từ mọi tệp bảng tính Excel (.xlsx, .xls nhị phân, .xls HTML, .ods, .csv) qua SheetJS
+const extractRowsViaSheetJS = (arrayBuffer) => {
+  const wb = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
+  const collected = [];
+  (wb.SheetNames || []).forEach((sheetName) => {
+    const ws = wb.Sheets[sheetName];
+    if (!ws) return;
+    const sheetRows = XLSX.utils.sheet_to_json(ws, {
+      header: 1,
+      defval: '',
+      raw: false,
+    });
+    sheetRows.forEach((r) => {
+      if (!Array.isArray(r)) return;
+      const cleaned = r.map((cell) => cleanCellText(cell));
+      if (cleaned.some((c) => c !== '')) {
+        collected.push(cleaned);
+      }
+    });
+  });
+  return collected;
+};
+
+// Trích xuất bảng từ chuỗi HTML (.doc / .xls HTML / Copy-Paste HTML) có mở rộng đúng colspan & rowspan
 const extractRowsFromHtmlString = (htmlText) => {
   const doc = new DOMParser().parseFromString(htmlText, 'text/html');
-  const trNodes = Array.from(doc.querySelectorAll('tr'));
-  return trNodes.map((tr) =>
-    Array.from(tr.querySelectorAll('td, th')).map((cell) =>
-      (cell.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()
-    )
-  );
+  const tables = Array.from(doc.querySelectorAll('table'));
+  const allRows = [];
+
+  if (tables.length === 0) {
+    const trNodes = Array.from(doc.querySelectorAll('tr'));
+    return trNodes
+      .map((tr) => Array.from(tr.querySelectorAll('td, th')).map((cell) => cleanCellText(cell.textContent)))
+      .filter((r) => r.some((c) => c !== ''));
+  }
+
+  tables.forEach((tbl) => {
+    const directTrs = Array.from(tbl.querySelectorAll('tr')).filter(
+      (tr) => tr.closest('table') === tbl
+    );
+    const grid = [];
+
+    directTrs.forEach((tr, rIdx) => {
+      if (!grid[rIdx]) grid[rIdx] = [];
+      let cIdx = 0;
+      const directCells = Array.from(tr.children).filter(
+        (el) => el.tagName === 'TD' || el.tagName === 'TH'
+      );
+
+      directCells.forEach((cell) => {
+        while (grid[rIdx][cIdx] !== undefined) cIdx++;
+        // Nếu ô chỉ đóng vai trò bao ngoài một bảng con thì bỏ qua để không nuốt cả bảng con vào 1 ô
+        const hasChildTable = cell.querySelector('table') !== null;
+        const text = hasChildTable ? '' : cleanCellText(cell.textContent || '');
+        const colspan = Math.min(30, Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1));
+        const rowspan = Math.min(100, Math.max(1, parseInt(cell.getAttribute('rowspan') || '1', 10) || 1));
+
+        for (let dr = 0; dr < rowspan; dr++) {
+          if (!grid[rIdx + dr]) grid[rIdx + dr] = [];
+          for (let dc = 0; dc < colspan; dc++) {
+            grid[rIdx + dr][cIdx + dc] = dr === 0 && dc === 0 ? text : '';
+          }
+        }
+        cIdx += colspan;
+      });
+    });
+
+    grid.forEach((row) => {
+      if (!row) return;
+      const normalized = Array.from({ length: row.length }, (_, i) => row[i] ?? '');
+      if (normalized.some((c) => c !== '')) allRows.push(normalized);
+    });
+  });
+
+  return allRows;
+};
+
+const parseDelimitedLine = (line, delimiter) => {
+  if (delimiter === '\t') return line.split('\t').map(cleanCellText);
+  const res = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      res.push(cleanCellText(cur));
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  res.push(cleanCellText(cur));
+  return res;
 };
 
 const extractRowsFromPlainText = (plainText) => {
-  return String(plainText || '')
+  const lines = String(plainText || '')
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => line.split('\t').map((c) => c.trim()));
+    .filter(Boolean);
+  if (lines.length === 0) return [];
+  const hasTabs = lines.some((l) => l.includes('\t'));
+  if (hasTabs) {
+    return lines.map((line) => parseDelimitedLine(line, '\t'));
+  }
+  const semiCount = lines.reduce((s, l) => s + (l.split(';').length - 1), 0);
+  const commaCount = lines.reduce((s, l) => s + (l.split(',').length - 1), 0);
+  if (semiCount >= lines.length * 2 && semiCount >= commaCount) {
+    return lines.map((line) => parseDelimitedLine(line, ';'));
+  }
+  if (commaCount >= lines.length * 2) {
+    return lines.map((line) => parseDelimitedLine(line, ','));
+  }
+  return lines.map((line) => line.split(/\t|\s{2,}/).map(cleanCellText));
 };
 
+// Hàm trung tâm đọc mọi định dạng tệp Word (.docx, .doc HTML/MHTML/nhị phân) & Excel (.xlsx, .xls nhị phân/HTML, .csv, .ods)
 const extractTableRowsFromFile = async (file) => {
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
+  const lowerName = String(file.name || '').toLowerCase();
 
+  // 1. Gói ZIP Office Open XML (.xlsx, .xlsm, .xlsb, .ods HOẶC .docx)
   if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b) {
-    const rows = await extractRowsFromDocxBuffer(buffer);
+    const zipEntries = readZipEntriesFromBuffer(buffer);
+    const isDocx =
+      zipEntries.some((e) => e.fileName.toLowerCase() === 'word/document.xml') ||
+      (lowerName.endsWith('.docx') && !zipEntries.some((e) => e.fileName.toLowerCase().startsWith('xl/')));
+
+    if (isDocx) {
+      const rows = await extractRowsFromDocxBuffer(buffer, zipEntries);
+      return {
+        rows,
+        previewText: rows.map((r) => r.join('\t')).join('\n'),
+      };
+    }
+
+    const rows = extractRowsViaSheetJS(buffer);
     return {
       rows,
       previewText: rows.map((r) => r.join('\t')).join('\n'),
     };
   }
 
+  // 2. Tệp nhị phân OLE2 Compound Document (.xls Excel 97-2003 hoặc .doc Word 97-2003)
   if (
-    bytes.length >= 4 &&
+    bytes.length >= 8 &&
     bytes[0] === 0xd0 &&
     bytes[1] === 0xcf &&
     bytes[2] === 0x11 &&
     bytes[3] === 0xe0
   ) {
-    throw new Error(
-      'Tệp này đang ở định dạng Word 97-2003 nhị phân (.doc cũ). Vui lòng chọn Save As sang ".docx" trong Word, hoặc bôi đen bảng trong Word (Ctrl+C) rồi dán vào khung Cách 2 bên dưới.'
-    );
+    if (lowerName.endsWith('.doc')) {
+      try {
+        const docRows = extractRowsFromBinaryDocBuffer(buffer);
+        if (docRows.length > 0) {
+          return {
+            rows: docRows,
+            previewText: docRows.map((r) => r.join('\t')).join('\n'),
+          };
+        }
+      } catch {
+        // Thử tiếp bằng SheetJS phòng trường hợp tệp .xls bị đổi đuôi .doc
+      }
+    }
+
+    try {
+      const xlsRows = extractRowsViaSheetJS(buffer);
+      if (xlsRows.length > 0) {
+        return {
+          rows: xlsRows,
+          previewText: xlsRows.map((r) => r.join('\t')).join('\n'),
+        };
+      }
+    } catch {
+      // Nếu không phải bảng tính BIFF8 thì thử bộ giải mã Word 97-2003 nhị phân
+    }
+
+    const docRows = extractRowsFromBinaryDocBuffer(buffer);
+    return {
+      rows: docRows,
+      previewText: docRows.map((r) => r.join('\t')).join('\n'),
+    };
   }
 
-  const text = new TextDecoder('utf-8').decode(bytes);
+  // 3. Tệp văn bản / HTML / MHTML (Word .doc HTML, Excel .xls HTML, Excel XML 2003, CSV, TXT)
+  const rawDecoded = decodeSmartText(bytes);
+  const text = decodeMhtmlIfNeeded(rawDecoded);
+
   if (/<table|<tr/i.test(text)) {
-    const rows = extractRowsFromHtmlString(text);
-    return {
-      rows,
-      previewText: rows.map((r) => r.join('\t')).join('\n'),
-    };
+    const htmlRows = extractRowsFromHtmlString(text);
+    if (htmlRows.length > 0) {
+      return {
+        rows: htmlRows,
+        previewText: htmlRows.map((r) => r.join('\t')).join('\n'),
+      };
+    }
+  }
+
+  if (/<Workbook|<Worksheet|<Row/i.test(text) || lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls') || lowerName.endsWith('.ods')) {
+    try {
+      const sheetRows = extractRowsViaSheetJS(buffer);
+      if (sheetRows.length > 0) {
+        return {
+          rows: sheetRows,
+          previewText: sheetRows.map((r) => r.join('\t')).join('\n'),
+        };
+      }
+    } catch {
+      // Rơi xuống bộ tách văn bản phẳng
+    }
   }
 
   const rows = extractRowsFromPlainText(text);
   return {
     rows,
-    previewText: text,
+    previewText: rows.map((r) => r.join('\t')).join('\n'),
   };
 };
 
@@ -1665,9 +2354,12 @@ function MainApp() {
   const [bm03PasteText, setBm03PasteText] = useState('');
   const [bm03ParsedRows, setBm03ParsedRows] = useState([]);
   const [bm03ImportSource, setBm03ImportSource] = useState('auto');
+  const [bm03TargetCol, setBm03TargetCol] = useState('auto');
+  const [bm03ImportEvidence, setBm03ImportEvidence] = useState(true);
   const [bm03ImportError, setBm03ImportError] = useState('');
   const [bm03FileName, setBm03FileName] = useState('');
   const [bm03PreviewRows, setBm03PreviewRows] = useState([]);
+  const [kpiValidationModal, setKpiValidationModal] = useState(null);
 
   const [bm07ImportModal, setBm07ImportModal] = useState(false);
   const [bm07PasteText, setBm07PasteText] = useState('');
@@ -3824,99 +4516,213 @@ function MainApp() {
   const exportUserGuideWord = () => {
     const html = `
       ${getHeaderWordHtml()}
-      <h2>TÀI LIỆU HƯỚNG DẪN SỬ DỤNG PHẦN MỀM</h2>
+      <h2>TÀI LIỆU HƯỚNG DẪN SỬ DỤNG CHI TIẾT PHẦN MỀM KPI</h2>
       <div class="center bold" style="font-size:13pt; margin-bottom:2pt;">HỆ THỐNG TIÊU CHÍ &amp; ĐÁNH GIÁ, XẾP LOẠI CHẤT LƯỢNG VIÊN CHỨC, TỔ CHUYÊN MÔN, TỔ VĂN PHÒNG</div>
-      <div class="center bold" style="margin-bottom:10pt;">TRƯỜNG THPT NAM TRỰC — NĂM HỌC 2026 – 2027 (QUY CHẾ SỐ 243/QĐ-THPTNT)</div>
+      <div class="center bold" style="margin-bottom:4pt;">TRƯỜNG THPT NAM TRỰC — NĂM HỌC ${activeYear} (QUY CHẾ SỐ 243/QĐ-THPTNT)</div>
+      <div class="center italic" style="margin-bottom:10pt;">(Hướng dẫn cầm tay chỉ việc dành riêng cho từng vị trí: Hiệu trưởng • Phó Hiệu trưởng • Tổ trưởng • Tổ phó • Giáo viên • Nhân viên)</div>
 
-      <h3>PHẦN I. SƠ ĐỒ TỔNG QUAN LUỒNG THÔNG TIN &amp; QUY TRÌNH VẬN HÀNH HỆ THỐNG</h3>
-      <p>Phần mềm quản lý tập trung toàn bộ quy trình giao/nhận việc điện tử, theo dõi, chấm điểm KPI hằng quý, đánh giá 07 Tổ và xếp loại cuối năm cho <b>84 CBGVNV + 01 Quản trị viên (85 tài khoản)</b> của Trường THPT Nam Trực, kết nối đồng bộ với <b>Google Sheets</b> và kho lưu trữ minh chứng <b>Google Drive của Trường</b>.</p>
+      <h3>PHẦN I. SƠ ĐỒ TỔNG QUAN &amp; 04 QUY TẮC BẮT BUỘC TRÊN HỆ THỐNG</h3>
+      <p>Phần mềm quản lý tập trung toàn bộ quy trình giao/nhận việc điện tử, theo dõi minh chứng, chấm điểm KPI hằng quý, đánh giá 07 Tổ và xếp loại cuối năm của Trường THPT Nam Trực, đồng bộ trực tiếp với <b>Google Sheets Cloud</b> và kho minh chứng <b>Google Drive của Trường</b>.</p>
 
       <table style="margin:8pt 0;">
         <thead>
           <tr>
             <th style="width:18%; background:#1e3a8a; color:#fff;">GIAI ĐOẠN</th>
-            <th style="width:28%; background:#1e3a8a; color:#fff;">CHỦ THỂ THỰC HIỆN</th>
-            <th style="width:34%; background:#1e3a8a; color:#fff;">LUỒNG DỮ LIỆU &amp; THAO TÁC TRÊN HỆ THỐNG</th>
-            <th style="width:20%; background:#1e3a8a; color:#fff;">SẢN PHẨM / BIỂU MẪU</th>
+            <th style="width:26%; background:#1e3a8a; color:#fff;">CHỦ THỂ THỰC HIỆN</th>
+            <th style="width:36%; background:#1e3a8a; color:#fff;">THAO TÁC CHÍNH TRÊN PHẦN MỀM</th>
+            <th style="width:20%; background:#1e3a8a; color:#fff;">BIỂU MẪU ĐẦU RA</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="center bold" style="background:#eff6ff;">GIAI ĐOẠN 1<br/>Giao &amp; Nhận việc</td>
-            <td><b>Hiệu trưởng</b> (Đào Văn Duẩn)<br/><b>02 PHT</b> &amp; <b>07 Tổ trưởng</b><br/><b>84 CBGVNV</b></td>
-            <td>• Rà soát danh mục 6 Trục (70,00đ/quý) cá nhân hóa theo Phụ lục VII.<br/>• Ký giao việc 1 lần theo thẩm quyền; viên chức bấm <b>✓ Ký Nhận việc (BM 02)</b> (ghi dấu thời gian điện tử) để mở khóa tự đánh giá; Hiệu trưởng xác nhận phê duyệt toàn Trường.</td>
-            <td>• <b>Biểu mẫu 02</b> (Có dấu xác nhận điện tử)<br/>• <b>Mẫu TC-01</b> (07 Tổ)</td>
+            <td class="center bold" style="background:#eff6ff;">BƯỚC ĐẦU QUÝ<br/>Giao &amp; Nhận việc</td>
+            <td><b>Hiệu trưởng</b><br/><b>02 Phó Hiệu trưởng</b><br/><b>07 Tổ trưởng</b><br/><b>Toàn thể GV, NV</b></td>
+            <td>• Cấp giao việc kiểm tra tổng điểm giao = <b>70,00đ</b> &rarr; bấm <b>✓ Ký giao</b>.<br/>• Viên chức/NLĐ bấm <b>✓ Ký nhận</b> (mở khóa tự chấm).<br/>• Hiệu trưởng bấm <b>✓ HT Phê duyệt BM 02 toàn Trường</b> (tách riêng với khóa sổ cuối quý).</td>
+            <td>• <b>Biểu mẫu 02</b> (tự động chèn ảnh chữ ký)<br/>• <b>Mẫu TC-01</b> (07 Tổ)</td>
           </tr>
           <tr>
-            <td class="center bold" style="background:#ecfdf5;">GIAI ĐOẠN 2<br/>Thực hiện &amp; Tự chấm (Bước 1)</td>
-            <td><b>84 CBGVNV</b> (Giáo viên, Tổ trưởng, Tổ phó, NV hỗ trợ, HĐLĐ)</td>
-            <td>• Hằng tháng/Cuối quý: Tải tệp minh chứng (≤ 3MB) hoặc dán link vnEdu/iOffice &rarr; Hệ thống tự đẩy lên <b>Google Drive Trường</b>.<br/>• Nhập tỷ lệ <b>SL% / CL% / TĐ%</b> (hoặc nhập từ Excel/Word BM 03) &rarr; Bấm <b>Lưu dữ liệu</b> &rarr; Ký xác nhận <b>Bước 1</b>.</td>
-            <td>• <b>Biểu mẫu 03</b> (Word &amp; Excel có công thức)<br/>• Thư mục minh chứng Drive</td>
+            <td class="center bold" style="background:#ecfdf5;">GIAI ĐOẠN 1<br/>Viên chức tự chấm</td>
+            <td>Toàn thể <b>Phó Hiệu trưởng, Tổ trưởng, Tổ phó, Giáo viên, Nhân viên</b></td>
+            <td>• Nhập <b>Minh chứng</b> (văn bản kết quả, link vnEdu/Drive/iOffice hoặc tệp ≤ 3MB) cho <b>100% Mã SP</b>.<br/>• Nhập đủ cả <b>03 chỉ số SL%, CL%, TĐ%</b> (hoặc nạp từ file Word/Excel BM 03) &rarr; Bấm <b>Lưu &amp; Đẩy lên Cloud</b> &rarr; Bấm <b>✓ Ký nộp Tự chấm</b>.</td>
+            <td>• <b>Biểu mẫu 03</b> (Cột Tự chấm + Minh chứng)</td>
           </tr>
           <tr>
-            <td class="center bold" style="background:#fefce8;">GIAI ĐOẠN 3<br/>Cấp trên chấm điểm (Bước 2)</td>
-            <td>• <b>07 Tổ trưởng</b> chấm thành viên tổ<br/>• <b>02 PHT</b> chấm Tổ trưởng phụ trách<br/>• <b>Hiệu trưởng</b> chấm 02 PHT &amp; TT Tổ VL-CN</td>
-            <td>• Kiểm tra minh chứng trực tuyến và tiến độ tại menu <b>Quản lý Tổ</b>.<br/>• Nhập điểm đánh giá <b>SL% / CL% / TĐ%</b> (hoặc nạp ngược từ file BM 03) &rarr; Bấm <b>Lưu dữ liệu</b> &rarr; Xác nhận <b>Bước 2</b>.<br/>• Họp tổ nhận xét, xuất Biên bản &amp; Bảng tổng hợp Quý của Tổ.</td>
-            <td>• <b>Biểu mẫu 03</b> (Cột ĐG)<br/>• <b>Bảng tổng hợp Tổ Quý</b><br/>• <b>Biên bản họp Tổ Quý</b></td>
+            <td class="center bold" style="background:#fefce8;">GIAI ĐOẠN 2<br/>Cấp trực tiếp chấm</td>
+            <td>• <b>Tổ trưởng</b> chấm Tổ phó, GV, NV<br/>• <b>PHT</b> chấm Tổ trưởng phụ trách<br/>• <b>Hiệu trưởng</b> chấm 02 PHT &amp; TT VL-CN</td>
+            <td>• Kiểm tra nội dung minh chứng của từng Mã SP.<br/>• Nhập đủ <b>03 chỉ số SL%, CL%, TĐ%</b> ở cột xanh lá (hoặc nhập từ file Word/Excel BM 03) &rarr; <b>Lưu &amp; Đẩy lên Cloud</b> &rarr; Bấm <b>✓ Ký chấm điểm</b>.<br/>• Họp tổ nhận xét &amp; xuất Biên bản họp Quý.</td>
+            <td>• <b>Biểu mẫu 03</b> (Cột ĐG)<br/>• <b>Tổng hợp Tổ Quý</b><br/>• <b>Biên bản họp Quý</b></td>
           </tr>
           <tr>
-            <td class="center bold" style="background:#eef2ff;">GIAI ĐOẠN 4<br/>PHT Thẩm định &amp; HT Khóa sổ (Bước 3 &amp; 4)</td>
-            <td>• <b>02 Phó Hiệu trưởng</b> (Thẩm định 03 Tổ phụ trách)<br/>• <b>Hiệu trưởng</b> (Thẩm định Tổ Vật lý-CN &amp; Khóa sổ toàn Trường)</td>
-            <td>• Khi <b>100% thành viên tổ</b> hoàn tất Bước 1 &amp; Bước 2, PHT mở khóa <b>Thẩm định cả Tổ (Bước 3)</b>.<br/>• Hiệu trưởng duyệt &amp; khóa sổ toàn Trường (<b>Bước 4</b>), đẩy dữ liệu đồng bộ lên <b>Google Sheets Cloud</b>.</td>
-            <td>• Hồ sơ quý đã khóa sổ<br/>• Dữ liệu đồng bộ Cloud</td>
+            <td class="center bold" style="background:#eef2ff;">GIAI ĐOẠN 3 &amp; 4<br/>Thẩm định &amp; Khóa sổ</td>
+            <td>• <b>02 Phó Hiệu trưởng</b> (03 Tổ phụ trách)<br/>• <b>Hiệu trưởng</b> (Tổ VL-CN &amp; Khóa sổ toàn Trường)</td>
+            <td>• Khi 100% thành viên Tổ xong GĐ 1 &amp; GĐ 2, PHT bấm <b>✓ Thẩm định Bước 3 toàn bộ Tổ</b> (hoặc <b>✓ Ký Thẩm định</b>).<br/>• Hiệu trưởng rà soát và bấm <b>✓ Duyệt &amp; Khóa sổ</b> (Giai đoạn 4).</td>
+            <td>• Hồ sơ Quý khóa sổ có đủ chữ ký điện tử</td>
           </tr>
           <tr>
-            <td class="center bold" style="background:#fff1f2;">GIAI ĐOẠN 5<br/>Đánh giá Tổ &amp; Xếp loại Năm</td>
-            <td>Toàn thể <b>84 CBGVNV</b>, <b>07 Tổ trưởng</b>, <b>02 PHT</b>, <b>Hiệu trưởng</b>, <b>Tổ Văn phòng</b></td>
-            <td>• Đánh giá 07 Tổ (<b>TC-06, TC-03, TC-02, TC-05</b>).<br/>• Chấm Tiêu chí chung 30đ (<b>Biểu mẫu 07</b>), họp tổ (<b>BM 05</b>), tổng hợp Tổ (<b>BM 04</b>) và đối chiếu trần HTXS 20%/25% toàn Trường (<b>BM 06</b>).</td>
-            <td>• <b>BM 01, 04, 05, 06, 07</b><br/>• <b>TC-01 đến TC-06</b> (Word &amp; Excel công thức)</td>
+            <td class="center bold" style="background:#fff1f2;">CUỐI NĂM HỌC<br/>Xếp loại Tổ &amp; Năm</td>
+            <td>Toàn thể <b>CBGVNV, 07 Tổ trưởng, 02 PHT, Hiệu trưởng</b></td>
+            <td>• Đánh giá 07 Tổ (<b>TC-06, TC-03, TC-02, TC-04, TC-05</b>).<br/>• Chấm Tiêu chí chung 30đ (<b>BM 07</b>), họp tổ (<b>BM 05</b>), tổng hợp Tổ (<b>BM 04</b>) &amp; xét trần HTXS 20%/25% toàn Trường (<b>BM 06, BM 01</b>).</td>
+            <td>• <b>BM 01, 04, 05, 06, 07</b><br/>• <b>TC-01 đến TC-06</b></td>
           </tr>
         </tbody>
       </table>
 
-      <p><b>Sơ đồ cây lưu trữ minh chứng tự động trên Google Drive Trường THPT Nam Trực:</b><br/>
-      <code>Google Drive Trường &rarr; Minh_Chung_THPT_Nam_Truc_2026_2027 / [Tên_Tổ] / [Họ_và_Tên] / [Quý_I_II_III] / [Tên_tệp_minh_chứng]</code><br/>
-      <b>Link tra cứu Quy chế Đánh giá:</b> ${REGULATION_DRIVE_URL}<br/>
-      <b>Link Kho Minh chứng Drive Trường:</b> ${EVIDENCE_DRIVE_URL}</p>
+      <p><b>04 QUY TẮC VÀNG CẦN NHỚ KHI SỬ DỤNG PHẦN MỀM:</b></p>
+      <p>1. <b>Quy tắc bắt buộc nhập đủ 3 thông tin (SL%, CL%, TĐ%):</b> Tại mỗi Mã sản phẩm - công việc (Mã SP), người tự chấm và người đánh giá bắt buộc phải nhập đủ cả 3 ô <b>SL%</b> (Số lượng), <b>CL%</b> (Chất lượng), <b>TĐ%</b> (Tiến độ). Nếu bỏ trống bất kỳ ô nào, hệ thống sẽ tô màu cảnh báo, liệt kê tên Mã SP còn thiếu trên thanh nhắc nhở và chặn ký chốt cho đến khi nhập đủ (công thức: <code>KPI% = SL×20% + CL×65% + TĐ×15%</code>; mức Vượt yêu cầu: <b>100</b>, Đạt yêu cầu: <b>90</b>, Chưa đạt: <b>90 × tỷ lệ hoàn thành</b>).</p>
+      <p>2. <b>Quy tắc ràng buộc Minh chứng mới tính điểm KPI:</b> Mỗi Mã SP <b>bắt buộc phải có nội dung minh chứng</b> (có thể gõ trực tiếp văn bản mô tả kết quả, số văn bản/sổ theo dõi, dán link vnEdu/Google Drive/iOffice ngay tại ô <i>"Nhập minh chứng (text, link...)"</i> trên bảng, hoặc bấm nút <b>Đính tệp</b> ≤ 3MB). <b>Nếu Mã SP không có minh chứng, hệ thống tự động tính KPI = 0% (0,00 điểm)</b> dù đã nhập SL/CL/TĐ.</p>
+      <p>3. <b>Quy tắc Chữ ký ảnh cá nhân &amp; Hướng dẫn Tooltip (?):</b> Mỗi cá nhân bấm nút <b>Chữ ký cá nhân</b> trên thanh tiêu đề để tải ảnh chụp chữ ký trên giấy trắng (hệ thống tự tách nền trong suốt) hoặc ký trực tiếp trên màn hình cảm ứng/chuột. Khi bấm các nút <i>Ký giao / Ký nhận / Ký nộp / Ký chấm / Ký duyệt</i>, chữ ký ảnh sẽ tự động đóng vào đúng ô ký tên trên mọi file Word xuất ra. Tại 4 thẻ giai đoạn cuối quý, rê chuột hoặc bấm nút <b>(?) Hướng dẫn</b> để xem chỉ dẫn việc cần làm tại từng bước.</p>
+      <p>4. <b>Quy tắc Đồng bộ Cloud &amp; Nhập từ file Word/Excel:</b> Mở đầu phiên làm việc bấm <b>Tải từ Cloud</b>; làm xong bấm <b>Lưu &amp; Đẩy lên Cloud</b>. Tính năng <b>Nhập điểm từ file BM 03 / BM 07 / TC-06</b> hỗ trợ trực tiếp cả tệp Excel (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>), tệp Word (<code>.docx</code>, <code>.doc</code>) và Copy-Paste bảng, đồng thời tự nạp luôn cột Minh chứng trong file BM 03.</p>
 
-      <h3>PHẦN II. HƯỚNG DẪN ĐĂNG NHẬP &amp; QUY TẮC LƯU DỮ LIỆU</h3>
-      <p>1. <b>Đăng nhập nhanh:</b> Tại màn hình Đăng nhập, mục <b>1. Chọn Tổ chuyên môn / Bộ phận công tác</b> mặc định hiển thị nhóm <i>Ban Giám hiệu &amp; Quản trị viên</i>; giáo viên chọn đúng Tổ của mình (ví dụ: <i>Tổ Toán - Tin</i>, <i>Tổ Ngữ văn</i>, <i>Tổ Văn phòng</i>...) để lọc ngay danh sách tổ. Mật khẩu mặc định ban đầu là <b>123456</b> (khuyến nghị bấm nút <b>Đổi MK</b> trên thanh tiêu đề để đặt mật khẩu riêng; nếu quên mật khẩu thì liên hệ <b>Tổ trưởng</b> hoặc <b>Admin</b> để cấp lại).</p>
-      <p>2. <b>Quy tắc Lưu &amp; Đồng bộ Cloud:</b> Đầu phiên bấm <b>Tải từ Cloud</b>; sau khi nhập điểm xong bấm nút <b>Lưu dữ liệu</b> (hoặc <b>Lưu &amp; Đẩy lên Cloud</b>) ở cuối bảng để ghi nhận dữ liệu lên máy chủ Google Sheets của Trường.</p>
+      <h3>PHẦN II. HƯỚNG DẪN CHI TIẾT CẦM TAY CHỈ VIỆC CHO TỪNG VỊ TRÍ CÔNG TÁC</h3>
 
-      <h3>PHẦN III. HƯỚNG DẪN TỪNG BƯỚC CHO TỪNG NHÓM NGƯỜI DÙNG</h3>
+      <h3 style="background:#1e3a8a; color:#ffffff; padding:5pt 8pt;">1. HƯỚNG DẪN DÀNH CHO HIỆU TRƯỞNG (Đ/c Đào Văn Duẩn)</h3>
+      <p><b>A. Thiết lập ban đầu (01 lần đầu năm):</b></p>
+      <p>• Đăng nhập tại nhóm <i>★ Ban Giám hiệu &amp; Quản trị viên</i> &rarr; chọn <b>Đào Văn Duẩn — Hiệu trưởng</b> &rarr; nhập mật khẩu (mặc định <code>123456</code>, sau đó bấm <b>Đổi MK</b> để đặt mật khẩu riêng).</p>
+      <p>• Bấm nút <b>Chữ ký cá nhân</b> trên thanh trên cùng &rarr; tải ảnh chữ ký của Hiệu trưởng (tích chọn <i>Tự động tách nền giấy trắng</i>) &rarr; bấm <b>✓ Lưu Chữ ký cá nhân</b>.</p>
+      <p><b>B. Đầu mỗi Quý (Giao nhiệm vụ &amp; Phê duyệt Phiếu giao việc BM 02):</b></p>
+      <p>• Vào menu <b>2. KPI Quý (BM 02 &amp; 03)</b>, chọn kỳ (<i>Quý I / Quý II / Quý III</i>).</p>
+      <p>• Tại khung màu vàng <i>"Khu vực Hiệu trưởng Giao nhiệm vụ trực tiếp"</i>: bấm <b>✓ Ký Giao &amp; Phê duyệt 1 lần (02 PHT &amp; TT Tổ Vật lý - CN)</b> để ký giao nhiệm vụ trực tiếp cho 02 Phó Hiệu trưởng và Tổ trưởng Tổ Vật lý - CN (tổ Hiệu trưởng trực tiếp phụ trách). Nếu cần điều chỉnh nội dung/thời hạn đầu việc của ai, bấm <b>Mở phiếu</b> người đó rồi bấm biểu tượng cây bút sửa đầu việc.</p>
+      <p>• Sau khi các Tổ trưởng đã ký giao và giáo viên/nhân viên toàn Trường đã ký nhận việc: bấm nút màu cam <b>✓ HT Phê duyệt BM 02 toàn Trường</b> để đóng chữ ký Hiệu trưởng phê duyệt lên toàn bộ Phiếu BM 02 (thao tác này tách riêng, không làm khóa sổ chấm điểm cuối quý) &rarr; bấm <b>Đẩy lên Cloud</b>.</p>
+      <p>• Vào menu <b>5. Xuất Biểu mẫu Word</b> để xuất <b>Mẫu TC-01</b> (Giao nhiệm vụ năm học cho 07 Tổ).</p>
+      <p><b>C. Cuối mỗi Quý (Chấm điểm cấp dưới trực tiếp, Thẩm định &amp; Duyệt Khóa sổ Quý):</b></p>
+      <p>• <b>Chấm điểm 02 Phó Hiệu trưởng &amp; Tổ trưởng trực tiếp:</b> Tại menu <b>2. KPI Quý</b>, chọn hồ sơ 02 PHT (Nguyễn Văn Nam, Nguyễn Thị Nhàn) và Tổ trưởng Tổ Vật lý - CN (Phạm Văn Sơn) &rarr; kiểm tra nội dung minh chứng &rarr; nhập đủ <b>03 chỉ số SL%, CL%, TĐ%</b> vào cột xanh lá <i>Người đánh giá chấm</i> &rarr; bấm <b>Lưu &amp; Đẩy lên Cloud</b> &rarr; bấm <b>✓ Ký chấm điểm</b> tại thẻ <b>Giai đoạn 2</b>.</p>
+      <p>• <b>Thẩm định Tổ Vật lý - CN:</b> Chọn lọc <i>Tổ Vật lý - CN</i>, khi thanh tiến độ báo đủ 100% thành viên hoàn tất Bước 1 &amp; Bước 2 thì bấm <b>✓ Thẩm định Bước 3 toàn bộ Tổ Vật lý - CN</b>.</p>
+      <p>• <b>Phê duyệt &amp; Khóa sổ cuối quý (Giai đoạn 4):</b> Rà soát tiến độ 07 Tổ tại menu <b>1. Tổng quan</b> hoặc <b>Quản lý Tổ</b>; bấm <b>✓ Duyệt &amp; Khóa sổ</b> tại thẻ <b>Giai đoạn 4</b> để chốt dữ liệu quý và bấm <b>Đẩy lên Cloud</b>.</p>
+      <p><b>D. Cuối Năm học (Quyết định xếp loại Viên chức &amp; 07 Tổ):</b></p>
+      <p>• Vào menu <b>6. Hồ sơ &amp; Cloud</b>: tích chọn cấu hình trần Hoàn thành xuất sắc của Trường là <b>20% ([N ÷ 6])</b> hay <b>25% ([N ÷ 5])</b> (khi đơn vị có thành tích xuất sắc theo Quy chế).</p>
+      <p>• Vào menu <b>3. Xếp loại Năm</b>: chấm cột <i>Người ĐG</i> trên <b>Biểu mẫu 07</b> (30 điểm) cho 02 PHT &amp; các Tổ trưởng theo thẩm quyền; ký chốt Hiệu trưởng cho <b>Biểu mẫu 01</b> và xuất <b>Biểu mẫu 06 (.doc/.xls)</b> toàn Trường.</p>
+      <p>• Vào menu <b>4. Đánh giá 07 Tổ</b>: kiểm tra bảng xếp hạng 07 Tổ (tối đa 01 Tổ HTXSNV theo Điều 11), bấm ký công nhận của Hiệu trưởng và xuất <b>Mẫu TC-05 (.doc)</b>.</p>
 
-      <p><b>1. Đối với Giáo viên, Viên chức hỗ trợ (Thư viện, Thiết bị, Y tế, Văn thư) &amp; Người lao động hợp đồng (Bảo vệ, Phục vụ):</b></p>
-      <p>• <b>Bước 1 (Ký nhận việc đầu quý):</b> Vào <b>Phân hệ 2 (KPI Quý)</b>, chọn đúng kỳ đánh giá (<i>Quý I, Quý II, Quý III</i>), kiểm tra danh mục công việc cá nhân đã được giao (đủ 6 Trục = 70,00 điểm) và bấm <b>✓ Ký Nhận việc (BM 02)</b> để mở khóa tự đánh giá.</p>
-      <p>• <b>Bước 2:</b> Tại từng dòng công việc, bấm nút <b>Nộp minh chứng</b> &rarr; chọn tệp từ máy tính (ảnh, PDF, Word, Excel ≤ 3MB) để hệ thống tự tải lên <b>Google Drive của Trường</b> hoặc dán đường dẫn vnEdu/iOffice/Drive, bấm <b>Xong &amp; Đóng</b>.</p>
-      <p>• <b>Bước 3:</b> Nhập tỷ lệ <b>SL% / CL% / TĐ%</b> vào cột màu xanh dương <i>Viên chức tự chấm</i> (mức Đạt: 90%, Vượt yêu cầu: 100%) hoặc bấm <b>Xuất BM 03 (.doc/.xls)</b> về điền điểm rồi bấm <b>Nhập điểm từ file BM 03</b>.</p>
-      <p>• <b>Bước 4:</b> Bấm <b>Lưu dữ liệu Quý</b> ở cuối bảng, sau đó bấm <b>✓ Xác nhận tự chấm (Bước 1)</b> trên thanh phê duyệt và bấm <b>Đẩy lên Cloud</b>.</p>
-      <p>• <b>Bước 5 (Cuối năm):</b> Vào <b>Phân hệ 3 (Xếp loại Năm)</b> để tự chấm Tiêu chí chung 30 điểm (<b>Biểu mẫu 07</b>), bấm <b>Lưu dữ liệu Năm</b> và xuất lưu <b>Biểu mẫu 01, 02, 03, 07</b> của cá nhân.</p>
+      <h3 style="background:#0f766e; color:#ffffff; padding:5pt 8pt;">2. HƯỚNG DẪN DÀNH CHO PHÓ HIỆU TRƯỞNG / HIỆU PHÓ (Đ/c Nguyễn Văn Nam &amp; Đ/c Nguyễn Thị Nhàn)</h3>
+      <p>Phó Hiệu trưởng thực hiện <b>03 nhóm nhiệm vụ</b> rõ ràng trên hệ thống (PHT Nguyễn Văn Nam phụ trách: <i>Tổ Toán - Tin, Tổ Hóa - Sinh, Tổ Tổ hợp</i>; PHT Nguyễn Thị Nhàn phụ trách: <i>Tổ Ngữ văn, Tổ Tiếng Anh, Tổ Văn phòng</i>):</p>
+      <p><b>Nhiệm vụ 1 — Thực hiện hồ sơ cá nhân của Phó Hiệu trưởng:</b></p>
+      <p>• Đăng nhập tài khoản cá nhân &rarr; đổi mật khẩu &amp; cập nhật <b>Chữ ký cá nhân</b>.</p>
+      <p>• Đầu quý: Vào <b>2. KPI Quý</b>, chọn chính tên mình ở ô <i>2. Hồ sơ Viên chức</i> &rarr; kiểm tra 14 đầu việc quản lý Hiệu trưởng đã giao (70,00đ) &rarr; bấm <b>✓ Ký nhận</b> ở khung BM 02.</p>
+      <p>• Cuối quý: Nhập đầy đủ nội dung <b>Minh chứng</b> (kế hoạch chuyên môn, biên bản kiểm tra, link Drive/vnEdu...) và điền đủ <b>03 ô SL%, CL%, TĐ%</b> tại cột xanh dương <i>Viên chức tự chấm</i> cho tất cả các Mã SP &rarr; bấm <b>Lưu &amp; Đẩy lên Cloud</b> &rarr; bấm <b>✓ Ký nộp Tự chấm</b> (Giai đoạn 1) để trình Hiệu trưởng chấm điểm.</p>
+      <p>• Cuối năm: Vào <b>3. Xếp loại Năm</b>, tự chấm 17 tiêu chí chung <b>BM 07</b> (30đ) &rarr; bấm <b>Ký nộp Tự ĐG Năm</b> &rarr; Lưu Cloud.</p>
+      <p><b>Nhiệm vụ 2 — Giao việc &amp; Trực tiếp chấm điểm cho 03 Tổ trưởng thuộc phạm vi phụ trách:</b></p>
+      <p>• Đầu quý: Tại khung màu vàng <i>"Khu vực Phó Hiệu trưởng Giao nhiệm vụ trực tiếp (3 Tổ trưởng phụ trách)"</i> ở đầu mục <b>2. KPI Quý</b>, bấm <b>✓ Ký Giao việc 1 lần (3 Tổ trưởng phụ trách)</b> (hoặc bấm <b>Mở phiếu</b> từng Tổ trưởng để điều chỉnh chỉ tiêu, thời hạn trước khi ký giao).</p>
+      <p>• Cuối quý: Bấm <b>Mở phiếu</b> lần lượt từng Tổ trưởng phụ trách &rarr; kiểm tra minh chứng Tổ trưởng đã nộp &rarr; nhập đủ <b>03 chỉ số SL%, CL%, TĐ%</b> vào cột xanh lá <i>Người đánh giá chấm</i> (hoặc bấm <i>Nhập điểm từ file BM 03</i>) &rarr; bấm <b>Lưu &amp; Đẩy lên Cloud</b> &rarr; bấm <b>✓ Ký chấm điểm</b> tại thẻ <b>Giai đoạn 2</b>.</p>
+      <p>• Cuối năm: Vào <b>3. Xếp loại Năm</b>, chọn hồ sơ từng Tổ trưởng phụ trách để chấm cột <i>Người ĐG</i> trên <b>BM 07</b> và bấm ký nhận xét Người đánh giá.</p>
+      <p><b>Nhiệm vụ 3 — Thẩm định Giai đoạn 3 cho toàn bộ thành viên 03 Tổ phụ trách &amp; Thẩm định Tập thể Tổ:</b></p>
+      <p>• Theo dõi tiến độ các tổ mình phụ trách tại menu <b>Quản lý Tổ</b>. Lưu ý theo Điều 6 Quy chế: PHT không chấm lẻ từng giáo viên/nhân viên (việc đó do Tổ trưởng chấm ở Giai đoạn 2), mà thực hiện <b>Thẩm định mặt bằng chung ở Giai đoạn 3</b>.</p>
+      <p>• Khi Tổ đã đạt đủ <b>100% thành viên hoàn tất Tự chấm (GĐ 1) và Tổ trưởng đã chấm (GĐ 2)</b>: tại mục <b>2. KPI Quý</b>, lọc chọn Tổ đó và bấm nút màu tím <b>✓ Thẩm định Bước 3 toàn bộ Tổ...</b> (1 cú nhấp chuột đóng dấu thẩm định cho toàn tổ) &rarr; bấm <b>Đẩy lên Cloud</b>.</p>
+      <p>• Cuối năm học: Vào menu <b>4. Đánh giá 07 Tổ</b>, chọn từng Tổ phụ trách &rarr; chấm cột <b>Thẩm định (mức 0–4)</b> cho 25 tiêu chí trên <b>Mẫu TC-06</b>, ghi nhận xét thẩm định của PHT tại tab <b>Mẫu TC-02</b> &rarr; bấm <b>Ký thẩm định PHT</b> &rarr; <b>Lưu &amp; Đẩy lên Cloud</b>.</p>
 
-      <p><b>2. Đối với Tổ trưởng chuyên môn (06 Tổ) &amp; Tổ trưởng Tổ Văn phòng (Đ/c Lê Thị Thịnh):</b></p>
-      <p>• <b>Bước 1 (Ký giao việc &amp; Quản lý Tổ):</b> Bấm <b>Ký Giao việc 1 lần cho toàn bộ tổ viên</b> tại Phân hệ 2; sử dụng menu <b>Quản lý Tổ</b> để theo dõi tiến độ giao/nhận việc, tự chấm, minh chứng của từng tổ viên và cấp lại mật khẩu mặc định (<b>123456</b>) cho tổ viên bị quên.</p>
-      <p>• <b>Bước 2 (Chấm điểm thành viên trong tổ):</b> Vào <b>Phân hệ 2 (KPI Quý)</b>, chọn lần lượt từng thành viên trong tổ (hệ thống tự khóa quyền chấm đối với Phó Hiệu trưởng sinh hoạt tại tổ theo đúng Điều 6 Quy chế). Kiểm tra minh chứng trực tuyến, nhập tỷ lệ <b>SL% / CL% / TĐ%</b> vào cột màu xanh lá <i>Người ĐG chấm</i> (hoặc nhập ngược từ file BM 03), bấm <b>Lưu dữ liệu</b> và bấm <b>✓ Xác nhận chấm điểm (Bước 2)</b>.</p>
-      <p>• <b>Bước 3 (Xuất biên bản &amp; tổng hợp họp tổ):</b> Sau khi chấm xong cả tổ, bấm <b>Bảng Tổng hợp Tổ (.doc/.xls)</b> và <b>Biên bản họp Tổ (.doc)</b> để tổ chức họp tổ nhận xét và lưu hồ sơ.</p>
-      <p>• <b>Bước 4 (Tự đánh giá Tổ cuối năm):</b> Vào <b>Phân hệ 4 (Đánh giá 07 Tổ)</b>, chấm trực tuyến 25 tiêu chí (<b>Mẫu TC-06</b>) và cập nhật 12 nhiệm vụ kế hoạch (<b>Mẫu TC-03</b>) hoặc nhập ngược từ file <b>TC-06</b>, tích chọn điều kiện xếp loại xuất sắc của tổ và bấm <b>Lưu đánh giá Tổ &amp; Đẩy Cloud</b>.</p>
-      <p>• <i>Riêng Tổ trưởng Tổ Văn phòng (Đ/c Lê Thị Thịnh):</i> Có thêm quyền xuất <b>Biểu mẫu 06</b> (Tổng hợp xếp loại 84 CBGVNV toàn Trường) và <b>Mẫu TC-05</b> (Tổng hợp xếp loại 07 Tổ) để tham mưu Hiệu trưởng.</p>
+      <h3 style="background:#1d4ed8; color:#ffffff; padding:5pt 8pt;">3. HƯỚNG DẪN DÀNH CHO TỔ TRƯỞNG (06 Tổ trưởng chuyên môn &amp; Tổ trưởng Tổ Văn phòng)</h3>
+      <p>Tổ trưởng vừa là viên chức thực hiện hồ sơ cá nhân, vừa là người quản lý trực tiếp toàn bộ Tổ phó, Giáo viên, Nhân viên thuộc Tổ mình:</p>
+      <p><b>Bước 1 — Hoàn thiện hồ sơ cá nhân của Tổ trưởng:</b></p>
+      <p>• Đăng nhập (chọn đúng Tổ của mình &rarr; chọn tên Tổ trưởng) &rarr; bấm <b>Đổi MK</b> và <b>Chữ ký cá nhân</b> để lưu chữ ký ảnh.</p>
+      <p>• Tại <b>2. KPI Quý</b>, chọn hồ sơ của chính mình: bấm <b>✓ Ký nhận</b> việc từ PHT/Hiệu trưởng giao; cuối quý nhập đủ <b>Minh chứng</b> + đủ <b>03 ô SL%, CL%, TĐ%</b> cột Tự chấm &rarr; bấm <b>✓ Ký nộp Tự chấm</b> (Giai đoạn 1).</p>
+      <p><b>Bước 2 — Rà soát đầu việc &amp; Ký giao nhiệm vụ đầu quý (BM 02) cho toàn bộ Tổ viên:</b></p>
+      <p>• Đầu quý, chọn từng tổ viên ở ô <i>2. Hồ sơ Viên chức</i> để kiểm tra danh mục công việc cá nhân hóa (tổng điểm giao phải đúng <b>70,00 điểm</b>). Nếu cần giao thêm đầu việc đột xuất hoặc sửa hạn hoàn thành, bấm nút <b>+ Giao đầu việc &amp; Thời hạn</b> (hoặc biểu tượng cây bút trên dòng công việc); có thể bấm <b>Nhân bản đầu việc sang Quý 2 / Quý 3</b>.</p>
+      <p>• Bấm nút xanh đậm <b>✓ Ký Giao 1 lần toàn bộ tổ viên</b> trong khung BM 02 để ký giao đồng loạt cho tất cả Tổ phó, Giáo viên, Nhân viên trong tổ &rarr; bấm <b>Đẩy lên Cloud</b> và nhắc anh chị em vào bấm <b>✓ Ký nhận</b>.</p>
+      <p><b>Bước 3 — Điều hành qua menu "Quản lý Tổ":</b></p>
+      <p>• Bấm menu <b>Quản lý Tổ</b> trên thanh điều hướng để xem bảng tổng hợp toàn tổ trên 1 màn hình: biết ngay ai chưa ký nhận việc, ai chưa nộp minh chứng, ai chưa tự chấm. Bấm nút <b>Mở phiếu</b> ở dòng người nào để nhảy thẳng tới phiếu chấm của người đó; nếu tổ viên quên mật khẩu, bấm nút <b>Reset MK (123456)</b> ngay trên dòng đó để cấp lại.</p>
+      <p><b>Bước 4 — Chấm điểm KPI cuối quý cho từng Tổ viên (Giai đoạn 2) &amp; Xuất biên bản họp Tổ:</b></p>
+      <p>• Mở hồ sơ từng tổ viên đã hoàn tất Giai đoạn 1 (<i>hệ thống tự động khóa quyền chấm đối với Phó Hiệu trưởng sinh hoạt chuyên môn tại tổ theo đúng Quy chế</i>).</p>
+      <p>• Kiểm tra nội dung/link/tệp minh chứng tại từng Mã SP (lưu ý: Mã SP nào tổ viên chưa nhập minh chứng thì KPI = 0đ). Điền đủ cả <b>03 ô SL%, CL%, TĐ%</b> vào cột màu xanh lá <b>Người đánh giá chấm (%)</b> cho toàn bộ Mã SP — hoặc tải file Word/Excel BM 03 đã chấm sẵn lên bằng nút <b>Nhập điểm từ file BM 03</b>.</p>
+      <p>• Kiểm tra thanh nhắc nhở phía trên bảng đã báo màu xanh lá (không còn Mã SP thiếu SL/CL/TĐ hay thiếu minh chứng) &rarr; bấm <b>Lưu &amp; Đẩy lên Cloud</b> &rarr; bấm <b>✓ Ký chấm điểm</b> tại thẻ <b>Giai đoạn 2</b>.</p>
+      <p>• Sau khi chấm xong cả tổ: vào menu <b>5. Xuất Biểu mẫu Word</b> để tải <b>Bảng tổng hợp KPI Quý của Tổ (.doc / .xls công thức)</b> và <b>Biên bản họp đánh giá KPI Quý của Tổ (.doc)</b> (đã chèn sẵn chữ ký Tổ trưởng) phục vụ họp tổ.</p>
+      <p><b>Bước 5 — Tự đánh giá Tập thể Tổ &amp; Tổng hợp cuối năm học:</b></p>
+      <p>• Vào <b>3. Xếp loại Năm</b>: chấm điểm cột <i>Người ĐG</i> trên <b>Biểu mẫu 07</b> (30đ) và ký đánh giá cho từng tổ viên; xuất <b>Biểu mẫu 04 (.doc/.xls)</b> và <b>Biểu mẫu 05 (Biên bản họp tổ cuối năm)</b>.</p>
+      <p>• Vào <b>4. Đánh giá 07 Tổ</b>: tự chấm mức 0–4 cho 25 tiêu chí tại <b>Mẫu TC-06</b> (hoặc nhập từ file Word/Excel TC-06), cập nhật kết quả lũy kế 12 nhiệm vụ của tổ tại <b>Mẫu TC-03</b>, nhập báo cáo tự đánh giá <b>Mẫu TC-02</b>, tích các điều kiện xét Tổ xuất sắc &rarr; bấm <b>Ký chốt Tổ trưởng</b> &rarr; <b>Lưu &amp; Đẩy lên Cloud</b>.</p>
+      <p>• <i>Ghi chú riêng cho Tổ trưởng Tổ Văn phòng (Đ/c Lê Thị Thịnh):</i> Thực hiện giao việc &amp; chấm điểm cho toàn bộ Nhân viên hành chính, hỗ trợ và HĐLĐ thuộc Tổ Văn phòng; đồng thời được phân quyền xuất <b>Biểu mẫu 06</b> (Tổng hợp xếp loại 84 CBGVNV toàn Trường) và <b>Mẫu TC-05</b> (Tổng hợp xếp loại 07 Tổ) để tham mưu Hiệu trưởng ban hành Quyết định.</p>
 
-      <p><b>3. Đối với Phó Tổ trưởng chuyên môn (bao gồm Đ/c Hoàng Quốc Việt kiêm nhiệm CNTT &amp; CĐS):</b></p>
-      <p>• Tự chấm điểm, nộp minh chứng trực tuyến hồ sơ cá nhân tại <b>Phân hệ 2</b> và <b>Phân hệ 3</b> (do Tổ trưởng trực tiếp chấm điểm); phối hợp với Tổ trưởng rà soát tiến độ chuyên môn của nhóm bộ môn được phân công. Riêng Đ/c Hoàng Quốc Việt thực hiện danh mục kiêm nhiệm CNTT &amp; Chuyển đổi số toàn Trường (19 đầu việc = 70,00đ).</p>
+      <h3 style="background:#4338ca; color:#ffffff; padding:5pt 8pt;">4. HƯỚNG DẪN DÀNH CHO TỔ PHÓ (Các Phó Tổ trưởng chuyên môn &amp; Tổ phó kiêm nhiệm)</h3>
+      <p><b>Bước 1 — Đăng nhập, Bảo mật &amp; Tạo chữ ký ảnh:</b></p>
+      <p>• Tại màn hình đăng nhập: chọn đúng <b>Tổ chuyên môn</b> của mình &rarr; chọn Họ tên Tổ phó &rarr; nhập mật khẩu (mặc định <code>123456</code>). Bấm <b>Đổi MK</b> để đổi mật khẩu cá nhân và bấm <b>Chữ ký cá nhân</b> để tải ảnh chữ ký hoặc ký trực tiếp trên màn hình.</p>
+      <p><b>Bước 2 — Đầu mỗi Quý: Kiểm tra nhiệm vụ &amp; Ký nhận việc (BM 02):</b></p>
+      <p>• Bấm <b>Tải từ Cloud</b> để nhận dữ liệu mới nhất &rarr; vào menu <b>2. KPI Quý (BM 02 &amp; 03)</b>, chọn kỳ đánh giá (<i>Quý I / II / III</i>).</p>
+      <p>• Kiểm tra danh mục sản phẩm, công việc đã cá nhân hóa theo vị trí Phó Tổ trưởng (bao gồm giảng dạy các lớp được phân công, chủ nhiệm/bồi dưỡng HSG nếu có và các đầu việc hỗ trợ Tổ trưởng điều hành chuyên môn; riêng Đ/c Hoàng Quốc Việt thực hiện danh mục Phó Tổ trưởng kiêm phụ trách CNTT &amp; Chuyển đổi số toàn Trường = 70,00 điểm).</p>
+      <p>• Sau khi Tổ trưởng đã ký giao việc, bấm nút màu xanh lá <b>✓ Ký nhận</b> ở khung Biểu mẫu 02 để ghi dấu thời gian nhận việc và mở khóa cột Tự chấm.</p>
+      <p><b>Bước 3 — Trong &amp; Cuối mỗi Quý: Nhập Minh chứng, Tự chấm đủ 3 chỉ số (SL, CL, TĐ) &amp; Ký nộp:</b></p>
+      <p>• <b>Nhập Minh chứng cho 100% Mã SP:</b> Tại cột <i>Minh chứng</i> của từng dòng công việc, gõ trực tiếp nội dung kết quả/link hồ sơ chuyên môn/vnEdu/Drive vào ô <i>"Nhập minh chứng (text, link...)"</i> hoặc bấm <b>Đính tệp</b> để tải tệp minh chứng (≤ 3MB) lên Google Drive Trường. <i>(Lưu ý bắt buộc: Mã SP nào bỏ trống minh chứng sẽ chỉ được tính 0,00 điểm).</i></p>
+      <p>• <b>Tự chấm đủ 3 thông tin SL%, CL%, TĐ%:</b> Điền đầy đủ cả 3 ô <b>SL</b>, <b>CL</b>, <b>TĐ</b> tại cột màu xanh dương <i>Viên chức tự chấm (%)</i> cho mọi Mã SP (hoặc xuất file <i>BM 03 (.doc/.xls)</i> điền trên máy tính rồi bấm <b>Nhập điểm từ file BM 03</b> để hệ thống tự nạp cả điểm và minh chứng).</p>
+      <p>• Quan sát khung kiểm tra phía trên bảng báo màu xanh lá <i>"Đã nhập đầy đủ 3 thông tin (SL%, CL%, TĐ%) &amp; Minh chứng..."</i> &rarr; bấm <b>Lưu &amp; Đẩy lên Cloud</b> ở cuối bảng &rarr; bấm <b>✓ Ký nộp Tự chấm</b> tại thẻ <b>Giai đoạn 1</b>.</p>
+      <p><b>Bước 4 — Phối hợp điều hành Tổ &amp; Hoàn thành xếp loại Cuối năm:</b></p>
+      <p>• Phối hợp với Tổ trưởng đôn đốc chuyên môn nhóm bộ môn được phân công, tham dự họp tổ đánh giá cuối quý và cuối năm.</p>
+      <p>• Cuối năm học: vào menu <b>3. Xếp loại Năm (BM 01 &amp; 07)</b>, tự chấm 17 tiêu chí chung 30 điểm (<b>BM 07</b>), bấm <b>Ký nộp Tự ĐG Năm</b>, bấm <b>Lưu &amp; Đẩy lên Cloud</b> và tải lưu bộ hồ sơ cá nhân (<b>BM 01, BM 02, BM 03, BM 07</b>) tại menu <b>5. Xuất Biểu mẫu Word</b>.</p>
 
-      <p><b>4. Đối với Phó Hiệu trưởng phụ trách Tổ (Đ/c Nguyễn Văn Nam &amp; Đ/c Nguyễn Thị Nhàn):</b></p>
-      <p>• <b>Bước 1:</b> Ký nhận việc, tự chấm điểm và nộp minh chứng hồ sơ cá nhân tại <b>Phân hệ 2</b> và <b>Phân hệ 3</b> (do Hiệu trưởng Đào Văn Duẩn trực tiếp chấm điểm).</p>
-      <p>• <b>Bước 2 (Giao việc &amp; Chấm điểm Tổ trưởng phụ trách):</b> Ký giao việc và chấm điểm cho <b>03 Tổ trưởng</b> thuộc phạm vi phụ trách (PHT Nam: <i>Toán - Tin, Hóa - Sinh, Tổ hợp</i>; PHT Nhàn: <i>Ngữ văn, Tiếng Anh, Văn phòng</i>).</p>
-      <p>• <b>Bước 3 (Thẩm định toàn bộ Tổ):</b> Theo dõi thanh tiến độ ngay đầu Phân hệ 2 hoặc menu <b>Quản lý Tổ</b>; khi <b>100% thành viên trong tổ</b> hoàn tất Bước 1 &amp; Bước 2, bấm nút <b>Thẩm định toàn bộ Tổ (Bước 3)</b>.</p>
-      <p>• <b>Bước 4 (Thẩm định đánh giá Tổ cuối năm):</b> Vào <b>Phân hệ 4 (Đánh giá 07 Tổ)</b>, chấm cột <i>Thẩm định (0–4)</i> trên <b>Mẫu TC-06</b> và nhập ý kiến thẩm định của PHT vào <b>Mẫu TC-02</b>.</p>
+      <h3 style="background:#047857; color:#ffffff; padding:5pt 8pt;">5. HƯỚNG DẪN DÀNH CHO GIÁO VIÊN (GV bộ môn, GV chủ nhiệm, GV kiêm nhiệm Đoàn/Hội/HSG)</h3>
+      <p>Giáo viên chỉ nhìn thấy và thao tác trên hồ sơ cá nhân của chính mình (bảo mật tuyệt đối giữa các cá nhân). Quy trình thực hiện gói gọn trong <b>05 bước đơn giản</b>:</p>
+      <p><b>• Bước 0 (Làm 01 lần duy nhất khi mới sử dụng):</b></p>
+      <p>&nbsp;&nbsp;1) Mở trang web KPI của Trường &rarr; Mục 1 chọn đúng <b>Tổ chuyên môn</b> của mình (VD: <i>Tổ Toán - Tin, Tổ Ngữ văn...</i>) &rarr; Mục 2 chọn đúng <b>Họ và tên</b> &rarr; Mục 3 nhập mật khẩu mặc định <code>123456</code> &rarr; bấm <b>ĐĂNG NHẬP</b>.</p>
+      <p>&nbsp;&nbsp;2) Bấm nút <b>Đổi MK</b> góc phải trên cùng để đặt mật khẩu riêng.</p>
+      <p>&nbsp;&nbsp;3) Bấm nút màu tím <b>Chữ ký cá nhân</b>: chụp ảnh chữ ký tay của thầy/cô trên giấy trắng rồi tải lên (hệ thống tự xóa nền giấy trắng) hoặc dùng ngón tay/chuột ký trực tiếp trên khung &rarr; bấm <b>✓ Lưu Chữ ký cá nhân</b>.</p>
+      <p><b>• Bước 1 (Đầu mỗi Quý — Ký nhận nhiệm vụ Biểu mẫu 02):</b></p>
+      <p>&nbsp;&nbsp;1) Bấm nút <b>Tải từ Cloud</b> trên thanh tiêu đề để cập nhật dữ liệu Tổ trưởng đã giao.</p>
+      <p>&nbsp;&nbsp;2) Bấm menu <b>2. KPI Quý (BM 02 &amp; 03)</b> &rarr; chọn đúng nút <b>Quý I (9–11)</b>, <b>Quý II (12–2)</b> hoặc <b>Quý III (3–5)</b>.</p>
+      <p>&nbsp;&nbsp;3) Kiểm tra các đầu việc giảng dạy lớp cụ thể, chủ nhiệm lớp (nếu có), kiêm nhiệm (nếu có) với tổng điểm giao = <b>70,00 điểm</b> &rarr; tại khung màu xanh lá <i>Quy trình Giao &amp; Nhận nhiệm vụ đầu quý (BM 02)</i>, bấm nút <b>✓ Ký nhận</b> ở ô số 2. Ngay sau khi bấm Ký nhận, các ô Tự chấm ở bảng dưới sẽ được mở khóa.</p>
+      <p><b>• Bước 2 (Trong &amp; Cuối Quý — Nhập Minh chứng cho từng Mã SP để được tính điểm KPI):</b></p>
+      <p>&nbsp;&nbsp;Tại cột <b>Minh chứng (Bắt buộc có nội dung mới tính KPI)</b> trên từng dòng Mã SP, thầy/cô chọn <b>1 trong 2 cách</b> (hoặc kết hợp cả hai):</p>
+      <p>&nbsp;&nbsp;+ <i>Cách nhanh nhất (Gõ trực tiếp):</i> Gõ tóm tắt kết quả hoặc dán đường link ngay vào ô <code>Nhập minh chứng (text, link...)</code> trên dòng đó. Ví dụ: <i>"Đã dạy đủ 100% số tiết TKB các lớp 10A1, 11A2; hoàn thành sổ đầu bài &amp; lịch báo giảng trên vnEdu"</i> hoặc dán link thư mục Google Drive giáo án/ma trận đề kiểm tra. Khi ô chuyển sang chữ xanh <b>✓ Đủ MC</b> là hợp lệ.</p>
+      <p>&nbsp;&nbsp;+ <i>Cách đính kèm tệp lên Drive Trường:</i> Bấm nút <b>Đính tệp</b> &rarr; chọn tệp minh chứng từ máy tính/điện thoại (ảnh, PDF, Word, Excel ≤ 3MB) &rarr; hệ thống tự động tải lên thư mục tên của thầy/cô trên Google Drive chung của Trường.</p>
+      <p>&nbsp;&nbsp;<i>⚠ Lưu ý quan trọng:</i> Nếu dòng Mã SP nào để trống minh chứng (hiện cảnh báo đỏ <b>⚠ Thiếu MC &rarr; 0đ</b>), hệ thống sẽ tính điểm KPI dòng đó bằng <b>0,00 điểm</b> dù thầy/cô đã gõ điểm SL, CL, TĐ!</p>
+      <p><b>• Bước 3 (Cuối Quý — Nhập đủ 3 thông tin SL%, CL%, TĐ% cột Tự chấm):</b></p>
+      <p>&nbsp;&nbsp;+ <i>Cách nhập trực tiếp trên web:</i> Tại cột màu xanh dương <b>Viên chức tự chấm (%)</b>, nhập đủ cả 3 con số <b>SL</b> (Số lượng), <b>CL</b> (Chất lượng), <b>TĐ</b> (Tiến độ) từ <code>0</code> đến <code>100</code> cho <b>tất cả các Mã SP</b> (thông thường Hoàn thành đúng yêu cầu nhập <code>90</code>; Vượt mức chất lượng/sáng tạo nhập <code>100</code>).</p>
+      <p>&nbsp;&nbsp;+ <i>Cách nhập từ file Word hoặc Excel BM 03:</i> Thầy/cô có thể bấm nút <b>BM 03 (.xls công thức)</b> hoặc <b>BM 03 (.doc)</b> tải phiếu về máy, điền cột Minh chứng và 3 cột SL%, CL%, TĐ% trên Excel/Word, lưu lại (<code>.xlsx</code>, <code>.xls</code>, <code>.docx</code>, <code>.doc</code> đều được) rồi bấm nút <b>Nhập điểm từ file BM 03</b> &rarr; chọn tệp vừa lưu &rarr; hệ thống tự nhận diện toàn bộ Mã SP, điểm SL/CL/TĐ và cả nội dung minh chứng!</p>
+      <p>&nbsp;&nbsp;+ <i>Kiểm tra nhắc nhở:</i> Nhìn khung kiểm tra ngay trên đầu bảng: nếu còn Mã SP nào sót ô SL/CL/TĐ hoặc sót Minh chứng, bấm trực tiếp vào nút tên Mã SP màu đỏ/vàng trên thanh nhắc để màn hình cuộn thẳng tới ô cần điền.</p>
+      <p><b>• Bước 4 (Lưu Cloud &amp; Ký nộp Tự chấm Giai đoạn 1):</b></p>
+      <p>&nbsp;&nbsp;1) Kéo xuống cuối bảng bấm nút màu xanh lá <b>Lưu &amp; Đẩy lên Cloud</b>.</p>
+      <p>&nbsp;&nbsp;2) Kéo lên khung <i>Tiến trình 4 Giai đoạn</i>, tại thẻ <b>Giai đoạn 1: Viên chức tự chấm</b>, bấm nút màu xanh dương <b>✓ Ký nộp Tự chấm</b> &rarr; bấm lại <b>Đẩy lên Cloud</b> trên thanh tiêu đề để Tổ trưởng nhận được bài tự chấm.</p>
+      <p><b>• Bước 5 (Cuối Năm học — Tự chấm Tiêu chí chung BM 07 &amp; Xuất phiếu cá nhân):</b></p>
+      <p>&nbsp;&nbsp;Vào menu <b>3. Xếp loại Năm (BM 01 &amp; 07)</b> &rarr; tự chấm điểm 17 tiêu chí chung (tối đa 30,00 điểm) hoặc nhập từ file BM 07 &rarr; bấm <b>Ký nộp Tự ĐG Năm</b> &rarr; bấm <b>Lưu &amp; Đẩy lên Cloud</b>. Vào menu <b>5. Xuất Biểu mẫu Word</b> để tải bộ phiếu hoàn chỉnh đã có sẵn chữ ký ảnh (<b>BM 01, BM 02, BM 03, BM 07</b>).</p>
 
-      <p><b>5. Đối với Hiệu trưởng Trường THPT Nam Trực (Đ/c Đào Văn Duẩn):</b></p>
-      <p>• Ký giao &amp; phê duyệt 1 lần cho <b>02 Phó Hiệu trưởng</b> và <b>Tổ trưởng Tổ Vật lý - CN</b>; bấm <b>✓ HT Ký xác nhận toàn Trường</b> cho các phiếu BM 02; trực tiếp chấm điểm 02 PHT và thẩm định Tổ Vật lý - CN.</p>
-      <p>• Bấm <b>✓ Duyệt &amp; khóa sổ (Bước 4)</b> cuối mỗi quý; cấu hình trần HTXS (<b>20%</b> hoặc <b>25%</b>) tại Phân hệ 6 và xuất <b>Biểu mẫu 06</b>, <b>Mẫu TC-05</b> ban hành Quyết định công nhận xếp loại toàn Trường.</p>
+      <h3 style="background:#b45309; color:#ffffff; padding:5pt 8pt;">6. HƯỚNG DẪN DÀNH CHO NHÂN VIÊN (Văn thư, Kế toán, Thư viện, Thiết bị, Y tế, Giáo vụ, Bảo vệ, Phục vụ)</h3>
+      <p>Nhóm Nhân viên hỗ trợ, phục vụ (Nhóm 3) và Người lao động hợp đồng (Nhóm 4) sinh hoạt tại <b>Tổ Văn phòng</b> (hoặc bộ phận được phân công), do <b>Tổ trưởng Tổ Văn phòng (Đ/c Lê Thị Thịnh)</b> trực tiếp ký giao việc và chấm điểm KPI hằng quý:</p>
+      <p><b>• Bước 1 — Đăng nhập &amp; Tạo chữ ký ảnh (làm 1 lần đầu):</b></p>
+      <p>&nbsp;&nbsp;Tại màn hình Đăng nhập: Mục 1 chọn <b>Tổ Văn phòng</b> &rarr; Mục 2 chọn đúng <b>Họ và tên</b> của đồng chí &rarr; Mục 3 nhập mật khẩu <code>123456</code> &rarr; bấm <b>ĐĂNG NHẬP</b>. Sau đó bấm <b>Đổi MK</b> để đặt mật khẩu dễ nhớ và bấm <b>Chữ ký cá nhân</b> để chụp ảnh chữ ký/ký tay lên màn hình điện thoại hoặc máy tính.</p>
+      <p><b>• Bước 2 — Đầu mỗi Quý: Bấm "✓ Ký nhận" Phiếu giao việc (BM 02):</b></p>
+      <p>&nbsp;&nbsp;Bấm <b>Tải từ Cloud</b> &rarr; vào mục <b>2. KPI Quý (BM 02 &amp; 03)</b> &rarr; kiểm tra bảng đầu việc 6 Trục (70,00 điểm) đã thiết kế đúng với nghiệp vụ của đồng chí (<i>Kế toán / Văn thư - Hành chính / Thiết bị - Thí nghiệm / Thư viện / Y tế học đường / Bảo vệ an ninh / Phục vụ vệ sinh</i>) &rarr; bấm nút <b>✓ Ký nhận</b> tại ô số 2 của khung Biểu mẫu 02.</p>
+      <p><b>• Bước 3 — Cuối mỗi Quý: Cách nhập Minh chứng đơn giản, thực tế để được tính điểm KPI:</b></p>
+      <p>&nbsp;&nbsp;Theo quy định của hệ thống, mỗi dòng công việc (Mã SP) <b>phải có nội dung minh chứng mới được tính điểm KPI</b> (nếu bỏ trống sẽ tính 0 điểm). Đồng chí không nhất thiết phải tải file phức tạp, chỉ cần gõ ngắn gọn kết quả thực tế, số sổ theo dõi hoặc chụp ảnh trang sổ trực ca theo gợi ý sát từng vị trí sau:</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%; background:#fef3c7;">Vị trí Nhân viên</th>
+            <th style="width:76%; background:#fef3c7;">Ví dụ nội dung gõ vào ô "Nhập minh chứng (text, link...)" hoặc tệp ảnh đính kèm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="bold">Kế toán</td>
+            <td><i>"Đã lập chứng từ, chi trả lương &amp; chế độ đúng hạn 100%; đối chiếu kho bạc quý I khớp đúng dự toán, lưu hồ sơ kế toán quyển số 01–03"</i> (hoặc đính kèm bảng tổng hợp/link Drive).</td>
+          </tr>
+          <tr>
+            <td class="bold">Văn thư - Hành chính</td>
+            <td><i>"Đã tiếp nhận &amp; xử lý 100% văn bản đến/đi trên hệ thống iOffice đúng ngày; quản lý con dấu, lưu trữ hồ sơ hành chính đúng quy định"</i>.</td>
+          </tr>
+          <tr>
+            <td class="bold">Thiết bị - Thí nghiệm</td>
+            <td><i>"Chuẩn bị đủ 100% dụng cụ, hóa chất cho các tiết thực hành Lý-Hóa-Sinh theo đăng ký trên sổ mượn thiết bị; phòng thực hành an toàn, sạch sẽ"</i> (hoặc chụp ảnh sổ mượn).</td>
+          </tr>
+          <tr>
+            <td class="bold">Thư viện</td>
+            <td><i>"Mở cửa phục vụ bạn đọc đúng lịch 100% các tuần; cập nhật sổ mượn-trả sách giáo khoa, sách tham khảo; sắp xếp kho sách ngăn nắp"</i>.</td>
+          </tr>
+          <tr>
+            <td class="bold">Y tế học đường</td>
+            <td><i>"Trực phòng Y tế 100% buổi học, ghi sổ theo dõi sức khỏe &amp; sơ cứu kịp thời; hoàn thành rà soát BHYT học sinh và kiểm tra vệ sinh ATTP"</i>.</td>
+          </tr>
+          <tr>
+            <td class="bold">Bảo vệ / Phục vụ (HĐLĐ)</td>
+            <td><i>"Trực an ninh cổng trường &amp; tuần tra đủ 100% ca trực theo phân công, ghi đầy đủ sổ trực bảo vệ, không để mất mát tài sản"</i> hoặc <i>"Đảm bảo vệ sinh sạch sẽ 100% khu hiệu bộ, sân trường, nhà vệ sinh hằng ngày đúng giờ"</i> (có thể nhờ chụp ảnh trang sổ trực ca đính kèm).</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><b>• Bước 4 — Nhập đủ 3 ô điểm SL%, CL%, TĐ% &amp; Bấm Ký nộp Tự chấm:</b></p>
+      <p>&nbsp;&nbsp;1) Tại cột màu xanh dương <b>Viên chức tự chấm (%)</b> của từng dòng công việc, nhập đủ cả 3 ô <b>SL</b>, <b>CL</b>, <b>TĐ</b> (ví dụ hoàn thành tốt, đúng giờ, đúng yêu cầu thì nhập <code>90</code> - <code>90</code> - <code>90</code>; tiêu chí nào vượt mức xuất sắc nhập <code>100</code>). Nếu bỏ quên ô nào, phần mềm sẽ báo nhắc ngay để điền nốt.</p>
+      <p>&nbsp;&nbsp;2) Kéo xuống cuối bảng bấm <b>Lưu &amp; Đẩy lên Cloud</b>.</p>
+      <p>&nbsp;&nbsp;3) Kéo lên thẻ <b>Giai đoạn 1: Viên chức tự chấm</b>, bấm nút <b>✓ Ký nộp Tự chấm</b> rồi bấm <b>Đẩy lên Cloud</b> để Tổ trưởng Tổ Văn phòng chấm điểm Giai đoạn 2.</p>
+      <p><b>• Bước 5 — Cuối Năm học:</b></p>
+      <p>&nbsp;&nbsp;Vào mục <b>3. Xếp loại Năm (BM 01 &amp; 07)</b> &rarr; tự chấm các tiêu chí chung 30 điểm (ý thức kỷ luật, đạo đức nghề nghiệp, phối hợp công tác...) &rarr; bấm <b>Ký nộp Tự ĐG Năm</b> &rarr; bấm <b>Lưu &amp; Đẩy lên Cloud</b>.</p>
 
-      <p><b>6. Đối với Quản trị viên kỹ thuật hệ thống (Tài khoản Admin):</b></p>
-      <p>• Vào <b>Phân hệ 6 (Hồ sơ &amp; Cloud)</b> để quản trị <b>05 mô-đun khai báo &amp; vận hành hệ thống</b>: (1) Khai báo Đa Năm học &amp; Thông tin Đơn vị; (2) Nhập PCCM &amp; Kiêm nhiệm tự động gán đầu việc; (3) Quản lý Tổ, Danh mục 17 Vị trí việc làm &amp; Nạp danh sách CBGVNV từ vnEdu; (4) Sao lưu &amp; Phục hồi mốc Quý/Năm (.JSON); (5) Cấp lại mật khẩu, cấu hình URL Google Apps Script &amp; ID thư mục gốc Google Drive.</p>
-      <p>• Vào <b>Phân hệ 7 (Nhật ký Admin)</b> để tra cứu lịch sử thao tác chi tiết đến từng giây của toàn bộ 85 tài khoản theo 05 bộ lọc và xuất báo cáo.</p>
+      <h3 style="background:#334155; color:#ffffff; padding:5pt 8pt;">7. HƯỚNG DẪN DÀNH CHO QUẢN TRỊ VIÊN KỸ THUẬT HỆ THỐNG (Tài khoản Admin)</h3>
+      <p>• Vào <b>Phân hệ 6 (Hồ sơ &amp; Cloud)</b> để quản trị <b>05 mô-đun khai báo &amp; vận hành hệ thống</b>: (1) Khai báo Đa Năm học &amp; Thông tin Đơn vị; (2) Nhập PCCM &amp; Kiêm nhiệm tự động gán đầu việc 6 Trục (70,00đ); (3) Quản lý 07 Tổ, Danh mục 17 Vị trí việc làm, Nạp danh sách CBGVNV từ vnEdu &amp; Đồng bộ chuẩn danh sách 43 Đảng viên Chi bộ; (4) Sao lưu &amp; Phục hồi mốc Quý/Năm (.JSON); (5) Cấp lại mật khẩu, quản lý chữ ký ảnh hộ CBGVNV, kiểm tra kết nối Google Apps Script Cloud &amp; Google Drive.</p>
+      <p>• Vào <b>Phân hệ 7 (Nhật ký Admin)</b> để tra cứu lịch sử thao tác theo 05 bộ lọc (Tổ, Người dùng, Từ ngày, Đến ngày, Từ khóa) và xuất báo cáo kiểm toán.</p>
 
-      <h3>PHẦN IV. LỊCH TRÌNH THỰC HIỆN NĂM HỌC 2026 – 2027 (PHỤ LỤC 4)</h3>
+      <h3>PHẦN III. LỊCH TRÌNH THỰC HIỆN NĂM HỌC 2026 – 2027 (PHỤ LỤC 4 QUY CHẾ 243)</h3>
       <table>
         <thead>
           <tr>
@@ -3927,23 +4733,33 @@ function MainApp() {
           </tr>
         </thead>
         <tbody>
-          <tr><td class="center">1</td><td>Phê duyệt Phiếu giao nhiệm vụ Quý I, Quý II (Biểu mẫu 02)</td><td>Hiệu trưởng; Tổ trưởng</td><td class="center bold">Chậm nhất 07/12/2026</td></tr>
-          <tr><td class="center">2</td><td>Giao nhiệm vụ cho 07 Tổ (Mẫu TC-01)</td><td>Hiệu trưởng</td><td class="center bold">Chậm nhất 15/12/2026</td></tr>
-          <tr><td class="center">3</td><td>Tự chấm, nộp minh chứng Drive, chấm điểm &amp; khóa sổ Quý I</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 25/12/2026</td></tr>
-          <tr><td class="center">4</td><td>Rà soát, giao nhiệm vụ Quý III (Biểu mẫu 02)</td><td>Tổ trưởng; Hiệu trưởng</td><td class="center bold">Chậm nhất 09/3/2027</td></tr>
+          <tr><td class="center">1</td><td>Phê duyệt Phiếu giao nhiệm vụ Quý I, Quý II (Biểu mẫu 02)</td><td>Hiệu trưởng; PHT; Tổ trưởng; GV; NV</td><td class="center bold">Chậm nhất 07/12/2026</td></tr>
+          <tr><td class="center">2</td><td>Giao nhiệm vụ năm học cho 07 Tổ (Mẫu TC-01)</td><td>Hiệu trưởng</td><td class="center bold">Chậm nhất 15/12/2026</td></tr>
+          <tr><td class="center">3</td><td>Nhập minh chứng, tự chấm, chấm điểm, thẩm định &amp; khóa sổ Quý I</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 25/12/2026</td></tr>
+          <tr><td class="center">4</td><td>Rà soát, ký giao &amp; ký nhận nhiệm vụ Quý III (Biểu mẫu 02)</td><td>Tổ trưởng; PHT; HT; GV; NV</td><td class="center bold">Chậm nhất 09/3/2027</td></tr>
           <tr><td class="center">5</td><td>Chấm điểm, phê duyệt Quý II &amp; tổng hợp kết quả 06 tháng</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 19/3/2027</td></tr>
-          <tr><td class="center">6</td><td>Tổ tự đánh giá cuối năm (Mẫu TC-02 đến TC-04, TC-06)</td><td>Tổ trưởng</td><td class="center bold">Chậm nhất 05/6/2027</td></tr>
-          <tr><td class="center">7</td><td>Chấm điểm, phê duyệt kết quả Quý III</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 08/6/2027</td></tr>
-          <tr><td class="center">8</td><td>Thẩm định, tổng hợp &amp; quyết định xếp loại 07 Tổ (Mẫu TC-05)</td><td>PHT; Tổ VP; Hiệu trưởng</td><td class="center bold">Chậm nhất 10/6/2027</td></tr>
+          <tr><td class="center">6</td><td>Tổ tự đánh giá cuối năm (Mẫu TC-02 đến TC-04, TC-06)</td><td>07 Tổ trưởng</td><td class="center bold">Chậm nhất 05/6/2027</td></tr>
+          <tr><td class="center">7</td><td>Chấm điểm, thẩm định &amp; phê duyệt khóa sổ kết quả Quý III</td><td>Toàn thể CBGVNV; TT; BGH</td><td class="center bold">Chậm nhất 08/6/2027</td></tr>
+          <tr><td class="center">8</td><td>Thẩm định, tổng hợp &amp; công nhận xếp loại 07 Tổ (Mẫu TC-05)</td><td>02 PHT; Tổ VP; Hiệu trưởng</td><td class="center bold">Chậm nhất 10/6/2027</td></tr>
           <tr><td class="center">9</td><td>Chấm Tiêu chí chung (BM 07) &amp; tự đánh giá cuối năm (BM 01)</td><td>Toàn thể CBGVNV</td><td class="center bold">Chậm nhất 12/6/2027</td></tr>
-          <tr><td class="center">10</td><td>Họp tổ nhận xét, đánh giá viên chức, CBQL; BGH (BM 05)</td><td>Tổ trưởng; Hiệu trưởng; PHT</td><td class="center bold">Chậm nhất 16/6/2027</td></tr>
-          <tr><td class="center">11</td><td>Đối chiếu tỷ lệ 20%/25%, Hiệu trưởng quyết định xếp loại (BM 06)</td><td>Hiệu trưởng</td><td class="center bold">Chậm nhất 25/6/2027</td></tr>
+          <tr><td class="center">10</td><td>Họp tổ nhận xét, đánh giá viên chức, CBQL; BGH (BM 04, BM 05)</td><td>Tổ trưởng; Hiệu trưởng; PHT</td><td class="center bold">Chậm nhất 16/6/2027</td></tr>
+          <tr><td class="center">11</td><td>Đối chiếu trần HTXS 20%/25%, Hiệu trưởng quyết định xếp loại (BM 06)</td><td>Hiệu trưởng</td><td class="center bold">Chậm nhất 25/6/2027</td></tr>
         </tbody>
       </table>
 
-      <h3>PHẦN V. CÂU HỎI THƯỜNG GẶP (FAQ)</h3>
-      <p><b>• Nên dùng file Word (.doc) hay Excel (.xls) khi xuất biểu mẫu?</b> Dùng file <b>Excel (.xls)</b> khi cần kiểm tra công thức tính tự động (KPI%, điểm đạt, trung bình năm, trần 20%/25%) hoặc nhập điểm nhanh trên bảng tính rồi nạp ngược lại phần mềm; dùng file <b>Word (.doc)</b> khi in ấn, ký trực tiếp/ký số và đóng tập lưu trữ hồ sơ hành chính.</p>
-      <p><b>• Tệp minh chứng tải lên nằm ở đâu và giới hạn bao nhiêu MB?</b> Khi kết nối Google Apps Script của Trường, tệp tải lên (tối đa <b>3 MB/tệp</b>) được lưu tự động vào thư mục <code>Minh_Chung_THPT_Nam_Truc_2026_2027</code> trên Google Drive chung của Trường và gắn đường link mở trực tiếp trong hồ sơ.</p>
+      <h3>PHẦN IV. CÂU HỎI THƯỜNG GẶP &amp; CÁCH XỬ LÝ NHANH (FAQ)</h3>
+      <p><b>1. Vì sao tôi đã nhập đủ điểm SL = 90, CL = 90, TĐ = 90 nhưng cột Kết quả đạt vẫn hiện 0,00đ?</b><br/>
+      &rarr; Do dòng Mã SP đó <b>chưa có nội dung Minh chứng</b>. Theo Điều 18 Quy chế và ràng buộc của hệ thống, không có minh chứng thì KPI = 0%. Bạn chỉ cần nhập nội dung kết quả/link vào ô <i>"Nhập minh chứng (text, link...)"</i> hoặc đính kèm tệp trên dòng đó là điểm đạt sẽ tự động tính ngay lập tức.</p>
+      <p><b>2. Vì sao bấm "✓ Ký nộp Tự chấm" hoặc "✓ Ký chấm điểm" hệ thống lại hiện bảng nhắc nhở chưa cho ký?</b><br/>
+      &rarr; Hệ thống phát hiện bạn còn bỏ sót chưa nhập đủ cả <b>3 thông tin SL%, CL%, TĐ%</b> hoặc còn Mã SP <b>chưa nhập Minh chứng</b>. Hãy bấm nút <b>Nhập ngay / Nhập MC</b> ngay trên hộp thoại nhắc nhở để chuyển thẳng đến dòng còn thiếu và điền bổ sung.</p>
+      <p><b>3. Làm thế nào để nhập điểm từ file Word hoặc Excel Biểu mẫu 03 nhanh và chuẩn nhất?</b><br/>
+      &rarr; Bấm nút <b>BM 03 (.xls công thức)</b> hoặc <b>BM 03 (.doc)</b> trên phần mềm để tải đúng biểu mẫu có sẵn danh sách Mã SP của cá nhân &rarr; mở trong Excel hoặc Word, điền nội dung cột <i>Minh chứng</i> và 3 cột <i>SL%, CL%, TĐ%</i> &rarr; lưu lại ở bất kỳ định dạng nào (<code>.xlsx</code>, <code>.xls</code>, <code>.docx</code>, <code>.doc</code>) &rarr; bấm nút <b>Nhập điểm từ file BM 03</b> &rarr; chọn tệp vừa lưu (Cách 1) hoặc Copy-Paste bảng (Cách 2) &rarr; bấm <b>✓ Áp dụng vào bảng</b>.</p>
+      <p><b>4. Tôi lỡ bấm ký nộp Giai đoạn 1 nhưng muốn sửa lại điểm hoặc bổ sung thêm minh chứng thì làm thế nào?</b><br/>
+      &rarr; Khi kỳ đánh giá chưa bị Hiệu trưởng khóa sổ (Giai đoạn 4), bạn có thể bấm nút <b>Mở lại giai đoạn này</b> ngay trên thẻ Giai đoạn 1 để sửa lại số liệu, sau đó lưu và ký nộp lại.</p>
+
+      <p><b>Đường dẫn tra cứu trực tuyến của Trường THPT Nam Trực:</b><br/>
+      • <b>Quy chế Đánh giá số 243/QĐ-THPTNT:</b> ${REGULATION_DRIVE_URL}<br/>
+      • <b>Kho Minh chứng Google Drive Trường:</b> ${EVIDENCE_DRIVE_URL}</p>
 
       <table class="no-border" style="margin-top:14pt;">
         <tr>
@@ -3952,7 +4768,7 @@ function MainApp() {
         </tr>
       </table>
     `;
-    downloadWordHtml('Tai_lieu_Huong_dan_Su_dung_KPI_THPT_Nam_Truc.doc', 'Hướng dẫn sử dụng chi tiết', html, false);
+    downloadWordHtml('Tai_lieu_Huong_dan_Su_dung_Chi_tiet_KPI_THPT_Nam_Truc.doc', 'Tài liệu Hướng dẫn Sử dụng Chi tiết', html, false);
   };
 
   const exportPositionCatalogsWord = () => {
@@ -5159,15 +5975,15 @@ function MainApp() {
           <td>${t.name}</td>
           <td class="num bold">${Number(t.assignedPoints) || 0}</td>
           <td>${evText}</td>
-          <td class="center">${Number(t.selfSL) || 0}</td>
-          <td class="center">${Number(t.selfCL) || 0}</td>
-          <td class="center">${Number(t.selfTD) || 0}</td>
-          <td class="num bold" x:fmla="=ROUND(E${r}*(G${r}*0.2+H${r}*0.65+I${r}*0.15)/100,2)"></td>
-          <td class="center">${Number(t.evalSL) || 0}</td>
-          <td class="center">${Number(t.evalCL) || 0}</td>
-          <td class="center">${Number(t.evalTD) || 0}</td>
-          <td class="pct" x:fmla="=ROUND(K${r}*0.2+L${r}*0.65+M${r}*0.15,2)"></td>
-          <td class="num bold" x:fmla="=ROUND(E${r}*N${r}/100,2)"></td>
+          <td class="center">${isScoreFieldEntered(t, 'selfSL') ? Number(t.selfSL) || 0 : ''}</td>
+          <td class="center">${isScoreFieldEntered(t, 'selfCL') ? Number(t.selfCL) || 0 : ''}</td>
+          <td class="center">${isScoreFieldEntered(t, 'selfTD') ? Number(t.selfTD) || 0 : ''}</td>
+          <td class="num bold" x:fmla="=IF(LEN(TRIM(F${r}))=0,0,ROUND(E${r}*(G${r}*0.2+H${r}*0.65+I${r}*0.15)/100,2))"></td>
+          <td class="center">${isScoreFieldEntered(t, 'evalSL') ? Number(t.evalSL) || 0 : ''}</td>
+          <td class="center">${isScoreFieldEntered(t, 'evalCL') ? Number(t.evalCL) || 0 : ''}</td>
+          <td class="center">${isScoreFieldEntered(t, 'evalTD') ? Number(t.evalTD) || 0 : ''}</td>
+          <td class="pct" x:fmla="=IF(LEN(TRIM(F${r}))=0,0,ROUND(K${r}*0.2+L${r}*0.65+M${r}*0.15,2))"></td>
+          <td class="num bold" x:fmla="=IF(LEN(TRIM(F${r}))=0,0,ROUND(E${r}*N${r}/100,2))"></td>
         </tr>`;
       })
       .join('');
@@ -5810,7 +6626,9 @@ function MainApp() {
       : visibleStaffArray.filter((s) => s.dept === selectedDeptFilter);
 
   const handleUpdateTaskScore = (taskId, field, rawVal) => {
-    const val = Math.max(0, Math.min(100, Number(rawVal) || 0));
+    const trimmed = String(rawVal ?? '').trim();
+    const isBlank = trimmed === '';
+    const val = isBlank ? '' : Math.max(0, Math.min(100, Number(trimmed) || 0));
     setIsDirty(true);
     setAppData((prev) => {
       const st = prev.staff[targetStaff.id];
@@ -5825,13 +6643,126 @@ function MainApp() {
               ...st.quarters,
               [selectedQuarter]: {
                 ...q,
-                tasks: q.tasks.map((t) => (t.id === taskId ? { ...t, [field]: val } : t)),
+                tasks: q.tasks.map((t) =>
+                  t.id === taskId
+                    ? {
+                        ...t,
+                        [field]: val,
+                        [`${field}Touched`]: !isBlank,
+                      }
+                    : t
+                ),
               },
             },
           },
         },
       };
     });
+  };
+
+  const handleInlineEvidenceChange = (taskId, rawText) => {
+    setIsDirty(true);
+    setAppData((prev) => {
+      const st = prev.staff[targetStaff.id];
+      const q = st.quarters[selectedQuarter];
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...st,
+            quarters: {
+              ...st.quarters,
+              [selectedQuarter]: {
+                ...q,
+                tasks: q.tasks.map((t) =>
+                  t.id === taskId ? { ...t, evidenceNote: rawText } : t
+                ),
+              },
+            },
+          },
+        },
+      };
+    });
+  };
+
+  const scrollToKpiTaskRow = (taskId, focusType = 'score') => {
+    setTimeout(() => {
+      const rowEl = document.getElementById(`kpi-task-row-${taskId}`);
+      if (!rowEl) return;
+      rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const targetInput =
+        focusType === 'evidence'
+          ? rowEl.querySelector('[data-evidence-input="true"]')
+          : rowEl.querySelector('[data-missing-score="true"]') ||
+            rowEl.querySelector('input[type="number"]:not(:disabled)');
+      if (targetInput && typeof targetInput.focus === 'function') {
+        targetInput.focus();
+      }
+    }, 60);
+  };
+
+  // Tổng hợp danh sách các Mã SP chưa nhập đủ 3 chỉ số (SL, CL, TĐ) hoặc chưa nhập Minh chứng
+  const inspectQuarterCompleteness = (modeKey = 'self') => {
+    const tasks = quarterObj.tasks || [];
+    const missingScoreList = [];
+    const missingEvidenceList = [];
+
+    tasks.forEach((t) => {
+      const audit = getTaskEvaluationAudit(t, modeKey);
+      if (!audit.allThreeEntered) {
+        missingScoreList.push({
+          taskId: t.id,
+          code: t.code,
+          name: t.name,
+          missingFields: audit.missingFields,
+          anyEntered: audit.anyEntered,
+        });
+      }
+      if (!audit.hasEvidence) {
+        missingEvidenceList.push({
+          taskId: t.id,
+          code: t.code,
+          name: t.name,
+          hasPositiveScore: audit.hasPositiveScore,
+        });
+      }
+    });
+
+    return {
+      modeKey,
+      totalTasks: tasks.length,
+      missingScoreList,
+      missingEvidenceList,
+      missingEvidenceWithScore: missingEvidenceList.filter((x) => x.hasPositiveScore),
+      isFullyComplete: missingScoreList.length === 0 && missingEvidenceList.length === 0,
+    };
+  };
+
+  const activeAuditMode =
+    canEditEval && (currentUser.id !== targetStaff.id || targetStaff.isPrincipal)
+      ? 'eval'
+      : 'self';
+  const liveQuarterAudit = inspectQuarterCompleteness(activeAuditMode);
+
+  const handleSaveQuarterWithReminder = (alsoPushCloud = false) => {
+    handleExplicitSave(`KPI ${selectedQuarter} - ${targetStaff.name}`, alsoPushCloud);
+    if (canEditSelf || canEditEval) {
+      const checkMode =
+        canEditEval && !canEditSelf
+          ? 'eval'
+          : canEditSelf && !canEditEval
+          ? 'self'
+          : activeAuditMode;
+      const report = inspectQuarterCompleteness(checkMode);
+      if (!report.isFullyComplete) {
+        setKpiValidationModal({
+          type: 'REMIND_SAVE',
+          modeLabel: checkMode === 'eval' ? 'Người đánh giá chấm' : 'Viên chức tự chấm',
+          report,
+        });
+      }
+    }
   };
 
   const handleUpdateAssignedPoints = (taskId, rawVal) => {
@@ -6078,22 +7009,42 @@ function MainApp() {
       return;
     }
 
-    if (stepKey === 'step1' && !quarterObj.approvals?.step1 && !isAdmin) {
-      if (!hasReceivedTask) {
+    if (stepKey === 'step1' && !quarterObj.approvals?.step1) {
+      if (!hasReceivedTask && !isAdmin) {
         showToast(
           'Vui lòng bấm "✓ Ký nhận" ở mục Giao & Nhận nhiệm vụ (BM 02) phía trên trước khi ký nộp Tự chấm (Giai đoạn 1).',
           'error'
         );
         return;
       }
+      const selfReport = inspectQuarterCompleteness('self');
+      if (selfReport.missingScoreList.length > 0 || selfReport.missingEvidenceList.length > 0) {
+        setKpiValidationModal({
+          type: 'BLOCK_SIGN',
+          stepLabel: 'Giai đoạn 1 — Ký nộp Tự chấm',
+          modeLabel: 'Viên chức tự chấm (SL%, CL%, TĐ%)',
+          report: selfReport,
+        });
+        return;
+      }
     }
 
-    if (stepKey === 'step2' && !quarterObj.approvals?.step2 && !isAdmin) {
-      if (!quarterObj.approvals?.step1) {
+    if (stepKey === 'step2' && !quarterObj.approvals?.step2) {
+      if (!quarterObj.approvals?.step1 && !isAdmin) {
         showToast(
           'Viên chức chưa ký nộp Tự chấm (Giai đoạn 1). Vui lòng chờ viên chức hoàn tất Giai đoạn 1 trước khi ký chấm điểm.',
           'error'
         );
+        return;
+      }
+      const evalReport = inspectQuarterCompleteness('eval');
+      if (evalReport.missingScoreList.length > 0 || evalReport.missingEvidenceList.length > 0) {
+        setKpiValidationModal({
+          type: 'BLOCK_SIGN',
+          stepLabel: 'Giai đoạn 2 — Cấp trực tiếp Ký chấm điểm',
+          modeLabel: 'Người đánh giá chấm (SL%, CL%, TĐ%)',
+          report: evalReport,
+        });
         return;
       }
     }
@@ -6206,107 +7157,295 @@ function MainApp() {
     showToast(`Đã xác nhận thẩm định Bước 3 cho toàn bộ thành viên ${deptObj.name} (${selectedQuarter})!`);
   };
 
-  // Phân tích dữ liệu nhập ngược từ file Word BM 03 (.docx, .doc HTML, Copy-Paste)
+  // Phân tích dữ liệu nhập ngược từ file Word / Excel BM 03 (.docx, .doc, .xlsx, .xls, .csv, Copy-Paste)
   const parseBM03FromRows = (rows, sourcePref = bm03ImportSource) => {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      setBm03PreviewRows([]);
+      return;
+    }
+
     const matched = [];
     const preferEval =
-      sourcePref === 'eval' || (sourcePref === 'auto' && canEditEval);
+      sourcePref === 'eval' ||
+      (sourcePref === 'auto' &&
+        canEditEval &&
+        (currentUser.id !== targetStaff.id || targetStaff.isPrincipal));
+
+    const normCode = (s) =>
+      String(s || '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9.]/g, '');
+
+    const normTitle = (s) =>
+      String(s || '')
+        .normalize('NFC')
+        .toLowerCase()
+        .replace(/[^a-z0-9àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]+/gi, ' ')
+        .trim();
+
+    // 1. Tự động dò vị trí các cột SL, CL, TĐ & Minh chứng từ dòng tiêu đề bảng (nếu có)
+    let detectedEvidenceCol = -1;
+    const detectedSlCols = [];
+    const detectedClCols = [];
+    const detectedTdCols = [];
+
+    for (let r = 0; r < Math.min(rows.length, 15); r++) {
+      const row = rows[r] || [];
+      row.forEach((cell, cIdx) => {
+        const txt = String(cell || '').trim();
+        if (!txt) return;
+        if (
+          detectedEvidenceCol === -1 &&
+          /minh\s*chứng|kết\s*quả\s*thực\s*hiện|link\s*drive/i.test(txt) &&
+          txt.length < 60
+        ) {
+          detectedEvidenceCol = cIdx;
+        }
+        if (/^SL\b|^SL\s*[%()]|^Số\s*lượng\s*\(?\s*%/i.test(txt)) {
+          if (!detectedSlCols.includes(cIdx)) detectedSlCols.push(cIdx);
+        } else if (/^CL\b|^CL\s*[%()]|^Chất\s*lượng\s*\(?\s*%/i.test(txt)) {
+          if (!detectedClCols.includes(cIdx)) detectedClCols.push(cIdx);
+        } else if (/^T[ĐD]\b|^T[ĐD]\s*[%()]|^Tiến\s*độ\s*\(?\s*%/i.test(txt)) {
+          if (!detectedTdCols.includes(cIdx)) detectedTdCols.push(cIdx);
+        }
+      });
+    }
+
+    const headerTriplets = [];
+    detectedSlCols
+      .sort((a, b) => a - b)
+      .forEach((slIdx) => {
+        const clIdx = detectedClCols.find((c) => c > slIdx && c <= slIdx + 2);
+        const tdIdx =
+          clIdx !== undefined
+            ? detectedTdCols.find((tIdx) => tIdx > clIdx && tIdx <= clIdx + 2)
+            : undefined;
+        if (clIdx !== undefined && tdIdx !== undefined) {
+          headerTriplets.push([slIdx, clIdx, tdIdx]);
+        }
+      });
+
+    const isValidPct = (n) => n !== null && !isNaN(n) && n >= 0 && n <= 100;
+    const usedRowIndices = new Set();
 
     quarterObj.tasks.forEach((t) => {
-      const codeUpper = String(t.code).trim().toUpperCase();
+      const targetCodeNorm = normCode(t.code);
+      const targetNameNorm = normTitle(t.name);
       let foundRow = null;
+      let foundRowIdx = -1;
       let codeIdx = -1;
 
+      // Bước dò A: Khớp chính xác Mã SP trên toàn bộ các dòng dữ liệu trước
       for (let r = 0; r < rows.length; r++) {
-        const row = rows[r];
-        const exactIdx = row.findIndex(
-          (cell) => String(cell).trim().toUpperCase() === codeUpper
-        );
-        if (exactIdx !== -1) {
+        if (usedRowIndices.has(r)) continue;
+        const row = rows[r] || [];
+        const idx = row.findIndex((cell) => normCode(cell) === targetCodeNorm);
+        if (idx !== -1) {
           foundRow = row;
-          codeIdx = exactIdx;
-          break;
-        }
-        const looseIdx = row.findIndex((cell) =>
-          String(cell).toUpperCase().includes(codeUpper)
-        );
-        if (looseIdx !== -1) {
-          foundRow = row;
-          codeIdx = looseIdx;
+          foundRowIdx = r;
+          codeIdx = idx;
           break;
         }
       }
 
-      if (!foundRow || codeIdx === -1) return;
+      // Bước dò B: Khớp Mã SP nằm chung trong ô (VD: "T1 - GV1.01"), bỏ qua các ô văn bản quá dài (> 80 ký tự)
+      if (!foundRow) {
+        const escapedCode = String(t.code).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
+        const tokenRe = new RegExp(`(?:^|[^A-Z0-9])${escapedCode}(?:$|[^A-Z0-9])`, 'i');
+        for (let r = 0; r < rows.length; r++) {
+          if (usedRowIndices.has(r)) continue;
+          const row = rows[r] || [];
+          const idx = row.findIndex((cell) => {
+            const s = String(cell || '').trim();
+            return s.length > 0 && s.length <= 80 && tokenRe.test(s);
+          });
+          if (idx !== -1) {
+            foundRow = row;
+            foundRowIdx = r;
+            codeIdx = idx;
+            break;
+          }
+        }
+      }
 
-      const isValidPct = (n) => n !== null && n >= 0 && n <= 100;
+      // Bước dò C: Khớp theo Tên sản phẩm, công việc (phòng trường hợp bảng Word/Excel của người dùng không có cột Mã SP)
+      if (!foundRow && targetNameNorm.length >= 12) {
+        const prefixKey = targetNameNorm.slice(0, 32);
+        for (let r = 0; r < rows.length; r++) {
+          if (usedRowIndices.has(r)) continue;
+          const row = rows[r] || [];
+          const idx = row.findIndex((cell) => {
+            const cn = normTitle(cell);
+            return cn.length >= 12 && (cn.includes(prefixKey) || targetNameNorm.includes(cn.slice(0, 32)));
+          });
+          if (idx !== -1) {
+            foundRow = row;
+            foundRowIdx = r;
+            codeIdx = Math.max(0, idx - 1);
+            break;
+          }
+        }
+      }
 
-      if (foundRow.length >= codeIdx + 7) {
-        const sSL = parseNumVN(foundRow[codeIdx + 4]);
-        const sCL = parseNumVN(foundRow[codeIdx + 5]);
-        const sTD = parseNumVN(foundRow[codeIdx + 6]);
-        const hasSelf = isValidPct(sSL) || isValidPct(sCL) || isValidPct(sTD);
+      if (!foundRow || foundRowIdx === -1) return;
 
-        const eSL = foundRow.length > codeIdx + 8 ? parseNumVN(foundRow[codeIdx + 8]) : null;
-        const eCL = foundRow.length > codeIdx + 9 ? parseNumVN(foundRow[codeIdx + 9]) : null;
-        const eTD = foundRow.length > codeIdx + 10 ? parseNumVN(foundRow[codeIdx + 10]) : null;
-        const hasEval = isValidPct(eSL) || isValidPct(eCL) || isValidPct(eTD);
+      // Trích xuất Minh chứng từ dòng tìm được (nếu có nội dung chữ/link, không phải số thuần túy hay tiêu đề)
+      let extractedEvidence = '';
+      const evColCandidate =
+        detectedEvidenceCol !== -1 && detectedEvidenceCol < foundRow.length
+          ? detectedEvidenceCol
+          : codeIdx + 3 < foundRow.length
+          ? codeIdx + 3
+          : -1;
+      if (evColCandidate !== -1 && evColCandidate > codeIdx) {
+        const rawEv = String(foundRow[evColCandidate] || '').trim();
+        if (
+          rawEv &&
+          parseNumVN(rawEv) === null &&
+          !/^(kết quả thực hiện|minh chứng|sl%|cl%|tđ%)$/i.test(rawEv)
+        ) {
+          extractedEvidence = rawEv;
+        }
+      }
 
-        let picked = null;
-        let pickedFrom = '';
-        if (sourcePref === 'self' && hasSelf) {
-          picked = [sSL ?? 0, sCL ?? 0, sTD ?? 0];
+      const readTriplet = (cols) => {
+        if (!cols || cols.some((idx) => idx >= foundRow.length)) return null;
+        const v1 = parseNumVN(foundRow[cols[0]]);
+        const v2 = parseNumVN(foundRow[cols[1]]);
+        const v3 = parseNumVN(foundRow[cols[2]]);
+        if (!isValidPct(v1) && !isValidPct(v2) && !isValidPct(v3)) return null;
+        return {
+          sl: isValidPct(v1) ? v1 : 0,
+          cl: isValidPct(v2) ? v2 : 0,
+          td: isValidPct(v3) ? v3 : 0,
+          hasPositive: (v1 || 0) > 0 || (v2 || 0) > 0 || (v3 || 0) > 0,
+          allPresent: isValidPct(v1) && isValidPct(v2) && isValidPct(v3),
+        };
+      };
+
+      let selfTriplet = null;
+      let evalTriplet = null;
+
+      if (headerTriplets.length >= 2) {
+        selfTriplet = readTriplet(headerTriplets[0]);
+        evalTriplet = readTriplet(headerTriplets[1]);
+      } else if (headerTriplets.length === 1) {
+        const single = readTriplet(headerTriplets[0]);
+        selfTriplet = single;
+        evalTriplet = single;
+      }
+
+      // Nếu không có dòng tiêu đề (ví dụ chỉ chọn vùng dữ liệu) thì dùng độ lệch cột chuẩn BM 03
+      if (!selfTriplet && !evalTriplet && foundRow.length >= codeIdx + 7) {
+        selfTriplet = readTriplet([codeIdx + 4, codeIdx + 5, codeIdx + 6]);
+        if (foundRow.length > codeIdx + 10) {
+          evalTriplet = readTriplet([codeIdx + 8, codeIdx + 9, codeIdx + 10]);
+        } else if (foundRow.length > codeIdx + 9) {
+          evalTriplet = readTriplet([codeIdx + 7, codeIdx + 8, codeIdx + 9]);
+        }
+      }
+
+      let picked = null;
+      let pickedFrom = '';
+
+      if (sourcePref === 'self') {
+        if (selfTriplet) {
+          picked = selfTriplet;
           pickedFrom = 'Tự chấm';
-        } else if (sourcePref === 'eval' && hasEval) {
-          picked = [eSL ?? 0, eCL ?? 0, eTD ?? 0];
+        }
+      } else if (sourcePref === 'eval') {
+        if (evalTriplet) {
+          picked = evalTriplet;
           pickedFrom = 'Người ĐG';
-        } else if (sourcePref === 'auto') {
-          if (preferEval && hasEval) {
-            picked = [eSL ?? 0, eCL ?? 0, eTD ?? 0];
+        } else if (selfTriplet && headerTriplets.length === 1) {
+          picked = selfTriplet;
+          pickedFrom = 'Bảng 1 cột';
+        }
+      } else {
+        // Chế độ Tự động: ưu tiên cột có điểm thực tế (> 0) để không bị cột 0% mặc định của Excel đè mất điểm đã chấm
+        if (preferEval) {
+          if (evalTriplet?.hasPositive) {
+            picked = evalTriplet;
             pickedFrom = 'Người ĐG';
-          } else if (hasSelf) {
-            picked = [sSL ?? 0, sCL ?? 0, sTD ?? 0];
+          } else if (selfTriplet?.hasPositive) {
+            picked = selfTriplet;
             pickedFrom = 'Tự chấm';
-          } else if (hasEval) {
-            picked = [eSL ?? 0, eCL ?? 0, eTD ?? 0];
+          } else if (evalTriplet) {
+            picked = evalTriplet;
+            pickedFrom = 'Người ĐG';
+          } else if (selfTriplet) {
+            picked = selfTriplet;
+            pickedFrom = 'Tự chấm';
+          }
+        } else {
+          if (selfTriplet?.hasPositive) {
+            picked = selfTriplet;
+            pickedFrom = 'Tự chấm';
+          } else if (evalTriplet?.hasPositive) {
+            picked = evalTriplet;
+            pickedFrom = 'Người ĐG';
+          } else if (selfTriplet) {
+            picked = selfTriplet;
+            pickedFrom = 'Tự chấm';
+          } else if (evalTriplet) {
+            picked = evalTriplet;
             pickedFrom = 'Người ĐG';
           }
         }
+      }
 
-        if (picked) {
-          const sl = Math.max(0, Math.min(100, picked[0]));
-          const cl = Math.max(0, Math.min(100, picked[1]));
-          const td = Math.max(0, Math.min(100, picked[2]));
-          const kpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
-          const pts = round2(((Number(t.assignedPoints) || 0) * kpi) / 100);
-          matched.push({
-            taskId: t.id,
-            code: t.code,
-            name: t.name,
-            sl,
-            cl,
-            td,
-            kpi,
-            pts,
-            pickedFrom,
-          });
-          return;
+      // Dự phòng quét các ô số hợp lệ 0..100 sau cột Mã SP nếu bố cục cột đặc biệt
+      if (!picked) {
+        const afterCells = foundRow.slice(codeIdx + 1);
+        const pctCandidates = [];
+        afterCells.forEach((cellVal, idxOffset) => {
+          // Bỏ qua cột đầu ngay sau Mã SP nếu là Điểm giao (thường <= 20 và đứng cạnh tên công việc)
+          const n = parseNumVN(cellVal);
+          if (isValidPct(n)) {
+            pctCandidates.push({ n, col: codeIdx + 1 + idxOffset });
+          }
+        });
+        // Tìm cụm 3 ô liên tiếp có giá trị 0..100
+        const consecutiveTriplets = [];
+        for (let i = 0; i + 2 < pctCandidates.length; i++) {
+          if (
+            pctCandidates[i + 1].col === pctCandidates[i].col + 1 &&
+            pctCandidates[i + 2].col === pctCandidates[i].col + 2
+          ) {
+            consecutiveTriplets.push({
+              sl: pctCandidates[i].n,
+              cl: pctCandidates[i + 1].n,
+              td: pctCandidates[i + 2].n,
+              hasPositive:
+                pctCandidates[i].n > 0 || pctCandidates[i + 1].n > 0 || pctCandidates[i + 2].n > 0,
+            });
+          }
+        }
+        if (consecutiveTriplets.length > 0) {
+          const positiveOnes = consecutiveTriplets.filter((tr) => tr.hasPositive);
+          const chosen =
+            positiveOnes.length > 0
+              ? preferEval
+                ? positiveOnes[positiveOnes.length - 1]
+                : positiveOnes[0]
+              : consecutiveTriplets[0];
+          picked = chosen;
+          pickedFrom = 'Tự động dò cột';
         }
       }
 
-      const joinedAfter = foundRow.slice(codeIdx).join(' ');
-      const afterCode = joinedAfter.slice(
-        joinedAfter.toUpperCase().indexOf(codeUpper) + codeUpper.length
-      );
-      const nums = (afterCode.match(/\b\d+(?:[.,]\d+)?\b/g) || [])
-        .map((n) => parseNumVN(n))
-        .filter((n) => isValidPct(n));
-      if (nums.length >= 3) {
-        const sl = nums[nums.length - 3];
-        const cl = nums[nums.length - 2];
-        const td = nums[nums.length - 1];
-        const kpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
-        const pts = round2(((Number(t.assignedPoints) || 0) * kpi) / 100);
+      if (picked) {
+        usedRowIndices.add(foundRowIdx);
+        const sl = Math.max(0, Math.min(100, picked.sl));
+        const cl = Math.max(0, Math.min(100, picked.cl));
+        const td = Math.max(0, Math.min(100, picked.td));
+        const rawKpi = round2(sl * 0.2 + cl * 0.65 + td * 0.15);
+        const willHaveEvidence =
+          Boolean(extractedEvidence) || hasTaskEvidence(t);
+        const kpi = willHaveEvidence ? rawKpi : 0;
+        const pts = willHaveEvidence
+          ? round2(((Number(t.assignedPoints) || 0) * rawKpi) / 100)
+          : 0;
         matched.push({
           taskId: t.id,
           code: t.code,
@@ -6314,9 +7453,14 @@ function MainApp() {
           sl,
           cl,
           td,
+          rawKpi,
           kpi,
           pts,
-          pickedFrom: 'Văn bản',
+          pickedFrom,
+          evidenceText: extractedEvidence,
+          willHaveEvidence,
+          selfTriplet,
+          evalTriplet,
         });
       }
     });
@@ -6325,9 +7469,10 @@ function MainApp() {
   };
 
   const parseBM03Text = (rawText, sourcePref = bm03ImportSource) => {
-    const rows = /<table|<tr/i.test(String(rawText || ''))
-      ? extractRowsFromHtmlString(rawText)
-      : extractRowsFromPlainText(rawText);
+    const decoded = decodeMhtmlIfNeeded(String(rawText || ''));
+    const rows = /<table|<tr/i.test(decoded)
+      ? extractRowsFromHtmlString(decoded)
+      : extractRowsFromPlainText(decoded);
     setBm03ParsedRows(rows);
     parseBM03FromRows(rows, sourcePref);
   };
@@ -6337,7 +7482,17 @@ function MainApp() {
       showToast('Chưa nhận diện được dòng điểm hợp lệ nào từ dữ liệu đã nạp.', 'error');
       return;
     }
-    const targetFieldPrefix = canEditEval ? 'eval' : 'self';
+    const resolvedTarget =
+      bm03TargetCol === 'self' && canEditSelf
+        ? 'self'
+        : bm03TargetCol === 'eval' && canEditEval
+        ? 'eval'
+        : bm03TargetCol === 'both' && canEditSelf && canEditEval
+        ? 'both'
+        : canEditEval && (currentUser.id !== targetStaff.id || !canEditSelf)
+        ? 'eval'
+        : 'self';
+
     setIsDirty(true);
     setAppData((prev) => {
       const st = prev.staff[targetStaff.id];
@@ -6355,12 +7510,36 @@ function MainApp() {
                 tasks: q.tasks.map((t) => {
                   const m = bm03PreviewRows.find((r) => r.taskId === t.id);
                   if (!m) return t;
-                  return {
-                    ...t,
-                    [`${targetFieldPrefix}SL`]: m.sl,
-                    [`${targetFieldPrefix}CL`]: m.cl,
-                    [`${targetFieldPrefix}TD`]: m.td,
-                  };
+                  const nextTask = { ...t };
+                  if (bm03ImportEvidence && m.evidenceText) {
+                    nextTask.evidenceNote = m.evidenceText;
+                  }
+                  if (resolvedTarget === 'both') {
+                    if (m.selfTriplet) {
+                      nextTask.selfSL = m.selfTriplet.sl;
+                      nextTask.selfCL = m.selfTriplet.cl;
+                      nextTask.selfTD = m.selfTriplet.td;
+                      nextTask.selfSLTouched = true;
+                      nextTask.selfCLTouched = true;
+                      nextTask.selfTDTouched = true;
+                    }
+                    if (m.evalTriplet?.hasPositive) {
+                      nextTask.evalSL = m.evalTriplet.sl;
+                      nextTask.evalCL = m.evalTriplet.cl;
+                      nextTask.evalTD = m.evalTriplet.td;
+                      nextTask.evalSLTouched = true;
+                      nextTask.evalCLTouched = true;
+                      nextTask.evalTDTouched = true;
+                    }
+                  } else {
+                    nextTask[`${resolvedTarget}SL`] = m.sl;
+                    nextTask[`${resolvedTarget}CL`] = m.cl;
+                    nextTask[`${resolvedTarget}TD`] = m.td;
+                    nextTask[`${resolvedTarget}SLTouched`] = true;
+                    nextTask[`${resolvedTarget}CLTouched`] = true;
+                    nextTask[`${resolvedTarget}TDTouched`] = true;
+                  }
+                  return nextTask;
                 }),
               },
             },
@@ -6368,14 +7547,26 @@ function MainApp() {
         },
       };
     });
+    const evImportedCount = bm03ImportEvidence
+      ? bm03PreviewRows.filter((r) => Boolean(r.evidenceText)).length
+      : 0;
     setBm03ImportModal(false);
     setBm03PasteText('');
     setBm03ParsedRows([]);
     setBm03FileName('');
     setBm03ImportError('');
     setBm03PreviewRows([]);
-    appendLog(currentUser, `Nhập điểm từ file BM 03 (${selectedQuarter}) cho ${targetStaff.name}`);
-    showToast(`Đã nhập thành công ${bm03PreviewRows.length} đầu việc từ Biểu mẫu 03!`);
+    appendLog(
+      currentUser,
+      `Nhập điểm từ file BM 03 (${selectedQuarter}, ${bm03PreviewRows.length} Mã SP${
+        evImportedCount > 0 ? `, kèm ${evImportedCount} minh chứng` : ''
+      }) cho ${targetStaff.name}`
+    );
+    showToast(
+      `Đã nhập thành công ${bm03PreviewRows.length} đầu việc${
+        evImportedCount > 0 ? ` và ${evImportedCount} nội dung minh chứng` : ''
+      } từ Biểu mẫu 03!`
+    );
   };
 
   // Phân tích dữ liệu nhập ngược từ file Word BM 07 (.docx, .doc HTML, Copy-Paste)
@@ -7704,6 +8895,87 @@ function MainApp() {
               )}
             </div>
 
+            {/* KHUNG KIỂM TRA & NHẮC NHỞ DỮ LIỆU ĐÁNH GIÁ (PHẢI NHẬP ĐỦ 3 CHỈ SỐ SL - CL - TĐ & CÓ MINH CHỨNG MỚI TÍNH KPI) */}
+            {(canEditSelf || canEditEval) && (
+              <div
+                className={`p-3.5 rounded-2xl border text-xs space-y-2 shadow-sm ${
+                  liveQuarterAudit.isFullyComplete
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                    : 'bg-amber-50/95 border-amber-400 text-slate-900'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-extrabold flex items-center gap-1.5 uppercase">
+                    {liveQuarterAudit.isFullyComplete ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <span>
+                          Đã nhập đầy đủ 3 thông tin (SL%, CL%, TĐ%) &amp; Minh chứng cho toàn bộ{' '}
+                          {liveQuarterAudit.totalTasks}/{liveQuarterAudit.totalTasks} Mã SP (
+                          {activeAuditMode === 'eval' ? 'Cột Người đánh giá' : 'Cột Viên chức tự chấm'})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                        <span className="text-amber-950">
+                          Nhắc nhở hoàn thiện dữ liệu đánh giá (
+                          {activeAuditMode === 'eval' ? 'Cột Người đánh giá' : 'Cột Viên chức tự chấm'}) — Quy tắc: Phải nhập đủ 3 ô SL, CL, TĐ &amp; có Minh chứng mới tính KPI
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-600">
+                    Bấm vào Mã SP bên dưới để chuyển nhanh tới ô còn thiếu
+                  </span>
+                </div>
+
+                {liveQuarterAudit.missingScoreList.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold text-red-800">
+                      • Chưa nhập đủ 3 chỉ số (SL, CL, TĐ) ({liveQuarterAudit.missingScoreList.length} Mã SP):
+                    </span>
+                    {liveQuarterAudit.missingScoreList.map((item) => (
+                      <button
+                        key={`ms_${item.taskId}`}
+                        type="button"
+                        onClick={() => scrollToKpiTaskRow(item.taskId, 'score')}
+                        className="px-2 py-0.5 rounded-lg bg-white hover:bg-red-50 border border-red-300 text-red-800 font-bold text-[11px] shadow-sm transition"
+                        title={`${item.name} — Thiếu: ${item.missingFields.join(', ')}`}
+                      >
+                        {item.code} (thiếu {item.missingFields.join(', ')})
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {liveQuarterAudit.missingEvidenceList.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold text-amber-900">
+                      • Chưa nhập Minh chứng (text / link / tệp — đang tính KPI = 0đ) (
+                      {liveQuarterAudit.missingEvidenceList.length} Mã SP):
+                    </span>
+                    {liveQuarterAudit.missingEvidenceList.map((item) => (
+                      <button
+                        key={`me_${item.taskId}`}
+                        type="button"
+                        onClick={() => scrollToKpiTaskRow(item.taskId, 'evidence')}
+                        className={`px-2 py-0.5 rounded-lg border font-bold text-[11px] shadow-sm transition ${
+                          item.hasPositiveScore
+                            ? 'bg-red-600 hover:bg-red-700 border-red-700 text-white'
+                            : 'bg-white hover:bg-amber-100 border-amber-400 text-amber-950'
+                        }`}
+                        title={`${item.name} — Chưa có nội dung minh chứng`}
+                      >
+                        {item.code}
+                        {item.hasPositiveScore ? ' (đã nhập điểm, thiếu MC → 0đ!)' : ''}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* BẢNG BIỂU MẪU 03: CHẤM ĐIỂM & MINH CHỨNG QUÝ */}
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               <div className="overflow-x-auto">
@@ -7718,8 +8990,8 @@ function MainApp() {
                       <th rowSpan={2} className="p-2 text-center border border-slate-700 w-16">
                         Điểm giao
                       </th>
-                      <th rowSpan={2} className="p-2 border border-slate-700 min-w-[170px]">
-                        Minh chứng trực tuyến
+                      <th rowSpan={2} className="p-2 border border-slate-700 min-w-[215px]">
+                        Minh chứng (Bắt buộc có nội dung mới tính KPI)
                       </th>
                       <th colSpan={3} className="p-1.5 text-center border border-slate-700 bg-blue-900">
                         Viên chức tự chấm (%)
@@ -7727,7 +8999,7 @@ function MainApp() {
                       <th colSpan={3} className="p-1.5 text-center border border-slate-700 bg-emerald-900">
                         Người đánh giá chấm (%)
                       </th>
-                      <th rowSpan={2} className="p-2 text-center border border-slate-700 w-24">
+                      <th rowSpan={2} className="p-2 text-center border border-slate-700 w-28">
                         Kết quả đạt
                       </th>
                     </tr>
@@ -7744,11 +9016,21 @@ function MainApp() {
                     {quarterObj.tasks.map((t, idx) => {
                       const selfCalc = calcTaskKPI(t, 'self');
                       const evalCalc = calcTaskKPI(t, 'eval');
-                      const hasEvidence =
-                        Boolean(t.evidenceNote?.trim()) ||
-                        (Array.isArray(t.evidenceFiles) && t.evidenceFiles.length > 0);
+                      const selfAudit = getTaskEvaluationAudit(t, 'self');
+                      const evalAudit = getTaskEvaluationAudit(t, 'eval');
+                      const hasEvidence = hasTaskEvidence(t);
+                      const rowMissingEvidenceWithScore =
+                        !hasEvidence && (selfAudit.hasPositiveScore || evalAudit.hasPositiveScore);
                       return (
-                        <tr key={t.id} className="hover:bg-slate-50">
+                        <tr
+                          key={t.id}
+                          id={`kpi-task-row-${t.id}`}
+                          className={`transition ${
+                            rowMissingEvidenceWithScore
+                              ? 'bg-red-50/40 hover:bg-red-50/70'
+                              : 'hover:bg-slate-50'
+                          }`}
+                        >
                           <td className="p-2 text-center text-slate-500 border-r border-slate-200">{idx + 1}</td>
                           <td className="p-2 text-center border-r border-slate-200">
                             <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-extrabold text-[10px]">
@@ -7802,63 +9084,147 @@ function MainApp() {
                               <span className="font-extrabold text-slate-900">{fmtVN(t.assignedPoints)}</span>
                             )}
                           </td>
-                          <td className="p-2 border-r border-slate-200">
-                            <button
-                              type="button"
-                              onClick={() => setEvidenceModal({ taskId: t.id })}
-                              className={`w-full px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border transition ${
+                          <td className="p-2 border-r border-slate-200 space-y-1.5">
+                            <input
+                              type="text"
+                              data-evidence-input="true"
+                              disabled={!canEditSelf && !canEditEval}
+                              value={t.evidenceNote || ''}
+                              onChange={(e) => handleInlineEvidenceChange(t.id, e.target.value)}
+                              placeholder="Nhập minh chứng (text, link...)"
+                              title={`Gợi ý minh chứng: ${t.evidence}`}
+                              className={`w-full px-2 py-1 rounded-lg text-[11px] border outline-none transition disabled:bg-slate-100 ${
                                 hasEvidence
-                                  ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
-                                  : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                                  ? 'border-emerald-300 bg-emerald-50/40 text-slate-900 focus:ring-1 focus:ring-emerald-500'
+                                  : rowMissingEvidenceWithScore
+                                  ? 'border-red-500 bg-red-50 text-red-950 placeholder:text-red-500 font-semibold focus:ring-1 focus:ring-red-600'
+                                  : 'border-amber-300 bg-amber-50/50 text-slate-800 focus:ring-1 focus:ring-blue-500'
                               }`}
-                            >
-                              <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                              {hasEvidence
-                                ? `Đã nộp (${(t.evidenceFiles || []).length} tệp)`
-                                : 'Nộp minh chứng'}
-                            </button>
-                            {t.evidenceNote && (
-                              <div className="text-[10px] text-slate-500 mt-1 line-clamp-1" title={t.evidenceNote}>
-                                {t.evidenceNote}
-                              </div>
-                            )}
+                            />
+                            <div className="flex items-center justify-between gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setEvidenceModal({ taskId: t.id })}
+                                className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 border transition ${
+                                  (t.evidenceFiles || []).length > 0
+                                    ? 'bg-emerald-100 border-emerald-300 text-emerald-900 hover:bg-emerald-200'
+                                    : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+                                }`}
+                              >
+                                <FolderOpen className="w-3 h-3 shrink-0" />
+                                {(t.evidenceFiles || []).length > 0
+                                  ? `${t.evidenceFiles.length} tệp`
+                                  : 'Đính tệp'}
+                              </button>
+                              {hasEvidence ? (
+                                <span className="text-[10px] font-bold text-emerald-700">
+                                  ✓ Đủ MC
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-extrabold text-red-600">
+                                  ⚠ Thiếu MC → 0đ
+                                </span>
+                              )}
+                            </div>
                           </td>
 
-                          {/* 3 ô Tự chấm */}
-                          {['selfSL', 'selfCL', 'selfTD'].map((fKey) => (
-                            <td key={fKey} className="p-1 text-center bg-blue-50/40 border-r border-slate-200">
-                              <input
-                                type="number"
-                                min="0"
-                                max="100"
-                                disabled={!canEditSelf}
-                                value={t[fKey] || ''}
-                                placeholder="0"
-                                onChange={(e) => handleUpdateTaskScore(t.id, fKey, e.target.value)}
-                                className="w-12 p-1 text-center rounded border border-blue-200 bg-white font-bold text-blue-950 disabled:bg-slate-100 disabled:text-slate-500"
-                              />
-                            </td>
-                          ))}
+                          {/* 3 ô Tự chấm (phải nhập đủ cả 3 thông tin SL, CL, TĐ) */}
+                          {[
+                            { key: 'selfSL', label: 'SL' },
+                            { key: 'selfCL', label: 'CL' },
+                            { key: 'selfTD', label: 'TĐ' },
+                          ].map(({ key: fKey, label }) => {
+                            const entered = isScoreFieldEntered(t, fKey);
+                            const isPartialMissing = !entered && selfAudit.anyEntered;
+                            return (
+                              <td key={fKey} className="p-1 text-center bg-blue-50/40 border-r border-slate-200">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="100"
+                                  disabled={!canEditSelf}
+                                  data-missing-score={canEditSelf && !entered ? 'true' : undefined}
+                                  value={entered ? t[fKey] : ''}
+                                  placeholder={label}
+                                  title={
+                                    entered
+                                      ? `Tự chấm ${label}: ${t[fKey]}%`
+                                      : `Chưa nhập chỉ số Tự chấm ${label}% (bắt buộc nhập đủ SL, CL, TĐ)`
+                                  }
+                                  onChange={(e) => handleUpdateTaskScore(t.id, fKey, e.target.value)}
+                                  className={`w-12 p-1 text-center rounded border font-bold disabled:bg-slate-100 disabled:text-slate-500 ${
+                                    !canEditSelf
+                                      ? 'border-blue-200 bg-white text-blue-950'
+                                      : isPartialMissing
+                                      ? 'border-2 border-red-500 bg-red-50 text-red-900 placeholder:text-red-400'
+                                      : !entered
+                                      ? 'border-amber-400 bg-amber-50/60 text-blue-950 placeholder:text-amber-600'
+                                      : 'border-blue-300 bg-white text-blue-950'
+                                  }`}
+                                />
+                              </td>
+                            );
+                          })}
 
-                          {/* 3 ô Người đánh giá chấm */}
-                          {['evalSL', 'evalCL', 'evalTD'].map((fKey) => (
-                            <td key={fKey} className="p-1 text-center bg-emerald-50/40 border-r border-slate-200">
-                              <input
-                                type="number"
-                                min="0"
-                                max="100"
-                                disabled={!canEditEval}
-                                value={t[fKey] || ''}
-                                placeholder="0"
-                                onChange={(e) => handleUpdateTaskScore(t.id, fKey, e.target.value)}
-                                className="w-12 p-1 text-center rounded border border-emerald-200 bg-white font-bold text-emerald-950 disabled:bg-slate-100 disabled:text-slate-500"
-                              />
-                            </td>
-                          ))}
+                          {/* 3 ô Người đánh giá chấm (phải nhập đủ cả 3 thông tin SL, CL, TĐ) */}
+                          {[
+                            { key: 'evalSL', label: 'SL' },
+                            { key: 'evalCL', label: 'CL' },
+                            { key: 'evalTD', label: 'TĐ' },
+                          ].map(({ key: fKey, label }) => {
+                            const entered = isScoreFieldEntered(t, fKey);
+                            const isPartialMissing = !entered && evalAudit.anyEntered;
+                            return (
+                              <td key={fKey} className="p-1 text-center bg-emerald-50/40 border-r border-slate-200">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="100"
+                                  disabled={!canEditEval}
+                                  data-missing-score={canEditEval && !entered ? 'true' : undefined}
+                                  value={entered ? t[fKey] : ''}
+                                  placeholder={label}
+                                  title={
+                                    entered
+                                      ? `Đánh giá ${label}: ${t[fKey]}%`
+                                      : `Chưa nhập chỉ số Đánh giá ${label}% (bắt buộc nhập đủ SL, CL, TĐ)`
+                                  }
+                                  onChange={(e) => handleUpdateTaskScore(t.id, fKey, e.target.value)}
+                                  className={`w-12 p-1 text-center rounded border font-bold disabled:bg-slate-100 disabled:text-slate-500 ${
+                                    !canEditEval
+                                      ? 'border-emerald-200 bg-white text-emerald-950'
+                                      : isPartialMissing
+                                      ? 'border-2 border-red-500 bg-red-50 text-red-900 placeholder:text-red-400'
+                                      : !entered
+                                      ? 'border-amber-400 bg-amber-50/60 text-emerald-950 placeholder:text-amber-600'
+                                      : 'border-emerald-300 bg-white text-emerald-950'
+                                  }`}
+                                />
+                              </td>
+                            );
+                          })}
 
-                          <td className="p-2 text-right font-mono text-[11px]">
+                          <td className="p-2 text-right font-mono text-[11px] space-y-0.5">
                             <div className="text-blue-800 font-bold">TC: {fmtVN(selfCalc.pts)}đ</div>
                             <div className="text-emerald-800 font-extrabold">ĐG: {fmtVN(evalCalc.pts)}đ</div>
+                            {(selfCalc.blockedByNoEvidence || evalCalc.blockedByNoEvidence) && (
+                              <div
+                                className="font-sans text-[10px] font-extrabold text-red-600 leading-tight"
+                                title="Theo quy định, phải nhập nội dung minh chứng (text, link hoặc tệp) mới được tính điểm KPI"
+                              >
+                                Chưa có MC → 0đ
+                              </div>
+                            )}
+                            {canEditSelf && !selfAudit.allThreeEntered && selfAudit.anyEntered && (
+                              <div className="font-sans text-[10px] font-bold text-red-600 leading-tight">
+                                Thiếu TC: {selfAudit.missingFields.join(', ')}
+                              </div>
+                            )}
+                            {canEditEval && !evalAudit.allThreeEntered && evalAudit.anyEntered && (
+                              <div className="font-sans text-[10px] font-bold text-red-600 leading-tight">
+                                Thiếu ĐG: {evalAudit.missingFields.join(', ')}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -7903,7 +9269,7 @@ function MainApp() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => handleExplicitSave(`KPI ${selectedQuarter} - ${targetStaff.name}`, false)}
+                    onClick={() => handleSaveQuarterWithReminder(false)}
                     className="px-4 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 shadow"
                   >
                     <Save className="w-4 h-4" />
@@ -7911,7 +9277,7 @@ function MainApp() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleExplicitSave(`KPI ${selectedQuarter} - ${targetStaff.name}`, true)}
+                    onClick={() => handleSaveQuarterWithReminder(true)}
                     className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow"
                   >
                     <Cloud className="w-4 h-4" />
@@ -10416,7 +11782,7 @@ function MainApp() {
                   </label>
                   <input
                     type="file"
-                    accept=".xls,.xlsx,.docx,.doc,.html,.htm,.txt"
+                    accept=".xlsx,.xls,.docx,.doc,.csv,.ods,.html,.htm,.mht,.mhtml,.xml,.txt"
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
                       e.target.value = '';
@@ -10766,14 +12132,14 @@ function MainApp() {
       })()}
 
       {/* ==================================================================== */}
-      {/* MODAL 2: NHẬP ĐIỂM TỪ FILE BIỂU MẪU 03 (.DOCX / .XLS / COPY-PASTE)  */}
+      {/* MODAL 2: NHẬP ĐIỂM & MINH CHỨNG TỪ FILE BIỂU MẪU 03 (WORD / EXCEL)   */}
       {/* ==================================================================== */}
       {bm03ImportModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden">
             <div className="p-4 bg-emerald-900 text-white flex items-center justify-between">
               <div className="text-xs font-extrabold uppercase">
-                Nhập điểm KPI {selectedQuarter} từ file Biểu mẫu 03 — {targetStaff.name}
+                Nhập kết quả KPI {selectedQuarter} từ file Biểu mẫu 03 (Word / Excel) — {targetStaff.name}
               </div>
               <button
                 type="button"
@@ -10784,29 +12150,55 @@ function MainApp() {
               </button>
             </div>
             <div className="p-5 space-y-3 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-slate-700">Nguồn cột điểm cần lấy:</span>
-                <select
-                  value={bm03ImportSource}
-                  onChange={(e) => {
-                    setBm03ImportSource(e.target.value);
-                    if (bm03ParsedRows.length > 0) parseBM03FromRows(bm03ParsedRows, e.target.value);
-                  }}
-                  className="p-1.5 rounded-lg border border-slate-300 font-bold"
-                >
-                  <option value="auto">Tự động nhận diện theo quyền người đăng nhập</option>
-                  <option value="self">Lấy cột Viên chức tự chấm (SL/CL/TĐ)</option>
-                  <option value="eval">Lấy cột Người đánh giá chấm (SL/CL/TĐ)</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">1. Nguồn cột điểm đọc từ file:</label>
+                  <select
+                    value={bm03ImportSource}
+                    onChange={(e) => {
+                      setBm03ImportSource(e.target.value);
+                      if (bm03ParsedRows.length > 0) parseBM03FromRows(bm03ParsedRows, e.target.value);
+                    }}
+                    className="w-full p-1.5 rounded-lg border border-slate-300 font-bold"
+                  >
+                    <option value="auto">Tự động nhận diện cột có điểm</option>
+                    <option value="self">Lấy cột Viên chức tự chấm (SL/CL/TĐ)</option>
+                    <option value="eval">Lấy cột Người đánh giá chấm (SL/CL/TĐ)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">2. Ghi vào cột trên hệ thống:</label>
+                  <select
+                    value={bm03TargetCol}
+                    onChange={(e) => setBm03TargetCol(e.target.value)}
+                    className="w-full p-1.5 rounded-lg border border-slate-300 font-bold text-blue-950"
+                  >
+                    <option value="auto">Tự động theo quyền người đăng nhập</option>
+                    {canEditSelf && <option value="self">Ghi vào cột Viên chức tự chấm</option>}
+                    {canEditEval && <option value="eval">Ghi vào cột Người đánh giá chấm</option>}
+                    {canEditSelf && canEditEval && (
+                      <option value="both">Ghi đồng thời cả Tự chấm &amp; Người ĐG (nếu có)</option>
+                    )}
+                  </select>
+                </div>
               </div>
+
+              <label className="flex items-center gap-2 font-bold text-emerald-900 bg-emerald-50/80 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                <input
+                  type="checkbox"
+                  checked={bm03ImportEvidence}
+                  onChange={(e) => setBm03ImportEvidence(e.target.checked)}
+                />
+                Tự động nạp luôn cột "Kết quả thực hiện, minh chứng" trong file (nếu có) để đủ điều kiện tính điểm KPI
+              </label>
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Cách 1: Chọn tệp Biểu mẫu 03 (.docx, .xls dạng HTML, .txt)
+                  Cách 1: Chọn tệp Biểu mẫu 03 từ Word hoặc Excel (.xlsx, .xls, .docx, .doc, .csv, .txt)
                 </label>
                 <input
                   type="file"
-                  accept=".docx,.doc,.xls,.html,.htm,.txt"
+                  accept=".xlsx,.xls,.docx,.doc,.csv,.ods,.html,.htm,.mht,.mhtml,.xml,.txt"
                   onChange={async (e) => {
                     const f = e.target.files?.[0];
                     e.target.value = '';
@@ -10824,7 +12216,11 @@ function MainApp() {
                   }}
                   className="w-full p-2 rounded-xl border border-slate-300 bg-slate-50"
                 />
-                {bm03FileName && <div className="text-[11px] text-emerald-700 mt-1">Đã chọn: {bm03FileName}</div>}
+                {bm03FileName && (
+                  <div className="text-[11px] text-emerald-700 font-bold mt-1">
+                    ✓ Đã tải tệp: {bm03FileName} (nhận diện {bm03PreviewRows.length}/{quarterObj.tasks.length} Mã SP)
+                  </div>
+                )}
               </div>
 
               <div>
@@ -10832,7 +12228,7 @@ function MainApp() {
                   Cách 2: Dán bảng từ Word / Excel (Ctrl+C &rarr; Ctrl+V)
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={bm03PasteText}
                   onChange={(e) => {
                     setBm03PasteText(e.target.value);
@@ -10849,14 +12245,30 @@ function MainApp() {
                 </div>
               )}
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 max-h-40 overflow-y-auto">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 max-h-44 overflow-y-auto">
                 <div className="font-bold text-slate-800 mb-1">
                   Xem trước đầu việc nhận diện được ({bm03PreviewRows.length}/{quarterObj.tasks.length} đầu việc):
                 </div>
                 {bm03PreviewRows.map((r) => (
-                  <div key={r.taskId} className="text-[11px] py-0.5 border-b border-slate-100 flex justify-between">
-                    <span><b>{r.code}</b>: SL {r.sl}% • CL {r.cl}% • TĐ {r.td}%</span>
-                    <span className="font-bold text-emerald-800">KPI {fmtVN(r.kpi)}% ({fmtVN(r.pts)}đ)</span>
+                  <div key={r.taskId} className="text-[11px] py-1 border-b border-slate-100 flex flex-wrap justify-between gap-1">
+                    <div>
+                      <b>{r.code}</b>: SL {r.sl}% • CL {r.cl}% • TĐ {r.td}%{' '}
+                      <span className="text-[10px] text-slate-500">[{r.pickedFrom}]</span>
+                      {r.evidenceText && (
+                        <span className="ml-1 text-[10px] text-emerald-700 font-semibold">
+                          • MC: "{r.evidenceText.slice(0, 38)}{r.evidenceText.length > 38 ? '...' : ''}"
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`font-bold ${
+                        r.willHaveEvidence ? 'text-emerald-800' : 'text-amber-700'
+                      }`}
+                    >
+                      {r.willHaveEvidence
+                        ? `KPI ${fmtVN(r.kpi)}% (${fmtVN(r.pts)}đ)`
+                        : `Tạm tính ${fmtVN(r.rawKpi)}% (cần nhập thêm MC)`}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -10874,7 +12286,135 @@ function MainApp() {
                   onClick={applyBM03Import}
                   className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
                 >
-                  ✓ Áp dụng điểm vào bảng ({bm03PreviewRows.length} dòng)
+                  ✓ Áp dụng vào bảng ({bm03PreviewRows.length} dòng)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* MODAL NHẮC NHỞ NHẬP ĐỦ 3 CHỈ SỐ (SL, CL, TĐ) & RÀNG BUỘC MINH CHỨNG  */}
+      {/* ==================================================================== */}
+      {kpiValidationModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border-2 border-amber-400 max-w-xl w-full overflow-hidden">
+            <div
+              className={`p-4 text-white flex items-center justify-between ${
+                kpiValidationModal.type === 'BLOCK_SIGN' ? 'bg-red-800' : 'bg-amber-800'
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase">
+                <AlertCircle className="w-4 h-4 text-amber-200 shrink-0" />
+                {kpiValidationModal.type === 'BLOCK_SIGN'
+                  ? `Chưa đủ dữ liệu để ${kpiValidationModal.stepLabel}`
+                  : 'Đã lưu tạm — Nhắc nhở hoàn thiện đủ SL, CL, TĐ & Minh chứng'}
+              </div>
+              <button
+                type="button"
+                onClick={() => setKpiValidationModal(null)}
+                className="p-1 rounded-lg hover:bg-white/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3.5 text-xs">
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-slate-800 leading-relaxed">
+                {kpiValidationModal.type === 'BLOCK_SIGN' ? (
+                  <>
+                    Theo quy định đánh giá KPI của nhà trường, trước khi chốt <b>{kpiValidationModal.stepLabel}</b>, bạn bắt buộc phải nhập đủ <b>cả 3 thông tin SL%, CL%, TĐ%</b> tại mọi Mã SP và phải có <b>nội dung Minh chứng</b> (văn bản kết quả, đường link hoặc tệp đính kèm) mới được tính điểm KPI.
+                  </>
+                ) : (
+                  <>
+                    Hệ thống đã lưu tạm các số liệu bạn vừa nhập, nhưng hồ sơ <b>{targetStaff.name} ({selectedQuarter})</b> vẫn còn Mã SP chưa nhập đủ <b>3 thông tin (SL, CL, TĐ)</b> hoặc <b>chưa có Minh chứng</b> (các Mã SP thiếu minh chứng hiện đang tính <b>KPI = 0,00đ</b>).
+                  </>
+                )}
+              </div>
+
+              {kpiValidationModal.report.missingScoreList.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-extrabold text-red-800">
+                    1. Mã SP chưa nhập đủ 3 thông tin SL%, CL%, TĐ% ({kpiValidationModal.report.missingScoreList.length} đầu việc):
+                  </div>
+                  <div className="max-h-32 overflow-y-auto border border-red-200 rounded-xl divide-y divide-red-100 bg-red-50/40">
+                    {kpiValidationModal.report.missingScoreList.map((item) => (
+                      <div key={item.taskId} className="p-2 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <b className="text-red-900">{item.code}</b>:{' '}
+                          <span className="text-slate-700">{item.name}</span>
+                          <div className="text-[10.5px] font-bold text-red-700">
+                            Còn thiếu: {item.missingFields.join(', ')}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setKpiValidationModal(null);
+                            scrollToKpiTaskRow(item.taskId, 'score');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold text-[11px] shrink-0"
+                        >
+                          Nhập ngay
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {kpiValidationModal.report.missingEvidenceList.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-extrabold text-amber-900">
+                    2. Mã SP chưa nhập Minh chứng — đang tính KPI = 0,00đ ({kpiValidationModal.report.missingEvidenceList.length} đầu việc):
+                  </div>
+                  <div className="max-h-32 overflow-y-auto border border-amber-200 rounded-xl divide-y divide-amber-100 bg-amber-50/40">
+                    {kpiValidationModal.report.missingEvidenceList.map((item) => (
+                      <div key={item.taskId} className="p-2 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <b className="text-amber-950">{item.code}</b>:{' '}
+                          <span className="text-slate-700">{item.name}</span>
+                          <div className="text-[10.5px] font-semibold text-amber-800">
+                            Cần nhập văn bản kết quả, dán link hoặc tải tệp minh chứng
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setKpiValidationModal(null);
+                            scrollToKpiTaskRow(item.taskId, 'evidence');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-bold text-[11px] shrink-0"
+                        >
+                          Nhập MC
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstScore = kpiValidationModal.report.missingScoreList[0];
+                    const firstEv = kpiValidationModal.report.missingEvidenceList[0];
+                    setKpiValidationModal(null);
+                    if (firstScore) scrollToKpiTaskRow(firstScore.taskId, 'score');
+                    else if (firstEv) scrollToKpiTaskRow(firstEv.taskId, 'evidence');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-bold"
+                >
+                  Đi tới Mã SP đầu tiên còn thiếu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKpiValidationModal(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold"
+                >
+                  Đã hiểu
                 </button>
               </div>
             </div>
@@ -10903,11 +12443,12 @@ function MainApp() {
             <div className="p-5 space-y-3 text-xs">
               <input
                 type="file"
-                accept=".docx,.doc,.xls,.html,.htm,.txt"
+                accept=".xlsx,.xls,.docx,.doc,.csv,.ods,.html,.htm,.mht,.mhtml,.xml,.txt"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   e.target.value = '';
                   if (!f) return;
+                  setBm07ImportError('');
                   try {
                     const { rows, previewText } = await extractTableRowsFromFile(f);
                     setBm07PasteText(previewText);
@@ -10974,11 +12515,12 @@ function MainApp() {
             <div className="p-5 space-y-3 text-xs">
               <input
                 type="file"
-                accept=".docx,.doc,.xls,.html,.htm,.txt"
+                accept=".xlsx,.xls,.docx,.doc,.csv,.ods,.html,.htm,.mht,.mhtml,.xml,.txt"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   e.target.value = '';
                   if (!f) return;
+                  setTc06ImportError('');
                   try {
                     const { rows, previewText } = await extractTableRowsFromFile(f);
                     setTc06PasteText(previewText);
@@ -11207,7 +12749,7 @@ function MainApp() {
               </div>
               <input
                 type="file"
-                accept=".xls,.xlsx,.docx,.html,.txt"
+                accept=".xlsx,.xls,.docx,.doc,.csv,.ods,.html,.htm,.mht,.mhtml,.xml,.txt"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   e.target.value = '';
@@ -11280,7 +12822,7 @@ function MainApp() {
             <div className="p-5 space-y-3 text-xs">
               <input
                 type="file"
-                accept=".xls,.xlsx,.docx,.html,.txt"
+                accept=".xlsx,.xls,.docx,.doc,.csv,.ods,.html,.htm,.mht,.mhtml,.xml,.txt"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   e.target.value = '';
@@ -11663,7 +13205,7 @@ function MainApp() {
               </div>
               <input
                 type="file"
-                accept=".xls,.xlsx,.docx,.html,.txt"
+                accept=".xlsx,.xls,.docx,.doc,.csv,.ods,.html,.htm,.mht,.mhtml,.xml,.txt"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   e.target.value = '';
