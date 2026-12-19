@@ -1804,8 +1804,56 @@ const normalizeAppData = (raw) => {
 // ============================================================================
 // 7. XUẤT BIỂU MẪU WORD (.DOC) CHUẨN HÀNH CHÍNH & TÀI LIỆU HƯỚNG DẪN
 // ============================================================================
+// Chèn điểm ngắt dòng vô hình (&#8203;) vào các đường link/chuỗi ký tự dài liên tục (>12 ký tự) để Microsoft Word / Google Docs
+// tự động xuống dòng gọn trong ô Minh chứng, tuyệt đối không làm xô lệch cột của bảng Biểu mẫu 03 (.doc)
+const escapeHtmlBasic = (s) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const insertSoftBreaksForLongToken = (token, chunkLen = 12) => {
+  let out = '';
+  let run = 0;
+  for (let i = 0; i < token.length; i++) {
+    const ch = token[i];
+    out += escapeHtmlBasic(ch);
+    run++;
+    if ('/?&=_-.'.includes(ch)) {
+      out += '&#8203;';
+      run = 0;
+    } else if (run >= chunkLen && i < token.length - 1) {
+      out += '&#8203;';
+      run = 0;
+    }
+  }
+  return out;
+};
+
+const formatWordWrapSafeHtml = (rawText) => {
+  const str = String(rawText ?? '').trim();
+  if (!str) return '';
+  return str
+    .split(/(\s+)/)
+    .map((part) => {
+      if (/^\s+$/.test(part)) return part;
+      if (/^https?:\/\/\S+$/i.test(part)) {
+        const cleanHref = escapeHtmlBasic(part.replace(/[.,;)]+$/, ''));
+        return `<a href="${cleanHref}" style="color:#1d4ed8; text-decoration:underline; word-break:break-all; overflow-wrap:anywhere;">${insertSoftBreaksForLongToken(part, 11)}</a>`;
+      }
+      if (part.length > 14) {
+        return insertSoftBreaksForLongToken(part, 12);
+      }
+      return escapeHtmlBasic(part);
+    })
+    .join('');
+};
+
 const downloadWordHtml = (filename, title, bodyHtml, isLandscape = false) => {
-  const pageSize = isLandscape ? '29.7cm 21cm' : '21cm 29.7cm';
+  const pageSizeCss = isLandscape ? '29.7cm 21.0cm' : '21.0cm 29.7cm';
+  const msoPagePts = isLandscape ? '841.9pt 595.3pt' : '595.3pt 841.9pt';
+  const pageMargin = isLandscape ? '1.2cm 1.2cm 1.2cm 1.5cm' : '1.5cm 1.5cm 1.5cm 2.0cm';
   const fullHtml = `
     <html xmlns:o='urn:schemas-microsoft-com:office:office'
           xmlns:w='urn:schemas-microsoft-com:office:word'
@@ -1814,16 +1862,33 @@ const downloadWordHtml = (filename, title, bodyHtml, isLandscape = false) => {
       <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
       <meta charset="utf-8" />
       <title>${title}</title>
+      <!--[if gte mso 9]>
+      <xml>
+        <w:WordDocument>
+          <w:View>Print</w:View>
+          <w:Zoom>100</w:Zoom>
+          <w:DoNotOptimizeForBrowser/>
+        </w:WordDocument>
+      </xml>
+      <![endif]-->
       <style>
+        @page {
+          size: ${isLandscape ? 'A4 landscape' : 'A4 portrait'};
+          margin: ${pageMargin};
+        }
         @page Section1 {
-          size: ${pageSize};
-          margin: 1.5cm 1.5cm 1.5cm 2cm;
+          size: ${msoPagePts};
+          mso-page-size: ${pageSizeCss};
+          margin: ${pageMargin};
           mso-page-orientation: ${isLandscape ? 'landscape' : 'portrait'};
         }
-        div.Section1 { page: Section1; }
+        div.Section1 {
+          page: Section1;
+          width: 100%;
+        }
         body {
           font-family: "Times New Roman", serif;
-          font-size: 12pt;
+          font-size: 11.5pt;
           line-height: 1.3;
           color: #000;
         }
@@ -1833,13 +1898,19 @@ const downloadWordHtml = (filename, title, bodyHtml, isLandscape = false) => {
           margin-top: 6pt;
           margin-bottom: 6pt;
         }
+        table.fixed-table {
+          table-layout: fixed;
+          width: 100%;
+        }
         th, td {
           border: 1px solid #000;
-          padding: 4pt 5pt;
+          padding: 3.5pt 4pt;
           vertical-align: middle;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
         }
         th {
-          background-color: #f2f4f8;
+          background-color: #e8eef5;
           font-weight: bold;
           text-align: center;
         }
@@ -1851,7 +1922,13 @@ const downloadWordHtml = (filename, title, bodyHtml, isLandscape = false) => {
         .right { text-align: right; }
         .bold { font-weight: bold; }
         .italic { font-style: italic; }
-        h2 { font-size: 14pt; text-align: center; margin: 6pt 0 2pt 0; text-transform: uppercase; }
+        .nowrap { white-space: nowrap; }
+        .wrap-anywhere {
+          word-wrap: break-word;
+          overflow-wrap: anywhere;
+          word-break: break-all;
+        }
+        h2 { font-size: 13.5pt; text-align: center; margin: 6pt 0 2pt 0; text-transform: uppercase; }
         h3 { font-size: 12pt; margin: 8pt 0 4pt 0; }
       </style>
     </head>
@@ -1874,13 +1951,13 @@ const downloadWordHtml = (filename, title, bodyHtml, isLandscape = false) => {
 };
 
 const getHeaderWordHtml = (cfg = DEFAULT_SCHOOL_CONFIG) => `
-  <table class="no-border" style="margin-bottom:4pt;">
+  <table class="no-border" style="width:100%; border:none; margin-bottom:4pt;">
     <tr>
-      <td class="center" style="width:45%; vertical-align:top;">
+      <td align="center" class="center" style="width:44%; border:none; text-align:center; vertical-align:top; font-size:11pt;">
         ${cfg.deptEducation || DEFAULT_SCHOOL_CONFIG.deptEducation}<br/>
         <b><u>${cfg.schoolName || DEFAULT_SCHOOL_CONFIG.schoolName}</u></b>
       </td>
-      <td class="center" style="width:55%; vertical-align:top;">
+      <td align="center" class="center" style="width:56%; border:none; text-align:center; vertical-align:top; font-size:11pt;">
         <b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br/>
         <b><u>Độc lập - Tự do - Hạnh phúc</u></b>
       </td>
@@ -1888,26 +1965,302 @@ const getHeaderWordHtml = (cfg = DEFAULT_SCHOOL_CONFIG) => `
   </table>
 `;
 
-// Xuất mọi bảng báo cáo/biểu mẫu sang chuẩn Excel gốc (.xlsx — Office Open XML) giữ nguyên gộp ô, công thức & số liệu,
-// khắc phục triệt để việc Microsoft Excel tách tệp HTML .xls cũ thành khung frameset + thư mục con _files/sheet001.htm khi bấm Ctrl+S
-const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
+// ============================================================================
+// BỘ ĐÓNG GÓI & ĐỊNH DẠNG EXCEL (.XLSX CHUẨN OOXML) — PHÔNG TIMES NEW ROMAN,
+// KẺ KHUNG ĐẦY ĐỦ, TỰ XUỐNG DÒNG LINK DÀI, ĐẦU TRANG & CHÂN TRANG IN ẤN A4 NGANG
+// ============================================================================
+const XLSX_STYLE_IDS = {
+  DEFAULT: 0,
+  HDR_PLAIN_CENTER: 1,
+  HDR_BOLD_CENTER: 2,
+  HDR_BOLD_UL_CENTER: 3,
+  ITALIC_RIGHT: 4,
+  ITALIC_CENTER: 5,
+  ITALIC_LEFT: 6,
+  MAIN_TITLE: 7,
+  INFO_BOLD_LEFT: 8,
+  STAMP_EMERALD_CENTER: 9,
+  TH_SLATE: 10,
+  TH_SELF: 11,
+  TH_EVAL: 12,
+  TD_LEFT: 13,
+  TD_LINK_LEFT: 14,
+  TD_CENTER: 15,
+  TD_BOLD_CENTER_NUM: 16,
+  TOTAL_ROW_RIGHT: 17,
+  TOTAL_ROW_NUM: 18,
+  RANK_ROW_CELL: 19,
+  RANK_ROW_LABEL: 20,
+};
+
+const OOXML_STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="2">
+    <numFmt numFmtId="164" formatCode="0.00"/>
+    <numFmt numFmtId="165" formatCode="0.##"/>
+  </numFmts>
+  <fonts count="9">
+    <font><sz val="11"/><color rgb="FF000000"/><name val="Times New Roman"/><family val="1"/></font>
+    <font><b/><sz val="11"/><color rgb="FF000000"/><name val="Times New Roman"/><family val="1"/></font>
+    <font><b/><u/><sz val="11"/><color rgb="FF000000"/><name val="Times New Roman"/><family val="1"/></font>
+    <font><i/><sz val="10"/><color rgb="FF334155"/><name val="Times New Roman"/><family val="1"/></font>
+    <font><b/><sz val="14"/><color rgb="FF0F172A"/><name val="Times New Roman"/><family val="1"/></font>
+    <font><b/><sz val="10.5"/><color rgb="FF0F172A"/><name val="Times New Roman"/><family val="1"/></font>
+    <font><b/><sz val="10.5"/><color rgb="FF1E3A8A"/><name val="Times New Roman"/><family val="1"/></font>
+    <font><b/><sz val="10.5"/><color rgb="FF065F46"/><name val="Times New Roman"/><family val="1"/></font>
+    <font><sz val="10"/><color rgb="FF1D4ED8"/><name val="Times New Roman"/><family val="1"/></font>
+  </fonts>
+  <fills count="7">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF5"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFDBEAFE"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFD1FAE5"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF000000"/></left>
+      <right style="thin"><color rgb="FF000000"/></right>
+      <top style="thin"><color rgb="FF000000"/></top>
+      <bottom style="thin"><color rgb="FF000000"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="21">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="8" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="164" fontId="5" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="164" fontId="5" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>
+  </cellXfs>
+  <cellStyles count="1">
+    <cellStyle name="Normal" xfId="0" builtinId="0"/>
+  </cellStyles>
+  <dxfs count="0"/>
+  <tableStyles count="0" defaultTableStyle="TableStyleMedium9" defaultPivotStyle="PivotStyleMedium4"/>
+</styleSheet>`;
+
+const computeCrc32Bytes = (u8) => {
+  let crc = 0xffffffff;
+  for (let i = 0; i < u8.length; i++) {
+    crc ^= u8[i];
+    for (let j = 0; j < 8; j++) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+};
+
+const repackStoredZipEntries = (fileItems) => {
+  const enc = new TextEncoder();
+  const localParts = [];
+  const cdParts = [];
+  let offset = 0;
+
+  fileItems.forEach(({ fileName, dataBytes }) => {
+    const nameBytes = enc.encode(fileName);
+    const crc = computeCrc32Bytes(dataBytes);
+    const size = dataBytes.length;
+
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lhv = new DataView(lh.buffer);
+    lhv.setUint32(0, 0x04034b50, true);
+    lhv.setUint16(4, 20, true);
+    lhv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+    lhv.setUint16(8, 0, true); // STORE (uncompressed)
+    lhv.setUint32(14, crc, true);
+    lhv.setUint32(18, size, true);
+    lhv.setUint32(22, size, true);
+    lhv.setUint16(26, nameBytes.length, true);
+    lhv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+
+    const cd = new Uint8Array(46 + nameBytes.length);
+    const cdv = new DataView(cd.buffer);
+    cdv.setUint32(0, 0x02014b50, true);
+    cdv.setUint16(4, 20, true);
+    cdv.setUint16(6, 20, true);
+    cdv.setUint16(8, 0x0800, true);
+    cdv.setUint16(10, 0, true);
+    cdv.setUint32(16, crc, true);
+    cdv.setUint32(20, size, true);
+    cdv.setUint32(24, size, true);
+    cdv.setUint16(28, nameBytes.length, true);
+    cdv.setUint32(42, offset, true);
+    cd.set(nameBytes, 46);
+
+    localParts.push(lh, dataBytes);
+    cdParts.push(cd);
+    offset += lh.length + size;
+  });
+
+  const cdSize = cdParts.reduce((s, p) => s + p.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, fileItems.length, true);
+  ev.setUint16(10, fileItems.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+
+  return new Blob([...localParts, ...cdParts, eocd], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+};
+
+const downloadStyledXlsxWorkbook = ({
+  filename,
+  sheetName,
+  ws,
+  cellStyleByRef = {},
+  rowHeightBy1Based = {},
+  isLandscape = true,
+  headerLeft = 'Trường THPT Nam Trực — Hệ thống Đánh giá KPI Viên chức',
+  headerRight = 'Quy chế số 243/QĐ-THPTNT',
+  footerLeft = 'Bản quyền: Ban CNTT - Trường THPT Nam Trực',
+}) => {
   const xlsxFilename = String(filename || 'Bieu_mau.xlsx').replace(/\.xls$/i, '.xlsx');
   const safeSheetName =
     String(sheetName || 'Sheet1')
       .replace(/[\\/?*[\]:]/g, '_')
       .slice(0, 31) || 'Sheet1';
 
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+
+  const rawBuf = XLSX.write(wb, {
+    bookType: 'xlsx',
+    type: 'array',
+    compression: false,
+  });
+  const rawBytes = new Uint8Array(rawBuf);
+  const rawView = new DataView(rawBuf);
+  const zipList = readZipEntriesFromBuffer(rawBuf);
+  const enc = new TextEncoder();
+  const dec = new TextDecoder('utf-8');
+
+  const updatedFiles = zipList.map((entry) => {
+    const lhOff = entry.localHeaderOffset;
+    const nLen = rawView.getUint16(lhOff + 26, true);
+    const eLen = rawView.getUint16(lhOff + 28, true);
+    const start = lhOff + 30 + nLen + eLen;
+    let dataBytes = rawBytes.subarray(start, start + entry.compSize);
+
+    if (entry.fileName === 'xl/styles.xml') {
+      dataBytes = enc.encode(OOXML_STYLES_XML);
+    } else if (entry.fileName === 'xl/worksheets/sheet1.xml') {
+      let xml = dec.decode(dataBytes);
+
+      // 1. Gán độ cao dòng (customHeight) để các ô văn bản/link dài xuống dòng hiển thị thoáng đẹp ngay khi mở
+      xml = xml.replace(/<row\b([^>]*)>/g, (full, attrs) => {
+        const rMatch = attrs.match(/\br="(\d+)"/);
+        if (!rMatch) return full;
+        const rNum = Number(rMatch[1]);
+        const ht = rowHeightBy1Based[rNum];
+        if (!ht) return full;
+        const cleanedAttrs = attrs
+          .replace(/\s*\bht="[^"]*"/g, '')
+          .replace(/\s*\bcustomHeight="[^"]*"/g, '');
+        return `<row${cleanedAttrs} ht="${ht}" customHeight="1">`;
+      });
+
+      // 2. Gán mã định dạng s="..." (phông chữ, khung viền, màu nền, căn lề, wrapText) cho từng ô
+      xml = xml.replace(/<c\b([^>]*)>/g, (full, attrs) => {
+        const isSelfClosing = attrs.endsWith('/');
+        const coreAttrs = isSelfClosing ? attrs.slice(0, -1) : attrs;
+        const rMatch = coreAttrs.match(/\br="([A-Z]+\d+)"/);
+        if (!rMatch) return full;
+        const ref = rMatch[1];
+        const sId = cellStyleByRef[ref];
+        if (sId === undefined) return full;
+        const cleanedAttrs = coreAttrs.replace(/\s*\bs="\d+"/g, '');
+        return `<c${cleanedAttrs} s="${sId}"${isSelfClosing ? '/' : ''}>`;
+      });
+
+      // 3. Bổ sung thiết lập trang in A4 Ngang/Dọc vừa khít 1 trang rộng + Đầu trang / Chân trang khi in (Print Header/Footer)
+      if (!xml.includes('<sheetPr')) {
+        xml = xml.replace(
+          '<dimension ',
+          '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension '
+        );
+      }
+      const escXml = (s) =>
+        String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      const printXml =
+        `<printOptions horizontalCentered="1"/>` +
+        `<pageMargins left="0.35" right="0.35" top="0.55" bottom="0.55" header="0.22" footer="0.22"/>` +
+        `<pageSetup paperSize="9" orientation="${isLandscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>` +
+        `<headerFooter>` +
+        `<oddHeader>&amp;L&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(headerLeft)}&amp;R&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(headerRight)}</oddHeader>` +
+        `<oddFooter>&amp;L&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(footerLeft)}&amp;R&amp;&quot;Times New Roman,Italic&quot;&amp;9Trang &amp;P / &amp;N</oddFooter>` +
+        `</headerFooter>`;
+
+      if (xml.includes('<ignoredErrors')) {
+        xml = xml.replace('<ignoredErrors', `${printXml}<ignoredErrors`);
+      } else {
+        xml = xml.replace('</worksheet>', `${printXml}</worksheet>`);
+      }
+
+      dataBytes = enc.encode(xml);
+    }
+
+    return { fileName: entry.fileName, dataBytes };
+  });
+
+  const styledBlob = repackStoredZipEntries(updatedFiles);
+  const url = URL.createObjectURL(styledBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = xlsxFilename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+// Xuất mọi bảng báo cáo/biểu mẫu sang chuẩn Excel gốc (.xlsx — có định dạng phông Times New Roman, kẻ khung, gộp ô & công thức)
+const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
   const doc = new DOMParser().parseFromString(String(bodyHtml || ''), 'text/html');
   const tbl = doc.querySelector('table');
   if (!tbl) return;
 
   const trs = Array.from(tbl.querySelectorAll('tr')).filter((tr) => tr.closest('table') === tbl);
   const grid = [];
+  const styleGrid = [];
+  const rowHeights = {};
   const merges = [];
   let maxCols = 0;
 
   trs.forEach((tr, rIdx) => {
     if (!grid[rIdx]) grid[rIdx] = [];
+    if (!styleGrid[rIdx]) styleGrid[rIdx] = [];
+    const isNoBorderRow = tr.classList.contains('no-border');
     let cIdx = 0;
     const cells = Array.from(tr.children).filter(
       (el) => el.tagName === 'TD' || el.tagName === 'TH'
@@ -1915,6 +2268,7 @@ const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
 
     cells.forEach((cell) => {
       while (grid[rIdx][cIdx] !== undefined) cIdx++;
+      const isTh = cell.tagName === 'TH';
       const txt = cleanCellText(cell.textContent || '');
       const fmlaRaw = (cell.getAttribute('x:fmla') || '').trim();
       const colspan = Math.min(30, Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1));
@@ -1928,6 +2282,8 @@ const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
       }
 
       let cellObj = txt;
+      const isExplicitNum =
+        cell.classList.contains('num') || cell.classList.contains('pct');
       if (fmlaRaw.startsWith('=')) {
         const expr = fmlaRaw.slice(1);
         const isStringFormula = /"(HTXS|HTT|HT|KHT)/i.test(expr);
@@ -1935,8 +2291,6 @@ const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
           ? { t: 's', v: txt || '', f: expr }
           : { t: 'n', v: Number(txt) || 0, f: expr };
       } else if (txt !== '') {
-        const isExplicitNum =
-          cell.classList.contains('num') || cell.classList.contains('pct');
         const looksNumericNoLeadingZero =
           /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(txt);
         if (isExplicitNum || looksNumericNoLeadingZero) {
@@ -1947,10 +2301,42 @@ const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
         }
       }
 
+      let styleId = XLSX_STYLE_IDS.TD_LEFT;
+      if (isNoBorderRow) {
+        if (rIdx === 0 && cell.classList.contains('bold')) {
+          styleId = XLSX_STYLE_IDS.MAIN_TITLE;
+          rowHeights[rIdx + 1] = 26;
+        } else if (cell.classList.contains('italic')) {
+          styleId = XLSX_STYLE_IDS.ITALIC_CENTER;
+        } else if (cell.classList.contains('center')) {
+          styleId = cell.classList.contains('bold')
+            ? XLSX_STYLE_IDS.HDR_BOLD_CENTER
+            : XLSX_STYLE_IDS.HDR_PLAIN_CENTER;
+        } else {
+          styleId = XLSX_STYLE_IDS.INFO_BOLD_LEFT;
+        }
+      } else if (isTh) {
+        styleId = XLSX_STYLE_IDS.TH_SLATE;
+        rowHeights[rIdx + 1] = 24;
+      } else if (cell.classList.contains('right') && cell.classList.contains('bold')) {
+        styleId = XLSX_STYLE_IDS.TOTAL_ROW_RIGHT;
+        rowHeights[rIdx + 1] = 22;
+      } else if (isExplicitNum || fmlaRaw.startsWith('=')) {
+        styleId = cell.classList.contains('bold')
+          ? XLSX_STYLE_IDS.TD_BOLD_CENTER_NUM
+          : XLSX_STYLE_IDS.TD_CENTER;
+      } else if (cell.classList.contains('center')) {
+        styleId = XLSX_STYLE_IDS.TD_CENTER;
+      } else if (/https?:\/\//i.test(txt)) {
+        styleId = XLSX_STYLE_IDS.TD_LINK_LEFT;
+      }
+
       for (let dr = 0; dr < rowspan; dr++) {
         if (!grid[rIdx + dr]) grid[rIdx + dr] = [];
+        if (!styleGrid[rIdx + dr]) styleGrid[rIdx + dr] = [];
         for (let dc = 0; dc < colspan; dc++) {
           grid[rIdx + dr][cIdx + dc] = dr === 0 && dc === 0 ? cellObj : '';
+          styleGrid[rIdx + dr][cIdx + dc] = styleId;
         }
       }
       cIdx += colspan;
@@ -1967,33 +2353,44 @@ const downloadExcelHtml = (filename, sheetName, bodyHtml) => {
     ws['!merges'] = merges;
   }
 
-  // Tự động căn độ rộng cột vừa vặn nội dung (bỏ qua các dòng tiêu đề gộp ngang toàn bảng)
+  const cellStyleByRef = {};
+  styleGrid.forEach((sRow, rIdx) => {
+    if (!sRow) return;
+    for (let ci = 0; ci < maxCols; ci++) {
+      if (sRow[ci] !== undefined) {
+        cellStyleByRef[XLSX.utils.encode_cell({ r: rIdx, c: ci })] = sRow[ci];
+      }
+    }
+  });
+
   const colWidths = Array.from({ length: maxCols }, () => 10);
   trs.forEach((tr, rIdx) => {
     const row = normalizedAoa[rIdx] || [];
-    const hasWideSpan = merges.some(
-      (m) => m.s.r === rIdx && m.e.c - m.s.c >= 3
-    );
+    const hasWideSpan = merges.some((m) => m.s.r === rIdx && m.e.c - m.s.c >= 3);
     if (hasWideSpan) return;
     row.forEach((val, ci) => {
       const str =
-        val && typeof val === 'object'
-          ? String(val.v ?? '')
-          : String(val ?? '');
+        val && typeof val === 'object' ? String(val.v ?? '') : String(val ?? '');
       if (str.length > 0) {
-        colWidths[ci] = Math.min(52, Math.max(colWidths[ci], str.length + 3));
+        colWidths[ci] = Math.min(48, Math.max(colWidths[ci], str.length + 3));
       }
     });
   });
   ws['!cols'] = colWidths.map((wch) => ({ wch }));
 
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
-  XLSX.writeFile(wb, xlsxFilename);
+  downloadStyledXlsxWorkbook({
+    filename,
+    sheetName,
+    ws,
+    cellStyleByRef,
+    rowHeightBy1Based: rowHeights,
+    isLandscape: true,
+  });
 };
 
 const cleanCellText = (str) =>
   String(str ?? '')
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
     .replace(/\u00a0/g, ' ')
     .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -5699,89 +6096,120 @@ function MainApp() {
     const totalAssigned = round2(q.tasks.reduce((s, t) => s + (Number(t.assignedPoints) || 0), 0));
     const totalSelf = calcQuarterTotal(q.tasks, 'self');
     const totalEval = calcQuarterTotal(q.tasks, 'eval');
+    const hasAnyEvalScored = q.tasks.some(
+      (t) =>
+        isScoreFieldEntered(t, 'evalSL') ||
+        isScoreFieldEntered(t, 'evalCL') ||
+        isScoreFieldEntered(t, 'evalTD')
+    );
     const refPts = totalEval > 0 ? totalEval : totalSelf;
 
     const rows = q.tasks
       .map((t, idx) => {
         const sc = calcTaskKPI(t, 'self');
         const ec = calcTaskKPI(t, 'eval');
+        const hasSelf =
+          isScoreFieldEntered(t, 'selfSL') ||
+          isScoreFieldEntered(t, 'selfCL') ||
+          isScoreFieldEntered(t, 'selfTD');
+        const hasEval =
+          isScoreFieldEntered(t, 'evalSL') ||
+          isScoreFieldEntered(t, 'evalCL') ||
+          isScoreFieldEntered(t, 'evalTD');
         const evText = [
           t.evidenceNote,
-          ...(t.evidenceFiles || []).map((f) => f.name),
+          ...(t.evidenceFiles || []).map((f) => f.driveUrl || f.name),
         ]
           .filter(Boolean)
           .join('; ');
         return `
         <tr>
-          <td class="center">${idx + 1}</td>
-          <td class="center bold">${t.axis}</td>
-          <td class="center">${t.code}</td>
-          <td>${t.name}</td>
-          <td class="center bold">${fmtVN(t.assignedPoints)}</td>
-          <td style="font-size:10.5pt;">${evText || ''}</td>
-          <td class="center">${t.selfSL || ''}</td>
-          <td class="center">${t.selfCL || ''}</td>
-          <td class="center">${t.selfTD || ''}</td>
-          <td class="center bold">${fmtVN(sc.pts)}</td>
-          <td class="center">${t.evalSL || ''}</td>
-          <td class="center">${t.evalCL || ''}</td>
-          <td class="center">${t.evalTD || ''}</td>
-          <td class="center">${fmtVN(ec.kpi)}%</td>
-          <td class="center bold">${fmtVN(ec.pts)}</td>
+          <td align="center" class="center" style="text-align:center;">${idx + 1}</td>
+          <td align="center" class="center bold" style="text-align:center; font-weight:bold;">${t.axis}</td>
+          <td align="center" class="center" style="text-align:center; font-size:9.5pt;">${t.code}</td>
+          <td style="text-align:left; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtmlBasic(t.name)}</td>
+          <td align="center" class="center bold" style="text-align:center; font-weight:bold;">${fmtVN(t.assignedPoints)}</td>
+          <td class="wrap-anywhere" style="font-size:9.5pt; text-align:left; word-wrap:break-word; overflow-wrap:anywhere; word-break:break-all;">${formatWordWrapSafeHtml(evText)}</td>
+          <td align="center" class="center" style="text-align:center;">${isScoreFieldEntered(t, 'selfSL') ? t.selfSL : ''}</td>
+          <td align="center" class="center" style="text-align:center;">${isScoreFieldEntered(t, 'selfCL') ? t.selfCL : ''}</td>
+          <td align="center" class="center" style="text-align:center;">${isScoreFieldEntered(t, 'selfTD') ? t.selfTD : ''}</td>
+          <td align="center" class="center bold" style="text-align:center; font-weight:bold;">${hasSelf ? fmtVN(sc.pts) : ''}</td>
+          <td align="center" class="center" style="text-align:center;">${isScoreFieldEntered(t, 'evalSL') ? t.evalSL : ''}</td>
+          <td align="center" class="center" style="text-align:center;">${isScoreFieldEntered(t, 'evalCL') ? t.evalCL : ''}</td>
+          <td align="center" class="center" style="text-align:center;">${isScoreFieldEntered(t, 'evalTD') ? t.evalTD : ''}</td>
+          <td align="center" class="center" style="text-align:center;">${hasEval ? `${fmtVN(ec.kpi)}%` : ''}</td>
+          <td align="center" class="center bold" style="text-align:center; font-weight:bold;">${hasEval ? fmtVN(ec.pts) : ''}</td>
         </tr>`;
       })
       .join('');
 
     const html = `
-      ${getHeaderWordHtml()}
-      <div class="right italic" style="font-size:10.5pt;">Biểu mẫu 03 — Phụ lục 6 Quy chế 243/QĐ-THPTNT</div>
-      <h2>BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ CỦA VIÊN CHỨC</h2>
-      <div class="center italic" style="margin-bottom:8pt;">Quý ${qNum} Năm học 2026 - 2027</div>
-      <p style="margin:4pt 0;">Họ và tên: <b>${staffObj.name}</b> &nbsp;&nbsp;&nbsp;&nbsp; Vị trí việc làm (mã): <b>${staffObj.role} (${staffObj.code})</b> &nbsp;&nbsp;&nbsp;&nbsp; Tổ: <b>${deptName}</b></p>
-      <table>
+      ${getHeaderWordHtml(schoolConfig)}
+      <p align="right" class="right italic" style="text-align:right; font-style:italic; font-size:10pt; margin:2pt 0;">Biểu mẫu 03 — Phụ lục 6 (${schoolConfig.regulationRef || 'Quy chế 243/QĐ-THPTNT'})</p>
+      <h2 style="text-align:center; font-size:13.5pt; margin:4pt 0 2pt 0;">BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ CỦA VIÊN CHỨC</h2>
+      <p align="center" class="center italic" style="text-align:center; font-style:italic; font-size:11pt; margin:0 0 6pt 0;">Quý ${qNum} — Năm học ${activeYear}</p>
+      <p style="margin:4pt 0; font-size:11pt;">Họ và tên: <b>${staffObj.name}</b> &nbsp;&nbsp;&nbsp;&nbsp; Vị trí việc làm (mã): <b>${staffObj.role} (${staffObj.code})</b> &nbsp;&nbsp;&nbsp;&nbsp; Tổ: <b>${deptName}</b></p>
+      <table border="1" cellspacing="0" cellpadding="3" class="fixed-table" style="width:100%; table-layout:fixed; border-collapse:collapse; font-size:10pt;">
+        <colgroup>
+          <col style="width:3.2%;" />
+          <col style="width:4.4%;" />
+          <col style="width:6.8%;" />
+          <col style="width:24.2%;" />
+          <col style="width:4.8%;" />
+          <col style="width:19.6%;" />
+          <col style="width:3.8%;" />
+          <col style="width:3.8%;" />
+          <col style="width:3.8%;" />
+          <col style="width:4.6%;" />
+          <col style="width:3.8%;" />
+          <col style="width:3.8%;" />
+          <col style="width:3.8%;" />
+          <col style="width:5.0%;" />
+          <col style="width:4.6%;" />
+        </colgroup>
         <thead>
           <tr>
-            <th rowspan="2" style="width:3%">TT</th>
-            <th rowspan="2" style="width:4%">Trục</th>
-            <th rowspan="2" style="width:7%">Mã</th>
-            <th rowspan="2" style="width:22%">Sản phẩm, công việc</th>
-            <th rowspan="2" style="width:5%">Điểm giao</th>
-            <th rowspan="2" style="width:15%">Kết quả thực hiện, minh chứng</th>
-            <th colspan="4">Viên chức tự chấm</th>
-            <th colspan="5">Người đánh giá chấm</th>
+            <th rowspan="2" class="nowrap" style="width:3.2%; background:#e8eef5; white-space:nowrap;">TT</th>
+            <th rowspan="2" class="nowrap" style="width:4.4%; background:#e8eef5; white-space:nowrap;">Trục</th>
+            <th rowspan="2" class="nowrap" style="width:6.8%; background:#e8eef5; white-space:nowrap;">Mã SP</th>
+            <th rowspan="2" style="width:24.2%; background:#e8eef5;">Sản phẩm, công việc giao</th>
+            <th rowspan="2" style="width:4.8%; background:#e8eef5;">Điểm giao</th>
+            <th rowspan="2" style="width:19.6%; background:#e8eef5;">Kết quả thực hiện, minh chứng</th>
+            <th colspan="4" style="width:16.0%; background:#dbeafe; color:#1e3a8a;">Viên chức tự chấm</th>
+            <th colspan="5" style="width:21.0%; background:#d1fae5; color:#065f46;">Người đánh giá chấm</th>
           </tr>
           <tr>
-            <th style="width:4%">SL%</th>
-            <th style="width:4%">CL%</th>
-            <th style="width:4%">TĐ%</th>
-            <th style="width:5%">Đạt</th>
-            <th style="width:4%">SL%</th>
-            <th style="width:4%">CL%</th>
-            <th style="width:4%">TĐ%</th>
-            <th style="width:6%">KPI%</th>
-            <th style="width:5%">Đạt</th>
+            <th class="nowrap" style="width:3.8%; background:#dbeafe; font-size:9pt; white-space:nowrap;">SL%</th>
+            <th class="nowrap" style="width:3.8%; background:#dbeafe; font-size:9pt; white-space:nowrap;">CL%</th>
+            <th class="nowrap" style="width:3.8%; background:#dbeafe; font-size:9pt; white-space:nowrap;">TĐ%</th>
+            <th class="nowrap" style="width:4.6%; background:#dbeafe; font-size:9pt; white-space:nowrap;">Đạt</th>
+            <th class="nowrap" style="width:3.8%; background:#d1fae5; font-size:9pt; white-space:nowrap;">SL%</th>
+            <th class="nowrap" style="width:3.8%; background:#d1fae5; font-size:9pt; white-space:nowrap;">CL%</th>
+            <th class="nowrap" style="width:3.8%; background:#d1fae5; font-size:9pt; white-space:nowrap;">TĐ%</th>
+            <th class="nowrap" style="width:5.0%; background:#d1fae5; font-size:9pt; white-space:nowrap;">KPI%</th>
+            <th class="nowrap" style="width:4.6%; background:#d1fae5; font-size:9pt; white-space:nowrap;">Đạt</th>
           </tr>
         </thead>
         <tbody>
           ${rows}
-          <tr>
-            <td colspan="4" class="right bold">Cộng (điểm B của quý)</td>
-            <td class="center bold">${fmtVN(totalAssigned)}</td>
+          <tr style="background:#f8fafc;">
+            <td colspan="4" align="right" class="right bold" style="text-align:right; font-weight:bold;">Cộng (điểm B của Quý ${qNum})</td>
+            <td align="center" class="center bold" style="text-align:center; font-weight:bold;">${fmtVN(totalAssigned)}</td>
             <td></td>
             <td colspan="3"></td>
-            <td class="center bold">${fmtVN(totalSelf)}</td>
+            <td align="center" class="center bold" style="text-align:center; font-weight:bold;">${fmtVN(totalSelf)}</td>
             <td colspan="4"></td>
-            <td class="center bold">${fmtVN(totalEval)}</td>
+            <td align="center" class="center bold" style="text-align:center; font-weight:bold;">${hasAnyEvalScored ? fmtVN(totalEval) : ''}</td>
           </tr>
         </tbody>
       </table>
-      <p style="font-size:11pt; margin:4pt 0;"><i>Cách tính (Điều 18 Quy chế): vượt yêu cầu 100%, đạt 90%, chưa đạt 90% × tỷ lệ đáp ứng; sửa nội dung chính: CL ≤ 70%; không minh chứng: KPI = 0. KPI = SL×20% + CL×65% + TĐ×15%.</i></p>
-      <p style="margin:4pt 0;">Mức quý (Điều 24): ${refPts >= 63 ? '☑' : '☐'} HTXS (từ 63) &nbsp;&nbsp; ${refPts >= 49 && refPts < 63 ? '☑' : '☐'} HTT (49 - dưới 63) &nbsp;&nbsp; ${refPts >= 35 && refPts < 49 ? '☑' : '☐'} HT (35 - dưới 49) &nbsp;&nbsp; ${refPts < 35 ? '☑' : '☐'} KHT (dưới 35).</p>
-      <table class="no-border" style="margin-top:12pt;">
+      <p style="font-size:10.5pt; margin:4pt 0;"><i>Cách tính (Điều 18 Quy chế): Vượt yêu cầu 100%, Đạt 90%, Chưa đạt 90% × tỷ lệ đáp ứng; sửa nội dung chính: CL ≤ 70%; không minh chứng: KPI = 0. Công thức: KPI = SL×20% + CL×65% + TĐ×15%.</i></p>
+      <p style="font-size:10.5pt; margin:4pt 0;"><b>Mức xếp loại Quý (Điều 24):</b> &nbsp; ${refPts >= 63 ? '☑' : '☐'} <b>HTXS</b> (từ 63đ) &nbsp;&nbsp;&nbsp; ${refPts >= 49 && refPts < 63 ? '☑' : '☐'} <b>HTT</b> (49 - dưới 63đ) &nbsp;&nbsp;&nbsp; ${refPts >= 35 && refPts < 49 ? '☑' : '☐'} <b>HT</b> (35 - dưới 49đ) &nbsp;&nbsp;&nbsp; ${refPts < 35 ? '☑' : '☐'} <b>KHT</b> (dưới 35đ).</p>
+      <table class="no-border" style="width:100%; border:none; margin-top:10pt;">
         <tr>
-          <td class="center" style="width:33%"><b>VIÊN CHỨC</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step1, resolveSignerStaff(q.approvals?.step1, staffObj), false)}<b>${staffObj.name}</b></td>
-          <td class="center" style="width:33%"><b>NGƯỜI ĐÁNH GIÁ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step2, resolveSignerStaff(q.approvals?.step2, getDirectEvaluatorForStaff(staffObj)), false)}<b>${getDirectEvaluatorForStaff(staffObj)?.name || ''}</b></td>
-          <td class="center" style="width:34%"><i>Nam Trực, ngày ..... tháng ..... năm 20....</i><br/><b>HIỆU TRƯỞNG (phê duyệt)</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step4, resolveSignerStaff(q.approvals?.step4, principalUser), false)}<b>Đào Văn Duẩn</b></td>
+          <td align="center" class="center" style="width:33%; border:none; text-align:center; vertical-align:top;"><b>VIÊN CHỨC</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step1, resolveSignerStaff(q.approvals?.step1, staffObj), false)}<b>${staffObj.name}</b></td>
+          <td align="center" class="center" style="width:33%; border:none; text-align:center; vertical-align:top;"><b>NGƯỜI ĐÁNH GIÁ</b><br/><i>(Ký, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step2, resolveSignerStaff(q.approvals?.step2, getDirectEvaluatorForStaff(staffObj)), false)}<b>${getDirectEvaluatorForStaff(staffObj)?.name || ''}</b></td>
+          <td align="center" class="center" style="width:34%; border:none; text-align:center; vertical-align:top;"><i>Nam Trực, ngày ..... tháng ..... năm 20.....</i><br/><b>HIỆU TRƯỞNG (PHÊ DUYỆT)</b><br/><i>(Ký, đóng dấu, ghi rõ họ tên)</i><br/>${formatElectronicStamp(q.approvals?.step4, resolveSignerStaff(q.approvals?.step4, principalUser), false)}<b>${principalUser?.name || 'Đào Văn Duẩn'}</b></td>
         </tr>
       </table>
     `;
@@ -6729,24 +7157,57 @@ function MainApp() {
       return;
     }
     const deptName = DEPARTMENTS.find((d) => d.id === staffObj.dept)?.name || '';
+    const evaluatorObj = getDirectEvaluatorForStaff(staffObj);
     const q = staffObj.quarters?.[qKey] || { tasks: [] };
     const qNum = qKey.replace('Q', '');
-    const startRow = 7;
+    const mkRow15 = (fillMap = {}) =>
+      Array.from({ length: 15 }, (_, idx) => (fillMap[idx] !== undefined ? fillMap[idx] : ''));
+
+    // 1. ĐẦU TRANG HÀNH CHÍNH CHUẨN QUY CHẾ (Dòng 1..7) + TIÊU ĐỀ BẢNG (Dòng 8..9) => Dữ liệu bắt đầu từ Dòng 10
+    const startRow = 10;
     const endRow = Math.max(startRow, startRow + q.tasks.length - 1);
     const totalRow = endRow + 1;
+    const rankRow = endRow + 2;
 
     const aoa = [
-      [`BẢNG THEO DÕI VÀ TÍNH ĐIỂM KPI QUÝ ${qNum} (BIỂU MẪU 03 — CÓ CÔNG THỨC TỰ ĐỘNG)`],
-      [`Họ và tên: ${staffObj.name} — Chức vụ: ${staffObj.role} (${staffObj.code}) — Tổ: ${deptName}`],
-      ['Ghi chú: Nhập trực tiếp tỷ lệ (0–100) vào cột SL (%), CL (%), TĐ (%) tại vùng Tự chấm (G..I) hoặc Người đánh giá chấm (K..M), lưu tệp (.xlsx) và tải ngược lên phần mềm.'],
-      [],
+      // Row 1 (0): Cơ quan chủ quản & Quốc hiệu
+      mkRow15({
+        0: schoolConfig.deptEducation || DEFAULT_SCHOOL_CONFIG.deptEducation,
+        6: 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
+      }),
+      // Row 2 (1): Tên Trường & Tiêu ngữ (gạch chân)
+      mkRow15({
+        0: schoolConfig.schoolName || DEFAULT_SCHOOL_CONFIG.schoolName,
+        6: 'Độc lập - Tự do - Hạnh phúc',
+      }),
+      // Row 3 (2): Số hiệu Biểu mẫu
+      mkRow15({
+        0: `Biểu mẫu 03 — Phụ lục 6 (${schoolConfig.regulationRef || 'Quy chế số 243/QĐ-THPTNT'})`,
+      }),
+      // Row 4 (3): Tên Biểu mẫu chính
+      mkRow15({
+        0: 'BẢNG THEO DÕI VÀ TÍNH ĐIỂM QUÝ CỦA VIÊN CHỨC',
+      }),
+      // Row 5 (4): Kỳ đánh giá & Năm học
+      mkRow15({
+        0: `Quý ${qNum} — Năm học ${activeYear}`,
+      }),
+      // Row 6 (5): Thông tin định danh Viên chức
+      mkRow15({
+        0: `Họ và tên: ${staffObj.name}     |     Vị trí việc làm (mã): ${staffObj.role} (${staffObj.code})     |     Tổ: ${deptName}`,
+      }),
+      // Row 7 (6): Ghi chú hướng dẫn nhập liệu công thức
+      mkRow15({
+        0: 'Hướng dẫn: Nhập tỷ lệ (0–100) vào cột SL (%), CL (%), TĐ (%) tại vùng Tự chấm (G..I) hoặc Người đánh giá chấm (K..M); Excel tự tính KPI% & Điểm đạt, bấm Lưu (Ctrl+S) để nạp lại hệ thống.',
+      }),
+      // Row 8 (7): Dòng tiêu đề bảng tầng 1
       [
         'TT',
         'Trục',
         'Mã SP',
         'Sản phẩm, công việc giao',
         'Điểm giao',
-        'Minh chứng / Link Drive',
+        'Kết quả thực hiện, minh chứng',
         'Viên chức tự chấm',
         '',
         '',
@@ -6757,6 +7218,7 @@ function MainApp() {
         '',
         '',
       ],
+      // Row 9 (8): Dòng tiêu đề bảng tầng 2
       [
         '',
         '',
@@ -6776,6 +7238,18 @@ function MainApp() {
       ],
     ];
 
+    const rowHeightBy1Based = {
+      1: 19,
+      2: 20,
+      3: 18,
+      4: 26,
+      5: 19,
+      6: 22,
+      7: 20,
+      8: 23,
+      9: 23,
+    };
+
     q.tasks.forEach((t, idx) => {
       const r = startRow + idx;
       const sc = calcTaskKPI(t, 'self');
@@ -6783,6 +7257,11 @@ function MainApp() {
       const evText = [t.evidenceNote, ...(t.evidenceFiles || []).map((f) => f.driveUrl || f.name)]
         .filter(Boolean)
         .join('; ');
+
+      const nameLines = Math.ceil(String(t.name || '').length / 36) || 1;
+      const evLines = Math.ceil(String(evText || '').length / 32) || 1;
+      rowHeightBy1Based[r] = Math.min(96, Math.max(26, Math.max(nameLines, evLines) * 14.5 + 8));
+
       aoa.push([
         idx + 1,
         t.axis,
@@ -6817,9 +7296,12 @@ function MainApp() {
     const totalAssigned = round2(q.tasks.reduce((s, t) => s + (Number(t.assignedPoints) || 0), 0));
     const totalSelf = calcQuarterTotal(q.tasks, 'self');
     const totalEval = calcQuarterTotal(q.tasks, 'eval');
+    const refPts = totalEval > 0 ? totalEval : totalSelf;
 
+    // Row totalRow: Cộng điểm B của Quý
+    rowHeightBy1Based[totalRow] = 24;
     aoa.push([
-      `CỘNG ĐIỂM B QUÝ ${qNum}`,
+      `CỘNG (ĐIỂM B CỦA QUÝ ${qNum})`,
       '',
       '',
       '',
@@ -6836,6 +7318,8 @@ function MainApp() {
       { t: 'n', v: totalEval, f: `SUM(O${startRow}:O${endRow})` },
     ]);
 
+    // Row rankRow: Xếp loại Quý tự động
+    rowHeightBy1Based[rankRow] = 24;
     aoa.push([
       'XẾP LOẠI QUÝ (ĐIỀU 24 QUY CHẾ)',
       '',
@@ -6862,42 +7346,196 @@ function MainApp() {
       },
     ]);
 
+    // 2. CHÂN TRANG HÀNH CHÍNH & KHỐI CHỮ KÝ 3 CỘT (VIÊN CHỨC - NGƯỜI ĐÁNH GIÁ - HIỆU TRƯỞNG)
+    const noteRow1 = rankRow + 1;
+    const noteRow2 = rankRow + 2;
+    const spacerRow = rankRow + 3;
+    const dateRow = rankRow + 4;
+    const sigTitleRow = rankRow + 5;
+    const sigHintRow = rankRow + 6;
+    const sigStampRow = rankRow + 7;
+    const sigNameRow = rankRow + 8;
+
+    rowHeightBy1Based[noteRow1] = 22;
+    rowHeightBy1Based[noteRow2] = 22;
+    rowHeightBy1Based[spacerRow] = 8;
+    rowHeightBy1Based[dateRow] = 19;
+    rowHeightBy1Based[sigTitleRow] = 20;
+    rowHeightBy1Based[sigHintRow] = 18;
+    rowHeightBy1Based[sigStampRow] = 44;
+    rowHeightBy1Based[sigNameRow] = 22;
+
+    const rankCheckText = `Mức xếp loại Quý (Điều 24):   ${refPts >= 63 ? '☑' : '☐'} HTXS (từ 63đ)     ${refPts >= 49 && refPts < 63 ? '☑' : '☐'} HTT (49 - dưới 63đ)     ${refPts >= 35 && refPts < 49 ? '☑' : '☐'} HT (35 - dưới 49đ)     ${refPts < 35 ? '☑' : '☐'} KHT (dưới 35đ)`;
+    const refExpr = `IF(O${totalRow}>0,O${totalRow},J${totalRow})`;
+    const rankCheckFormula = `"Mức xếp loại Quý (Điều 24):   "&IF(${refExpr}>=63,"☑","☐")&" HTXS (từ 63đ)     "&IF(AND(${refExpr}>=49,${refExpr}<63),"☑","☐")&" HTT (49 - dưới 63đ)     "&IF(AND(${refExpr}>=35,${refExpr}<49),"☑","☐")&" HT (35 - dưới 49đ)     "&IF(${refExpr}<35,"☑","☐")&" KHT (dưới 35đ)"`;
+
+    const fmtStampPlain = (info) =>
+      info && info.by
+        ? `✓ Đã ký xác nhận điện tử (${info.by} — ${info.at || ''})`
+        : '';
+
+    aoa.push(
+      mkRow15({
+        0: 'Cách tính (Điều 18 Quy chế): Vượt yêu cầu 100%, Đạt 90%, Chưa đạt 90% × tỷ lệ đáp ứng; sửa nội dung chính: CL ≤ 70%; không minh chứng: KPI = 0. Công thức: KPI = SL×20% + CL×65% + TĐ×15%.',
+      }),
+      mkRow15({
+        0: { t: 's', v: rankCheckText, f: rankCheckFormula },
+      }),
+      mkRow15(),
+      mkRow15({
+        10: 'Nam Trực, ngày ..... tháng ..... năm 20.....',
+      }),
+      mkRow15({
+        0: 'VIÊN CHỨC',
+        5: 'NGƯỜI ĐÁNH GIÁ',
+        10: 'HIỆU TRƯỞNG (PHÊ DUYỆT)',
+      }),
+      mkRow15({
+        0: '(Ký, ghi rõ họ tên)',
+        5: '(Ký, ghi rõ họ tên)',
+        10: '(Ký, đóng dấu, ghi rõ họ tên)',
+      }),
+      mkRow15({
+        0: fmtStampPlain(q.approvals?.step1),
+        5: fmtStampPlain(q.approvals?.step2),
+        10: fmtStampPlain(q.approvals?.step4),
+      }),
+      mkRow15({
+        0: staffObj.name,
+        5: evaluatorObj?.name || '',
+        10: principalUser?.name || 'Đào Văn Duẩn',
+      })
+    );
+
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!merges'] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } },
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 14 } },
+      // Đầu trang hành chính
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+      { s: { r: 0, c: 6 }, e: { r: 0, c: 14 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+      { s: { r: 1, c: 6 }, e: { r: 1, c: 14 } },
       { s: { r: 2, c: 0 }, e: { r: 2, c: 14 } },
-      { s: { r: 4, c: 0 }, e: { r: 5, c: 0 } },
-      { s: { r: 4, c: 1 }, e: { r: 5, c: 1 } },
-      { s: { r: 4, c: 2 }, e: { r: 5, c: 2 } },
-      { s: { r: 4, c: 3 }, e: { r: 5, c: 3 } },
-      { s: { r: 4, c: 4 }, e: { r: 5, c: 4 } },
-      { s: { r: 4, c: 5 }, e: { r: 5, c: 5 } },
-      { s: { r: 4, c: 6 }, e: { r: 4, c: 9 } },
-      { s: { r: 4, c: 10 }, e: { r: 4, c: 14 } },
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 14 } },
+      { s: { r: 4, c: 0 }, e: { r: 4, c: 14 } },
+      { s: { r: 5, c: 0 }, e: { r: 5, c: 14 } },
+      { s: { r: 6, c: 0 }, e: { r: 6, c: 14 } },
+      // Tiêu đề bảng 2 tầng
+      { s: { r: 7, c: 0 }, e: { r: 8, c: 0 } },
+      { s: { r: 7, c: 1 }, e: { r: 8, c: 1 } },
+      { s: { r: 7, c: 2 }, e: { r: 8, c: 2 } },
+      { s: { r: 7, c: 3 }, e: { r: 8, c: 3 } },
+      { s: { r: 7, c: 4 }, e: { r: 8, c: 4 } },
+      { s: { r: 7, c: 5 }, e: { r: 8, c: 5 } },
+      { s: { r: 7, c: 6 }, e: { r: 7, c: 9 } },
+      { s: { r: 7, c: 10 }, e: { r: 7, c: 14 } },
+      // Dòng Cộng điểm B & Xếp loại Quý
       { s: { r: totalRow - 1, c: 0 }, e: { r: totalRow - 1, c: 3 } },
-      { s: { r: totalRow, c: 0 }, e: { r: totalRow, c: 3 } },
+      { s: { r: totalRow - 1, c: 6 }, e: { r: totalRow - 1, c: 8 } },
+      { s: { r: totalRow - 1, c: 10 }, e: { r: totalRow - 1, c: 13 } },
+      { s: { r: rankRow - 1, c: 0 }, e: { r: rankRow - 1, c: 3 } },
+      { s: { r: rankRow - 1, c: 4 }, e: { r: rankRow - 1, c: 8 } },
+      { s: { r: rankRow - 1, c: 10 }, e: { r: rankRow - 1, c: 13 } },
+      // Chân trang ghi chú & chữ ký 3 cột
+      { s: { r: noteRow1 - 1, c: 0 }, e: { r: noteRow1 - 1, c: 14 } },
+      { s: { r: noteRow2 - 1, c: 0 }, e: { r: noteRow2 - 1, c: 14 } },
+      { s: { r: dateRow - 1, c: 10 }, e: { r: dateRow - 1, c: 14 } },
+      { s: { r: sigTitleRow - 1, c: 0 }, e: { r: sigTitleRow - 1, c: 4 } },
+      { s: { r: sigTitleRow - 1, c: 5 }, e: { r: sigTitleRow - 1, c: 9 } },
+      { s: { r: sigTitleRow - 1, c: 10 }, e: { r: sigTitleRow - 1, c: 14 } },
+      { s: { r: sigHintRow - 1, c: 0 }, e: { r: sigHintRow - 1, c: 4 } },
+      { s: { r: sigHintRow - 1, c: 5 }, e: { r: sigHintRow - 1, c: 9 } },
+      { s: { r: sigHintRow - 1, c: 10 }, e: { r: sigHintRow - 1, c: 14 } },
+      { s: { r: sigStampRow - 1, c: 0 }, e: { r: sigStampRow - 1, c: 4 } },
+      { s: { r: sigStampRow - 1, c: 5 }, e: { r: sigStampRow - 1, c: 9 } },
+      { s: { r: sigStampRow - 1, c: 10 }, e: { r: sigStampRow - 1, c: 14 } },
+      { s: { r: sigNameRow - 1, c: 0 }, e: { r: sigNameRow - 1, c: 4 } },
+      { s: { r: sigNameRow - 1, c: 5 }, e: { r: sigNameRow - 1, c: 9 } },
+      { s: { r: sigNameRow - 1, c: 10 }, e: { r: sigNameRow - 1, c: 14 } },
     ];
+
     ws['!cols'] = [
       { wch: 5 },
       { wch: 6 },
       { wch: 10 },
-      { wch: 46 },
-      { wch: 10 },
       { wch: 38 },
-      { wch: 8 },
-      { wch: 8 },
-      { wch: 8 },
-      { wch: 10 },
-      { wch: 8 },
-      { wch: 8 },
-      { wch: 8 },
-      { wch: 10 },
-      { wch: 10 },
+      { wch: 9 },
+      { wch: 34 },
+      { wch: 7.5 },
+      { wch: 7.5 },
+      { wch: 7.5 },
+      { wch: 9.5 },
+      { wch: 7.5 },
+      { wch: 7.5 },
+      { wch: 7.5 },
+      { wch: 9 },
+      { wch: 9.5 },
     ];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, `BM03_${qKey}`);
-    XLSX.writeFile(wb, `BM03_KPI_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.xlsx`);
+
+    // Áp dụng định dạng chi tiết cho toàn bộ ô Đầu trang, Bảng dữ liệu và Chân trang chữ ký
+    const cellStyleByRef = {};
+    const setRowRangeStyle = (r0, cStart, cEnd, sId) => {
+      for (let c = cStart; c <= cEnd; c++) {
+        cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c })] = sId;
+      }
+    };
+
+    // Đầu trang
+    setRowRangeStyle(0, 0, 5, XLSX_STYLE_IDS.HDR_PLAIN_CENTER);
+    setRowRangeStyle(0, 6, 14, XLSX_STYLE_IDS.HDR_BOLD_CENTER);
+    setRowRangeStyle(1, 0, 14, XLSX_STYLE_IDS.HDR_BOLD_UL_CENTER);
+    setRowRangeStyle(2, 0, 14, XLSX_STYLE_IDS.ITALIC_RIGHT);
+    setRowRangeStyle(3, 0, 14, XLSX_STYLE_IDS.MAIN_TITLE);
+    setRowRangeStyle(4, 0, 14, XLSX_STYLE_IDS.ITALIC_CENTER);
+    setRowRangeStyle(5, 0, 14, XLSX_STYLE_IDS.INFO_BOLD_LEFT);
+    setRowRangeStyle(6, 0, 14, XLSX_STYLE_IDS.ITALIC_LEFT);
+
+    // Tiêu đề bảng 2 tầng (có khung viền & màu phân vùng Tự chấm / Người đánh giá)
+    for (const hr of [7, 8]) {
+      setRowRangeStyle(hr, 0, 5, XLSX_STYLE_IDS.TH_SLATE);
+      setRowRangeStyle(hr, 6, 9, XLSX_STYLE_IDS.TH_SELF);
+      setRowRangeStyle(hr, 10, 14, XLSX_STYLE_IDS.TH_EVAL);
+    }
+
+    // Các dòng dữ liệu Mã SP
+    for (let r0 = startRow - 1; r0 <= endRow - 1; r0++) {
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 0 })] = XLSX_STYLE_IDS.TD_CENTER;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 1 })] = XLSX_STYLE_IDS.TD_BOLD_CENTER_NUM;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 2 })] = XLSX_STYLE_IDS.TD_CENTER;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 3 })] = XLSX_STYLE_IDS.TD_LEFT;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 4 })] = XLSX_STYLE_IDS.TD_BOLD_CENTER_NUM;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 5 })] = XLSX_STYLE_IDS.TD_LINK_LEFT;
+      setRowRangeStyle(r0, 6, 8, XLSX_STYLE_IDS.TD_CENTER);
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 9 })] = XLSX_STYLE_IDS.TD_BOLD_CENTER_NUM;
+      setRowRangeStyle(r0, 10, 13, XLSX_STYLE_IDS.TD_CENTER);
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 14 })] = XLSX_STYLE_IDS.TD_BOLD_CENTER_NUM;
+    }
+
+    // Dòng Cộng điểm B & Xếp loại Quý
+    setRowRangeStyle(totalRow - 1, 0, 3, XLSX_STYLE_IDS.TOTAL_ROW_RIGHT);
+    setRowRangeStyle(totalRow - 1, 4, 14, XLSX_STYLE_IDS.TOTAL_ROW_NUM);
+    setRowRangeStyle(rankRow - 1, 0, 3, XLSX_STYLE_IDS.RANK_ROW_LABEL);
+    setRowRangeStyle(rankRow - 1, 4, 14, XLSX_STYLE_IDS.RANK_ROW_CELL);
+
+    // Chân trang hành chính & Chữ ký 3 cột
+    setRowRangeStyle(noteRow1 - 1, 0, 14, XLSX_STYLE_IDS.ITALIC_LEFT);
+    setRowRangeStyle(noteRow2 - 1, 0, 14, XLSX_STYLE_IDS.INFO_BOLD_LEFT);
+    setRowRangeStyle(dateRow - 1, 10, 14, XLSX_STYLE_IDS.ITALIC_CENTER);
+    setRowRangeStyle(sigTitleRow - 1, 0, 14, XLSX_STYLE_IDS.HDR_BOLD_CENTER);
+    setRowRangeStyle(sigHintRow - 1, 0, 14, XLSX_STYLE_IDS.ITALIC_CENTER);
+    setRowRangeStyle(sigStampRow - 1, 0, 14, XLSX_STYLE_IDS.STAMP_EMERALD_CENTER);
+    setRowRangeStyle(sigNameRow - 1, 0, 14, XLSX_STYLE_IDS.HDR_BOLD_CENTER);
+
+    downloadStyledXlsxWorkbook({
+      filename: `BM03_KPI_${qKey}_${staffObj.name.replace(/\s+/g, '_')}.xlsx`,
+      sheetName: `BM03_${qKey}`,
+      ws,
+      cellStyleByRef,
+      rowHeightBy1Based,
+      isLandscape: true,
+      headerLeft: `${schoolConfig.schoolName || 'TRƯỜNG THPT NAM TRỰC'} — Đánh giá KPI Viên chức (${activeYear})`,
+      headerRight: `Biểu mẫu 03 — Quý ${qNum} (${staffObj.name})`,
+      footerLeft: 'Bản quyền: Ban CNTT - Trường THPT Nam Trực',
+    });
   };
 
   const exportQuarterlyOrgSummaryExcel = (deptId, qKey) => {
