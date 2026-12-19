@@ -6378,7 +6378,7 @@ function MainApp() {
     setLoginError('');
     if (loginStaffId === 'ADMIN') {
       if (loginPassword !== '123456' && loginPassword !== 'admin2026') {
-        setLoginError('Mật khẩu Quản trị viên không chính xác (mặc định: 123456).');
+        setLoginError('Mật khẩu Quản trị viên không chính xác.');
         return;
       }
       setCurrentUserId('ADMIN');
@@ -6556,9 +6556,6 @@ function MainApp() {
                 <label className="text-xs font-extrabold text-slate-700">
                   3. Mật khẩu đăng nhập
                 </label>
-                <span className="text-[11px] font-bold text-emerald-700">
-                  Mặc định ban đầu: 123456
-                </span>
               </div>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
@@ -6606,7 +6603,7 @@ function MainApp() {
               >
                 thpt-namtruc@namdinh.edu.vn
               </a>{' '}
-              - Zalo:{' '}
+              - Liên hệ: <b className="text-amber-300">GV Hoàng Quốc Việt</b> - Zalo:{' '}
               <a
                 href="https://zalo.me/0979900086"
                 target="_blank"
@@ -6614,10 +6611,10 @@ function MainApp() {
                 className="text-emerald-300 hover:underline font-semibold"
               >
                 0979900086
-              </a>{' '}
-              - <b className="text-amber-300">GV Hoàng Quốc Việt</b>.{' '}
+              </a>
+              .{' '}
               <span className="inline-block mt-1 sm:mt-0 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold">
-                Phiên bản hiện thời: KPI.NT_v1
+                Phiên bản: KPI.NT_v1
               </span>
             </div>
           </div>
@@ -11789,7 +11786,7 @@ function MainApp() {
             >
               thpt-namtruc@namdinh.edu.vn
             </a>{' '}
-            - Zalo:{' '}
+            - Liên hệ: <b className="text-amber-300">GV Hoàng Quốc Việt</b> - Zalo:{' '}
             <a
               href="https://zalo.me/0979900086"
               target="_blank"
@@ -11797,11 +11794,11 @@ function MainApp() {
               className="text-emerald-300 hover:underline font-semibold"
             >
               0979900086
-            </a>{' '}
-            - <b className="text-amber-300">GV Hoàng Quốc Việt</b>.
+            </a>
+            .
           </div>
           <div className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 font-extrabold tracking-wide">
-            Phiên bản hiện thời: KPI.NT_v1
+            Phiên bản: KPI.NT_v1
           </div>
         </div>
       </footer>
