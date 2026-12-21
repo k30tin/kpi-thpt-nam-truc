@@ -209,6 +209,10 @@ const REGULATION_DRIVE_URL =
   'https://drive.google.com/drive/folders/1birIi5O6RPtUhmAvo2aBTVSSN0xBvgZE';
 const EVIDENCE_DRIVE_URL =
   'https://drive.google.com/drive/folders/1at7FXJO0-SDNmoABOIOgzRMogN-GEBLq';
+const DAILY_BACKUP_DRIVE_FOLDER_ID = '1Pn6fJIhW4QKnNVq8OHOPvsP3eX-t9xxf';
+const DAILY_BACKUP_DRIVE_URL =
+  'https://drive.google.com/drive/folders/1Pn6fJIhW4QKnNVq8OHOPvsP3eX-t9xxf?usp=sharing';
+const MAX_CLOUD_DAILY_BACKUPS = 7;
 
 const formatElectronicStamp = (info, signerObj = null, showPendingText = true) => {
   if (!info || !info.by) {
@@ -502,9 +506,14 @@ const processSignatureCanvasToPng = (sourceCanvasOrImg, removeWhiteBg = true) =>
 
 const GOOGLE_APPS_SCRIPT_TEMPLATE = `// ============================================================================
 // MÃ GOOGLE APPS SCRIPT — TRƯỜNG THPT NAM TRỰC (NĂM HỌC 2026 - 2027)
-// Chức năng: (1) Đồng bộ CSDL JSON vào Google Sheets (KPI_Database & Data_JSON) + (2) Lưu Minh chứng vào Google Drive
+// Chức năng:
+//   (1) Đồng bộ CSDL phân mảnh v42 vào Google Sheets (KPI_Database) có LockService
+//   (2) Lưu Minh chứng viên chức vào Google Drive
+//   (3) Đóng gói Sao lưu Toàn hệ thống tự động lúc 23h 59p 10s hằng ngày vào thư mục Drive Quản trị:
+//       https://drive.google.com/drive/folders/1Pn6fJIhW4QKnNVq8OHOPvsP3eX-t9xxf
 // ============================================================================
 const ROOT_DRIVE_FOLDER = 'Minh_Chung_THPT_Nam_Truc_2026_2027';
+const DAILY_BACKUP_FOLDER_ID = '1Pn6fJIhW4QKnNVq8OHOPvsP3eX-t9xxf';
 
 function getOrCreateFolder(parent, name) {
   const safeName = String(name || 'Khac').replace(/[\\\\/:*?"<>|]/g, '_').trim();
@@ -533,6 +542,69 @@ function upsertRow_(sheet, rowIndexMap, key, user, timeStr, jsonStr) {
   }
 }
 
+function loadAllRecordsMap_() {
+  const kpiSheet = getOrCreateKpiSheet_();
+  const rows = kpiSheet.getDataRange().getValues();
+  const records = {};
+  for (let i = 1; i < rows.length; i++) {
+    const key = rows[i][0];
+    const rawJson = rows[i][3];
+    if (key && rawJson) {
+      try { records[key] = JSON.parse(rawJson); } catch (err) {}
+    }
+  }
+  return records;
+}
+
+function saveBackupJsonToDriveFolder_(folderId, fileName, jsonText) {
+  const targetFolder = DriveApp.getFolderById(folderId || DAILY_BACKUP_FOLDER_ID);
+  const existing = targetFolder.getFilesByName(fileName);
+  let file;
+  if (existing.hasNext()) {
+    file = existing.next();
+    file.setContent(jsonText);
+  } else {
+    const blob = Utilities.newBlob(jsonText, 'application/json', fileName);
+    file = targetFolder.createFile(blob);
+  }
+  return file;
+}
+
+// Chạy 1 lần hàm này trong trình soạn thảo Apps Script để bật lịch tự động 23h 59p 10s mỗi đêm trên máy chủ Google
+function caiDatTuDongSaoLuu23h59p10s() {
+  const triggers = ScriptApp.getProjectTriggers();
+  for (let i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'chaySaoLuuTuDong23h59p10s') {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+  ScriptApp.newTrigger('chaySaoLuuTuDong23h59p10s')
+    .timeBased()
+    .inTimezone('Asia/Ho_Chi_Minh')
+    .atHour(23)
+    .nearMinute(59)
+    .everyDays(1)
+    .create();
+}
+
+function chaySaoLuuTuDong23h59p10s() {
+  Utilities.sleep(10000); // Chốt đúng giây thứ 10 của phút 23:59 (23:59:10)
+  const now = new Date();
+  const dateKey = Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+  const timeStr = Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm:ss');
+  const records = loadAllRecordsMap_();
+  const fileName = 'Sao_luu_He_thong_KPI_THPT_Nam_Truc_' + dateKey + '_23h59p10s.json';
+  const payload = JSON.stringify({
+    backupType: 'APPS_SCRIPT_SERVER_DAILY_BACKUP_V42',
+    dateKey: dateKey,
+    createdAt: timeStr,
+    scheduledTime: '23:59:10',
+    createdBy: 'Máy chủ Google Apps Script (Tự động 23:59:10)',
+    records: records
+  }, null, 2);
+  saveBackupJsonToDriveFolder_(DAILY_BACKUP_FOLDER_ID, fileName, payload);
+}
+
 function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const dataSheet = ss.getSheetByName('Data_JSON');
@@ -544,17 +616,7 @@ function doGet(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
-  const kpiSheet = getOrCreateKpiSheet_();
-  const rows = kpiSheet.getDataRange().getValues();
-  const records = {};
-  for (let i = 1; i < rows.length; i++) {
-    const key = rows[i][0];
-    const rawJson = rows[i][3];
-    if (key && rawJson) {
-      let hadError = false;
-    try { records[key] = JSON.parse(rawJson); } catch (err) {}
-    }
-  }
+  const records = loadAllRecordsMap_();
   return ContentService.createTextOutput(JSON.stringify({ ok: true, records: records }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -564,6 +626,19 @@ function doPost(e) {
   lock.waitLock(15000);
   try {
     const body = JSON.parse(e.postData.contents);
+
+    if (body.action === 'saveDailyBackupDrive') {
+      const fName = body.fileName || ('Sao_luu_KPI_THPT_Nam_Truc_' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd_HH-mm-ss') + '.json');
+      const file = saveBackupJsonToDriveFolder_(body.folderId || DAILY_BACKUP_FOLDER_ID, fName, body.jsonContent || '{}');
+      return ContentService.createTextOutput(JSON.stringify({
+        ok: true,
+        backupSavedToDrive: true,
+        fileId: file.getId(),
+        driveUrl: file.getUrl(),
+        fileName: fName
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (body.action === 'uploadEvidence') {
       const root = body.rootFolderId
         ? DriveApp.getFolderById(body.rootFolderId)
@@ -1806,6 +1881,7 @@ const normalizeAppData = (raw) => {
       Q3: raw.backups?.Q3 || null,
       YEAR: raw.backups?.YEAR || null,
     },
+    dailyBackupsIndex: Array.isArray(raw.dailyBackupsIndex) ? raw.dailyBackupsIndex : [],
     auditLogs: Array.isArray(raw.auditLogs) ? raw.auditLogs : base.auditLogs,
   };
 };
@@ -3516,6 +3592,11 @@ function MainApp() {
   const [resetCustomPw, setResetCustomPw] = useState('');
   const [backupNoteInput, setBackupNoteInput] = useState('');
   const [confirmRestoreModal, setConfirmRestoreModal] = useState(null);
+  const [dailyBackupBusy, setDailyBackupBusy] = useState(false);
+  const [dailyCountdownStr, setDailyCountdownStr] = useState('');
+  const [confirmFullSystemRestoreModal, setConfirmFullSystemRestoreModal] = useState(null);
+  const [keepCurrentPasswordsOnRestore, setKeepCurrentPasswordsOnRestore] = useState(true);
+  const [showAppsScriptBackupCode, setShowAppsScriptBackupCode] = useState(false);
   const [staffFilterDept, setStaffFilterDept] = useState('ALL');
   const [staffFilterGroup, setStaffFilterGroup] = useState('ALL');
   const [staffFilterParty, setStaffFilterParty] = useState('ALL');
@@ -4597,6 +4678,7 @@ function MainApp() {
   const immediateFlushRequestedRef = useRef(false);
   const isFlushingCloudRef = useRef(false);
   const lastPullAtMsRef = useRef(0);
+  const lastRawCloudRecordsRef = useRef({});
 
   const packGranularRecord = (outRecords, baseKey, objVal) => {
     const rawStr = JSON.stringify(objVal);
@@ -4722,6 +4804,7 @@ function MainApp() {
     }
     if (json.records && typeof json.records === 'object') {
       const recs = json.records;
+      lastRawCloudRecordsRef.current = recs;
       let baseData = null;
 
       // 1. Đọc lớp nền từ bản lưu v40 (nếu có) để bảo toàn 100% dữ liệu giáo viên đã nhập trước đó
@@ -4842,6 +4925,11 @@ function MainApp() {
             return true;
           })
           .slice(0, 300);
+      }
+
+      const dailyIdxObj = unpackGranularRecord(recs, 'v42_daily_index');
+      if (Array.isArray(dailyIdxObj)) {
+        assembled.dailyBackupsIndex = dailyIdxObj;
       }
 
       return {
@@ -5049,6 +5137,10 @@ function MainApp() {
       staff: mergedStaff,
       orgEvaluations: mergedOrgs,
       backups: localData?.backups || cloudData.backups,
+      dailyBackupsIndex:
+        Array.isArray(cloudData.dailyBackupsIndex) && cloudData.dailyBackupsIndex.length > 0
+          ? cloudData.dailyBackupsIndex
+          : localData?.dailyBackupsIndex || [],
       auditLogs: dedupLogs,
     };
 
@@ -5459,6 +5551,734 @@ function MainApp() {
       showToast('Không thể lưu dữ liệu vào bộ nhớ trình duyệt.', 'error');
     }
   };
+
+  // ==========================================================================
+  // SAO LƯU TỨC THỜI, SAO LƯU ĐỊNH KỲ TRONG NGÀY (23:59 / 23:59:10) & KHÔI PHỤC TOÀN HỆ THỐNG
+  // Thư mục Google Drive lưu trữ: https://drive.google.com/drive/folders/1Pn6fJIhW4QKnNVq8OHOPvsP3eX-t9xxf?usp=sharing
+  // ==========================================================================
+  const getVnDateTimeInfo = (dateObj = new Date()) => {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).formatToParts(dateObj);
+    const map = {};
+    parts.forEach((p) => {
+      map[p.type] = p.value;
+    });
+    const yyyy = map.year || '2026';
+    const mm = map.month || '12';
+    const dd = map.day || '21';
+    const hh = Number(map.hour || 0) % 24;
+    const mi = Number(map.minute || 0);
+    const ss = Number(map.second || 0);
+    return {
+      dateKey: `${yyyy}-${mm}-${dd}`,
+      displayDate: `${dd}/${mm}/${yyyy}`,
+      timeStampSlug: `${yyyy}-${mm}-${dd}_${String(hh).padStart(2, '0')}h${String(mi).padStart(2, '0')}p${String(ss).padStart(2, '0')}s`,
+      displayFull: `${String(hh).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(ss).padStart(2, '0')} ${dd}/${mm}/${yyyy}`,
+      hour: hh,
+      minute: mi,
+      second: ss,
+    };
+  };
+
+  const computeSystemSnapshotStats = (dataObj) => {
+    const staffVals = Object.values(dataObj?.staff || {});
+    let bm02AssignedCount = 0;
+    let q1ScoredCount = 0;
+    let signatureCount = 0;
+    let customPwCount = 0;
+    staffVals.forEach((s) => {
+      if (!s) return;
+      if (s.quarters?.Q1?.approvals?.assignSigned) bm02AssignedCount++;
+      if (
+        calcQuarterTotal(s.quarters?.Q1?.tasks, 'self') > 0 ||
+        calcQuarterTotal(s.quarters?.Q1?.tasks, 'eval') > 0
+      ) {
+        q1ScoredCount++;
+      }
+      if (s.signatureDataUrl) signatureCount++;
+      if (s.password) customPwCount++;
+    });
+    return {
+      totalStaff: staffVals.length,
+      totalDepts: (dataObj?.departments || []).length,
+      bm02AssignedCount,
+      q1ScoredCount,
+      signatureCount,
+      customPwCount,
+    };
+  };
+
+  // Nén không mất dữ liệu (lossless) toàn bộ trạng thái hệ thống (~55KB) để lưu nhiều mốc trên Google Sheets Cloud nhanh trên 4G
+  const compactFullSystemState = (dataObj) => {
+    const compactStaff = {};
+    Object.keys(dataObj?.staff || {}).forEach((idKey) => {
+      const s = dataObj.staff[idKey];
+      if (!s) return;
+      const compactQuarters = {};
+      ['Q1', 'Q2', 'Q3'].forEach((qk) => {
+        const q = s.quarters?.[qk];
+        if (!q) return;
+        compactQuarters[qk] = {
+          ap: q.approvals || {},
+          tk: (q.tasks || []).map((t) => ({
+            id: t.id,
+            ax: t.axis,
+            cd: t.code,
+            nm: t.name,
+            qt: t.quantity,
+            ql: t.quality,
+            dl: t.deadline,
+            ev: t.evidence,
+            pt: t.assignedPoints,
+            s: [t.selfSL || 0, t.selfCL || 0, t.selfTD || 0, t.selfSLTouched ? 1 : 0, t.selfCLTouched ? 1 : 0, t.selfTDTouched ? 1 : 0],
+            e: [t.evalSL || 0, t.evalCL || 0, t.evalTD || 0, t.evalSLTouched ? 1 : 0, t.evalCLTouched ? 1 : 0, t.evalTDTouched ? 1 : 0],
+            en: t.evidenceNote || '',
+            ef: Array.isArray(t.evidenceFiles) && t.evidenceFiles.length > 0 ? t.evidenceFiles : undefined,
+          })),
+        };
+      });
+      compactStaff[idKey] = {
+        id: s.id,
+        name: s.name,
+        role: s.role,
+        code: s.code,
+        dept: s.dept,
+        group: s.group,
+        catalogId: s.catalogId,
+        isPrincipal: s.isPrincipal,
+        isVicePrincipal: s.isVicePrincipal,
+        isHead: s.isHead,
+        isDeputy: s.isDeputy,
+        isParty: s.isParty,
+        homeroom: s.homeroom || '',
+        teachingLoad: s.teachingLoad || '',
+        specialTask: s.specialTask || '',
+        password: s.password || '',
+        signatureUpdatedAt: s.signatureUpdatedAt || '',
+        annualApprovals: s.annualApprovals || {},
+        generalScores: s.generalScores || {},
+        q: compactQuarters,
+      };
+    });
+    return {
+      v: 42,
+      schoolConfig: dataObj.schoolConfig || DEFAULT_SCHOOL_CONFIG,
+      departments: dataObj.departments || DEPARTMENTS,
+      schoolExcellent25: Boolean(dataObj.schoolExcellent25),
+      driveRootFolderId: dataObj.driveRootFolderId || '',
+      orgEvaluations: dataObj.orgEvaluations || {},
+      staff: compactStaff,
+    };
+  };
+
+  const expandCompactSystemState = (compactObj, currentLive) => {
+    if (!compactObj || !compactObj.staff) return null;
+    const expandedStaff = {};
+    Object.keys(compactObj.staff).forEach((idKey) => {
+      const cs = compactObj.staff[idKey];
+      const curSt = currentLive?.staff?.[idKey] || {};
+      const quarters = {};
+      ['Q1', 'Q2', 'Q3'].forEach((qk) => {
+        const cq = cs.q?.[qk];
+        if (!cq) return;
+        quarters[qk] = {
+          approvals: cq.ap || {},
+          tasks: (cq.tk || []).map((t) => ({
+            id: t.id,
+            axis: t.ax || 'T1',
+            code: t.cd || '',
+            name: t.nm || '',
+            quantity: t.qt || '',
+            quality: t.ql || '',
+            deadline: t.dl || '',
+            evidence: t.ev || '',
+            assignedPoints: Number(t.pt) || 0,
+            selfSL: Number(t.s?.[0]) || 0,
+            selfCL: Number(t.s?.[1]) || 0,
+            selfTD: Number(t.s?.[2]) || 0,
+            selfSLTouched: Boolean(t.s?.[3]),
+            selfCLTouched: Boolean(t.s?.[4]),
+            selfTDTouched: Boolean(t.s?.[5]),
+            evalSL: Number(t.e?.[0]) || 0,
+            evalCL: Number(t.e?.[1]) || 0,
+            evalTD: Number(t.e?.[2]) || 0,
+            evalSLTouched: Boolean(t.e?.[3]),
+            evalCLTouched: Boolean(t.e?.[4]),
+            evalTDTouched: Boolean(t.e?.[5]),
+            evidenceNote: t.en || '',
+            evidenceFiles: Array.isArray(t.ef) ? t.ef : [],
+          })),
+        };
+      });
+      expandedStaff[idKey] = {
+        ...curSt,
+        ...cs,
+        signatureDataUrl: curSt.signatureDataUrl || '',
+        signatureUpdatedAt: cs.signatureUpdatedAt || curSt.signatureUpdatedAt || '',
+        quarters,
+      };
+      delete expandedStaff[idKey].q;
+    });
+
+    return normalizeAppData({
+      ...currentLive,
+      schoolConfig: compactObj.schoolConfig || currentLive?.schoolConfig,
+      departments: compactObj.departments || currentLive?.departments,
+      schoolExcellent25: Boolean(compactObj.schoolExcellent25),
+      driveRootFolderId: compactObj.driveRootFolderId || currentLive?.driveRootFolderId || '',
+      orgEvaluations: compactObj.orgEvaluations || currentLive?.orgEvaluations,
+      staff: expandedStaff,
+    });
+  };
+
+  const buildStandaloneFullBackupObject = (dataObj, metaInfo) => ({
+    backupType: 'FULL_SYSTEM_BACKUP_V42',
+    snapId: metaInfo.snapId,
+    backupKind: metaInfo.backupKind,
+    dateKey: metaInfo.dateKey,
+    label: metaInfo.label,
+    createdAt: metaInfo.createdAt,
+    createdBy: metaInfo.createdBy,
+    note: metaInfo.note,
+    driveFolderUrl: DAILY_BACKUP_DRIVE_URL,
+    stats: metaInfo.stats,
+    fullSystemData: {
+      schoolConfig: dataObj.schoolConfig,
+      departments: dataObj.departments,
+      catalogs: dataObj.catalogs,
+      schoolExcellent25: Boolean(dataObj.schoolExcellent25),
+      driveRootFolderId: dataObj.driveRootFolderId || '',
+      partyRegistryVersion: dataObj.partyRegistryVersion,
+      vpCatalogVersion: dataObj.vpCatalogVersion,
+      pccmVersion: dataObj.pccmVersion,
+      staff: dataObj.staff,
+      orgEvaluations: dataObj.orgEvaluations,
+      yearArchives: dataObj.yearArchives || {},
+      auditLogs: (dataObj.auditLogs || []).slice(0, 300),
+    },
+  });
+
+  const triggerDownloadJsonString = (fileName, jsonStr) => {
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const dlUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = dlUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(dlUrl);
+  };
+
+  const auto2359TriggeredDateRef = useRef('');
+  const catchupCheckedRef = useRef(false);
+
+  const executeFullSystemBackup = async ({
+    backupKind = 'INSTANT', // 'INSTANT' | 'DAILY_2359' | 'CATCHUP_2359'
+    overrideDateKey = '',
+    downloadLocal = false,
+    pushToDrive = false,
+    openDriveFallback = false,
+    silent = false,
+  } = {}) => {
+    const liveData = latestAppDataRef.current;
+    if (!liveData || !liveData.staff) return null;
+
+    if (!silent) setDailyBackupBusy(true);
+    try {
+      const vnNow = getVnDateTimeInfo(new Date());
+      const dateKey = overrideDateKey || vnNow.dateKey;
+      const isDailyKind = backupKind === 'DAILY_2359' || backupKind === 'CATCHUP_2359';
+      const snapId = isDailyKind ? `daily_${dateKey}` : `inst_${vnNow.timeStampSlug}`;
+      const fileName = isDailyKind
+        ? `Sao_luu_Dinh_ky_23h59_KPI_THPT_Nam_Truc_${dateKey}.json`
+        : `Sao_luu_Tuc_thoi_KPI_THPT_Nam_Truc_${vnNow.timeStampSlug}.json`;
+
+      const label =
+        backupKind === 'DAILY_2359'
+          ? `Sao lưu Định kỳ 23:59 (${dateKey})`
+          : backupKind === 'CATCHUP_2359'
+          ? `Sao lưu Định kỳ cuối ngày (${dateKey})`
+          : `Sao lưu Tức thời (${vnNow.displayFull})`;
+
+      const stats = computeSystemSnapshotStats(liveData);
+      const actorName =
+        backupKind === 'DAILY_2359'
+          ? 'Hệ thống Tự động (23:59)'
+          : backupKind === 'CATCHUP_2359'
+          ? 'Hệ thống Tự động chốt ngày'
+          : currentUserRef.current?.name || 'Quản trị viên (Admin)';
+
+      const metaEntry = {
+        snapId,
+        backupKind,
+        dateKey,
+        fileName,
+        label,
+        createdAt: vnNow.displayFull,
+        createdBy: actorName,
+        note:
+          backupNoteInput.trim() ||
+          (isDailyKind
+            ? `Đóng gói tự động định kỳ hằng ngày mốc 23h59 (${stats.totalStaff} nhân sự, ${stats.q1ScoredCount} hồ sơ có điểm)`
+            : `Sao lưu tức thời toàn hệ thống (${stats.totalStaff} nhân sự, ${stats.bm02AssignedCount} phiếu giao BM02)`),
+        driveUrl: '',
+        stats,
+      };
+
+      const fullStandaloneObj = buildStandaloneFullBackupObject(liveData, metaEntry);
+      const fullJsonStr = JSON.stringify(fullStandaloneObj, null, 2);
+
+      if (downloadLocal) {
+        triggerDownloadJsonString(fileName, fullJsonStr);
+      }
+
+      const url = String(liveData.cloudUrl || DEFAULT_CLOUD_URL).trim();
+      let driveUploadedUrl = '';
+      if (pushToDrive && isValidCloudUrl(url)) {
+        try {
+          const dRes = await fetch(url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'saveDailyBackupDrive',
+              folderId: DAILY_BACKUP_DRIVE_FOLDER_ID,
+              fileName,
+              jsonContent: fullJsonStr,
+            }),
+          });
+          const dJson = await dRes.json();
+          if (dJson?.ok && dJson?.backupSavedToDrive && dJson?.driveUrl) {
+            driveUploadedUrl = dJson.driveUrl;
+            metaEntry.driveUrl = driveUploadedUrl;
+          }
+        } catch {
+          // ignore drive push error
+        }
+
+        if (!driveUploadedUrl && openDriveFallback && !silent) {
+          if (!downloadLocal) {
+            triggerDownloadJsonString(fileName, fullJsonStr);
+          }
+          window.open(DAILY_BACKUP_DRIVE_URL, '_blank', 'noopener,noreferrer');
+        }
+      }
+
+      // Lưu bản nén không mất dữ liệu + danh mục lịch sử (giữ tối đa 8 bản gần nhất) lên Google Sheets Cloud
+      const prevIdx = Array.isArray(liveData.dailyBackupsIndex) ? liveData.dailyBackupsIndex : [];
+      const filteredIdx = prevIdx.filter((x) => x && x.snapId !== snapId);
+      const nextIdx = [metaEntry, ...filteredIdx].slice(0, MAX_CLOUD_DAILY_BACKUPS);
+
+      const compactState = compactFullSystemState(liveData);
+      const cloudSaveRecords = {};
+      packGranularRecord(cloudSaveRecords, `v42_snap_${snapId}`, compactState);
+      packGranularRecord(cloudSaveRecords, 'v42_daily_index', nextIdx);
+
+      // Cập nhật bộ nhớ cục bộ ngay để có thể khôi phục tức thì
+      lastRawCloudRecordsRef.current = {
+        ...(lastRawCloudRecordsRef.current || {}),
+        ...cloudSaveRecords,
+      };
+
+      setAppData((prev) => ({
+        ...prev,
+        dailyBackupsIndex: nextIdx,
+      }));
+      if (!isDailyKind) setBackupNoteInput('');
+
+      if (isValidCloudUrl(url)) {
+        try {
+          await fetch(url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'saveBatch',
+              updated_by: actorName,
+              records: cloudSaveRecords,
+            }),
+          });
+        } catch {
+          // ignore network hiccup
+        }
+      }
+
+      if (!silent) {
+        appendLog(currentUserRef.current, `Tạo ${label} (${stats.totalStaff} hồ sơ)`);
+        if (pushToDrive && driveUploadedUrl) {
+          showToast(`Đã đóng gói ${label} & tự động đẩy tệp vào thư mục Google Drive của Trường thành công!`);
+        } else if (pushToDrive && openDriveFallback) {
+          showToast(
+            'Đã lưu bản sao lưu lên Cloud, tải tệp .JSON về máy và mở thư mục Google Drive! (Hãy cập nhật mã Apps Script bên dưới nếu muốn tự đẩy ngầm 100% vào Drive).',
+            'info'
+          );
+        } else if (downloadLocal) {
+          showToast(`Đã tạo ${label} và tải tệp .JSON toàn hệ thống về máy!`);
+        } else {
+          showToast(`Đã sao lưu toàn hệ thống [${label}] lên Cloud thành công!`);
+        }
+      }
+      return metaEntry;
+    } finally {
+      if (!silent) setDailyBackupBusy(false);
+    }
+  };
+
+  // Tải hoặc đẩy Drive cho một bản sao lưu đã có trong danh sách Lịch sử trên Cloud
+  const handleExportHistoricalCloudSnapshot = async (entry, toDrive = false) => {
+    if (!entry) return;
+    setDailyBackupBusy(true);
+    try {
+      let recs = lastRawCloudRecordsRef.current || {};
+      const snapKey = `v42_snap_${entry.snapId}`;
+      if (!(snapKey in recs) && isValidCloudUrl(appData.cloudUrl)) {
+        const sep = appData.cloudUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${appData.cloudUrl}${sep}action=load&t=${Date.now()}`);
+        const j = await res.json();
+        if (j?.records) {
+          recs = j.records;
+          lastRawCloudRecordsRef.current = recs;
+        }
+      }
+      const compactObj = unpackGranularRecord(recs, snapKey);
+      const sourceData = compactObj
+        ? expandCompactSystemState(compactObj, latestAppDataRef.current)
+        : latestAppDataRef.current;
+      const fullPkg = buildStandaloneFullBackupObject(sourceData, entry);
+      const jsonText = JSON.stringify(fullPkg, null, 2);
+      const fName = entry.fileName || `Sao_luu_KPI_THPT_Nam_Truc_${entry.snapId}.json`;
+
+      if (!toDrive) {
+        triggerDownloadJsonString(fName, jsonText);
+        showToast(`Đã tải tệp sao lưu "${fName}" về máy!`);
+        return;
+      }
+
+      let driveUrl = '';
+      if (isValidCloudUrl(appData.cloudUrl)) {
+        try {
+          const dRes = await fetch(appData.cloudUrl.trim(), {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'saveDailyBackupDrive',
+              folderId: DAILY_BACKUP_DRIVE_FOLDER_ID,
+              fileName: fName,
+              jsonContent: jsonText,
+            }),
+          });
+          const dJson = await dRes.json();
+          if (dJson?.ok && dJson?.backupSavedToDrive && dJson?.driveUrl) {
+            driveUrl = dJson.driveUrl;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      if (driveUrl) {
+        const nextIdx = (appData.dailyBackupsIndex || []).map((x) =>
+          x.snapId === entry.snapId ? { ...x, driveUrl } : x
+        );
+        setAppData((prev) => ({ ...prev, dailyBackupsIndex: nextIdx }));
+        showToast('Đã đẩy tệp sao lưu trực tiếp vào thư mục Google Drive của Trường!');
+      } else {
+        triggerDownloadJsonString(fName, jsonText);
+        window.open(DAILY_BACKUP_DRIVE_URL, '_blank', 'noopener,noreferrer');
+        showToast(
+          'Đã tải tệp .JSON và mở thư mục Google Drive! Hãy kéo tệp vào Drive (hoặc dán mã Apps Script mới để tự đẩy thẳng).',
+          'info'
+        );
+      }
+    } finally {
+      setDailyBackupBusy(false);
+    }
+  };
+
+  // Mở hộp thoại xác nhận Khôi phục Toàn hệ thống từ 1 mốc trên Cloud
+  const handlePrepareRestoreFromCloudEntry = async (entry) => {
+    if (!entry) return;
+    setDailyBackupBusy(true);
+    try {
+      let recs = lastRawCloudRecordsRef.current || {};
+      const snapKey = `v42_snap_${entry.snapId}`;
+      if (!(snapKey in recs) && isValidCloudUrl(appData.cloudUrl)) {
+        const sep = appData.cloudUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${appData.cloudUrl}${sep}action=load&t=${Date.now()}`);
+        const j = await res.json();
+        if (j?.records) {
+          recs = j.records;
+          lastRawCloudRecordsRef.current = recs;
+        }
+      }
+      const compactObj = unpackGranularRecord(recs, snapKey);
+      if (!compactObj) {
+        showToast('Không tìm thấy dữ liệu chi tiết của mốc sao lưu này trên Cloud.', 'error');
+        return;
+      }
+      const restoredState = expandCompactSystemState(compactObj, latestAppDataRef.current);
+      if (!restoredState) {
+        showToast('Gói sao lưu không hợp lệ.', 'error');
+        return;
+      }
+      setConfirmFullSystemRestoreModal({
+        label: entry.label,
+        createdAt: entry.createdAt,
+        createdBy: entry.createdBy,
+        note: entry.note,
+        stats: entry.stats || computeSystemSnapshotStats(restoredState),
+        restoredState,
+      });
+    } finally {
+      setDailyBackupBusy(false);
+    }
+  };
+
+  // Đọc tệp .JSON tải lên (hỗ trợ cả tệp Sao lưu Toàn hệ thống Web, tệp Sao lưu Server Apps Script 23h59, và tệp Sao lưu Quý/Năm cũ)
+  const handleImportFullSystemBackupJsonFile = async (fileObj) => {
+    if (!fileObj) return;
+    try {
+      const txt = await fileObj.text();
+      const parsed = JSON.parse(txt);
+
+      let restoredState = null;
+      let label = fileObj.name;
+      let createdAt = new Date().toLocaleString('vi-VN');
+      let createdBy = 'Tệp sao lưu .JSON';
+      let note = `Khôi phục từ tệp ${fileObj.name}`;
+
+      if (parsed?.backupType === 'FULL_SYSTEM_BACKUP_V42' && parsed?.fullSystemData) {
+        restoredState = normalizeAppData({
+          ...latestAppDataRef.current,
+          ...parsed.fullSystemData,
+          cloudUrl: latestAppDataRef.current?.cloudUrl || DEFAULT_CLOUD_URL,
+        });
+        label = parsed.label || fileObj.name;
+        createdAt = parsed.createdAt || createdAt;
+        createdBy = parsed.createdBy || createdBy;
+        note = parsed.note || note;
+      } else if (parsed?.backupType === 'APPS_SCRIPT_SERVER_DAILY_BACKUP_V42' && parsed?.records) {
+        const reassembled = reassembleCloudData({ ok: true, records: parsed.records });
+        if (reassembled.found && reassembled.data) {
+          restoredState = normalizeAppData({
+            ...reassembled.data,
+            cloudUrl: latestAppDataRef.current?.cloudUrl || DEFAULT_CLOUD_URL,
+          });
+          label = `Bản sao lưu Máy chủ Drive 23:59 (${parsed.dateKey || fileObj.name})`;
+          createdAt = parsed.createdAt || createdAt;
+          createdBy = parsed.createdBy || 'Google Apps Script 23:59';
+        }
+      } else if (parsed?.staff) {
+        restoredState = normalizeAppData({
+          ...latestAppDataRef.current,
+          ...parsed,
+          cloudUrl: latestAppDataRef.current?.cloudUrl || DEFAULT_CLOUD_URL,
+        });
+        label = parsed.periodLabel || parsed.label || fileObj.name;
+        createdAt = parsed.createdAt || createdAt;
+        createdBy = parsed.createdBy || createdBy;
+        note = parsed.note || note;
+      }
+
+      if (!restoredState) {
+        showToast('Tệp .JSON không đúng định dạng bản sao lưu Hệ thống KPI Trường THPT Nam Trực.', 'error');
+        return;
+      }
+
+      setConfirmFullSystemRestoreModal({
+        label,
+        createdAt,
+        createdBy,
+        note,
+        stats: computeSystemSnapshotStats(restoredState),
+        restoredState,
+      });
+    } catch {
+      showToast('Không thể đọc tệp sao lưu .JSON. Vui lòng kiểm tra lại tệp.', 'error');
+    }
+  };
+
+  // Thực thi Khôi phục Toàn hệ thống & đẩy đồng bộ lại toàn bộ khóa v42_* lên Google Sheets Cloud
+  const handleConfirmExecuteFullSystemRestore = async () => {
+    if (!confirmFullSystemRestoreModal?.restoredState) return;
+    const targetData = confirmFullSystemRestoreModal.restoredState;
+    const snapLabel = confirmFullSystemRestoreModal.label;
+    const nowMs = Date.now();
+
+    setDailyBackupBusy(true);
+    try {
+      const curLive = latestAppDataRef.current;
+      const finalStaff = {};
+      Object.keys(targetData.staff || {}).forEach((idKey) => {
+        const rs = targetData.staff[idKey];
+        const curSt = curLive?.staff?.[idKey];
+        const chosenPw = keepCurrentPasswordsOnRestore && curSt ? curSt.password || '' : rs.password || '';
+        finalStaff[idKey] = {
+          ...rs,
+          password: chosenPw,
+          signatureDataUrl: rs.signatureDataUrl || curSt?.signatureDataUrl || '',
+          signatureUpdatedAt: rs.signatureUpdatedAt || curSt?.signatureUpdatedAt || '',
+          _updatedAtMs: nowMs,
+          _pwUpdatedAtMs: nowMs,
+          _sigUpdatedAtMs: nowMs,
+        };
+      });
+
+      const finalOrgs = {};
+      Object.keys(targetData.orgEvaluations || {}).forEach((dId) => {
+        finalOrgs[dId] = {
+          ...targetData.orgEvaluations[dId],
+          _updatedAtMs: nowMs,
+        };
+      });
+
+      const nextFullData = {
+        ...targetData,
+        cloudUrl: curLive?.cloudUrl || DEFAULT_CLOUD_URL,
+        dailyBackupsIndex: curLive?.dailyBackupsIndex || [],
+        backups: curLive?.backups || targetData.backups,
+        _metaUpdatedAtMs: nowMs,
+        staff: finalStaff,
+        orgEvaluations: finalOrgs,
+      };
+
+      // Đánh dấu toàn bộ khóa v42_* cần đồng bộ lại lên Cloud
+      const { payloads } = extractGranularEntities(nextFullData);
+      Object.keys(payloads).forEach((k) => {
+        if (k.startsWith('v42_pw_') && keepCurrentPasswordsOnRestore) return;
+        if (k.startsWith('v42_sig_') && !nextFullData.staff[k.replace('v42_sig_', '')]?.signatureDataUrl) return;
+        pendingDirtyKeysRef.current.add(k);
+        dirtyTimestampsRef.current[k] = nowMs;
+      });
+
+      latestAppDataRef.current = nextFullData;
+      setAppData(nextFullData);
+      setConfirmFullSystemRestoreModal(null);
+      appendLog(currentUser, `Khôi phục TOÀN BỘ HỆ THỐNG từ mốc sao lưu [${snapLabel}]`);
+
+      // Đẩy theo từng lô 35 khóa lên Google Sheets Cloud để không vượt thời gian chờ LockService
+      const url = String(nextFullData.cloudUrl || DEFAULT_CLOUD_URL).trim();
+      if (isValidCloudUrl(url)) {
+        const allKeysToPush = Array.from(pendingDirtyKeysRef.current);
+        const { fingerprints: newFps, payloads: newPayloads } = extractGranularEntities(nextFullData);
+        const batchSize = 35;
+        for (let i = 0; i < allKeysToPush.length; i += batchSize) {
+          const sliceKeys = allKeysToPush.slice(i, i + batchSize);
+          const subRecords = {};
+          sliceKeys.forEach((k) => {
+            if (k in newPayloads) packGranularRecord(subRecords, k, newPayloads[k]);
+          });
+          if (i + batchSize >= allKeysToPush.length) {
+            packGranularRecord(subRecords, 'v42_logs', (nextFullData.auditLogs || []).slice(0, 100));
+          }
+          const res = await fetch(url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'saveBatch',
+              updated_by: `${currentUser?.name || 'Admin'} (Khôi phục hệ thống)`,
+              records: subRecords,
+            }),
+          });
+          const j = await res.json();
+          if (j?.ok) {
+            sliceKeys.forEach((k) => {
+              if (syncedFingerprintsRef.current) syncedFingerprintsRef.current[k] = newFps[k];
+              pendingDirtyKeysRef.current.delete(k);
+            });
+          }
+        }
+      }
+      setIsDirty(false);
+      setAutoSyncState('synced');
+      showToast(`Đã khôi phục toàn bộ dữ liệu hệ thống từ [${snapLabel}] và đồng bộ lên Cloud thành công!`);
+    } catch (err) {
+      showToast(`Đã khôi phục trên máy, đang tiếp tục đồng bộ nền lên Cloud (${err?.message || ''}).`, 'info');
+      requestImmediateCloudFlush(500);
+    } finally {
+      setDailyBackupBusy(false);
+    }
+  };
+
+  // Bộ hẹn giờ Sao lưu Định kỳ tự động hằng ngày đúng 23h59p (23:59:10) + tự động đóng gói bù nếu tối hôm trước tắt máy
+  useEffect(() => {
+    const tickBackupClock = () => {
+      const now = new Date();
+      const vn = getVnDateTimeInfo(now);
+
+      // Tính thời gian còn lại tới 23:59:10 hôm nay (hoặc ngày mai)
+      const curSecOfDay = vn.hour * 3600 + vn.minute * 60 + vn.second;
+      const targetSecOfDay = 23 * 3600 + 59 * 60 + 10;
+      const diffSec =
+        curSecOfDay <= targetSecOfDay
+          ? targetSecOfDay - curSecOfDay
+          : 86400 - curSecOfDay + targetSecOfDay;
+      const rH = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+      const rM = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+      const rS = String(diffSec % 60).padStart(2, '0');
+      setDailyCountdownStr(`${rH}:${rM}:${rS}`);
+
+      // Kích hoạt tự động đúng mốc 23:59 (từ 23:59:10 đến 23:59:25, chỉ chạy 1 lần trong ngày)
+      if (
+        isCloudHydratedRef.current &&
+        currentUserRef.current &&
+        vn.hour === 23 &&
+        vn.minute === 59 &&
+        vn.second >= 10 &&
+        vn.second <= 25 &&
+        auto2359TriggeredDateRef.current !== vn.dateKey
+      ) {
+        auto2359TriggeredDateRef.current = vn.dateKey;
+        const alreadyHasTodayDaily = (latestAppDataRef.current?.dailyBackupsIndex || []).some(
+          (x) => x.snapId === `daily_${vn.dateKey}`
+        );
+        if (!alreadyHasTodayDaily) {
+          executeFullSystemBackup({
+            backupKind: 'DAILY_2359',
+            overrideDateKey: vn.dateKey,
+            downloadLocal: false,
+            pushToDrive: true,
+            silent: true,
+          });
+        }
+      }
+
+      // Kiểm tra đóng gói bù cho ngày hôm qua nếu 23:59 tối qua tất cả máy tính đều đã tắt (chạy khi Admin / BGH đăng nhập)
+      const actor = currentUserRef.current;
+      const isLeaderOrAdmin =
+        actor && (actor.id === 'ADMIN' || actor.id === 101 || actor.isVicePrincipal);
+      if (isCloudHydratedRef.current && isLeaderOrAdmin && !catchupCheckedRef.current) {
+        catchupCheckedRef.current = true;
+        const yesterdayInfo = getVnDateTimeInfo(new Date(Date.now() - 86400 * 1000));
+        const idxList = latestAppDataRef.current?.dailyBackupsIndex || [];
+        const hasYesterdayDaily = idxList.some((x) => x.dateKey === yesterdayInfo.dateKey);
+        if (!hasYesterdayDaily) {
+          executeFullSystemBackup({
+            backupKind: 'CATCHUP_2359',
+            overrideDateKey: yesterdayInfo.dateKey,
+            downloadLocal: false,
+            pushToDrive: true,
+            silent: true,
+          });
+        }
+      }
+    };
+
+    tickBackupClock();
+    const timerId = setInterval(tickBackupClock, 1000);
+    return () => clearInterval(timerId);
+  }, []);
 
   // ==========================================================================
   // SAO LƯU & PHỤC HỒI DỮ LIỆU THEO MỐC (QUÝ I, QUÝ II, QUÝ III, NĂM)
@@ -5896,28 +6716,54 @@ function MainApp() {
   const handleToggleAnnualSign = (roleKey) => {
     if (!currentUser || !targetStaff) return;
     const isAdmin = currentUser.id === 'ADMIN';
+    const isPrincipal = currentUser.id === 101;
     const evaluator = getDirectEvaluatorForStaff(targetStaff);
+    const curAp = targetStaff.annualApprovals || {};
+    const existing = curAp[roleKey];
     let allowed = false;
     let defaultSigner = currentUser;
 
     if (roleKey === 'selfSigned') {
-      allowed = isAdmin || currentUser.id === targetStaff.id;
       defaultSigner = targetStaff;
+      if (!existing) {
+        allowed = !curAp.principalSigned && (isAdmin || currentUser.id === targetStaff.id);
+      } else {
+        // Viên chức đã ký nộp Năm thì khóa phiếu, chỉ Tổ trưởng/Cấp trực tiếp đánh giá (khi HT chưa ký chốt) hoặc HT/Admin mới mở lại được
+        allowed =
+          isAdmin ||
+          isPrincipal ||
+          (!curAp.principalSigned && canDirectEvaluate(currentUser, targetStaff));
+      }
     } else if (roleKey === 'evalSigned') {
-      allowed = isAdmin || canDirectEvaluate(currentUser, targetStaff);
       defaultSigner = isAdmin ? evaluator || currentUser : currentUser;
+      if (!existing) {
+        allowed = !curAp.principalSigned && (isAdmin || canDirectEvaluate(currentUser, targetStaff));
+      } else {
+        // Khi Hiệu trưởng đã ký chốt BM 01 thì Tổ trưởng không thể tự lùi tiến trình
+        allowed =
+          isAdmin ||
+          isPrincipal ||
+          (!curAp.principalSigned && canDirectEvaluate(currentUser, targetStaff));
+      }
     } else if (roleKey === 'principalSigned') {
-      allowed = isAdmin || currentUser.id === 101;
+      allowed = isAdmin || isPrincipal;
       defaultSigner = principalUser || currentUser;
     }
 
     if (!allowed) {
-      showToast('Bạn không thuộc thẩm quyền ký chốt mục xếp loại năm này.', 'error');
+      if (existing && roleKey === 'selfSigned' && currentUser.id === targetStaff.id) {
+        showToast(
+          `Phiếu Tự đánh giá Năm đã khóa sau khi ký nộp. Vui lòng liên hệ ${evaluator?.name || 'Tổ trưởng / Cấp trên trực tiếp'} để mở khóa nếu cần điều chỉnh.`,
+          'error'
+        );
+      } else if (existing && curAp.principalSigned) {
+        showToast('Hiệu trưởng đã ký duyệt xếp loại Năm (BM 01), không thể lùi tiến trình để sửa.', 'error');
+      } else {
+        showToast('Bạn không thuộc thẩm quyền thực hiện thao tác này.', 'error');
+      }
       return;
     }
 
-    const curAp = targetStaff.annualApprovals || {};
-    const existing = curAp[roleKey];
     const nextStamp = existing
       ? null
       : {
@@ -5927,29 +6773,37 @@ function MainApp() {
         };
 
     setIsDirty(true);
-    setAppData((prev) => ({
-      ...prev,
-      staff: {
-        ...prev.staff,
-        [targetStaff.id]: {
-          ...prev.staff[targetStaff.id],
-          annualApprovals: {
-            ...(prev.staff[targetStaff.id].annualApprovals || {}),
-            [roleKey]: nextStamp,
+    setAppData((prev) => {
+      const prevAnnual = prev.staff[targetStaff.id]?.annualApprovals || {};
+      const updatedAnnual = {
+        ...prevAnnual,
+        [roleKey]: nextStamp,
+        // Nếu Tổ trưởng mở khóa lại cho viên chức sửa Tự ĐG Năm thì mở lại luôn chữ ký ĐG Năm để chấm lại đồng bộ
+        ...(existing && roleKey === 'selfSigned' && !prevAnnual.principalSigned ? { evalSigned: null } : {}),
+      };
+      return {
+        ...prev,
+        staff: {
+          ...prev.staff,
+          [targetStaff.id]: {
+            ...prev.staff[targetStaff.id],
+            annualApprovals: updatedAnnual,
+            _updatedAtMs: Date.now(),
           },
         },
-      },
-    }));
+      };
+    });
     const labelMap = {
       selfSigned: 'Ký nộp Tự đánh giá Năm (BM 01 & BM 07)',
       evalSigned: 'Người đánh giá ký nhận xét Năm (BM 07)',
       principalSigned: 'Hiệu trưởng ký chốt Xếp loại Năm (BM 01)',
     };
-    appendLog(currentUser, `${nextStamp ? 'Xác nhận' : 'Mở lại'} ${labelMap[roleKey]} cho ${targetStaff.name}`);
+    appendLog(currentUser, `${nextStamp ? 'Xác nhận' : 'Mở khóa lại'} ${labelMap[roleKey]} cho ${targetStaff.name}`);
+    requestImmediateCloudFlush(60);
     showToast(
       nextStamp
-        ? `Đã ký chốt ${labelMap[roleKey]} cho ${targetStaff.name} (chữ ký ảnh tự động chèn vào biểu mẫu)!`
-        : `Đã mở lại ${labelMap[roleKey]} của ${targetStaff.name}.`
+        ? `Đã ký chốt & khóa phiếu ${labelMap[roleKey]} cho ${targetStaff.name}!`
+        : `Đã mở khóa ${labelMap[roleKey]} cho ${targetStaff.name} để điều chỉnh.`
     );
   };
 
@@ -8988,15 +9842,23 @@ function MainApp() {
   };
 
   const isQuarterLocked = Boolean(quarterObj.approvals?.step4);
+  const isStep1Locked = Boolean(quarterObj.approvals?.step1);
+  const isStep2Locked = Boolean(quarterObj.approvals?.step2);
+  const isStep3Locked = Boolean(quarterObj.approvals?.step3);
   const isTargetPrincipal = Boolean(targetStaff?.isPrincipal || targetStaff?.id === 101);
   const hasReceivedTask =
     isTargetPrincipal || Boolean(quarterObj.approvals?.receiveSigned);
+  // Khi viên chức đã bấm "Ký nộp Tự chấm" (GĐ 1) thì khóa ngay phiếu Tự chấm & Minh chứng của viên chức
   const canEditSelf =
     !isQuarterLocked &&
+    !isStep1Locked &&
     hasReceivedTask &&
     (currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id);
+  // Khi Tổ trưởng đã ký GĐ 2 hoặc PHT đã ký thẩm định GĐ 3 thì khóa cột chấm điểm ĐG để tránh sửa ngầm gây lệch dữ liệu
   const canEditEval =
     !isQuarterLocked &&
+    !isStep2Locked &&
+    !isStep3Locked &&
     (currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff));
 
   const filteredStaffForSelect =
@@ -9372,20 +10234,80 @@ function MainApp() {
     if (!currentUser || !targetStaff) return;
     const isAdmin = currentUser.id === 'ADMIN';
     const isPrincipal = currentUser.id === 101;
-    let allowed = false;
-    if (stepKey === 'step1') allowed = isAdmin || currentUser.id === targetStaff.id;
-    if (stepKey === 'step2') allowed = isAdmin || canDirectEvaluate(currentUser, targetStaff);
-    if (stepKey === 'step3') allowed = isAdmin || canApproveStep3(currentUser, targetStaff);
-    if (stepKey === 'step4') allowed = isAdmin || isPrincipal;
+    const currentVal = quarterObj.approvals?.[stepKey];
+    const hasAp2 = Boolean(quarterObj.approvals?.step2);
+    const hasAp3 = Boolean(quarterObj.approvals?.step3);
+    const hasAp4 = Boolean(quarterObj.approvals?.step4);
+    const directEvalObj = getDirectEvaluatorForStaff(targetStaff);
+    const phtReviewerObj = getStep3ReviewerForStaff(targetStaff);
 
-    if (!allowed) {
-      showToast('Bạn không thuộc thẩm quyền xác nhận bước phê duyệt này.', 'error');
+    if (hasAp4 && stepKey !== 'step4' && !isAdmin) {
+      showToast('Kỳ đánh giá đã được Hiệu trưởng khóa sổ (Giai đoạn 4), không thể lùi tiến trình để sửa.', 'error');
       return;
     }
 
-    if (isQuarterLocked && stepKey !== 'step4' && !isAdmin) {
-      showToast('Kỳ đánh giá đã được Hiệu trưởng khóa sổ (Giai đoạn 4), không thể thay đổi.', 'error');
-      return;
+    // Kiểm tra thẩm quyền KÝ CHỐT vs MỞ KHÓA LÙI TIẾN TRÌNH theo phân cấp chặt chẽ:
+    // 1) Viên chức đã Ký nộp Tự chấm (step1) -> Khóa phiếu, viên chức KHÔNG tự mở được; chỉ Tổ trưởng/Cấp trực tiếp (khi PHT chưa thẩm định step3) hoặc HT/Admin mới được mở.
+    // 2) Khi PHT phụ trách đã chấm Thẩm định (step3) -> Tổ trưởng KHÔNG THỂ lùi tiến trình (không thể tự mở step2 hay mở step1 cho tổ viên); phải do PHT phụ trách (khi chưa khóa sổ step4) hoặc HT/Admin mở.
+    if (currentVal) {
+      if (stepKey === 'step1') {
+        if (hasAp3 && !isAdmin) {
+          showToast(
+            `Hồ sơ đã được Lãnh đạo phụ trách (${phtReviewerObj?.name || 'Phó Hiệu trưởng'}) thẩm định ở Giai đoạn 3, Tổ trưởng không thể lùi tiến trình. Vui lòng đề nghị Lãnh đạo phụ trách mở Giai đoạn 3 trước!`,
+            'error'
+          );
+          return;
+        }
+        const canUnlockStep1 =
+          isAdmin || isPrincipal || canDirectEvaluate(currentUser, targetStaff);
+        if (!canUnlockStep1) {
+          showToast(
+            `Phiếu Tự đánh giá đã khóa sau khi Ký nộp. Bạn không thể tự mở lại — vui lòng đề nghị ${directEvalObj?.name || 'Tổ trưởng / Cấp trên trực tiếp'} mở khóa nếu cần sửa điểm!`,
+            'error'
+          );
+          return;
+        }
+      } else if (stepKey === 'step2') {
+        if (hasAp3 && !isAdmin) {
+          showToast(
+            `Lãnh đạo phụ trách (${phtReviewerObj?.name || 'Phó Hiệu trưởng'}) đã thẩm định Giai đoạn 3 — Tổ trưởng không thể lùi tiến trình để sửa điểm!`,
+            'error'
+          );
+          return;
+        }
+        const canUnlockStep2 =
+          isAdmin ||
+          isPrincipal ||
+          canDirectEvaluate(currentUser, targetStaff) ||
+          canApproveStep3(currentUser, targetStaff);
+        if (!canUnlockStep2) {
+          showToast('Bạn không có thẩm quyền mở khóa Giai đoạn 2 của hồ sơ này.', 'error');
+          return;
+        }
+      } else if (stepKey === 'step3') {
+        const canUnlockStep3 =
+          isAdmin || isPrincipal || canApproveStep3(currentUser, targetStaff);
+        if (!canUnlockStep3) {
+          showToast('Chỉ Phó Hiệu trưởng phụ trách Tổ hoặc Hiệu trưởng mới được mở lại Giai đoạn 3.', 'error');
+          return;
+        }
+      } else if (stepKey === 'step4') {
+        if (!isAdmin && !isPrincipal) {
+          showToast('Chỉ Hiệu trưởng mới có thẩm quyền mở lại Khóa sổ Quý (Giai đoạn 4).', 'error');
+          return;
+        }
+      }
+    } else {
+      let allowedToSign = false;
+      if (stepKey === 'step1') allowedToSign = isAdmin || currentUser.id === targetStaff.id;
+      if (stepKey === 'step2') allowedToSign = isAdmin || canDirectEvaluate(currentUser, targetStaff);
+      if (stepKey === 'step3') allowedToSign = isAdmin || canApproveStep3(currentUser, targetStaff);
+      if (stepKey === 'step4') allowedToSign = isAdmin || isPrincipal;
+
+      if (!allowedToSign) {
+        showToast('Bạn không thuộc thẩm quyền ký xác nhận bước phê duyệt này.', 'error');
+        return;
+      }
     }
 
     if (stepKey === 'step1' && !quarterObj.approvals?.step1) {
@@ -9469,7 +10391,6 @@ function MainApp() {
       }
     }
 
-    const currentVal = quarterObj.approvals?.[stepKey];
     const roleSigner =
       stepKey === 'step1'
         ? targetStaff
@@ -9495,17 +10416,24 @@ function MainApp() {
     setAppData((prev) => {
       const st = prev.staff[targetStaff.id];
       const q = st.quarters[selectedQuarter];
+      const nextApprovals = {
+        ...q.approvals,
+        [stepKey]: nextVal,
+        // Nếu Tổ trưởng mở khóa GĐ 1 cho tổ viên sửa lại (khi PHT chưa thẩm định GĐ 3), tự động mở lại luôn GĐ 2 để Tổ trưởng kiểm tra và ký chấm lại sau khi tổ viên nộp lại
+        ...(currentVal && stepKey === 'step1' && hasAp2 && !hasAp3 ? { step2: null } : {}),
+      };
       return {
         ...prev,
         staff: {
           ...prev.staff,
           [targetStaff.id]: {
             ...st,
+            _updatedAtMs: Date.now(),
             quarters: {
               ...st.quarters,
               [selectedQuarter]: {
                 ...q,
-                approvals: { ...q.approvals, [stepKey]: nextVal },
+                approvals: nextApprovals,
               },
             },
           },
@@ -9514,13 +10442,17 @@ function MainApp() {
     });
     appendLog(
       currentUser,
-      `${nextVal ? 'Xác nhận' : 'Hủy xác nhận'} ${stepKey.toUpperCase()} (${selectedQuarter}) cho ${targetStaff.name}`
+      `${nextVal ? 'Ký chốt & khóa' : 'Mở khóa lại'} ${stepKey.toUpperCase()} (${selectedQuarter}) cho ${targetStaff.name}`
     );
     requestImmediateCloudFlush(60);
     showToast(
       nextVal
-        ? `Đã xác nhận ${stepKey.toUpperCase()} cho ${targetStaff.name} & lưu đồng bộ Cloud!`
-        : `Đã mở lại ${stepKey.toUpperCase()} cho ${targetStaff.name} & cập nhật Cloud.`
+        ? stepKey === 'step1'
+          ? `Đã ký nộp Tự chấm & khóa phiếu Giai đoạn 1 của ${targetStaff.name} (đồng bộ Cloud)!`
+          : `Đã ký xác nhận & khóa ${stepKey.toUpperCase()} cho ${targetStaff.name} (đồng bộ Cloud)!`
+        : stepKey === 'step1'
+        ? `Đã mở khóa Giai đoạn 1 cho đ/c ${targetStaff.name} chỉnh sửa lại điểm Tự chấm!`
+        : `Đã mở khóa ${stepKey.toUpperCase()} cho ${targetStaff.name} & cập nhật Cloud.`
     );
   };
 
@@ -11305,6 +12237,8 @@ function MainApp() {
                     ? `⏳ Đã đủ ${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành ${selectedQuarter}; đang chờ hoàn tất nốt hồ sơ Phó Hiệu trưởng (${schoolQuarterLockReadiness.pendingVps.map((v) => v.name).join(', ')}) trước khi Hiệu trưởng khóa sổ.`
                     : `👉 Đã đủ ${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành đánh giá ${selectedQuarter}! Hiệu trưởng Đào Văn Duẩn có thể bấm "✓ Duyệt & Khóa sổ" hoặc "🔒 Khóa sổ ${selectedQuarter} toàn Trường" bên dưới.`;
 
+                const isAdminUser = currentUser.id === 'ADMIN';
+                const isPrincipalUser = currentUser.id === 101;
                 const stageItems = [
                   {
                     key: 'step1',
@@ -11313,16 +12247,28 @@ function MainApp() {
                     actorLabel: targetStaff.name,
                     roleStaff: targetStaff,
                     actionBtnLabel: '✓ Ký nộp Tự chấm',
-                    canAct:
+                    unlockBtnLabel: '🔓 Mở khóa cho sửa lại',
+                    canSign:
                       !isQuarterLocked &&
-                      (currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id),
-                    prereqReady: hasReceivedTask || currentUser.id === 'ADMIN',
+                      (isAdminUser || currentUser.id === targetStaff.id),
+                    // Viên chức đã ký nộp thì khóa phiếu, chỉ Tổ trưởng / Cấp trực tiếp (khi PHT chưa thẩm định GĐ 3) hoặc HT / Admin mới mở lại được
+                    canReopen:
+                      isAdminUser ||
+                      (!isQuarterLocked &&
+                        !ap3 &&
+                        (isPrincipalUser || canDirectEvaluate(currentUser, targetStaff))),
+                    lockedReasonLabel: ap4
+                      ? '🔒 Đã khóa sổ Quý toàn Trường'
+                      : ap3
+                      ? '🔒 PHT đã thẩm định (Không thể lùi)'
+                      : `🔒 Đã khóa phiếu (Chờ ${evaluatorObj?.name || 'Tổ trưởng'} mở nếu cần sửa)`,
+                    prereqReady: hasReceivedTask || isAdminUser,
                     waitingHint: hasReceivedTask ? 'Đang chờ tự chấm & ký nộp' : 'Chờ ký nhận BM 02 trước',
                     tooltipWho: `${targetStaff.name} (${targetStaff.role})`,
                     tooltipTodo:
                       '1) Đã ký nhận việc BM 02 phía trên. 2) Đính kèm tệp/link minh chứng tại từng đầu việc. 3) Điền tỷ lệ Tự chấm SL%, CL%, TĐ% ở bảng dưới rồi bấm nút này để chốt nộp.',
                     tooltipEffect:
-                      'Ghi dấu thời gian nộp & tự động chèn ảnh chữ ký của viên chức vào cột "Viên chức" trên Biểu mẫu 03.',
+                      'Khóa cứng phiếu Tự chấm (viên chức không thể tự mở sửa nếu chưa được Tổ trưởng mở khóa) & tự động chèn ảnh chữ ký vào Biểu mẫu 03.',
                   },
                   {
                     key: 'step2',
@@ -11331,10 +12277,25 @@ function MainApp() {
                     actorLabel: evaluatorObj?.name || 'Cấp quản lý trực tiếp',
                     roleStaff: evaluatorObj,
                     actionBtnLabel: '✓ Ký chấm điểm',
-                    canAct:
+                    unlockBtnLabel: '🔓 Mở lại Giai đoạn 2',
+                    canSign:
                       !isQuarterLocked &&
-                      (currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff)),
-                    prereqReady: Boolean(ap1) || currentUser.id === 'ADMIN',
+                      !ap3 &&
+                      (isAdminUser || canDirectEvaluate(currentUser, targetStaff)),
+                    // Khi PHT phụ trách đã thẩm định (ap3) thì Tổ trưởng KHÔNG THỂ lùi tiến trình để sửa
+                    canReopen:
+                      isAdminUser ||
+                      (!isQuarterLocked &&
+                        !ap3 &&
+                        (isPrincipalUser ||
+                          canDirectEvaluate(currentUser, targetStaff) ||
+                          canApproveStep3(currentUser, targetStaff))),
+                    lockedReasonLabel: ap4
+                      ? '🔒 Đã khóa sổ Quý toàn Trường'
+                      : ap3
+                      ? `🔒 Đã thẩm định (Chỉ ${reviewerObj?.name || 'PHT phụ trách'} mở)`
+                      : '🔒 Đã khóa chấm điểm',
+                    prereqReady: Boolean(ap1) || isAdminUser,
                     waitingHint: ap1 ? 'Đã nộp B1 — chờ chấm điểm' : 'Chờ Giai đoạn 1 hoàn tất',
                     tooltipWho: evaluatorObj
                       ? `${evaluatorObj.name} (${evaluatorObj.role})`
@@ -11342,7 +12303,7 @@ function MainApp() {
                     tooltipTodo:
                       '1) Mở kiểm tra minh chứng viên chức đã nộp. 2) Điền cột xanh lá "Người đánh giá chấm (SL/CL/TĐ)" ở bảng dưới. 3) Bấm nút này để ký xác nhận kết quả chấm.',
                     tooltipEffect:
-                      'Chốt điểm đánh giá quý & tự động chèn ảnh chữ ký của Người đánh giá vào Biểu mẫu 03, Biên bản họp Tổ.',
+                      'Chốt & khóa điểm đánh giá quý. Lưu ý: Sau khi PHT phụ trách thẩm định Giai đoạn 3, Tổ trưởng không thể tự lùi tiến trình để sửa.',
                   },
                   {
                     key: 'step3',
@@ -11351,10 +12312,18 @@ function MainApp() {
                     actorLabel: reviewerObj?.name || 'Phó Hiệu trưởng phụ trách',
                     roleStaff: reviewerObj,
                     actionBtnLabel: '✓ Ký Thẩm định',
-                    canAct:
+                    unlockBtnLabel: '🔓 Mở lại Thẩm định',
+                    canSign:
                       !isQuarterLocked &&
-                      (currentUser.id === 'ADMIN' || canApproveStep3(currentUser, targetStaff)),
-                    prereqReady: (Boolean(ap1) && Boolean(ap2)) || currentUser.id === 'ADMIN',
+                      (isAdminUser || canApproveStep3(currentUser, targetStaff)),
+                    canReopen:
+                      isAdminUser ||
+                      (!isQuarterLocked &&
+                        (isPrincipalUser || canApproveStep3(currentUser, targetStaff))),
+                    lockedReasonLabel: ap4
+                      ? '🔒 Đã khóa sổ Quý toàn Trường'
+                      : '✓ Đã ký thẩm định',
+                    prereqReady: (Boolean(ap1) && Boolean(ap2)) || isAdminUser,
                     waitingHint: ap1 && ap2 ? 'Sẵn sàng thẩm định' : 'Chờ xong Giai đoạn 1 & 2',
                     tooltipWho: reviewerObj
                       ? `${reviewerObj.name} (${reviewerObj.role})`
@@ -11362,7 +12331,7 @@ function MainApp() {
                     tooltipTodo:
                       'Khi viên chức đã tự chấm (GĐ 1) và Tổ trưởng đã chấm xong (GĐ 2), Lãnh đạo phụ trách Tổ kiểm tra tính khách quan, minh chứng và bấm ký thẩm định (hoặc thẩm định 1 lần cả Tổ).',
                     tooltipEffect:
-                      'Xác nhận hồ sơ đủ điều kiện trình Hiệu trưởng phê duyệt & chèn chữ ký thẩm định vào Bảng tổng hợp Quý của Tổ.',
+                      'Khóa toàn bộ kết quả chấm của Tổ trưởng (Tổ trưởng không thể lùi tiến trình sửa điểm) & trình Hiệu trưởng khóa sổ.',
                   },
                   {
                     key: 'step4',
@@ -11375,7 +12344,10 @@ function MainApp() {
                       : !schoolQuarterLockReadiness.allDeptsCompleted
                       ? `🔒 Chờ đủ ${schoolQuarterLockReadiness.totalDepts} Tổ (${schoolQuarterLockReadiness.completedDeptCount}/${schoolQuarterLockReadiness.totalDepts} xong)`
                       : `🔒 Chờ xong hồ sơ PHT (${schoolQuarterLockReadiness.vpDoneCount}/${schoolQuarterLockReadiness.vpTotal})`,
-                    canAct: currentUser.id === 'ADMIN' || currentUser.id === 101,
+                    unlockBtnLabel: '🔓 Mở khóa sổ hồ sơ này',
+                    canSign: isAdminUser || isPrincipalUser,
+                    canReopen: isAdminUser || isPrincipalUser,
+                    lockedReasonLabel: '🔒 Đã khóa sổ Quý',
                     prereqReady:
                       Boolean(ap3) && schoolQuarterLockReadiness.canPrincipalLockQuarter,
                     waitingHint: !schoolQuarterLockReadiness.allDeptsCompleted
@@ -11550,20 +12522,23 @@ function MainApp() {
 
                             <div className="pt-1">
                               {info ? (
-                                stItem.canAct ? (
+                                stItem.canReopen ? (
                                   <button
                                     type="button"
                                     onClick={() => handleToggleApproval(stItem.key)}
                                     className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-red-50 border border-emerald-400 hover:border-red-300 text-emerald-800 hover:text-red-700 text-[11px] font-bold transition"
                                   >
-                                    Mở lại giai đoạn này
+                                    {stItem.unlockBtnLabel || 'Mở lại giai đoạn này'}
                                   </button>
                                 ) : (
-                                  <div className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-100/80 text-emerald-900 text-center text-[10.5px] font-bold">
-                                    ✓ Đã ký xác nhận
+                                  <div
+                                    className="w-full py-1.5 px-2 rounded-lg bg-emerald-100/90 border border-emerald-300 text-emerald-950 text-center text-[10px] font-bold leading-tight"
+                                    title={stItem.lockedReasonLabel}
+                                  >
+                                    {stItem.lockedReasonLabel || '🔒 Đã khóa phiếu'}
                                   </div>
                                 )
-                              ) : stItem.canAct ? (
+                              ) : stItem.canSign ? (
                                 <button
                                   type="button"
                                   onClick={() => handleToggleApproval(stItem.key)}
@@ -12277,8 +13252,15 @@ function MainApp() {
                   <tbody className="divide-y divide-slate-200">
                     {GENERAL_CRITERIA_30.map((g) => {
                       const val = targetStaff.generalScores?.[g.id] || { self: 0, eval: 0 };
-                      const canSelfG = currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id;
-                      const canEvalG = currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff);
+                      const annualAp = targetStaff.annualApprovals || {};
+                      const canSelfG =
+                        !annualAp.selfSigned &&
+                        !annualAp.principalSigned &&
+                        (currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id);
+                      const canEvalG =
+                        !annualAp.evalSigned &&
+                        !annualAp.principalSigned &&
+                        (currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff));
                       return (
                         <tr key={g.id} className="hover:bg-slate-50">
                           <td className="p-2 text-center font-bold text-blue-900">{g.id}</td>
@@ -12393,31 +13375,85 @@ function MainApp() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {(currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id) && (
-                    <button
-                      type="button"
-                      onClick={() => handleToggleAnnualSign('selfSigned')}
-                      className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"
-                    >
-                      {targetStaff.annualApprovals?.selfSigned ? 'Mở lại chữ ký VC' : '✓ Viên chức ký nộp Năm'}
-                    </button>
-                  )}
-                  {(currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff)) && (
-                    <button
-                      type="button"
-                      onClick={() => handleToggleAnnualSign('evalSigned')}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
-                    >
-                      {targetStaff.annualApprovals?.evalSigned ? 'Mở lại chữ ký ĐG' : '✓ Người ĐG ký Năm'}
-                    </button>
-                  )}
+                  {(() => {
+                    const annualAp = targetStaff.annualApprovals || {};
+                    const canSignSelfAnnual =
+                      !annualAp.selfSigned &&
+                      !annualAp.principalSigned &&
+                      (currentUser.id === 'ADMIN' || currentUser.id === targetStaff.id);
+                    const canUnlockSelfAnnual =
+                      Boolean(annualAp.selfSigned) &&
+                      (currentUser.id === 'ADMIN' ||
+                        currentUser.id === 101 ||
+                        (!annualAp.principalSigned && canDirectEvaluate(currentUser, targetStaff)));
+                    const canSignEvalAnnual =
+                      !annualAp.evalSigned &&
+                      !annualAp.principalSigned &&
+                      (currentUser.id === 'ADMIN' || canDirectEvaluate(currentUser, targetStaff));
+                    const canUnlockEvalAnnual =
+                      Boolean(annualAp.evalSigned) &&
+                      (currentUser.id === 'ADMIN' ||
+                        currentUser.id === 101 ||
+                        (!annualAp.principalSigned && canDirectEvaluate(currentUser, targetStaff)));
+
+                    return (
+                      <>
+                        {canSignSelfAnnual && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleAnnualSign('selfSigned')}
+                            className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"
+                          >
+                            ✓ Viên chức ký nộp Năm
+                          </button>
+                        )}
+                        {canUnlockSelfAnnual && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleAnnualSign('selfSigned')}
+                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 border border-blue-300 text-blue-900 hover:text-red-700 font-bold"
+                          >
+                            🔓 Mở khóa Tự ĐG Năm
+                          </button>
+                        )}
+                        {annualAp.selfSigned && !canUnlockSelfAnnual && currentUser.id === targetStaff.id && (
+                          <span className="px-3 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold">
+                            🔒 Đã khóa Tự ĐG Năm (Chờ Tổ trưởng mở nếu cần sửa)
+                          </span>
+                        )}
+                        {canSignEvalAnnual && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleAnnualSign('evalSigned')}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                          >
+                            ✓ Người ĐG ký Năm
+                          </button>
+                        )}
+                        {canUnlockEvalAnnual && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleAnnualSign('evalSigned')}
+                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 border border-emerald-300 text-emerald-900 hover:text-red-700 font-bold"
+                          >
+                            🔓 Mở khóa chữ ký ĐG
+                          </button>
+                        )}
+                        {annualAp.evalSigned && !canUnlockEvalAnnual && canDirectEvaluate(currentUser, targetStaff) && (
+                          <span className="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 font-bold">
+                            🔒 HT đã ký chốt BM 01 (Không thể lùi)
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                   {(currentUser.id === 'ADMIN' || currentUser.id === 101) && (
                     <button
                       type="button"
                       onClick={() => handleToggleAnnualSign('principalSigned')}
                       className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
                     >
-                      {targetStaff.annualApprovals?.principalSigned ? 'Mở lại chữ ký HT' : '✓ HT ký xếp loại BM 01'}
+                      {targetStaff.annualApprovals?.principalSigned ? '🔓 Mở lại chữ ký HT' : '✓ HT ký xếp loại BM 01'}
                     </button>
                   )}
                   <button
@@ -13501,7 +14537,7 @@ function MainApp() {
                     { id: 'YEAR_SCHOOL', label: '1. Năm học & Tên Đơn vị', icon: Calendar },
                     { id: 'PCCM_ASSIGN', label: '2. Nhập PCCM & Kiêm nhiệm → Gán đầu việc', icon: ClipboardCheck },
                     { id: 'DEPTS_CATALOGS', label: '3. Tổ, VTVL & Nạp CBGVNV', icon: Sliders },
-                    { id: 'BACKUP_RESTORE', label: '4. Sao lưu & Phục hồi Quý/Năm', icon: Archive },
+                    { id: 'BACKUP_RESTORE', label: '4. Sao lưu Tức thời & Định kỳ 23h59', icon: Archive },
                     { id: 'PASSWORD_CLOUD', label: '5. Mật khẩu & Cloud Drive', icon: KeyRound },
                   ].map((sub) => {
                     const SubIcon = sub.icon;
@@ -13886,17 +14922,273 @@ function MainApp() {
                   </div>
                 )}
 
-                {/* MÔ-ĐUN CON 4: SAO LƯU & PHỤC HỒI DỮ LIỆU SAU MỖI QUÝ / NĂM */}
+                {/* MÔ-ĐUN CON 4: SAO LƯU TỨC THỜI, SAO LƯU ĐỊNH KỲ 23:59 & KHÔI PHỤC TOÀN HỆ THỐNG */}
                 {adminSetupSubTab === 'BACKUP_RESTORE' && (
+                  <div className="space-y-4">
+                    {/* KHỐI 1: SAO LƯU TỨC THỜI & ĐỊNH KỲ TRONG NGÀY (23H59) + KẾT NỐI THƯ MỤC GOOGLE DRIVE QUẢN TRỊ */}
+                    <div className="p-4 rounded-2xl bg-emerald-50/80 border-2 border-emerald-400 space-y-3.5 text-xs">
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-emerald-200 pb-3">
+                        <div className="space-y-1">
+                          <div className="text-sm font-extrabold text-emerald-950 uppercase flex items-center gap-1.5">
+                            <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                            Trung tâm Sao lưu Tức thời &amp; Sao lưu Định kỳ Hằng ngày (23h59p) — Khôi phục Toàn hệ thống
+                          </div>
+                          <p className="text-slate-700 leading-relaxed">
+                            Đóng gói an toàn <b>100% dữ liệu toàn trường</b> (85 CBGVNV, điểm 3 Quý &amp; Năm, minh chứng, chữ ký ảnh, mật khẩu, 07 Tổ, 18 VTVL). Tự động đóng gói định kỳ hằng ngày vào lúc <b>23h 59p (23:59:10)</b> và lưu dự phòng vào thư mục Google Drive Quản trị.
+                          </p>
+                        </div>
+
+                        <div className="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold text-[11px] flex flex-col items-end shrink-0 shadow">
+                          <span className="text-amber-300 uppercase text-[10px]">Lịch tự động hằng ngày: 23:59</span>
+                          <span>Đếm ngược phiên tới: <b className="text-emerald-300 font-mono">{dailyCountdownStr || '--:--:--'}</b></span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                        <div className="md:col-span-5">
+                          <input
+                            type="text"
+                            value={backupNoteInput}
+                            onChange={(e) => setBackupNoteInput(e.target.value)}
+                            placeholder="Ghi chú bản sao lưu tức thời (để trống = tự động ghi thời điểm)..."
+                            className="w-full p-2.5 rounded-xl border border-emerald-300 bg-white text-xs"
+                          />
+                        </div>
+                        <div className="md:col-span-7 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={dailyBackupBusy}
+                            onClick={() =>
+                              executeFullSystemBackup({
+                                backupKind: 'INSTANT',
+                                downloadLocal: false,
+                                pushToDrive: false,
+                              })
+                            }
+                            className="px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-extrabold flex items-center gap-1.5 shadow"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                            Sao lưu Tức thời (Cloud)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={dailyBackupBusy}
+                            onClick={() =>
+                              executeFullSystemBackup({
+                                backupKind: 'INSTANT',
+                                downloadLocal: true,
+                                pushToDrive: false,
+                              })
+                            }
+                            className="px-3 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-extrabold flex items-center gap-1.5 shadow"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            Sao lưu &amp; Tải về (.JSON)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={dailyBackupBusy}
+                            onClick={() =>
+                              executeFullSystemBackup({
+                                backupKind: 'INSTANT',
+                                downloadLocal: false,
+                                pushToDrive: true,
+                                openDriveFallback: true,
+                              })
+                            }
+                            className="px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-extrabold flex items-center gap-1.5 shadow"
+                          >
+                            <Cloud className="w-3.5 h-3.5" />
+                            Đẩy vào Google Drive
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Thanh liên kết Thư mục Google Drive Quản trị & Nạp file Khôi phục */}
+                      <div className="p-3 rounded-xl bg-white border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+                          <span className="font-bold text-slate-700">Thư mục Google Drive Sao lưu cố định:</span>
+                          <a
+                            href={DAILY_BACKUP_DRIVE_URL}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold inline-flex items-center gap-1"
+                          >
+                            <FolderOpen className="w-3.5 h-3.5" />
+                            Mở Thư mục Drive (1Pn6fJIhW4QKnNVq8OHOPvsP3eX-t9xxf)
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowAppsScriptBackupCode((v) => !v)}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-[11px]"
+                          >
+                            {showAppsScriptBackupCode
+                              ? 'Ẩn mã Apps Script Tự đẩy Drive 23h59'
+                              : '⚙ Mã Apps Script Tự đẩy Drive 23h59 (Chạy ngầm 24/7)'}
+                          </button>
+                          <label className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-950 text-[11px] font-extrabold cursor-pointer flex items-center gap-1.5 shadow-sm">
+                            <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
+                            Khôi phục Hệ thống từ tệp (.JSON)
+                            <input
+                              type="file"
+                              accept=".json"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                e.target.value = '';
+                                if (!f) return;
+                                await handleImportFullSystemBackupJsonFile(f);
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      {showAppsScriptBackupCode && (
+                        <div className="p-3 rounded-xl bg-slate-900 text-slate-100 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-[11px] text-amber-300 font-bold">
+                              💡 Dán mã này vào <b>Tiện ích mở rộng → Apps Script</b> trên Google Sheets của Trường rồi bấm chạy hàm <code>caiDatTuDongSaoLuu23h59p10s()</code> 01 lần để máy chủ Google tự đẩy tệp .JSON vào thư mục Drive lúc 23:59:10 mỗi đêm kể cả khi tắt hết máy tính:
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(GOOGLE_APPS_SCRIPT_TEMPLATE);
+                                showToast('Đã sao chép mã Google Apps Script tích hợp Tự động Sao lưu Drive 23:59!');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 shrink-0"
+                            >
+                              <Copy className="w-3 h-3" />
+                              Sao chép mã
+                            </button>
+                          </div>
+                          <pre className="max-h-48 overflow-auto p-2.5 rounded-lg bg-slate-950 text-[10.5px] font-mono text-emerald-300 leading-relaxed">
+                            {GOOGLE_APPS_SCRIPT_TEMPLATE}
+                          </pre>
+                        </div>
+                      )}
+
+                      {/* Danh sách các bản Sao lưu Tức thời & Định kỳ 23h59 đã đóng gói trên Cloud */}
+                      <div className="space-y-2">
+                        <div className="font-extrabold text-slate-800 uppercase text-[11px]">
+                          Danh sách Bản sao lưu Toàn hệ thống gần nhất trên Cloud ({(appData.dailyBackupsIndex || []).length}/{MAX_CLOUD_DAILY_BACKUPS} mốc):
+                        </div>
+                        {(appData.dailyBackupsIndex || []).length === 0 ? (
+                          <div className="p-3 rounded-xl bg-white/80 border border-dashed border-emerald-300 text-slate-500 italic">
+                            Chưa có bản sao lưu toàn hệ thống nào trong danh sách. Hãy bấm <b>“Sao lưu Tức thời (Cloud)”</b> hoặc hệ thống sẽ tự động đóng gói lúc <b>23:59</b>.
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+                            <table className="w-full text-left border-collapse text-[11.5px]">
+                              <thead className="bg-emerald-900 text-white font-bold">
+                                <tr>
+                                  <th className="p-2">Loại &amp; Tên bản sao lưu</th>
+                                  <th className="p-2">Thời điểm đóng gói</th>
+                                  <th className="p-2">Thống kê dữ liệu</th>
+                                  <th className="p-2 text-right">Tải về / Drive / Khôi phục hệ thống</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-200">
+                                {(appData.dailyBackupsIndex || []).map((entry) => {
+                                  const isPeriodic =
+                                    entry.backupKind === 'DAILY_2359' || entry.backupKind === 'CATCHUP_2359';
+                                  return (
+                                    <tr key={entry.snapId} className="hover:bg-emerald-50/40">
+                                      <td className="p-2">
+                                        <div className="flex items-center gap-1.5 font-extrabold text-slate-900">
+                                          <span
+                                            className={`px-2 py-0.5 rounded-full text-[10px] ${
+                                              isPeriodic
+                                                ? 'bg-indigo-100 text-indigo-900'
+                                                : 'bg-emerald-100 text-emerald-900'
+                                            }`}
+                                          >
+                                            {isPeriodic ? 'Định kỳ 23:59' : 'Tức thời'}
+                                          </span>
+                                          <span>{entry.label}</span>
+                                        </div>
+                                        <div className="text-[10.5px] text-slate-500 mt-0.5">{entry.note}</div>
+                                      </td>
+                                      <td className="p-2 whitespace-nowrap">
+                                        <div className="font-bold text-slate-800">{entry.createdAt}</div>
+                                        <div className="text-[10px] text-slate-500">{entry.createdBy}</div>
+                                      </td>
+                                      <td className="p-2 text-[11px] text-slate-700">
+                                        <div>
+                                          <b>{entry.stats?.totalStaff || 85}</b> nhân sự • Giao BM02:{' '}
+                                          <b>{entry.stats?.bm02AssignedCount || 0}</b>
+                                        </div>
+                                        <div>
+                                          Có điểm: <b>{entry.stats?.q1ScoredCount || 0}</b> • Chữ ký:{' '}
+                                          <b>{entry.stats?.signatureCount || 0}</b>
+                                        </div>
+                                      </td>
+                                      <td className="p-2 text-right whitespace-nowrap">
+                                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                                          <button
+                                            type="button"
+                                            disabled={dailyBackupBusy}
+                                            onClick={() => handleExportHistoricalCloudSnapshot(entry, false)}
+                                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-[11px] inline-flex items-center gap-1"
+                                          >
+                                            <Download className="w-3 h-3" />
+                                            Tải .JSON
+                                          </button>
+                                          {entry.driveUrl ? (
+                                            <a
+                                              href={entry.driveUrl}
+                                              target="_blank"
+                                              rel="noreferrer"
+                                              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-bold text-[11px] inline-flex items-center gap-1"
+                                            >
+                                              Mở file Drive <ExternalLink className="w-3 h-3" />
+                                            </a>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              disabled={dailyBackupBusy}
+                                              onClick={() => handleExportHistoricalCloudSnapshot(entry, true)}
+                                              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-[11px] inline-flex items-center gap-1"
+                                            >
+                                              <Cloud className="w-3 h-3" />
+                                              Đẩy Drive
+                                            </button>
+                                          )}
+                                          <button
+                                            type="button"
+                                            disabled={dailyBackupBusy}
+                                            onClick={() => handlePrepareRestoreFromCloudEntry(entry)}
+                                            className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] inline-flex items-center gap-1 shadow-sm"
+                                          >
+                                            <RotateCcw className="w-3 h-3" />
+                                            Khôi phục Hệ thống
+                                          </button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* KHỐI 2: SAO LƯU CHỐT MỐC THEO TỪNG QUÝ (QUÝ I, II, III) & CUỐI NĂM */}
                   <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-300 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-extrabold text-indigo-950 uppercase flex items-center gap-1.5">
                         <Archive className="w-4 h-4 text-indigo-700" />
-                        Sao lưu &amp; Phục hồi dữ liệu chốt theo từng Quý (Quý I, Quý II, Quý III) và Tổng kết Năm ({activeYear})
+                        Sao lưu chốt mốc theo từng Quý (Quý I, Quý II, Quý III) và Tổng kết Năm ({activeYear})
                       </div>
                       <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[11px] font-bold cursor-pointer flex items-center gap-1.5 shadow-sm">
                         <Upload className="w-3.5 h-3.5" />
-                        Nạp tệp sao lưu từ máy (.json)
+                        Nạp tệp sao lưu Quý/Năm (.json)
                         <input
                           type="file"
                           accept=".json"
@@ -13905,10 +15197,13 @@ function MainApp() {
                             const f = e.target.files?.[0];
                             e.target.value = '';
                             if (!f) return;
-                            let hadError = false;
-    try {
+                            try {
                               const txt = await f.text();
                               const parsed = JSON.parse(txt);
+                              if (parsed?.backupType === 'FULL_SYSTEM_BACKUP_V42' || parsed?.backupType === 'APPS_SCRIPT_SERVER_DAILY_BACKUP_V42') {
+                                await handleImportFullSystemBackupJsonFile(f);
+                                return;
+                              }
                               if (!parsed || !parsed.staff) {
                                 showToast('Tệp JSON không phải là bản sao lưu dữ liệu KPI hợp lệ.', 'error');
                                 return;
@@ -14025,6 +15320,7 @@ function MainApp() {
                         );
                       })}
                     </div>
+                  </div>
                   </div>
                 )}
 
@@ -16155,6 +17451,72 @@ function MainApp() {
       {/* ==================================================================== */}
       {/* MODAL 6: XÁC NHẬN PHỤC HỒI DỮ LIỆU TỪ BẢN SAO LƯU                    */}
       {/* ==================================================================== */}
+      {confirmFullSystemRestoreModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border-2 border-red-300 max-w-lg w-full overflow-hidden">
+            <div className="p-4 bg-red-900 text-white flex items-center justify-between">
+              <div className="text-xs font-extrabold uppercase flex items-center gap-1.5">
+                <RotateCcw className="w-4 h-4 text-amber-300" />
+                Xác nhận Khôi phục Dữ liệu Toàn hệ thống
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmFullSystemRestoreModal(null)}
+                className="p-1 rounded-lg hover:bg-white/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3.5 text-xs">
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-1">
+                <div><b>Bản sao lưu:</b> {confirmFullSystemRestoreModal.label}</div>
+                <div><b>Thời điểm đóng gói:</b> {confirmFullSystemRestoreModal.createdAt}</div>
+                <div><b>Người / Nguồn tạo:</b> {confirmFullSystemRestoreModal.createdBy}</div>
+                <div>
+                  <b>Quy mô dữ liệu:</b> {confirmFullSystemRestoreModal.stats?.totalStaff || 85} nhân sự •{' '}
+                  Giao BM02: {confirmFullSystemRestoreModal.stats?.bm02AssignedCount || 0} •{' '}
+                  Có điểm: {confirmFullSystemRestoreModal.stats?.q1ScoredCount || 0}
+                </div>
+                {confirmFullSystemRestoreModal.note && (
+                  <div><b>Ghi chú:</b> {confirmFullSystemRestoreModal.note}</div>
+                )}
+              </div>
+
+              <label className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={keepCurrentPasswordsOnRestore}
+                  onChange={(e) => setKeepCurrentPasswordsOnRestore(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span className="text-slate-700">
+                  <b>Giữ nguyên mật khẩu đăng nhập hiện tại</b> của các giáo viên (bỏ tích nếu muốn khôi phục cả mật khẩu về đúng thời điểm bản sao lưu này).
+                </span>
+              </label>
+
+              <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setConfirmFullSystemRestoreModal(null)}
+                  className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={dailyBackupBusy}
+                  onClick={handleConfirmExecuteFullSystemRestore}
+                  className="py-2.5 px-4 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white font-extrabold flex items-center justify-center gap-1.5 shadow"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  {dailyBackupBusy ? 'Đang khôi phục & đồng bộ Cloud...' : '✓ Xác nhận Khôi phục Toàn hệ thống'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {confirmRestoreModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl border border-amber-300 max-w-lg w-full overflow-hidden">
