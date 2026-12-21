@@ -551,7 +551,8 @@ function doGet(e) {
     const key = rows[i][0];
     const rawJson = rows[i][3];
     if (key && rawJson) {
-      try { records[key] = JSON.parse(rawJson); } catch (err) {}
+      let hadError = false;
+    try { records[key] = JSON.parse(rawJson); } catch (err) {}
     }
   }
   return ContentService.createTextOutput(JSON.stringify({ ok: true, records: records }))
@@ -2436,7 +2437,8 @@ const decodeSmartText = (bytes) => {
     const charsetMatch = utf8Text.match(/charset\s*=\s*["']?([a-zA-Z0-9_-]+)/i);
     const declared = charsetMatch?.[1]?.toLowerCase();
     for (const enc of [declared, 'windows-1258', 'windows-1252'].filter(Boolean)) {
-      try {
+      let hadError = false;
+    try {
         return new TextDecoder(enc).decode(bytes);
       } catch {
         // bỏ qua encoding không hỗ trợ
@@ -2501,7 +2503,8 @@ const decodeMhtmlIfNeeded = (rawText) => {
           if (/Content-Transfer-Encoding\s*:\s*quoted-printable/i.test(headers)) {
             decodedBody = decodeQuotedPrintableUtf8(body, charset);
           } else if (/Content-Transfer-Encoding\s*:\s*base64/i.test(headers)) {
-            try {
+            let hadError = false;
+    try {
               const bin = atob(body.replace(/\s+/g, ''));
               const arr = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
               decodedBody = new TextDecoder(charset).decode(arr);
@@ -2883,6 +2886,7 @@ const extractRowsFromBinaryDocBuffer = (arrayBuffer) => {
   // Dò chính xác vị trí kết thúc dòng bảng (TTP - sprmPFTtp 0x2417 / 0x244B) từ PlcfBtePapx để ô trống không làm đứt dòng
   const ttpFcLimSet = new Set();
   if (tableEntry && wordStream.length >= 0x010a) {
+    let hadError = false;
     try {
       const tableStreamForPapx = readEntryStream(tableEntry);
       const fcPlcfBtePapx = wView.getUint32(0x0102, true);
@@ -3258,7 +3262,8 @@ const extractTableRowsFromFile = async (file) => {
     bytes[3] === 0xe0
   ) {
     if (lowerName.endsWith('.doc')) {
-      try {
+      let hadError = false;
+    try {
         const docRows = extractRowsFromBinaryDocBuffer(buffer);
         if (docRows.length > 0) {
           return {
@@ -3271,6 +3276,7 @@ const extractTableRowsFromFile = async (file) => {
       }
     }
 
+    let hadError = false;
     try {
       const xlsRows = extractRowsViaSheetJS(buffer);
       if (xlsRows.length > 0) {
@@ -3316,6 +3322,7 @@ const extractTableRowsFromFile = async (file) => {
       rawDecoded.match(/<link[^>]+id=["']?shLink["']?[^>]+href=["']([^"']+)["']/i) ||
       rawDecoded.match(/src=["']([^"']*sheet0*1\.htm[^"']*)["']/i);
     let sheetRelPath = linkMatch?.[1] || `${String(file.name || '').replace(/\.[^.]+$/, '')}_files/sheet001.htm`;
+    let hadError = false;
     try {
       sheetRelPath = decodeURIComponent(sheetRelPath);
     } catch {
@@ -3337,6 +3344,7 @@ const extractTableRowsFromFile = async (file) => {
       lowerName.endsWith('.xls') ||
       lowerName.endsWith('.ods'))
   ) {
+    let hadError = false;
     try {
       const sheetRows = extractRowsViaSheetJS(buffer);
       const validSheetRows = sheetRows.filter((r) => !isExcelTabstripArtifactRow(r));
@@ -3406,6 +3414,7 @@ class AppErrorBoundary extends React.Component {
 // ============================================================================
 function MainApp() {
   const [appData, setAppData] = useState(() => {
+    let hadError = false;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) return normalizeAppData(JSON.parse(saved));
@@ -3416,6 +3425,7 @@ function MainApp() {
   });
 
   useEffect(() => {
+    let hadError = false;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
     } catch {
@@ -4614,7 +4624,8 @@ function MainApp() {
         if (typeof part !== 'string') return undefined;
         joined += part;
       }
-      try {
+      let hadError = false;
+    try {
         return JSON.parse(joined);
       } catch {
         return undefined;
@@ -4652,9 +4663,11 @@ function MainApp() {
       const st = dataObj.staff[idKey];
       if (!st) return;
       const {
+        password = '',
         signatureDataUrl = '',
         signatureUpdatedAt = '',
         _updatedAtMs = 0,
+        _pwUpdatedAtMs = 0,
         _sigUpdatedAtMs = 0,
         ...staffCore
       } = st;
@@ -4664,6 +4677,14 @@ function MainApp() {
       payloads[sKey] = {
         ...staffCore,
         _updatedAtMs: dirtyTimestampsRef.current[sKey] || Number(_updatedAtMs) || Date.now(),
+      };
+
+      const pwKey = `v42_pw_${st.id}`;
+      const pwCore = { password: password || '' };
+      fingerprints[pwKey] = JSON.stringify(pwCore);
+      payloads[pwKey] = {
+        ...pwCore,
+        _pwUpdatedAtMs: dirtyTimestampsRef.current[pwKey] || Number(_pwUpdatedAtMs) || Date.now(),
       };
 
       const sigKey = `v42_sig_${st.id}`;
@@ -4705,7 +4726,8 @@ function MainApp() {
       // 1. Đọc lớp nền từ bản lưu v40 (nếu có) để bảo toàn 100% dữ liệu giáo viên đã nhập trước đó
       const manifest = recs.v40_manifest;
       if (manifest && Number(manifest.chunkCount) > 0) {
-        try {
+        let hadError = false;
+    try {
           let joined = '';
           let okChunks = true;
           for (let i = 0; i < Number(manifest.chunkCount); i++) {
@@ -4727,10 +4749,13 @@ function MainApp() {
       // 2. Kiểm tra các bản ghi phân mảnh độc lập v42_*
       const allKeys = Object.keys(recs);
       const staffKeys = allKeys.filter((k) => /^v42_staff_\d+$/.test(k));
+      const pwKeys = allKeys.filter((k) => /^v42_pw_\d+$/.test(k));
       const sigKeys = allKeys.filter((k) => /^v42_sig_\d+$/.test(k));
       const orgKeys = allKeys.filter((k) => /^v42_org_[A-Za-z0-9_]+$/.test(k) && !k.includes('__p'));
       const metaObj = unpackGranularRecord(recs, 'v42_meta');
-      const hasV42 = Boolean(metaObj || staffKeys.length > 0 || sigKeys.length > 0 || orgKeys.length > 0);
+      const hasV42 = Boolean(
+        metaObj || staffKeys.length > 0 || pwKeys.length > 0 || sigKeys.length > 0 || orgKeys.length > 0
+      );
 
       if (!baseData && !hasV42) {
         return { found: false, legacySheetReady: true, recordCount: allKeys.length, hasV42: false };
@@ -4759,13 +4784,27 @@ function MainApp() {
       staffKeys.forEach((sk) => {
         const stObj = unpackGranularRecord(recs, sk);
         if (stObj && stObj.id != null) {
+          const prevPw = assembled.staff[stObj.id]?.password || '';
           const prevSig = assembled.staff[stObj.id]?.signatureDataUrl || '';
           const prevSigAt = assembled.staff[stObj.id]?.signatureUpdatedAt || '';
           assembled.staff[stObj.id] = {
             ...(assembled.staff[stObj.id] || {}),
             ...stObj,
+            password: stObj.password !== undefined ? stObj.password : prevPw,
             signatureDataUrl: stObj.signatureDataUrl || prevSig,
             signatureUpdatedAt: stObj.signatureUpdatedAt || prevSigAt,
+          };
+        }
+      });
+
+      pwKeys.forEach((pk) => {
+        const staffIdStr = pk.replace('v42_pw_', '');
+        const pwObj = unpackGranularRecord(recs, pk);
+        if (pwObj && assembled.staff[staffIdStr]) {
+          assembled.staff[staffIdStr] = {
+            ...assembled.staff[staffIdStr],
+            password: pwObj.password || '',
+            _pwUpdatedAtMs: Number(pwObj._pwUpdatedAtMs) || 0,
           };
         }
       });
@@ -4840,6 +4879,7 @@ function MainApp() {
       const lSt = localData?.staff?.[idKey];
       if (!lSt) return;
       const sKey = `v42_staff_${cSt.id}`;
+      const pwKey = `v42_pw_${cSt.id}`;
       const sigKey = `v42_sig_${cSt.id}`;
 
       let chosenCore = cSt;
@@ -4943,8 +4983,27 @@ function MainApp() {
         rescuedKeys.add(sigKey);
       }
 
+      // Gộp mật khẩu cá nhân độc lập (không bao giờ bị ảnh hưởng khi Tổ trưởng đang chấm điểm cùng lúc)
+      let finalPw = cSt.password || '';
+      let pwTs = Number(cSt._pwUpdatedAtMs) || Number(cSt._updatedAtMs) || 0;
+      const lPwTs = Number(lSt._pwUpdatedAtMs) || 0;
+      if (dirtySet.has(pwKey)) {
+        finalPw = lSt.password || '';
+        pwTs = lPwTs || Date.now();
+      } else if (lPwTs > pwTs) {
+        finalPw = lSt.password || '';
+        pwTs = lPwTs;
+        rescuedKeys.add(pwKey);
+      } else if (!finalPw && lSt.password && pwTs === 0) {
+        finalPw = lSt.password;
+        pwTs = Date.now();
+        rescuedKeys.add(pwKey);
+      }
+
       mergedStaff[idKey] = {
         ...chosenCore,
+        password: finalPw,
+        _pwUpdatedAtMs: pwTs,
         signatureDataUrl: sigUrl,
         signatureUpdatedAt: sigAt,
         _sigUpdatedAtMs: sigTs,
@@ -5010,6 +5069,7 @@ function MainApp() {
 
     isFlushingCloudRef.current = true;
     setAutoSyncState('saving');
+    let hadError = false;
     try {
       const { fingerprints, payloads } = extractGranularEntities(liveData);
       const batchRecords = {};
@@ -5064,6 +5124,7 @@ function MainApp() {
       }
       return true;
     } catch (err) {
+      hadError = true;
       setAutoSyncState('error');
       setCloudStatus({
         ok: false,
@@ -5076,12 +5137,13 @@ function MainApp() {
       return false;
     } finally {
       isFlushingCloudRef.current = false;
-      // Nếu vẫn còn thay đổi mới phát sinh trong lúc đang gửi thì hẹn gửi tiếp ngay
+      // Nếu vẫn còn thay đổi hoặc vừa nghẽn hàng đợi LockService (nhiều người bấm cùng 1 giây), tự động thử lại có độ trễ ngẫu nhiên (jitter)
       if (pendingDirtyKeysRef.current.size > 0) {
         if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+        const retryDelay = hadError ? 2500 + Math.floor(Math.random() * 2500) : 650;
         flushTimerRef.current = setTimeout(() => {
           flushDirtyToCloud();
-        }, 700);
+        }, retryDelay);
       }
     }
   };
@@ -5107,6 +5169,7 @@ function MainApp() {
 
     if (!silent) setCloudLoading(true);
     if (autoSyncState === 'idle') setAutoSyncState('pulling');
+    let hadError = false;
     try {
       const sep = url.includes('?') ? '&' : '?';
       const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`, {
@@ -5134,7 +5197,9 @@ function MainApp() {
         // Nếu bảng Google Sheets chưa được tách sang v42_* đầy đủ thì khởi tạo hạt nhân v42_* từ dữ liệu gộp an toàn
         if (!parsed.fullySeededV42) {
           const allEntityKeys = Object.keys(extractGranularEntities(mergedData).payloads).filter(
-            (k) => !k.startsWith('v42_sig_') || Boolean(mergedData.staff[k.replace('v42_sig_', '')]?.signatureDataUrl)
+            (k) =>
+              (!k.startsWith('v42_sig_') || Boolean(mergedData.staff[k.replace('v42_sig_', '')]?.signatureDataUrl)) &&
+              (!k.startsWith('v42_pw_') || Boolean(mergedData.staff[k.replace('v42_pw_', '')]?.password))
           );
           allEntityKeys.forEach((k) => pendingDirtyKeysRef.current.add(k));
         }
@@ -5296,6 +5361,7 @@ function MainApp() {
       return;
     }
     setCloudLoading(true);
+    let hadError = false;
     try {
       const sep = url.includes('?') ? '&' : '?';
       const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`, {
@@ -5348,6 +5414,7 @@ function MainApp() {
       return;
     }
     setCloudLoading(true);
+    let hadError = false;
     try {
       // Nếu chưa tải Cloud lần nào thì tải và gộp an toàn trước để tuyệt đối không ghi đè dữ liệu người khác
       if (!isCloudHydratedRef.current) {
@@ -5375,6 +5442,7 @@ function MainApp() {
   };
 
   const handleExplicitSave = (contextLabel, alsoPushCloud = true) => {
+    let hadError = false;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(latestAppDataRef.current));
       const nowStr = new Date().toLocaleTimeString('vi-VN');
@@ -8640,7 +8708,8 @@ function MainApp() {
     // Nếu trang vừa mở và còn đang tải dữ liệu Cloud (mật khẩu mới từ máy khác), chờ hoàn tất để kiểm tra chính xác 100%
     if (!isCloudHydratedRef.current && initialPullPromiseRef.current) {
       setLoginCheckingCloud(true);
-      try {
+      let hadError = false;
+    try {
         await Promise.race([
           initialPullPromiseRef.current,
           new Promise((resolve) => setTimeout(resolve, 5500)),
@@ -13563,7 +13632,8 @@ function MainApp() {
                             const f = e.target.files?.[0];
                             e.target.value = '';
                             if (!f) return;
-                            try {
+                            let hadError = false;
+    try {
                               const txt = await f.text();
                               const parsed = JSON.parse(txt);
                               if (!parsed || !parsed.staff) {
@@ -13761,6 +13831,7 @@ function MainApp() {
                                   [st.id]: {
                                     ...prev.staff[st.id],
                                     password: nextPw,
+                                    _pwUpdatedAtMs: Date.now(),
                                     _updatedAtMs: Date.now(),
                                   },
                                 },
@@ -14193,6 +14264,7 @@ function MainApp() {
                                             [s.id]: {
                                               ...prev.staff[s.id],
                                               password: '',
+                                              _pwUpdatedAtMs: Date.now(),
                                               _updatedAtMs: Date.now(),
                                             },
                                           },
@@ -14437,6 +14509,7 @@ function MainApp() {
                                         [m.id]: {
                                           ...prev.staff[m.id],
                                           password: '',
+                                          _pwUpdatedAtMs: Date.now(),
                                           _updatedAtMs: Date.now(),
                                         },
                                       },
@@ -14681,7 +14754,8 @@ function MainApp() {
                       const f = e.target.files?.[0];
                       e.target.value = '';
                       if (!f) return;
-                      try {
+                      let hadError = false;
+    try {
                         const { rows, previewText } = await extractTableRowsFromFile(f);
                         setVnEduPasteText(previewText);
                         parseVnEduStaffRows(rows);
@@ -14860,7 +14934,8 @@ function MainApp() {
                           return;
                         }
                         setUploadingDrive(true);
-                        try {
+                        let hadError = false;
+    try {
                           const base64Data = await new Promise((resolve, reject) => {
                             const reader = new FileReader();
                             reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
@@ -14870,7 +14945,8 @@ function MainApp() {
 
                           let driveUrl = '';
                           if (isValidCloudUrl(appData.cloudUrl)) {
-                            try {
+                            let hadError = false;
+    try {
                               const deptName = activeDepartments.find((d) => d.id === targetStaff.dept)?.name || targetStaff.dept;
                               const res = await fetch(appData.cloudUrl.trim(), {
                                 method: 'POST',
@@ -15104,7 +15180,8 @@ function MainApp() {
                     let collectedPreview = [];
                     let lastErr = null;
                     for (const f of files) {
-                      try {
+                      let hadError = false;
+    try {
                         const { rows, previewText } = await extractTableRowsFromFile(f);
                         if (rows.length > 0) {
                           collectedRows = collectedRows.concat(rows);
@@ -15515,7 +15592,8 @@ function MainApp() {
                   e.target.value = '';
                   if (!f) return;
                   setBm07ImportError('');
-                  try {
+                  let hadError = false;
+    try {
                     const { rows, previewText } = await extractTableRowsFromFile(f);
                     setBm07PasteText(previewText);
                     parseBM07FromRows(rows);
@@ -15598,7 +15676,8 @@ function MainApp() {
                   e.target.value = '';
                   if (!f) return;
                   setTc06ImportError('');
-                  try {
+                  let hadError = false;
+    try {
                     const { rows, previewText } = await extractTableRowsFromFile(f);
                     setTc06PasteText(previewText);
                     parseTC06FromRows(rows);
@@ -15780,6 +15859,7 @@ function MainApp() {
                         [currentUser.id]: {
                           ...prev.staff[currentUser.id],
                           password: newTrim === '123456' ? '' : newTrim,
+                          _pwUpdatedAtMs: Date.now(),
                           _updatedAtMs: Date.now(),
                         },
                       },
@@ -15893,7 +15973,8 @@ function MainApp() {
                   const f = e.target.files?.[0];
                   e.target.value = '';
                   if (!f) return;
-                  try {
+                  let hadError = false;
+    try {
                     const { rows, previewText } = await extractTableRowsFromFile(f);
                     setStaffPasteText(previewText);
                     parseStaffImportRows(rows);
@@ -15966,7 +16047,8 @@ function MainApp() {
                   const f = e.target.files?.[0];
                   e.target.value = '';
                   if (!f) return;
-                  try {
+                  let hadError = false;
+    try {
                     const { rows, previewText } = await extractTableRowsFromFile(f);
                     setCatalogPasteText(previewText);
                     parseCatalogImportRows(rows);
@@ -16349,7 +16431,8 @@ function MainApp() {
                   const f = e.target.files?.[0];
                   e.target.value = '';
                   if (!f) return;
-                  try {
+                  let hadError = false;
+    try {
                     const { rows, previewText } = await extractTableRowsFromFile(f);
                     setPccmBatchText(previewText);
                     parsePccmBatchRows(rows);
