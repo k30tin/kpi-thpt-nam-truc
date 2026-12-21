@@ -195,6 +195,49 @@ function NamTrucSchoolLogo({ className = 'w-16 h-16' }) {
 // 1. CẤU HÌNH HỆ THỐNG & HẰNG SỐ TRƯỜNG THPT NAM TRỰC (NĂM HỌC 2026 - 2027)
 // ============================================================================
 const STORAGE_KEY = 'THPT_NAM_TRUC_KPI_DATA_MULTI_YEAR_v40';
+const SESSION_UI_STORAGE_KEY = 'THPT_NAM_TRUC_ACTIVE_SESSION_UI_v1';
+const SESSION_TTL_MS = 12 * 3600 * 1000; // Duy trì phiên làm việc 12 giờ (kể cả F5 hoặc mở lại tab; xóa ngay khi bấm Thoát)
+
+const readSavedUiSession = () => {
+  try {
+    const rawSession = sessionStorage.getItem(SESSION_UI_STORAGE_KEY);
+    if (rawSession) {
+      const parsed = JSON.parse(rawSession);
+      if (parsed && parsed.currentUserId != null) return parsed;
+    }
+  } catch {
+    // ignore sessionStorage error
+  }
+  try {
+    const rawLocal = localStorage.getItem(SESSION_UI_STORAGE_KEY);
+    if (rawLocal) {
+      const parsed = JSON.parse(rawLocal);
+      if (
+        parsed &&
+        parsed.currentUserId != null &&
+        Date.now() - (Number(parsed.savedAtMs) || 0) < SESSION_TTL_MS
+      ) {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore localStorage error
+  }
+  return null;
+};
+
+const clearSavedUiSession = () => {
+  try {
+    sessionStorage.removeItem(SESSION_UI_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    localStorage.removeItem(SESSION_UI_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+};
 const DEFAULT_CLOUD_URL =
   'https://script.google.com/macros/s/AKfycbxfBqD0ki3X19YJO4lzpy8_oYMtxsYijbyYD0Dl6PwQYeBWMsGX64ZAA6ukKkub1MPV/exec';
 const DEFAULT_SCHOOL_CONFIG = {
@@ -3509,22 +3552,38 @@ function MainApp() {
     }
   }, [appData]);
 
+  // Khôi phục phiên đăng nhập & đúng màn hình đang làm việc khi người dùng bấm F5 / Tải lại trang
+  const initialUiSession = useMemo(() => readSavedUiSession(), []);
+
   // Trạng thái đăng nhập
-  const [currentUserId, setCurrentUserId] = useState(null);
-  const [loginDept, setLoginDept] = useState('BGH_ADMIN');
-  const [loginStaffId, setLoginStaffId] = useState('101');
+  const [currentUserId, setCurrentUserId] = useState(() => {
+    const savedId = initialUiSession?.currentUserId;
+    if (savedId === 'ADMIN') return 'ADMIN';
+    if (savedId != null && savedId !== '') return Number(savedId) || null;
+    return null;
+  });
+  const [loginDept, setLoginDept] = useState(() => initialUiSession?.loginDept || 'BGH_ADMIN');
+  const [loginStaffId, setLoginStaffId] = useState(() => initialUiSession?.loginStaffId || '101');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [loginCheckingCloud, setLoginCheckingCloud] = useState(false);
 
   // Điều hướng 7 Phân hệ
-  const [activeTab, setActiveTab] = useState('overview');
-  const [selectedDeptFilter, setSelectedDeptFilter] = useState('ALL');
-  const [selectedStaffId, setSelectedStaffId] = useState(1);
-  const [selectedQuarter, setSelectedQuarter] = useState('Q1');
-  const [selectedOrgId, setSelectedOrgId] = useState('TOAN_TIN');
-  const [orgSubTab, setOrgSubTab] = useState('TC06');
+  const [activeTab, setActiveTab] = useState(() => initialUiSession?.activeTab || 'overview');
+  const [selectedDeptFilter, setSelectedDeptFilter] = useState(
+    () => initialUiSession?.selectedDeptFilter || 'ALL'
+  );
+  const [selectedStaffId, setSelectedStaffId] = useState(
+    () => Number(initialUiSession?.selectedStaffId) || 1
+  );
+  const [selectedQuarter, setSelectedQuarter] = useState(
+    () => initialUiSession?.selectedQuarter || 'Q1'
+  );
+  const [selectedOrgId, setSelectedOrgId] = useState(
+    () => initialUiSession?.selectedOrgId || 'TOAN_TIN'
+  );
+  const [orgSubTab, setOrgSubTab] = useState(() => initialUiSession?.orgSubTab || 'TC06');
 
   // Thông báo Toast, Trạng thái Lưu & Modals
   const [toast, setToast] = useState(null);
@@ -3612,7 +3671,48 @@ function MainApp() {
   const [logKeyword, setLogKeyword] = useState('');
 
   // State cho Mô-đun Khai báo Năm học, Đơn vị, Tổ, VTVL & Nạp CBGVNV (Admin)
-  const [adminSetupSubTab, setAdminSetupSubTab] = useState('YEAR_SCHOOL');
+  const [adminSetupSubTab, setAdminSetupSubTab] = useState(
+    () => initialUiSession?.adminSetupSubTab || 'YEAR_SCHOOL'
+  );
+
+  // Tự động lưu vị trí màn hình đang làm việc để bấm F5 tải lại dữ liệu Cloud mới mà không bị văng ra trang đăng nhập
+  useEffect(() => {
+    if (currentUserId == null) return;
+    const snapUi = JSON.stringify({
+      currentUserId,
+      loginDept,
+      loginStaffId,
+      activeTab,
+      selectedDeptFilter,
+      selectedStaffId,
+      selectedQuarter,
+      selectedOrgId,
+      orgSubTab,
+      adminSetupSubTab,
+      savedAtMs: Date.now(),
+    });
+    try {
+      sessionStorage.setItem(SESSION_UI_STORAGE_KEY, snapUi);
+    } catch {
+      // ignore
+    }
+    try {
+      localStorage.setItem(SESSION_UI_STORAGE_KEY, snapUi);
+    } catch {
+      // ignore
+    }
+  }, [
+    currentUserId,
+    loginDept,
+    loginStaffId,
+    activeTab,
+    selectedDeptFilter,
+    selectedStaffId,
+    selectedQuarter,
+    selectedOrgId,
+    orgSubTab,
+    adminSetupSubTab,
+  ]);
   const [newYearInput, setNewYearInput] = useState('2027 - 2028');
   const [inheritNewYearStaff, setInheritNewYearStaff] = useState(true);
   const [newDeptForm, setNewDeptForm] = useState({ id: '', name: '', headId: '', phtId: '' });
@@ -11480,6 +11580,7 @@ function MainApp() {
                 if (pendingDirtyKeysRef.current.size > 0) {
                   await flushDirtyToCloud();
                 }
+                clearSavedUiSession();
                 setLoginPassword('');
                 setShowLoginPw(false);
                 setCurrentUserId(null);
