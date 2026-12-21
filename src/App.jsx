@@ -35,6 +35,8 @@ import {
   CopyPlus,
   PenTool,
   Info,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 // ============================================================================
@@ -1728,10 +1730,15 @@ const normalizeAppData = (raw) => {
       mergedStaff[staffBase.id] = {
         ...staffBase,
         isParty: Boolean(staffBase.isParty),
-        password: typeof saved.password === 'string' ? saved.password : '',
+        password:
+          typeof saved.password === 'string' && saved.password.trim() !== '123456'
+            ? saved.password.trim()
+            : '',
         signatureDataUrl:
           typeof saved.signatureDataUrl === 'string' ? saved.signatureDataUrl : '',
         signatureUpdatedAt: saved.signatureUpdatedAt || '',
+        _updatedAtMs: Number(saved._updatedAtMs) || 0,
+        _sigUpdatedAtMs: Number(saved._sigUpdatedAtMs) || 0,
         annualApprovals: {
           selfSigned: saved.annualApprovals?.selfSigned || null,
           evalSigned: saved.annualApprovals?.evalSigned || null,
@@ -1757,6 +1764,7 @@ const normalizeAppData = (raw) => {
       mergedOrgs[d.id] = {
         ...defOrg,
         ...raw.orgEvaluations[d.id],
+        _updatedAtMs: Number(raw.orgEvaluations[d.id]._updatedAtMs) || 0,
         scores: {
           ...defOrg.scores,
           ...(raw.orgEvaluations[d.id].scores || {}),
@@ -3419,8 +3427,10 @@ function MainApp() {
   const [currentUserId, setCurrentUserId] = useState(null);
   const [loginDept, setLoginDept] = useState('BGH_ADMIN');
   const [loginStaffId, setLoginStaffId] = useState('101');
-  const [loginPassword, setLoginPassword] = useState('123456');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginCheckingCloud, setLoginCheckingCloud] = useState(false);
 
   // Điều hướng 7 Phân hệ
   const [activeTab, setActiveTab] = useState('overview');
@@ -3473,6 +3483,8 @@ function MainApp() {
 
   const [changePwModal, setChangePwModal] = useState(false);
   const [pwForm, setPwForm] = useState({ oldPw: '', newPw: '', confirmPw: '' });
+  const [showChangePw, setShowChangePw] = useState(false);
+  const [autoSyncState, setAutoSyncState] = useState('idle'); // 'idle' | 'pulling' | 'saving' | 'synced' | 'error'
 
   // Trạng thái Chữ ký ảnh cá nhân & Tooltip hướng dẫn 4 giai đoạn phê duyệt
   const [signatureModal, setSignatureModal] = useState(null);
@@ -4552,28 +4564,725 @@ function MainApp() {
     );
   };
 
+  // ==========================================================================
+  // ĐỘNG CƠ ĐỒNG BỘ ĐÁM MÂY THEO TỪNG CÁ NHÂN / TỪNG TỔ (V42 GRANULAR AUTO-SYNC)
+  // - Không ghi đè chéo dữ liệu 85 người khi nhiều giáo viên làm việc cùng lúc
+  // - Tự động tải từ Cloud ngay khi mở trang (kể cả ở màn hình Đăng nhập)
+  // - Tự động đẩy lên Cloud ngay sau khi Đổi MK, Giao/Nhận việc, Chấm điểm, Ký duyệt
+  // ==========================================================================
+  const latestAppDataRef = useRef(appData);
+  latestAppDataRef.current = appData;
+  const currentUserRef = useRef(null);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  });
+
+  const isCloudHydratedRef = useRef(false);
+  const initialPullPromiseRef = useRef(null);
+  const syncedFingerprintsRef = useRef(null);
+  const pendingDirtyKeysRef = useRef(new Set());
+  const dirtyTimestampsRef = useRef({});
+  const flushTimerRef = useRef(null);
+  const immediateFlushRequestedRef = useRef(false);
+  const isFlushingCloudRef = useRef(false);
+  const lastPullAtMsRef = useRef(0);
+
+  const packGranularRecord = (outRecords, baseKey, objVal) => {
+    const rawStr = JSON.stringify(objVal);
+    if (rawStr.length <= 34000) {
+      outRecords[baseKey] = objVal;
+      return;
+    }
+    const sliceLen = 22000;
+    const parts = [];
+    for (let i = 0; i < rawStr.length; i += sliceLen) {
+      parts.push(rawStr.slice(i, i + sliceLen));
+    }
+    outRecords[baseKey] = { __v42Split: parts.length };
+    parts.forEach((chunk, idx) => {
+      outRecords[`${baseKey}__p${idx}`] = chunk;
+    });
+  };
+
+  const unpackGranularRecord = (records, baseKey) => {
+    if (!records || !(baseKey in records)) return undefined;
+    const val = records[baseKey];
+    if (val && typeof val === 'object' && Number(val.__v42Split) > 0) {
+      let joined = '';
+      for (let i = 0; i < Number(val.__v42Split); i++) {
+        const part = records[`${baseKey}__p${i}`];
+        if (typeof part !== 'string') return undefined;
+        joined += part;
+      }
+      try {
+        return JSON.parse(joined);
+      } catch {
+        return undefined;
+      }
+    }
+    return val;
+  };
+
+  const extractGranularEntities = (dataObj) => {
+    const fingerprints = {};
+    const payloads = {};
+    if (!dataObj) return { fingerprints, payloads };
+
+    const metaCore = {
+      version: 42,
+      partyRegistryVersion: dataObj.partyRegistryVersion || PARTY_REGISTRY_VERSION,
+      vpCatalogVersion: dataObj.vpCatalogVersion || VP_CATALOG_VERSION,
+      pccmVersion: dataObj.pccmVersion || PCCM_VERSION,
+      schoolExcellent25: Boolean(dataObj.schoolExcellent25),
+      driveRootFolderId: dataObj.driveRootFolderId || '',
+      schoolConfig: dataObj.schoolConfig || DEFAULT_SCHOOL_CONFIG,
+      departments: dataObj.departments || DEPARTMENTS,
+    };
+    fingerprints.v42_meta = JSON.stringify(metaCore);
+    payloads.v42_meta = {
+      ...metaCore,
+      _updatedAtMs: dirtyTimestampsRef.current.v42_meta || Number(dataObj._metaUpdatedAtMs) || Date.now(),
+    };
+
+    const cats = dataObj.catalogs || POSITION_CATALOGS;
+    fingerprints.v42_catalogs = JSON.stringify(cats);
+    payloads.v42_catalogs = cats;
+
+    Object.keys(dataObj.staff || {}).forEach((idKey) => {
+      const st = dataObj.staff[idKey];
+      if (!st) return;
+      const {
+        signatureDataUrl = '',
+        signatureUpdatedAt = '',
+        _updatedAtMs = 0,
+        _sigUpdatedAtMs = 0,
+        ...staffCore
+      } = st;
+
+      const sKey = `v42_staff_${st.id}`;
+      fingerprints[sKey] = JSON.stringify(staffCore);
+      payloads[sKey] = {
+        ...staffCore,
+        _updatedAtMs: dirtyTimestampsRef.current[sKey] || Number(_updatedAtMs) || Date.now(),
+      };
+
+      const sigKey = `v42_sig_${st.id}`;
+      const sigCore = {
+        signatureDataUrl: signatureDataUrl || '',
+        signatureUpdatedAt: signatureUpdatedAt || '',
+      };
+      fingerprints[sigKey] = JSON.stringify(sigCore);
+      payloads[sigKey] = {
+        ...sigCore,
+        _sigUpdatedAtMs: dirtyTimestampsRef.current[sigKey] || Number(_sigUpdatedAtMs) || Date.now(),
+      };
+    });
+
+    Object.keys(dataObj.orgEvaluations || {}).forEach((deptId) => {
+      const org = dataObj.orgEvaluations[deptId];
+      if (!org) return;
+      const { _updatedAtMs = 0, ...orgCore } = org;
+      const oKey = `v42_org_${deptId}`;
+      fingerprints[oKey] = JSON.stringify(orgCore);
+      payloads[oKey] = {
+        ...orgCore,
+        _updatedAtMs: dirtyTimestampsRef.current[oKey] || Number(_updatedAtMs) || Date.now(),
+      };
+    });
+
+    return { fingerprints, payloads };
+  };
+
   const reassembleCloudData = (json) => {
-    if (!json || !json.ok) return { found: false, data: null };
+    if (!json || !json.ok) return { found: false, data: null, hasV42: false };
     if (json.data && typeof json.data === 'object') {
-      return { found: true, data: json.data };
+      return { found: true, data: json.data, hasV42: false };
     }
     if (json.records && typeof json.records === 'object') {
-      const manifest = json.records.v40_manifest;
+      const recs = json.records;
+      let baseData = null;
+
+      // 1. Đọc lớp nền từ bản lưu v40 (nếu có) để bảo toàn 100% dữ liệu giáo viên đã nhập trước đó
+      const manifest = recs.v40_manifest;
       if (manifest && Number(manifest.chunkCount) > 0) {
-        let joined = '';
-        for (let i = 0; i < Number(manifest.chunkCount); i++) {
-          const part = json.records[`v40_chunk_${i}`];
-          if (typeof part !== 'string') {
-            throw new Error(`Thiếu mảnh dữ liệu Cloud v40_chunk_${i}`);
+        try {
+          let joined = '';
+          let okChunks = true;
+          for (let i = 0; i < Number(manifest.chunkCount); i++) {
+            const part = recs[`v40_chunk_${i}`];
+            if (typeof part !== 'string') {
+              okChunks = false;
+              break;
+            }
+            joined += part;
           }
-          joined += part;
+          if (okChunks && joined) {
+            baseData = JSON.parse(joined);
+          }
+        } catch {
+          baseData = null;
         }
-        return { found: true, data: JSON.parse(joined) };
       }
-      return { found: false, legacySheetReady: true, recordCount: Object.keys(json.records).length };
+
+      // 2. Kiểm tra các bản ghi phân mảnh độc lập v42_*
+      const allKeys = Object.keys(recs);
+      const staffKeys = allKeys.filter((k) => /^v42_staff_\d+$/.test(k));
+      const sigKeys = allKeys.filter((k) => /^v42_sig_\d+$/.test(k));
+      const orgKeys = allKeys.filter((k) => /^v42_org_[A-Za-z0-9_]+$/.test(k) && !k.includes('__p'));
+      const metaObj = unpackGranularRecord(recs, 'v42_meta');
+      const hasV42 = Boolean(metaObj || staffKeys.length > 0 || sigKeys.length > 0 || orgKeys.length > 0);
+
+      if (!baseData && !hasV42) {
+        return { found: false, legacySheetReady: true, recordCount: allKeys.length, hasV42: false };
+      }
+
+      const assembled = baseData ? { ...baseData } : createInitialData();
+      assembled.staff = { ...(assembled.staff || {}) };
+      assembled.orgEvaluations = { ...(assembled.orgEvaluations || {}) };
+
+      if (metaObj && typeof metaObj === 'object') {
+        if (metaObj.schoolConfig) assembled.schoolConfig = metaObj.schoolConfig;
+        if (Array.isArray(metaObj.departments)) assembled.departments = metaObj.departments;
+        if ('schoolExcellent25' in metaObj) assembled.schoolExcellent25 = Boolean(metaObj.schoolExcellent25);
+        if ('driveRootFolderId' in metaObj) assembled.driveRootFolderId = metaObj.driveRootFolderId || '';
+        if (metaObj.partyRegistryVersion) assembled.partyRegistryVersion = metaObj.partyRegistryVersion;
+        if (metaObj.vpCatalogVersion) assembled.vpCatalogVersion = metaObj.vpCatalogVersion;
+        if (metaObj.pccmVersion) assembled.pccmVersion = metaObj.pccmVersion;
+        assembled._metaUpdatedAtMs = Number(metaObj._updatedAtMs) || 0;
+      }
+
+      const catsObj = unpackGranularRecord(recs, 'v42_catalogs');
+      if (Array.isArray(catsObj) && catsObj.length > 0) {
+        assembled.catalogs = catsObj;
+      }
+
+      staffKeys.forEach((sk) => {
+        const stObj = unpackGranularRecord(recs, sk);
+        if (stObj && stObj.id != null) {
+          const prevSig = assembled.staff[stObj.id]?.signatureDataUrl || '';
+          const prevSigAt = assembled.staff[stObj.id]?.signatureUpdatedAt || '';
+          assembled.staff[stObj.id] = {
+            ...(assembled.staff[stObj.id] || {}),
+            ...stObj,
+            signatureDataUrl: stObj.signatureDataUrl || prevSig,
+            signatureUpdatedAt: stObj.signatureUpdatedAt || prevSigAt,
+          };
+        }
+      });
+
+      sigKeys.forEach((sgk) => {
+        const staffIdStr = sgk.replace('v42_sig_', '');
+        const sigObj = unpackGranularRecord(recs, sgk);
+        if (sigObj && assembled.staff[staffIdStr]) {
+          assembled.staff[staffIdStr] = {
+            ...assembled.staff[staffIdStr],
+            signatureDataUrl: sigObj.signatureDataUrl || '',
+            signatureUpdatedAt: sigObj.signatureUpdatedAt || '',
+            _sigUpdatedAtMs: Number(sigObj._sigUpdatedAtMs) || 0,
+          };
+        }
+      });
+
+      orgKeys.forEach((ok) => {
+        const deptId = ok.replace('v42_org_', '');
+        const orgObj = unpackGranularRecord(recs, ok);
+        if (orgObj && typeof orgObj === 'object') {
+          assembled.orgEvaluations[deptId] = orgObj;
+        }
+      });
+
+      const logsObj = unpackGranularRecord(recs, 'v42_logs');
+      if (Array.isArray(logsObj) && logsObj.length > 0) {
+        const mergedLogs = [...logsObj, ...(assembled.auditLogs || [])];
+        const seenLogIds = new Set();
+        assembled.auditLogs = mergedLogs
+          .filter((lg) => {
+            if (!lg || !lg.id || seenLogIds.has(lg.id)) return false;
+            seenLogIds.add(lg.id);
+            return true;
+          })
+          .slice(0, 300);
+      }
+
+      return {
+        found: true,
+        hasV42,
+        fullySeededV42: Boolean(metaObj && staffKeys.length >= 80),
+        data: assembled,
+      };
     }
-    return { found: false, data: null };
+    return { found: false, data: null, hasV42: false };
   };
+
+  const hasTaskActivity = (t) =>
+    Boolean(
+      t &&
+        (Number(t.selfSL) > 0 ||
+          Number(t.selfCL) > 0 ||
+          Number(t.selfTD) > 0 ||
+          Number(t.evalSL) > 0 ||
+          Number(t.evalCL) > 0 ||
+          Number(t.evalTD) > 0 ||
+          t.selfSLTouched ||
+          t.evalSLTouched ||
+          String(t.evidenceNote || '').trim() ||
+          (Array.isArray(t.evidenceFiles) && t.evidenceFiles.length > 0))
+    );
+
+  // Gộp thông minh dữ liệu Cloud và Local: không làm mất thao tác đang gõ dở trên máy,
+  // đồng thời tự động cứu hộ các phiếu/mật khẩu đã làm cục bộ ở bản v40 chưa kịp đẩy lên Cloud
+  const mergeCloudAndLocalData = (localData, cloudData, dirtySet) => {
+    const rescuedKeys = new Set();
+    const mergedStaff = { ...(cloudData.staff || {}) };
+
+    Object.keys(mergedStaff).forEach((idKey) => {
+      const cSt = cloudData.staff[idKey];
+      const lSt = localData?.staff?.[idKey];
+      if (!lSt) return;
+      const sKey = `v42_staff_${cSt.id}`;
+      const sigKey = `v42_sig_${cSt.id}`;
+
+      let chosenCore = cSt;
+      const cTs = Number(cSt._updatedAtMs) || 0;
+      const lTs = Number(lSt._updatedAtMs) || 0;
+
+      if (dirtySet.has(sKey)) {
+        chosenCore = lSt;
+      } else if (cTs > 0 || lTs > 0) {
+        if (lTs > cTs) {
+          chosenCore = lSt;
+          rescuedKeys.add(sKey);
+        } else {
+          chosenCore = cSt;
+        }
+      } else {
+        // Cả 2 cùng là bản v40 cũ (chưa có _updatedAtMs) -> cứu hộ dữ liệu có thực ở Local nếu Cloud đang trống
+        let rescuedThisStaff = false;
+        let nextPw = cSt.password || '';
+        if (!nextPw && lSt.password) {
+          nextPw = lSt.password;
+          rescuedThisStaff = true;
+        }
+
+        const nextQuarters = { ...cSt.quarters };
+        ['Q1', 'Q2', 'Q3'].forEach((qk) => {
+          const cq = cSt.quarters?.[qk];
+          const lq = lSt.quarters?.[qk];
+          if (!cq || !lq) return;
+          const nextAp = { ...(cq.approvals || {}) };
+          ['assignSigned', 'receiveSigned', 'bm02PrincipalApproved', 'step1', 'step2', 'step3', 'step4'].forEach((slot) => {
+            if (!nextAp[slot] && lq.approvals?.[slot]) {
+              nextAp[slot] = lq.approvals[slot];
+              rescuedThisStaff = true;
+            }
+          });
+          const nextTasks = (cq.tasks || []).map((ct, idx) => {
+            if (hasTaskActivity(ct)) return ct;
+            const lt =
+              (lq.tasks || []).find((x) => x.id === ct.id || x.code === ct.code) || lq.tasks?.[idx];
+            if (lt && hasTaskActivity(lt)) {
+              rescuedThisStaff = true;
+              return {
+                ...ct,
+                selfSL: lt.selfSL,
+                selfCL: lt.selfCL,
+                selfTD: lt.selfTD,
+                evalSL: lt.evalSL,
+                evalCL: lt.evalCL,
+                evalTD: lt.evalTD,
+                selfSLTouched: lt.selfSLTouched,
+                selfCLTouched: lt.selfCLTouched,
+                selfTDTouched: lt.selfTDTouched,
+                evalSLTouched: lt.evalSLTouched,
+                evalCLTouched: lt.evalCLTouched,
+                evalTDTouched: lt.evalTDTouched,
+                evidenceNote: lt.evidenceNote || ct.evidenceNote,
+                evidenceFiles:
+                  Array.isArray(lt.evidenceFiles) && lt.evidenceFiles.length > 0
+                    ? lt.evidenceFiles
+                    : ct.evidenceFiles,
+              };
+            }
+            return ct;
+          });
+          nextQuarters[qk] = { ...cq, tasks: nextTasks, approvals: nextAp };
+        });
+
+        if (rescuedThisStaff) {
+          chosenCore = {
+            ...cSt,
+            password: nextPw,
+            quarters: nextQuarters,
+            _updatedAtMs: Date.now(),
+          };
+          rescuedKeys.add(sKey);
+        }
+      }
+
+      // Gộp chữ ký cá nhân độc lập
+      let sigUrl = cSt.signatureDataUrl || '';
+      let sigAt = cSt.signatureUpdatedAt || '';
+      let sigTs = Number(cSt._sigUpdatedAtMs) || 0;
+      const lSigTs = Number(lSt._sigUpdatedAtMs) || 0;
+
+      if (dirtySet.has(sigKey)) {
+        sigUrl = lSt.signatureDataUrl || '';
+        sigAt = lSt.signatureUpdatedAt || '';
+        sigTs = lSigTs || Date.now();
+      } else if (sigTs > 0 || lSigTs > 0) {
+        if (lSigTs > sigTs) {
+          sigUrl = lSt.signatureDataUrl || '';
+          sigAt = lSt.signatureUpdatedAt || '';
+          sigTs = lSigTs;
+          rescuedKeys.add(sigKey);
+        }
+      } else if (!sigUrl && lSt.signatureDataUrl) {
+        sigUrl = lSt.signatureDataUrl;
+        sigAt = lSt.signatureUpdatedAt || '';
+        sigTs = Date.now();
+        rescuedKeys.add(sigKey);
+      }
+
+      mergedStaff[idKey] = {
+        ...chosenCore,
+        signatureDataUrl: sigUrl,
+        signatureUpdatedAt: sigAt,
+        _sigUpdatedAtMs: sigTs,
+      };
+    });
+
+    const mergedOrgs = { ...(cloudData.orgEvaluations || {}) };
+    Object.keys(mergedOrgs).forEach((deptId) => {
+      const oKey = `v42_org_${deptId}`;
+      const cOrg = cloudData.orgEvaluations[deptId];
+      const lOrg = localData?.orgEvaluations?.[deptId];
+      if (!lOrg) return;
+      if (dirtySet.has(oKey)) {
+        mergedOrgs[deptId] = lOrg;
+      } else if ((Number(lOrg._updatedAtMs) || 0) > (Number(cOrg._updatedAtMs) || 0)) {
+        mergedOrgs[deptId] = lOrg;
+        rescuedKeys.add(oKey);
+      }
+    });
+
+    const useLocalMeta = dirtySet.has('v42_meta');
+    const useLocalCats = dirtySet.has('v42_catalogs');
+
+    const mergedLogs = [...(localData?.auditLogs || []), ...(cloudData.auditLogs || [])];
+    const seenIds = new Set();
+    const dedupLogs = mergedLogs
+      .filter((lg) => {
+        if (!lg || !lg.id || seenIds.has(lg.id)) return false;
+        seenIds.add(lg.id);
+        return true;
+      })
+      .slice(0, 300);
+
+    const mergedData = {
+      ...cloudData,
+      cloudUrl: localData?.cloudUrl || cloudData.cloudUrl || DEFAULT_CLOUD_URL,
+      schoolConfig: useLocalMeta ? localData.schoolConfig : cloudData.schoolConfig,
+      departments: useLocalMeta ? localData.departments : cloudData.departments,
+      schoolExcellent25: useLocalMeta ? localData.schoolExcellent25 : cloudData.schoolExcellent25,
+      driveRootFolderId: useLocalMeta ? localData.driveRootFolderId : cloudData.driveRootFolderId,
+      catalogs: useLocalCats ? localData.catalogs : cloudData.catalogs,
+      staff: mergedStaff,
+      orgEvaluations: mergedOrgs,
+      backups: localData?.backups || cloudData.backups,
+      auditLogs: dedupLogs,
+    };
+
+    return { mergedData, rescuedKeys };
+  };
+
+  const flushDirtyToCloud = async ({ forceKeys = null, showSuccessToast = false } = {}) => {
+    const liveData = latestAppDataRef.current;
+    const url = String(liveData?.cloudUrl || DEFAULT_CLOUD_URL).trim();
+    if (!isValidCloudUrl(url)) return false;
+    if (!isCloudHydratedRef.current && !forceKeys) return false;
+    if (isFlushingCloudRef.current) return false;
+
+    const keysToSend = new Set(pendingDirtyKeysRef.current);
+    if (Array.isArray(forceKeys)) {
+      forceKeys.forEach((k) => keysToSend.add(k));
+    }
+    if (keysToSend.size === 0) return true;
+
+    isFlushingCloudRef.current = true;
+    setAutoSyncState('saving');
+    try {
+      const { fingerprints, payloads } = extractGranularEntities(liveData);
+      const batchRecords = {};
+      const sentFingerprints = {};
+
+      keysToSend.forEach((k) => {
+        if (k in payloads) {
+          packGranularRecord(batchRecords, k, payloads[k]);
+          sentFingerprints[k] = fingerprints[k];
+        }
+      });
+      // Đính kèm 100 dòng nhật ký mới nhất
+      packGranularRecord(batchRecords, 'v42_logs', (liveData.auditLogs || []).slice(0, 100));
+
+      const actorName = currentUserRef.current?.name || 'Hệ thống Web';
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveBatch',
+          updated_by: actorName,
+          records: batchRecords,
+        }),
+      });
+      const json = await res.json();
+      if (!json || !json.ok) {
+        throw new Error(json?.error || 'Apps Script từ chối lưu dữ liệu');
+      }
+
+      // Đánh dấu các khóa đã đồng bộ thành công (nếu trong lúc gửi người dùng chưa gõ thêm ký tự mới)
+      const latestAfter = extractGranularEntities(latestAppDataRef.current).fingerprints;
+      if (!syncedFingerprintsRef.current) syncedFingerprintsRef.current = {};
+      Object.keys(sentFingerprints).forEach((k) => {
+        syncedFingerprintsRef.current[k] = sentFingerprints[k];
+        if (latestAfter[k] === sentFingerprints[k]) {
+          pendingDirtyKeysRef.current.delete(k);
+        }
+      });
+
+      const nowTime = new Date().toLocaleTimeString('vi-VN');
+      setIsDirty(pendingDirtyKeysRef.current.size > 0);
+      setLastSavedAt(nowTime);
+      setAutoSyncState('synced');
+      setCloudStatus({
+        ok: true,
+        message: `Đã tự động lưu Cloud lúc ${nowTime}`,
+        checkedAt: nowTime,
+      });
+      if (showSuccessToast) {
+        showToast(`Đã lưu & đồng bộ lên Google Sheets thành công lúc ${nowTime}!`);
+      }
+      return true;
+    } catch (err) {
+      setAutoSyncState('error');
+      setCloudStatus({
+        ok: false,
+        message: `Chờ mạng để tự lưu lại (${err?.message || 'Lỗi kết nối'})`,
+        checkedAt: new Date().toLocaleTimeString('vi-VN'),
+      });
+      if (showSuccessToast) {
+        showToast(`Lỗi khi đồng bộ lên Cloud (${err?.message || 'Kiểm tra kết nối mạng'}). Hệ thống sẽ tự thử lại.`, 'error');
+      }
+      return false;
+    } finally {
+      isFlushingCloudRef.current = false;
+      // Nếu vẫn còn thay đổi mới phát sinh trong lúc đang gửi thì hẹn gửi tiếp ngay
+      if (pendingDirtyKeysRef.current.size > 0) {
+        if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+        flushTimerRef.current = setTimeout(() => {
+          flushDirtyToCloud();
+        }, 700);
+      }
+    }
+  };
+
+  const requestImmediateCloudFlush = (delayMs = 60) => {
+    immediateFlushRequestedRef.current = true;
+    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+    flushTimerRef.current = setTimeout(() => {
+      immediateFlushRequestedRef.current = false;
+      flushDirtyToCloud();
+    }, delayMs);
+  };
+
+  const pullFromCloudInternal = async ({ silent = false } = {}) => {
+    const url = String(latestAppDataRef.current?.cloudUrl || DEFAULT_CLOUD_URL).trim();
+    if (!isValidCloudUrl(url)) {
+      isCloudHydratedRef.current = true;
+      if (!silent) {
+        showToast('Chưa cấu hình URL Google Apps Script hợp lệ (cần dạng https://script.google.com/macros/s/.../exec).', 'info');
+      }
+      return false;
+    }
+
+    if (!silent) setCloudLoading(true);
+    if (autoSyncState === 'idle') setAutoSyncState('pulling');
+    try {
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`, {
+        method: 'GET',
+        redirect: 'follow',
+      });
+      const json = await res.json();
+      const nowTime = new Date().toLocaleTimeString('vi-VN');
+      lastPullAtMsRef.current = Date.now();
+      const parsed = reassembleCloudData(json);
+
+      if (parsed.found && parsed.data) {
+        const normalizedCloud = normalizeAppData({ ...parsed.data, cloudUrl: url });
+        const cloudFps = extractGranularEntities(normalizedCloud).fingerprints;
+        const { mergedData, rescuedKeys } = mergeCloudAndLocalData(
+          latestAppDataRef.current,
+          normalizedCloud,
+          pendingDirtyKeysRef.current
+        );
+
+        // Đặt mốc chuẩn theo dữ liệu thực tế trên Cloud
+        syncedFingerprintsRef.current = { ...cloudFps };
+        isCloudHydratedRef.current = true;
+
+        // Nếu bảng Google Sheets chưa được tách sang v42_* đầy đủ thì khởi tạo hạt nhân v42_* từ dữ liệu gộp an toàn
+        if (!parsed.fullySeededV42) {
+          const allEntityKeys = Object.keys(extractGranularEntities(mergedData).payloads).filter(
+            (k) => !k.startsWith('v42_sig_') || Boolean(mergedData.staff[k.replace('v42_sig_', '')]?.signatureDataUrl)
+          );
+          allEntityKeys.forEach((k) => pendingDirtyKeysRef.current.add(k));
+        }
+        rescuedKeys.forEach((k) => {
+          pendingDirtyKeysRef.current.add(k);
+          dirtyTimestampsRef.current[k] = Date.now();
+        });
+
+        latestAppDataRef.current = mergedData;
+        setAppData(mergedData);
+        setLastSavedAt(nowTime);
+        setAutoSyncState('synced');
+        setCloudStatus({
+          ok: true,
+          message: `Đã đồng bộ trực tuyến lúc ${nowTime}`,
+          checkedAt: nowTime,
+        });
+
+        if (pendingDirtyKeysRef.current.size > 0) {
+          requestImmediateCloudFlush(250);
+        } else {
+          setIsDirty(false);
+        }
+
+        if (!silent) {
+          showToast('Đã tải dữ liệu mới nhất từ Google Sheets Cloud thành công!');
+        }
+        return true;
+      } else {
+        // Bảng tính mới tinh chưa có bản ghi nào -> khởi tạo từ bộ dữ liệu hiện tại
+        isCloudHydratedRef.current = true;
+        if (!syncedFingerprintsRef.current) {
+          syncedFingerprintsRef.current = {};
+        }
+        Object.keys(extractGranularEntities(latestAppDataRef.current).payloads).forEach((k) => {
+          if (!k.startsWith('v42_sig_') || Boolean(latestAppDataRef.current.staff[k.replace('v42_sig_', '')]?.signatureDataUrl)) {
+            pendingDirtyKeysRef.current.add(k);
+          }
+        });
+        requestImmediateCloudFlush(300);
+        setCloudStatus({
+          ok: true,
+          message: `Đã kết nối Cloud (khởi tạo dữ liệu lúc ${nowTime})`,
+          checkedAt: nowTime,
+        });
+        return true;
+      }
+    } catch {
+      isCloudHydratedRef.current = true;
+      setAutoSyncState('error');
+      setCloudStatus({
+        ok: false,
+        message: 'Tạm mất kết nối Cloud (đang lưu tạm trên trình duyệt)',
+        checkedAt: new Date().toLocaleTimeString('vi-VN'),
+      });
+      if (!silent) {
+        showToast('Không thể kết nối tới Google Apps Script Cloud. Vui lòng kiểm tra kết nối Internet.', 'error');
+      }
+      return false;
+    } finally {
+      if (!silent) setCloudLoading(false);
+    }
+  };
+
+  // 1. Tự động tải dữ liệu Cloud ngay khi mở trang Web (kể cả ở màn hình Đăng nhập)
+  useEffect(() => {
+    if (!syncedFingerprintsRef.current) {
+      syncedFingerprintsRef.current = extractGranularEntities(latestAppDataRef.current).fingerprints;
+    }
+    initialPullPromiseRef.current = pullFromCloudInternal({ silent: true });
+  }, []);
+
+  // 2. Tự động theo dõi mọi thay đổi của người dùng -> chỉ đánh dấu đúng hồ sơ vừa sửa & tự động lưu Cloud
+  useEffect(() => {
+    if (!syncedFingerprintsRef.current) {
+      syncedFingerprintsRef.current = extractGranularEntities(appData).fingerprints;
+      return;
+    }
+    const { fingerprints } = extractGranularEntities(appData);
+    let newlyDirtied = false;
+    const nowMs = Date.now();
+    Object.keys(fingerprints).forEach((k) => {
+      if (fingerprints[k] !== syncedFingerprintsRef.current[k]) {
+        if (!pendingDirtyKeysRef.current.has(k)) {
+          newlyDirtied = true;
+        }
+        pendingDirtyKeysRef.current.add(k);
+        dirtyTimestampsRef.current[k] = nowMs;
+      }
+    });
+
+    if (pendingDirtyKeysRef.current.size > 0 && isCloudHydratedRef.current) {
+      setIsDirty(true);
+      setAutoSyncState('saving');
+      const isUrgent = immediateFlushRequestedRef.current;
+      immediateFlushRequestedRef.current = false;
+      if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = setTimeout(
+        () => {
+          flushDirtyToCloud();
+        },
+        isUrgent ? 50 : newlyDirtied ? 800 : 600
+      );
+    }
+  }, [appData]);
+
+  // 3. Tự động cập nhật nền khi chuyển lại cửa sổ trình duyệt, có mạng trở lại, hoặc định kỳ 45 giây
+  useEffect(() => {
+    const onFocusOrOnline = () => {
+      if (pendingDirtyKeysRef.current.size > 0) {
+        requestImmediateCloudFlush(100);
+      } else if (Date.now() - lastPullAtMsRef.current > 12000 && !isFlushingCloudRef.current) {
+        pullFromCloudInternal({ silent: true });
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') onFocusOrOnline();
+    };
+    const onBeforeUnload = (e) => {
+      if (pendingDirtyKeysRef.current.size > 0 || isFlushingCloudRef.current) {
+        e.preventDefault();
+        e.returnValue = 'Hệ thống đang hoàn tất lưu dữ liệu lên Cloud (1 giây)...';
+      }
+    };
+
+    window.addEventListener('focus', onFocusOrOnline);
+    window.addEventListener('online', onFocusOrOnline);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('beforeunload', onBeforeUnload);
+
+    const intervalId = setInterval(() => {
+      if (
+        document.visibilityState === 'visible' &&
+        pendingDirtyKeysRef.current.size === 0 &&
+        !isFlushingCloudRef.current
+      ) {
+        pullFromCloudInternal({ silent: true });
+      }
+    }, 45000);
+
+    return () => {
+      window.removeEventListener('focus', onFocusOrOnline);
+      window.removeEventListener('online', onFocusOrOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      clearInterval(intervalId);
+    };
+  }, []);
 
   const handleTestCloudConnection = async () => {
     const url = String(appData.cloudUrl || '').trim();
@@ -4599,17 +5308,17 @@ function MainApp() {
       if (parsed.found) {
         setCloudStatus({
           ok: true,
-          message: `Kết nối tốt — Đã có dữ liệu KPI đồng bộ trên Google Sheets (kiểm tra lúc ${nowTime})`,
+          message: `Kết nối tốt — Đồng bộ tự động thời gian thực theo từng hồ sơ (kiểm tra lúc ${nowTime})`,
           checkedAt: nowTime,
         });
-        showToast('Kết nối Google Sheets thành công! Trên bảng tính đã có dữ liệu KPI đồng bộ.');
+        showToast('Kết nối Google Sheets Cloud hoạt động tốt! Hệ thống đang tự động lưu theo từng hồ sơ.');
       } else if (parsed.legacySheetReady || json?.ok) {
         setCloudStatus({
           ok: true,
-          message: `Kết nối Google Sheets thông suốt (chưa có bản đẩy v40 — hãy bấm "Đẩy lên Cloud" để khởi tạo)`,
+          message: `Kết nối Google Sheets thông suốt (sẵn sàng đồng bộ tự động)`,
           checkedAt: nowTime,
         });
-        showToast('Kết nối Google Sheets thông suốt! Hãy bấm "Đẩy lên Cloud" lần đầu để lưu bộ dữ liệu hiện tại lên bảng tính.');
+        showToast('Kết nối Google Sheets thông suốt!');
       } else {
         throw new Error(json?.error || 'Phản hồi không hợp lệ');
       }
@@ -4627,52 +5336,7 @@ function MainApp() {
   };
 
   const handlePullFromCloud = async () => {
-    const url = String(appData.cloudUrl || '').trim();
-    if (!isValidCloudUrl(url)) {
-      showToast('Chưa cấu hình URL Google Apps Script hợp lệ (cần dạng https://script.google.com/macros/s/.../exec).', 'info');
-      return;
-    }
-    setCloudLoading(true);
-    try {
-      const sep = url.includes('?') ? '&' : '?';
-      const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`, {
-        method: 'GET',
-        redirect: 'follow',
-      });
-      const json = await res.json();
-      const nowTime = new Date().toLocaleTimeString('vi-VN');
-      const parsed = reassembleCloudData(json);
-      if (parsed.found && parsed.data) {
-        setAppData(normalizeAppData({ ...parsed.data, cloudUrl: url }));
-        setIsDirty(false);
-        setLastSavedAt(nowTime);
-        setCloudStatus({
-          ok: true,
-          message: `Đã tải từ Google Sheets lúc ${nowTime}`,
-          checkedAt: nowTime,
-        });
-        appendLog(currentUser, 'Tải dữ liệu đồng bộ từ Google Sheets Cloud về máy');
-        showToast('Đã tải dữ liệu mới nhất từ Google Sheets Cloud thành công!');
-      } else if (parsed.legacySheetReady || json?.ok) {
-        setCloudStatus({
-          ok: true,
-          message: `Kết nối Google Sheets tốt (chờ bấm "Đẩy lên Cloud" lần đầu)`,
-          checkedAt: nowTime,
-        });
-        showToast('Kết nối Google Sheets đã sẵn sàng! Trên bảng tính chưa có bản lưu v40 — hãy bấm "Đẩy lên Cloud" để khởi tạo.', 'info');
-      } else {
-        showToast('Trên Cloud chưa có dữ liệu lưu trữ hoặc phản hồi trống.', 'info');
-      }
-    } catch {
-      setCloudStatus({
-        ok: false,
-        message: 'Lỗi kết nối khi tải từ Google Sheets Cloud',
-        checkedAt: new Date().toLocaleTimeString('vi-VN'),
-      });
-      showToast('Không thể kết nối tới Google Apps Script Cloud.', 'error');
-    } finally {
-      setCloudLoading(false);
-    }
+    await pullFromCloudInternal({ silent: false });
   };
 
   const handlePushToCloud = async () => {
@@ -4685,77 +5349,41 @@ function MainApp() {
     }
     setCloudLoading(true);
     try {
-      // Đóng gói dữ liệu hoạt động (tách backups dung lượng lớn để đồng bộ nhanh & không vượt giới hạn ô Google Sheets)
-      const syncPayload = {
-        ...appData,
-        cloudUrl: url,
-        backups: { Q1: null, Q2: null, Q3: null, YEAR: null },
-        auditLogs: (appData.auditLogs || []).slice(0, 250),
-      };
-      const rawJson = JSON.stringify(syncPayload);
-      const chunkSize = 35000;
-      const chunkRecords = {};
-      let chunkCount = 0;
-      for (let i = 0; i < rawJson.length; i += chunkSize) {
-        chunkRecords[`v40_chunk_${chunkCount}`] = rawJson.slice(i, i + chunkSize);
-        chunkCount++;
+      // Nếu chưa tải Cloud lần nào thì tải và gộp an toàn trước để tuyệt đối không ghi đè dữ liệu người khác
+      if (!isCloudHydratedRef.current) {
+        await pullFromCloudInternal({ silent: true });
       }
-      chunkRecords.v40_manifest = {
-        version: 40,
-        chunkCount,
-        totalChars: rawJson.length,
-        updatedAt: new Date().toLocaleString('vi-VN'),
-        updatedBy: currentUser?.name || 'Admin',
-        activeYear: appData.schoolConfig?.activeYear || '2026 - 2027',
-      };
-
-      const res = await fetch(url, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'saveBatch',
-          updated_by: currentUser?.name || 'Admin',
-          records: chunkRecords,
-          payload: syncPayload,
-        }),
-      });
-      const json = await res.json();
-      if (!json || !json.ok) {
-        throw new Error(json?.error || 'Apps Script từ chối lưu dữ liệu');
+      const forceList = [];
+      if (pendingDirtyKeysRef.current.size === 0) {
+        // Chỉ đẩy hồ sơ đang chọn & hồ sơ người đăng nhập thay vì ghi đè cả 85 người
+        if (currentUser && currentUser.id !== 'ADMIN') {
+          forceList.push(`v42_staff_${currentUser.id}`);
+          if (currentUser.signatureDataUrl) forceList.push(`v42_sig_${currentUser.id}`);
+        }
+        if (selectedStaffId && appData.staff?.[selectedStaffId]) {
+          forceList.push(`v42_staff_${selectedStaffId}`);
+        }
+        if (selectedOrgId && appData.orgEvaluations?.[selectedOrgId]) {
+          forceList.push(`v42_org_${selectedOrgId}`);
+        }
+        forceList.push('v42_meta');
       }
-      const nowTime = new Date().toLocaleTimeString('vi-VN');
-      setIsDirty(false);
-      setLastSavedAt(nowTime);
-      setCloudStatus({
-        ok: true,
-        message: `Đã đồng bộ lên Google Sheets lúc ${nowTime} (${chunkCount} gói dữ liệu)`,
-        checkedAt: nowTime,
-      });
-      appendLog(currentUser, `Đẩy dữ liệu 84 CBGVNV & 07 Tổ lên Google Sheets Cloud (${chunkCount} gói)`);
-      showToast(`Đã lưu & đồng bộ dữ liệu lên Google Sheets thành công lúc ${nowTime}!`);
-    } catch (err) {
-      setCloudStatus({
-        ok: false,
-        message: `Lỗi đẩy dữ liệu lên Cloud: ${err?.message || 'Không phản hồi'}`,
-        checkedAt: new Date().toLocaleTimeString('vi-VN'),
-      });
-      showToast(`Lỗi khi đẩy dữ liệu lên Google Sheets Cloud (${err?.message || 'Kiểm tra kết nối mạng'}).`, 'error');
+      await flushDirtyToCloud({ forceKeys: forceList, showSuccessToast: true });
     } finally {
       setCloudLoading(false);
     }
   };
 
-  const handleExplicitSave = (contextLabel, alsoPushCloud = false) => {
+  const handleExplicitSave = (contextLabel, alsoPushCloud = true) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(latestAppDataRef.current));
       const nowStr = new Date().toLocaleTimeString('vi-VN');
       setLastSavedAt(nowStr);
-      setIsDirty(false);
       appendLog(currentUser, `Lưu dữ liệu: ${contextLabel}`);
       if (alsoPushCloud) {
-        handlePushToCloud();
+        flushDirtyToCloud({ showSuccessToast: true });
       } else {
+        requestImmediateCloudFlush(80);
         showToast(`Đã lưu dữ liệu (${contextLabel}) thành công lúc ${nowStr}!`);
       }
     } catch {
@@ -5122,11 +5750,13 @@ function MainApp() {
           ...prev.staff[st.id],
           signatureDataUrl: sigDraftDataUrl,
           signatureUpdatedAt: nowStr,
+          _sigUpdatedAtMs: Date.now(),
         },
       },
     }));
     appendLog(currentUser, `Cập nhật chữ ký ảnh cá nhân cho ${st.name}`);
-    showToast(`Đã lưu chữ ký cá nhân của ${st.name}! Chữ ký sẽ tự động chèn vào biểu mẫu khi ký chốt.`);
+    requestImmediateCloudFlush(60);
+    showToast(`Đã lưu & đồng bộ chữ ký cá nhân của ${st.name} lên Cloud!`);
     setSignatureModal(false);
   };
 
@@ -5143,13 +5773,15 @@ function MainApp() {
           ...prev.staff[st.id],
           signatureDataUrl: '',
           signatureUpdatedAt: '',
+          _sigUpdatedAtMs: Date.now(),
         },
       },
     }));
     setSigDraftDataUrl('');
     setSigRawImageSrc('');
     appendLog(currentUser, `Xóa chữ ký ảnh cá nhân của ${st.name}`);
-    showToast(`Đã xóa chữ ký ảnh mẫu của ${st.name}.`, 'info');
+    requestImmediateCloudFlush(60);
+    showToast(`Đã xóa chữ ký ảnh mẫu của ${st.name} và cập nhật Cloud.`, 'info');
   };
 
   const handleSyncOfficialPartyRegistry = () => {
@@ -5428,10 +6060,11 @@ function MainApp() {
       currentUser,
       `${alreadyAssigned ? 'Mở lại chữ ký giao việc' : 'Ký giao nhiệm vụ BM 02'} (${selectedQuarter}) cho ${targetStaff.name}`
     );
+    requestImmediateCloudFlush(60);
     showToast(
       alreadyAssigned
-        ? `Đã mở lại trạng thái giao việc ${selectedQuarter} của ${targetStaff.name} để điều chỉnh đầu việc.`
-        : `Đã ký giao nhiệm vụ ${selectedQuarter} cho ${targetStaff.name} (${nowStr})!`
+        ? `Đã mở lại trạng thái giao việc ${selectedQuarter} của ${targetStaff.name} và cập nhật Cloud.`
+        : `Đã ký giao nhiệm vụ ${selectedQuarter} cho ${targetStaff.name} & lưu đồng bộ Cloud (${nowStr})!`
     );
   };
 
@@ -5492,10 +6125,11 @@ function MainApp() {
       currentUser,
       `${alreadyReceived ? 'Hủy ký nhận việc' : 'Ký nhận việc đầu quý'} (${selectedQuarter}) của ${targetStaff.name}`
     );
+    requestImmediateCloudFlush(60);
     showToast(
       alreadyReceived
         ? `Đã hủy xác nhận nhận việc ${selectedQuarter} của ${targetStaff.name}.`
-        : `Đã ký nhận việc ${selectedQuarter} (${stamp.at}) — Đã mở khóa cột Tự chấm KPI!`
+        : `Đã ký nhận việc ${selectedQuarter} & lưu Cloud (${stamp.at}) — Đã mở khóa cột Tự chấm KPI!`
     );
   };
 
@@ -5568,8 +6202,9 @@ function MainApp() {
       currentUser,
       `Ký giao nhiệm vụ BM 02 hàng loạt (${count} hồ sơ, ${selectedQuarter})`
     );
+    requestImmediateCloudFlush(60);
     showToast(
-      `Đã ký giao nhiệm vụ ${selectedQuarter} cho ${count} hồ sơ đúng thẩm quyền${
+      `Đã ký giao nhiệm vụ ${selectedQuarter} cho ${count} hồ sơ & đồng bộ lên Cloud${
         invalidPtsCount > 0 ? ` (bỏ qua ${invalidPtsCount} hồ sơ lệch 70,00đ)` : ''
       }!`
     );
@@ -5620,10 +6255,11 @@ function MainApp() {
       currentUser,
       `${alreadyApproved ? 'Mở lại phê duyệt BM 02' : 'Phê duyệt Phiếu giao việc BM 02'} (${selectedQuarter}) cho ${targetStaff.name}`
     );
+    requestImmediateCloudFlush(60);
     showToast(
       alreadyApproved
         ? `Đã mở lại phê duyệt BM 02 của ${targetStaff.name}.`
-        : `Hiệu trưởng đã phê duyệt Phiếu giao nhiệm vụ BM 02 (${selectedQuarter}) cho ${targetStaff.name}!`
+        : `Hiệu trưởng đã phê duyệt Phiếu giao nhiệm vụ BM 02 (${selectedQuarter}) cho ${targetStaff.name} & lưu Cloud!`
     );
   };
 
@@ -5680,8 +6316,9 @@ function MainApp() {
       currentUser,
       `Hiệu trưởng phê duyệt Phiếu giao nhiệm vụ BM 02 toàn Trường (${updated} hồ sơ, ${selectedQuarter})`
     );
+    requestImmediateCloudFlush(60);
     showToast(
-      `Hiệu trưởng đã phê duyệt Phiếu giao việc BM 02 cho ${updated} hồ sơ hoàn tất giao/nhận (${selectedQuarter})!`
+      `Hiệu trưởng đã phê duyệt Phiếu giao việc BM 02 cho ${updated} hồ sơ (${selectedQuarter}) & lưu Cloud!`
     );
   };
 
@@ -7991,32 +8628,73 @@ function MainApp() {
     };
   }, [allStaffArray, activeDepartments, selectedQuarter]);
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginError('');
+    const typedPw = String(loginPassword || '').trim();
+    if (!typedPw) {
+      setLoginError('Vui lòng nhập mật khẩu đăng nhập.');
+      return;
+    }
+
+    // Nếu trang vừa mở và còn đang tải dữ liệu Cloud (mật khẩu mới từ máy khác), chờ hoàn tất để kiểm tra chính xác 100%
+    if (!isCloudHydratedRef.current && initialPullPromiseRef.current) {
+      setLoginCheckingCloud(true);
+      try {
+        await Promise.race([
+          initialPullPromiseRef.current,
+          new Promise((resolve) => setTimeout(resolve, 5500)),
+        ]);
+      } catch {
+        // ignore network timeout
+      } finally {
+        setLoginCheckingCloud(false);
+      }
+    }
+
+    const liveData = latestAppDataRef.current;
+    const liveStaffMap = liveData?.staff || {};
+
     if (loginStaffId === 'ADMIN') {
-      if (loginPassword !== '123456' && loginPassword !== 'admin2026') {
+      const customAdminPw = String(liveData?.schoolConfig?.adminPassword || '').trim();
+      const expectedAdminPw = customAdminPw || '123456';
+      if (typedPw !== expectedAdminPw && typedPw !== 'admin2026') {
         setLoginError('Mật khẩu Quản trị viên không chính xác.');
         return;
       }
       setCurrentUserId('ADMIN');
+      setLoginPassword('');
+      setShowLoginPw(false);
       setSelectedDeptFilter('ALL');
       setSelectedStaffId(1);
-      appendLog({ id: 'ADMIN', name: 'Quản trị hệ thống (Admin)', dept: 'TOAN_TRUONG' }, 'Đăng nhập hệ thống');
       return;
     }
 
-    const found = allStaffArray.find((s) => String(s.id) === String(loginStaffId));
+    const found =
+      liveStaffMap[loginStaffId] ||
+      Object.values(liveStaffMap).find((s) => String(s.id) === String(loginStaffId));
     if (!found) {
       setLoginError('Vui lòng chọn đúng Họ và tên CBGVNV.');
       return;
     }
-    const expectedPw = found.password || '123456';
-    if (loginPassword !== expectedPw) {
-      setLoginError('Mật khẩu đăng nhập không chính xác. Nếu quên mật khẩu, vui lòng liên hệ Quản trị viên (Admin) để cấp lại.');
-      return;
+    const expectedPw = String(found.password || '').trim() || '123456';
+    if (typedPw !== expectedPw) {
+      // Nếu không khớp lần đầu, thử tải nhanh Cloud thêm 1 lần phòng trường hợp vừa đổi mật khẩu tức thì trên thiết bị khác
+      setLoginCheckingCloud(true);
+      await pullFromCloudInternal({ silent: true });
+      setLoginCheckingCloud(false);
+      const refreshedFound = latestAppDataRef.current?.staff?.[found.id];
+      const refreshedExpected = String(refreshedFound?.password || '').trim() || '123456';
+      if (typedPw !== refreshedExpected) {
+        setLoginError(
+          'Mật khẩu đăng nhập không chính xác. Nếu quên mật khẩu, vui lòng liên hệ Tổ trưởng hoặc Quản trị viên để cấp lại.'
+        );
+        return;
+      }
     }
     setCurrentUserId(found.id);
+    setLoginPassword('');
+    setShowLoginPw(false);
     setSelectedStaffId(found.id);
     if (found.id === 101) {
       setSelectedDeptFilter('ALL');
@@ -8026,7 +8704,6 @@ function MainApp() {
     } else {
       setSelectedDeptFilter(found.dept);
     }
-    appendLog(found, 'Đăng nhập hệ thống');
   };
 
   if (!currentUser) {
@@ -8073,16 +8750,15 @@ function MainApp() {
                 onChange={(e) => {
                   const val = e.target.value;
                   setLoginDept(val);
+                  setLoginError('');
                   if (val === 'BGH_ADMIN') {
                     const bghList = allStaffArray
                       .filter((s) => s.isPrincipal || s.isVicePrincipal)
                       .sort((a, b) => a.id - b.id);
                     if (bghList.length > 0) {
                       setLoginStaffId(String(bghList[0].id));
-                      setLoginPassword(bghList[0].password ? '' : '123456');
                     } else {
                       setLoginStaffId('ADMIN');
-                      setLoginPassword('123456');
                     }
                   } else {
                     const list =
@@ -8091,7 +8767,6 @@ function MainApp() {
                         : allStaffArray.filter((s) => s.dept === val);
                     if (list.length > 0) {
                       setLoginStaffId(String(list[0].id));
-                      setLoginPassword(list[0].password ? '' : '123456');
                     }
                   }
                 }}
@@ -8114,14 +8789,8 @@ function MainApp() {
               <select
                 value={loginStaffId}
                 onChange={(e) => {
-                  const val = e.target.value;
-                  setLoginStaffId(val);
-                  if (val === 'ADMIN') {
-                    setLoginPassword('123456');
-                  } else {
-                    const st = allStaffArray.find((s) => String(s.id) === val);
-                    setLoginPassword(st && !st.password ? '123456' : '');
-                  }
+                  setLoginStaffId(e.target.value);
+                  setLoginError('');
                 }}
                 className="w-full p-3 rounded-xl border-2 border-blue-300 bg-white text-sm font-extrabold text-blue-950 focus:ring-2 focus:ring-blue-600 outline-none"
               >
@@ -8141,16 +8810,40 @@ function MainApp() {
                 <label className="text-xs font-extrabold text-slate-700">
                   3. Mật khẩu đăng nhập
                 </label>
+                <span
+                  className={`text-[11px] font-bold flex items-center gap-1 ${
+                    cloudStatus.ok === true
+                      ? 'text-emerald-700'
+                      : cloudStatus.ok === false
+                      ? 'text-amber-700'
+                      : 'text-blue-700'
+                  }`}
+                >
+                  <Cloud className="w-3.5 h-3.5" />
+                  {cloudStatus.ok === true
+                    ? `Cloud trực tuyến (${cloudStatus.checkedAt || 'sẵn sàng'})`
+                    : cloudStatus.ok === false
+                    ? 'Chế độ ngoại tuyến'
+                    : 'Đang đồng bộ Cloud...'}
+                </span>
               </div>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                 <input
-                  type="password"
+                  type={showLoginPw ? 'text' : 'password'}
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Nhập mật khẩu cá nhân..."
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-blue-600 outline-none"
+                  className="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-blue-600 outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPw((v) => !v)}
+                  className="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-700"
+                  title={showLoginPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                >
+                  {showLoginPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
@@ -8162,10 +8855,20 @@ function MainApp() {
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition"
+              disabled={loginCheckingCloud}
+              className="w-full py-3.5 rounded-xl bg-blue-900 hover:bg-blue-800 disabled:opacity-70 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition"
             >
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-              ĐĂNG NHẬP VÀO HỆ THỐNG
+              {loginCheckingCloud ? (
+                <>
+                  <RefreshCw className="w-5 h-5 text-emerald-300 animate-spin" />
+                  ĐANG ĐỒNG BỘ DỮ LIỆU &amp; ĐĂNG NHẬP...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  ĐĂNG NHẬP VÀO HỆ THỐNG
+                </>
+              )}
             </button>
 
             <button
@@ -8743,10 +9446,11 @@ function MainApp() {
       currentUser,
       `${nextVal ? 'Xác nhận' : 'Hủy xác nhận'} ${stepKey.toUpperCase()} (${selectedQuarter}) cho ${targetStaff.name}`
     );
+    requestImmediateCloudFlush(60);
     showToast(
       nextVal
-        ? `Đã xác nhận ${stepKey.toUpperCase()} cho ${targetStaff.name}!`
-        : `Đã mở lại ${stepKey.toUpperCase()} cho ${targetStaff.name}.`
+        ? `Đã xác nhận ${stepKey.toUpperCase()} cho ${targetStaff.name} & lưu đồng bộ Cloud!`
+        : `Đã mở lại ${stepKey.toUpperCase()} cho ${targetStaff.name} & cập nhật Cloud.`
     );
   };
 
@@ -8791,7 +9495,8 @@ function MainApp() {
       return { ...prev, staff: updatedStaff };
     });
     appendLog(currentUser, `Thẩm định Bước 3 toàn bộ ${deptObj.name} (${selectedQuarter})`);
-    showToast(`Đã xác nhận thẩm định Bước 3 cho toàn bộ thành viên ${deptObj.name} (${selectedQuarter})!`);
+    requestImmediateCloudFlush(60);
+    showToast(`Đã xác nhận thẩm định Bước 3 cho toàn bộ thành viên ${deptObj.name} (${selectedQuarter}) & lưu Cloud!`);
   };
 
   // Hiệu trưởng Phê duyệt & Khóa sổ Quý toàn Trường (chỉ mở khi 100% các Tổ & Khối PHT đã hoàn thành đánh giá Quý đang chọn)
@@ -8822,7 +9527,8 @@ function MainApp() {
         return { ...prev, staff: nextStaff };
       });
       appendLog(currentUser, `Mở lại khóa sổ KPI ${selectedQuarter} toàn Trường`);
-      showToast(`Đã mở lại khóa sổ KPI ${selectedQuarter} toàn Trường.`);
+      requestImmediateCloudFlush(60);
+      showToast(`Đã mở lại khóa sổ KPI ${selectedQuarter} toàn Trường & cập nhật Cloud.`);
       return;
     }
 
@@ -8865,8 +9571,9 @@ function MainApp() {
       currentUser,
       `Hiệu trưởng phê duyệt & Khóa sổ KPI ${selectedQuarter} toàn Trường (${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ đã hoàn thành)`
     );
+    requestImmediateCloudFlush(60);
     showToast(
-      `Đã phê duyệt & Khóa sổ KPI ${selectedQuarter} toàn Trường (${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành)!`
+      `Đã phê duyệt & Khóa sổ KPI ${selectedQuarter} toàn Trường (${schoolQuarterLockReadiness.totalDepts}/${schoolQuarterLockReadiness.totalDepts} Tổ hoàn thành) & lưu Cloud!`
     );
   };
 
@@ -9703,21 +10410,44 @@ function MainApp() {
               <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
               Hướng dẫn (.doc)
             </button>
+            <div
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1.5 border ${
+                autoSyncState === 'saving' || autoSyncState === 'pulling'
+                  ? 'bg-amber-500/20 border-amber-300/50 text-amber-200'
+                  : autoSyncState === 'error'
+                  ? 'bg-red-500/20 border-red-300/50 text-red-200'
+                  : 'bg-emerald-500/20 border-emerald-300/40 text-emerald-200'
+              }`}
+              title="Mọi thao tác giao việc, chấm điểm, ký duyệt và đổi mật khẩu đều được tự động lưu độc lập lên Google Sheets Cloud"
+            >
+              <Cloud className={`w-3.5 h-3.5 ${autoSyncState === 'saving' || autoSyncState === 'pulling' ? 'animate-pulse' : ''}`} />
+              {autoSyncState === 'saving'
+                ? 'Đang tự lưu Cloud...'
+                : autoSyncState === 'pulling'
+                ? 'Đang đồng bộ...'
+                : autoSyncState === 'error'
+                ? 'Chờ mạng tự lưu...'
+                : lastSavedAt
+                ? `Tự lưu Cloud ✓ ${lastSavedAt}`
+                : 'Tự động lưu Cloud ✓'}
+            </div>
             <button
               onClick={handlePullFromCloud}
               disabled={cloudLoading}
               className="px-2.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold flex items-center gap-1"
+              title="Làm mới dữ liệu từ Google Sheets Cloud ngay lập tức"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${cloudLoading ? 'animate-spin' : ''}`} />
-              Tải từ Cloud
+              Làm mới Cloud
             </button>
             <button
               onClick={handlePushToCloud}
               disabled={cloudLoading}
               className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1"
+              title="Lưu ngay hồ sơ hiện tại lên Google Sheets Cloud"
             >
-              <Cloud className="w-3.5 h-3.5" />
-              Đẩy lên Cloud
+              <Save className="w-3.5 h-3.5" />
+              Lưu ngay
             </button>
             <button
               type="button"
@@ -9732,21 +10462,24 @@ function MainApp() {
                 ? 'Chữ ký ✓'
                 : 'Chữ ký cá nhân'}
             </button>
-            {currentUser.id !== 'ADMIN' && (
-              <button
-                onClick={() => {
-                  setPwForm({ oldPw: '', newPw: '', confirmPw: '' });
-                  setChangePwModal(true);
-                }}
-                className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 text-xs font-bold flex items-center gap-1"
-              >
-                <KeyRound className="w-3.5 h-3.5" />
-                Đổi MK
-              </button>
-            )}
             <button
               onClick={() => {
-                appendLog(currentUser, 'Đăng xuất khỏi hệ thống');
+                setPwForm({ oldPw: '', newPw: '', confirmPw: '' });
+                setShowChangePw(false);
+                setChangePwModal(true);
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 text-xs font-bold flex items-center gap-1"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              Đổi MK
+            </button>
+            <button
+              onClick={async () => {
+                if (pendingDirtyKeysRef.current.size > 0) {
+                  await flushDirtyToCloud();
+                }
+                setLoginPassword('');
+                setShowLoginPw(false);
                 setCurrentUserId(null);
               }}
               className="px-2.5 py-1.5 rounded-xl bg-red-900/70 hover:bg-red-800 border border-red-400/30 text-red-100 text-xs font-bold flex items-center gap-1"
@@ -13015,13 +13748,21 @@ function MainApp() {
                               const st = allStaffArray.find((x) => x.id === Number(resetTargetStaffId));
                               if (!st) return;
                               const trimmed = resetCustomPw.trim();
-                              const nextPw = trimmed.length >= 4 ? trimmed : '';
+                              if (trimmed && trimmed.length < 4) {
+                                showToast('Mật khẩu cấp mới phải từ 4 ký tự trở lên (hoặc để trống để về 123456).', 'error');
+                                return;
+                              }
+                              const nextPw = trimmed && trimmed !== '123456' ? trimmed : '';
                               setIsDirty(true);
                               setAppData((prev) => ({
                                 ...prev,
                                 staff: {
                                   ...prev.staff,
-                                  [st.id]: { ...prev.staff[st.id], password: nextPw },
+                                  [st.id]: {
+                                    ...prev.staff[st.id],
+                                    password: nextPw,
+                                    _updatedAtMs: Date.now(),
+                                  },
                                 },
                               }));
                               setResetCustomPw('');
@@ -13029,8 +13770,9 @@ function MainApp() {
                                 currentUser,
                                 `Cấp lại mật khẩu cho ${st.name} (${nextPw ? 'mật khẩu tạm mới' : 'về mặc định 123456'})`
                               );
+                              requestImmediateCloudFlush(60);
                               showToast(
-                                `Đã cấp lại mật khẩu cho đ/c ${st.name} (${nextPw ? `MK mới: ${nextPw}` : 'về mặc định 123456'})!`
+                                `Đã cấp lại mật khẩu cho đ/c ${st.name} (${nextPw ? `MK mới: ${nextPw}` : 'về mặc định 123456'}) và lưu đồng bộ Cloud!`
                               );
                             }}
                             className="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow"
@@ -13448,11 +14190,16 @@ function MainApp() {
                                           ...prev,
                                           staff: {
                                             ...prev.staff,
-                                            [s.id]: { ...prev.staff[s.id], password: '' },
+                                            [s.id]: {
+                                              ...prev.staff[s.id],
+                                              password: '',
+                                              _updatedAtMs: Date.now(),
+                                            },
                                           },
                                         }));
                                         appendLog(currentUser, `Đặt lại mật khẩu về 123456 cho ${s.name}`);
-                                        showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456!`);
+                                        requestImmediateCloudFlush(60);
+                                        showToast(`Đã đặt lại mật khẩu của ${s.name} về 123456 và lưu Cloud!`);
                                       }}
                                       className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${
                                         s.password
@@ -13687,11 +14434,16 @@ function MainApp() {
                                       ...prev,
                                       staff: {
                                         ...prev.staff,
-                                        [m.id]: { ...prev.staff[m.id], password: '' },
+                                        [m.id]: {
+                                          ...prev.staff[m.id],
+                                          password: '',
+                                          _updatedAtMs: Date.now(),
+                                        },
                                       },
                                     }));
                                     appendLog(currentUser, `Tổ trưởng cấp lại mật khẩu mặc định (123456) cho tổ viên ${m.name}`);
-                                    showToast(`Đã cấp lại mật khẩu cho đ/c ${m.name} về mặc định 123456!`);
+                                    requestImmediateCloudFlush(60);
+                                    showToast(`Đã cấp lại mật khẩu cho đ/c ${m.name} về mặc định 123456 và lưu Cloud!`);
                                   }}
                                   className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[10.5px]"
                                 >
@@ -14921,30 +15673,46 @@ function MainApp() {
               </button>
             </div>
             <div className="p-5 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-emerald-700 font-bold">
+                  ✓ Mật khẩu mới sẽ được tự động đồng bộ ngay lên Cloud
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowChangePw((v) => !v)}
+                  className="text-[11px] font-bold text-blue-700 hover:underline flex items-center gap-1"
+                >
+                  {showChangePw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showChangePw ? 'Ẩn ký tự' : 'Hiện ký tự'}
+                </button>
+              </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Mật khẩu hiện tại (mặc định: 123456)</label>
+                <label className="block font-bold text-slate-700 mb-1">Mật khẩu hiện tại</label>
                 <input
-                  type="password"
+                  type={showChangePw ? 'text' : 'password'}
                   value={pwForm.oldPw}
                   onChange={(e) => setPwForm((p) => ({ ...p, oldPw: e.target.value }))}
+                  placeholder="Nhập mật khẩu đang dùng..."
                   className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Mật khẩu mới (tối thiểu 4 ký tự)</label>
                 <input
-                  type="password"
+                  type={showChangePw ? 'text' : 'password'}
                   value={pwForm.newPw}
                   onChange={(e) => setPwForm((p) => ({ ...p, newPw: e.target.value }))}
+                  placeholder="Nhập mật khẩu mới..."
                   className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Nhập lại mật khẩu mới</label>
                 <input
-                  type="password"
+                  type={showChangePw ? 'text' : 'password'}
                   value={pwForm.confirmPw}
                   onChange={(e) => setPwForm((p) => ({ ...p, confirmPw: e.target.value }))}
+                  placeholder="Nhập lại mật khẩu mới..."
                   className="w-full p-2.5 rounded-xl border border-slate-300"
                 />
               </div>
@@ -14959,16 +15727,49 @@ function MainApp() {
                 <button
                   type="button"
                   onClick={() => {
-                    const curPw = currentUser.password || '123456';
-                    if (pwForm.oldPw !== curPw) {
+                    const oldTrim = String(pwForm.oldPw || '').trim();
+                    const newTrim = String(pwForm.newPw || '').trim();
+                    const confirmTrim = String(pwForm.confirmPw || '').trim();
+
+                    if (currentUser.id === 'ADMIN') {
+                      const curAdminPw = String(appData.schoolConfig?.adminPassword || '').trim() || '123456';
+                      if (oldTrim !== curAdminPw && oldTrim !== 'admin2026') {
+                        showToast('Mật khẩu Quản trị viên hiện tại không đúng.', 'error');
+                        return;
+                      }
+                      if (newTrim.length < 4) {
+                        showToast('Mật khẩu mới phải có ít nhất 4 ký tự.', 'error');
+                        return;
+                      }
+                      if (newTrim !== confirmTrim) {
+                        showToast('Mật khẩu xác nhận không trùng khớp.', 'error');
+                        return;
+                      }
+                      setAppData((prev) => ({
+                        ...prev,
+                        _metaUpdatedAtMs: Date.now(),
+                        schoolConfig: {
+                          ...(prev.schoolConfig || DEFAULT_SCHOOL_CONFIG),
+                          adminPassword: newTrim === '123456' ? '' : newTrim,
+                        },
+                      }));
+                      setChangePwModal(false);
+                      appendLog(currentUser, 'Đổi mật khẩu tài khoản Quản trị viên (Admin)');
+                      requestImmediateCloudFlush(60);
+                      showToast('Đã đổi mật khẩu Quản trị viên & lưu đồng bộ lên Cloud thành công!');
+                      return;
+                    }
+
+                    const curPw = String(currentUser.password || '').trim() || '123456';
+                    if (oldTrim !== curPw) {
                       showToast('Mật khẩu hiện tại không đúng.', 'error');
                       return;
                     }
-                    if (pwForm.newPw.trim().length < 4) {
+                    if (newTrim.length < 4) {
                       showToast('Mật khẩu mới phải có ít nhất 4 ký tự.', 'error');
                       return;
                     }
-                    if (pwForm.newPw !== pwForm.confirmPw) {
+                    if (newTrim !== confirmTrim) {
                       showToast('Mật khẩu xác nhận không trùng khớp.', 'error');
                       return;
                     }
@@ -14978,13 +15779,15 @@ function MainApp() {
                         ...prev.staff,
                         [currentUser.id]: {
                           ...prev.staff[currentUser.id],
-                          password: pwForm.newPw.trim(),
+                          password: newTrim === '123456' ? '' : newTrim,
+                          _updatedAtMs: Date.now(),
                         },
                       },
                     }));
                     setChangePwModal(false);
                     appendLog(currentUser, 'Đổi mật khẩu đăng nhập cá nhân');
-                    showToast('Đã đổi mật khẩu cá nhân thành công!');
+                    requestImmediateCloudFlush(60);
+                    showToast('Đã đổi mật khẩu cá nhân & lưu đồng bộ lên Cloud thành công!');
                   }}
                   className="px-4 py-2 rounded-xl bg-blue-800 text-white font-bold"
                 >
