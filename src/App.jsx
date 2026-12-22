@@ -12882,33 +12882,17 @@ function MainApp() {
         {/* PHÂN HỆ 2: THEO DÕI & CHẤM ĐIỂM KPI QUÝ (BIỂU MẪU 02 & BIỂU MẪU 03)*/}
         {/* ================================================================== */}
         {activeTab === 'kpi' && targetStaff && (
-          <div className="space-y-4">
-            {/* Thanh ghim cố định Đường dẫn Video YouTube Hướng dẫn Sử dụng theo từng vai trò */}
-            <div className="bg-gradient-to-r from-rose-50 via-amber-50 to-sky-50 px-4 py-2.5 rounded-2xl shadow-sm border-2 border-rose-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-              <div className="flex flex-wrap items-center gap-2 text-slate-800">
-                <span className="px-2.5 py-1 rounded-full bg-rose-600 text-white font-extrabold text-[11px] flex items-center gap-1 shadow-sm">
-                  ▶ ĐÃ GHIM HƯỚNG DẪN
-                </span>
-                <span className="font-bold text-slate-900">
-                  Danh sách Video Hướng dẫn thực hiện KPI Quý trên YouTube (đầy đủ các bước cho BGH, Tổ trưởng, Giáo viên &amp; Nhân viên):
-                </span>
-                <a
-                  href={YOUTUBE_GUIDE_PLAYLIST_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono font-bold text-rose-700 hover:text-rose-900 underline break-all"
-                >
-                  {YOUTUBE_GUIDE_PLAYLIST_URL}
-                </a>
-              </div>
+          <div className="space-y-3">
+            {/* Nút ghim nhỏ gọn mở danh sách Video hướng dẫn YouTube */}
+            <div className="flex justify-end">
               <a
                 href={YOUTUBE_GUIDE_PLAYLIST_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold flex items-center gap-1.5 shadow-sm transition shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 text-xs font-bold shadow-sm transition"
               >
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                <span>Xem Video Hướng dẫn (YouTube)</span>
+                <span>Xem video hướng dẫn (YouTube)</span>
               </a>
             </div>
 
@@ -13022,15 +13006,6 @@ function MainApp() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={YOUTUBE_GUIDE_PLAYLIST_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-center gap-1"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-rose-700" />
-                    Video HD YouTube
-                  </a>
                   <a
                     href={EVIDENCE_DRIVE_URL}
                     target="_blank"
