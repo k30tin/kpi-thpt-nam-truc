@@ -504,51 +504,450 @@ const findOfficialPartyMember = (fullName) => {
   ) || null;
 };
 
-// Xử lý ảnh chữ ký tải lên / vẽ tay -> nén gọn PNG trong suốt (3KB - 8KB) để đồng bộ Cloud mượt và chèn đẹp vào Word
-const processSignatureCanvasToPng = (sourceCanvasOrImg, removeWhiteBg = true) => {
-  const MAX_W = 260;
-  const MAX_H = 104;
-  const srcW = sourceCanvasOrImg.naturalWidth || sourceCanvasOrImg.width || MAX_W;
-  const srcH = sourceCanvasOrImg.naturalHeight || sourceCanvasOrImg.height || MAX_H;
-  const scale = Math.min(1, MAX_W / srcW, MAX_H / srcH);
-  const w = Math.max(1, Math.round(srcW * scale));
-  const h = Math.max(1, Math.round(srcH * scale));
+// Tách nền ảnh chữ ký thông minh (Adaptive Local Illumination + Chromatic Ink Separation + Auto-Crop):
+// Xử lý triệt để cả ảnh chụp điện thoại bị tối/xám (lum 110..200), bóng râm chéo, ánh đèn vàng, lỗ thủng nền cũ và dòng kẻ vở
+const sepMax2DFloat = (src, w, h, rad) => {
+  if (rad <= 0) return new Float32Array(src);
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      let mx = -1e9;
+      const x0 = Math.max(0, x - rad);
+      const x1 = Math.min(w - 1, x + rad);
+      for (let xx = x0; xx <= x1; xx++) {
+        const v = src[rowOff + xx];
+        if (v > mx) mx = v;
+      }
+      tmp[rowOff + x] = mx;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - rad);
+    const y1 = Math.min(h - 1, y + rad);
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      let mx = -1e9;
+      for (let yy = y0; yy <= y1; yy++) {
+        const v = tmp[yy * w + x];
+        if (v > mx) mx = v;
+      }
+      out[rowOff + x] = mx;
+    }
+  }
+  return out;
+};
+
+const sepBlur2DFloat = (src, w, h, rad) => {
+  if (rad <= 0) return new Float32Array(src);
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  const k = 2 * rad + 1;
+  const prefH = new Float64Array(w + 2 * rad + 1);
+  for (let y = 0; y < h; y++) {
+    const rowOff = y * w;
+    prefH[0] = 0;
+    for (let i = 0; i < w + 2 * rad; i++) {
+      const clampedX = Math.max(0, Math.min(w - 1, i - rad));
+      prefH[i + 1] = prefH[i] + src[rowOff + clampedX];
+    }
+    for (let x = 0; x < w; x++) {
+      tmp[rowOff + x] = (prefH[x + k] - prefH[x]) / k;
+    }
+  }
+  const prefV = new Float64Array(h + 2 * rad + 1);
+  for (let x = 0; x < w; x++) {
+    prefV[0] = 0;
+    for (let i = 0; i < h + 2 * rad; i++) {
+      const clampedY = Math.max(0, Math.min(h - 1, i - rad));
+      prefV[i + 1] = prefV[i] + tmp[clampedY * w + x];
+    }
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = (prefV[y + k] - prefV[y]) / k;
+    }
+  }
+  return out;
+};
+
+const percentileFromHist256 = (hist, totalCount, pct) => {
+  if (totalCount <= 0) return 220;
+  const target = Math.max(1, Math.min(totalCount, Math.round((totalCount * pct) / 100)));
+  let acc = 0;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v];
+    if (acc >= target) return v;
+  }
+  return 255;
+};
+
+const finalizeCroppedSignatureCanvas = (workCanvas, alphaCutoff = 26, maxOutW = 260, maxOutH = 104) => {
+  const w = workCanvas.width;
+  const h = workCanvas.height;
+  const ctx = workCanvas.getContext('2d');
+  const data = ctx.getImageData(0, 0, w, h).data;
+  let minX = w;
+  let minY = h;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < h; y++) {
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      if (data[(rowOff + x) * 4 + 3] > alphaCutoff) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  const hasInk = maxX >= minX && maxY >= minY;
+  const pad = Math.max(6, Math.round(Math.min(w, h) * 0.03));
+  const cx0 = hasInk ? Math.max(0, minX - pad) : 0;
+  const cy0 = hasInk ? Math.max(0, minY - pad) : 0;
+  const cw = hasInk ? Math.max(1, Math.min(w, maxX + pad + 1) - cx0) : w;
+  const ch = hasInk ? Math.max(1, Math.min(h, maxY + pad + 1) - cy0) : h;
+
+  const scale = Math.min(1, maxOutW / cw, maxOutH / ch);
+  const outW = Math.max(1, Math.round(cw * scale));
+  const outH = Math.max(1, Math.round(ch * scale));
+  const outCv = document.createElement('canvas');
+  outCv.width = outW;
+  outCv.height = outH;
+  const outCtx = outCv.getContext('2d');
+  outCtx.imageSmoothingEnabled = true;
+  outCtx.imageSmoothingQuality = 'high';
+  outCtx.clearRect(0, 0, outW, outH);
+  outCtx.drawImage(workCanvas, cx0, cy0, cw, ch, 0, 0, outW, outH);
+  return outCv.toDataURL('image/png');
+};
+
+const processSignatureCanvasToPng = (sourceCanvasOrImg, removeWhiteBg = true, opts = {}) => {
+  const {
+    sensitivity = 58,
+    removeLines = false,
+    cropBox = null,
+    forceReprocess = false,
+  } = opts || {};
+
+  const FINAL_MAX_W = 260;
+  const FINAL_MAX_H = 104;
+  const WORK_MAX_W = removeWhiteBg ? 760 : 420;
+  const WORK_MAX_H = removeWhiteBg ? 460 : 180;
+
+  const fullW = sourceCanvasOrImg.naturalWidth || sourceCanvasOrImg.width || FINAL_MAX_W;
+  const fullH = sourceCanvasOrImg.naturalHeight || sourceCanvasOrImg.height || FINAL_MAX_H;
+
+  let sx = 0;
+  let sy = 0;
+  let sw = fullW;
+  let sh = fullH;
+  if (
+    cropBox &&
+    (cropBox.x0 > 0.005 || cropBox.y0 > 0.005 || cropBox.x1 < 0.995 || cropBox.y1 < 0.995)
+  ) {
+    const nx0 = Math.max(0, Math.min(0.95, Number(cropBox.x0) || 0));
+    const ny0 = Math.max(0, Math.min(0.95, Number(cropBox.y0) || 0));
+    const nx1 = Math.max(nx0 + 0.04, Math.min(1, Number(cropBox.x1) || 1));
+    const ny1 = Math.max(ny0 + 0.04, Math.min(1, Number(cropBox.y1) || 1));
+    sx = Math.round(nx0 * fullW);
+    sy = Math.round(ny0 * fullH);
+    sw = Math.max(8, Math.round((nx1 - nx0) * fullW));
+    sh = Math.max(8, Math.round((ny1 - ny0) * fullH));
+  }
+
+  const workScale = Math.min(1, WORK_MAX_W / sw, WORK_MAX_H / sh);
+  const w = Math.max(1, Math.round(sw * workScale));
+  const h = Math.max(1, Math.round(sh * workScale));
+
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.clearRect(0, 0, w, h);
-  ctx.drawImage(sourceCanvasOrImg, 0, 0, w, h);
+  ctx.drawImage(sourceCanvasOrImg, sx, sy, sw, sh, 0, 0, w, h);
 
-  if (removeWhiteBg) {
-    const imgData = ctx.getImageData(0, 0, w, h);
-    const d = imgData.data;
-    for (let i = 0; i < d.length; i += 4) {
+  if (!removeWhiteBg) {
+    return finalizeCroppedSignatureCanvas(canvas, 16, FINAL_MAX_W, FINAL_MAX_H);
+  }
+
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const n = w * h;
+
+  const histR = new Int32Array(256);
+  const histG = new Int32Array(256);
+  const histB = new Int32Array(256);
+  const histLum = new Int32Array(256);
+  let opaqueCount = 0;
+
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    if (d[i + 3] > 160) {
+      opaqueCount++;
       const r = d[i];
       const g = d[i + 1];
       const b = d[i + 2];
-      const a = d[i + 3];
-      if (a === 0) continue;
-      const maxC = Math.max(r, g, b);
-      const minC = Math.min(r, g, b);
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      const sat = maxC - minC;
-      // Nền giấy trắng hoặc xám nhạt khi chụp điện thoại -> chuyển sang trong suốt
-      if (lum > 224 && sat < 36) {
-        d[i + 3] = 0;
-      } else if (lum > 188 && sat < 42) {
-        const ratio = Math.max(0, Math.min(1, (224 - lum) / 36));
-        d[i + 3] = Math.round(a * ratio);
-      } else {
-        // Tăng nhẹ độ đậm nét bút ký
-        d[i] = Math.max(0, Math.round(r * 0.88));
-        d[i + 1] = Math.max(0, Math.round(g * 0.88));
-        d[i + 2] = Math.max(0, Math.round(b * 0.92));
+      const lum = Math.max(0, Math.min(255, Math.round(0.299 * r + 0.587 * g + 0.114 * b)));
+      histR[r]++;
+      histG[g]++;
+      histB[b]++;
+      histLum[lum]++;
+    }
+  }
+
+  if (opaqueCount === 0) {
+    return canvas.toDataURL('image/png');
+  }
+
+  const opaqueRatio = opaqueCount / n;
+  const medLum = percentileFromHist256(histLum, opaqueCount, 50);
+  const p85Lum = percentileFromHist256(histLum, opaqueCount, 85);
+
+  // Nếu ảnh tải lên vốn đã là chữ ký PNG nền trong suốt sạch sẽ thì chỉ cắt sát viền, không làm mảnh nét bút
+  if (!forceReprocess && opaqueRatio < 0.35 && medLum < 145 && p85Lum < 195) {
+    return finalizeCroppedSignatureCanvas(canvas, 20, FINAL_MAX_W, FINAL_MAX_H);
+  }
+
+  const p70R = percentileFromHist256(histR, opaqueCount, 70);
+  const p70G = percentileFromHist256(histG, opaqueCount, 70);
+  const p70B = percentileFromHist256(histB, opaqueCount, 70);
+
+  const baseR = new Float32Array(n);
+  const baseG = new Float32Array(n);
+  const baseB = new Float32Array(n);
+  const origAlpha = new Float32Array(n);
+
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    const a = d[i + 3];
+    origAlpha[p] = a / 255;
+    if (a > 140) {
+      baseR[p] = d[i];
+      baseG[p] = d[i + 1];
+      baseB[p] = d[i + 2];
+    } else {
+      baseR[p] = p70R;
+      baseG[p] = p70G;
+      baseB[p] = p70B;
+    }
+  }
+
+  // Ước lượng bản đồ ánh sáng nền giấy cục bộ (khử hoàn toàn bóng điện thoại, nền xám tối & ánh đèn vàng)
+  const radMax = Math.max(4, Math.min(18, Math.round(Math.min(w, h) * 0.045)));
+  const radBg = Math.max(6, Math.min(26, Math.round(Math.min(w, h) * 0.07)));
+
+  const bgR = sepBlur2DFloat(sepMax2DFloat(baseR, w, h, radMax), w, h, radBg);
+  const bgG = sepBlur2DFloat(sepMax2DFloat(baseG, w, h, radMax), w, h, radBg);
+  const bgB = sepBlur2DFloat(sepMax2DFloat(baseB, w, h, radMax), w, h, radBg);
+
+  const inkSig = new Float32Array(n);
+  const drArr = new Float32Array(n);
+  const dgArr = new Float32Array(n);
+  const dbArr = new Float32Array(n);
+
+  for (let p = 0; p < n; p++) {
+    const bLum = 0.299 * bgR[p] + 0.587 * bgG[p] + 0.114 * bgB[p];
+    const pLum = 0.299 * baseR[p] + 0.587 * baseG[p] + 0.114 * baseB[p];
+    const gain = 225 / Math.max(75, bLum);
+    const dr = Math.max(0, (bgR[p] - baseR[p]) * gain);
+    const dg = Math.max(0, (bgG[p] - baseG[p]) * gain);
+    const db = Math.max(0, (bgB[p] - baseB[p]) * gain);
+    drArr[p] = dr;
+    dgArr[p] = dg;
+    dbArr[p] = db;
+
+    const lumDrop = Math.max(0, (bLum - pLum) * gain);
+    const blueInk = Math.max(0, 0.5 * (dr + dg) - db);
+    const redInk = Math.max(0, 0.5 * (dg + db) - dr);
+    const chromaInk = Math.max(blueInk, redInk * 0.85);
+    inkSig[p] = lumDrop + 1.35 * chromaInk;
+  }
+
+  // Tùy chọn khử dòng kẻ ngang/dọc của giấy vở học sinh hoặc giấy ô ly
+  if (removeLines && w > 30 && h > 20) {
+    const hSpan = Math.max(12, Math.min(28, Math.round(w * 0.08)));
+    for (let y = 2; y < h - 2; y++) {
+      const rowOff = y * w;
+      for (let x = 0; x < w; x++) {
+        const cur = inkSig[rowOff + x];
+        if (cur <= 18) continue;
+        const x0 = Math.max(0, x - hSpan);
+        const x1 = Math.min(w - 1, x + hSpan);
+        let sumH = 0;
+        for (let xx = x0; xx <= x1; xx++) sumH += inkSig[rowOff + xx];
+        const avgH = sumH / (x1 - x0 + 1);
+        const vMin = Math.min(inkSig[(y - 2) * w + x], inkSig[(y + 2) * w + x]);
+        if (avgH > cur * 0.68 && vMin < cur * 0.52 && cur < 115) {
+          inkSig[rowOff + x] = cur * 0.35;
+        }
       }
     }
-    ctx.putImageData(imgData, 0, 0);
   }
-  return canvas.toDataURL('image/png');
+
+  const sens = Math.max(10, Math.min(96, Number(sensitivity) || 58));
+  const lowTh = 15 + (sens / 100) * 37;
+  const highTh = lowTh + 34;
+
+  const rawAlpha = new Float32Array(n);
+  const coreMask = new Float32Array(n);
+  for (let p = 0; p < n; p++) {
+    let aVal = ((inkSig[p] - lowTh) / Math.max(10, highTh - lowTh)) * origAlpha[p];
+    if (aVal < 0) aVal = 0;
+    else if (aVal > 1) aVal = 1;
+    rawAlpha[p] = aVal;
+    if (aVal > 0.52) coreMask[p] = 1;
+  }
+
+  const nearCore = sepMax2DFloat(coreMask, w, h, 2);
+  const finalAlpha = new Uint8Array(n);
+  for (let p = 0; p < n; p++) {
+    if (nearCore[p] <= 0) {
+      finalAlpha[p] = 0;
+    } else {
+      const curved = Math.min(1, Math.pow(rawAlpha[p], 1.18) * 1.15);
+      finalAlpha[p] = curved < 0.08 ? 0 : Math.round(curved * 255);
+    }
+  }
+
+  // Lọc nhiễu liên thông (BFS): loại bỏ chấm bụi giấy, chữ in thấm mặt sau và viền mặt bàn/góc watermark rời rạc
+  const visited = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  const comps = [];
+  for (let p = 0; p < n; p++) {
+    if (finalAlpha[p] > 20 && !visited[p]) {
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = p;
+      visited[p] = 1;
+      const pixels = [];
+      let borderTouch = 0;
+      let minCX = w;
+      let maxCX = 0;
+      let minCY = h;
+      let maxCY = 0;
+
+      while (head < tail) {
+        const cur = queue[head++];
+        pixels.push(cur);
+        const cy = (cur / w) | 0;
+        const cx = cur - cy * w;
+        if (cx < minCX) minCX = cx;
+        if (cx > maxCX) maxCX = cx;
+        if (cy < minCY) minCY = cy;
+        if (cy > maxCY) maxCY = cy;
+        if (cx <= 1 || cx >= w - 2 || cy <= 1 || cy >= h - 2) borderTouch++;
+
+        const y0 = cy > 0 ? cy - 1 : 0;
+        const y1 = cy < h - 1 ? cy + 1 : h - 1;
+        const x0 = cx > 0 ? cx - 1 : 0;
+        const x1 = cx < w - 1 ? cx + 1 : w - 1;
+        for (let ny = y0; ny <= y1; ny++) {
+          const rOff = ny * w;
+          for (let nx = x0; nx <= x1; nx++) {
+            const np = rOff + nx;
+            if (!visited[np] && finalAlpha[np] > 20) {
+              visited[np] = 1;
+              queue[tail++] = np;
+            }
+          }
+        }
+      }
+      comps.push({ pixels, borderTouch, minCX, maxCX, minCY, maxCY });
+    }
+  }
+
+  // Bỏ các mảng viền đen sát mép ảnh (cạnh mặt bàn khi chụp rộng)
+  const validComps = [];
+  comps.forEach((c) => {
+    const area = c.pixels.length;
+    const touchesEdgeStrip =
+      c.borderTouch > 8 &&
+      (c.borderTouch / area > 0.2 ||
+        (c.maxCY < h * 0.08 && c.minCY <= 1) ||
+        (c.minCY > h * 0.92 && c.maxCY >= h - 2) ||
+        (c.maxCX < w * 0.07 && c.minCX <= 1) ||
+        (c.minCX > w * 0.93 && c.maxCX >= w - 2));
+    if (touchesEdgeStrip) {
+      c.pixels.forEach((idx) => {
+        finalAlpha[idx] = 0;
+      });
+    } else {
+      validComps.push(c);
+    }
+  });
+
+  if (validComps.length > 0) {
+    let maxArea = 0;
+    validComps.forEach((c) => {
+      if (c.pixels.length > maxArea) maxArea = c.pixels.length;
+    });
+    const majorThresh = Math.min(44, Math.max(12, Math.round(maxArea * 0.08)));
+    const majorMask = new Float32Array(n);
+    validComps.forEach((c) => {
+      if (c.pixels.length >= majorThresh) {
+        c.pixels.forEach((idx) => {
+          majorMask[idx] = 1;
+        });
+      }
+    });
+    const nearMajor = sepMax2DFloat(majorMask, w, h, Math.max(14, Math.round(Math.min(w, h) * 0.09)));
+    validComps.forEach((c) => {
+      const len = c.pixels.length;
+      if (len < 6) {
+        c.pixels.forEach((idx) => {
+          finalAlpha[idx] = 0;
+        });
+      } else if (len < majorThresh) {
+        let closeToMain = false;
+        for (let k = 0; k < len; k++) {
+          if (nearMajor[c.pixels[k]] > 0) {
+            closeToMain = true;
+            break;
+          }
+        }
+        if (!closeToMain) {
+          c.pixels.forEach((idx) => {
+            finalAlpha[idx] = 0;
+          });
+        }
+      }
+    });
+  }
+
+  let survivingPixels = 0;
+  for (let p = 0; p < n; p++) {
+    if (finalAlpha[p] > 28) survivingPixels++;
+  }
+
+  // Cơ chế an toàn: nếu bút ký quá nhạt mà mức nhạy hiện tại cao, tự hạ ngưỡng để giữ nét bút
+  if (survivingPixels < 14 && sens > 26) {
+    return processSignatureCanvasToPng(sourceCanvasOrImg, true, {
+      ...opts,
+      sensitivity: 22,
+    });
+  }
+
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    const aOut = finalAlpha[p];
+    if (aOut === 0) {
+      d[i] = 0;
+      d[i + 1] = 0;
+      d[i + 2] = 0;
+      d[i + 3] = 0;
+    } else {
+      d[i] = Math.max(0, Math.min(200, Math.round(255 - drArr[p] * 1.45)));
+      d[i + 1] = Math.max(0, Math.min(200, Math.round(255 - dgArr[p] * 1.45)));
+      d[i + 2] = Math.max(0, Math.min(232, Math.round(255 - dbArr[p] * 1.35)));
+      d[i + 3] = aOut;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  return finalizeCroppedSignatureCanvas(canvas, 26, FINAL_MAX_W, FINAL_MAX_H);
 };
 
 const GOOGLE_APPS_SCRIPT_TEMPLATE = `// ============================================================================
@@ -3692,6 +4091,11 @@ function MainApp() {
   const [sigDraftDataUrl, setSigDraftDataUrl] = useState('');
   const [sigRawImageSrc, setSigRawImageSrc] = useState('');
   const [sigRemoveWhiteBg, setSigRemoveWhiteBg] = useState(true);
+  const [sigCleanSensitivity, setSigCleanSensitivity] = useState(58);
+  const [sigRemoveLines, setSigRemoveLines] = useState(false);
+  const [sigCropBox, setSigCropBox] = useState({ x0: 0, y0: 0, x1: 1, y1: 1 });
+  const sigCropImgWrapRef = useRef(null);
+  const sigCropDragRef = useRef(null);
   const [sigInkColor, setSigInkColor] = useState('#1e3a8a');
   const sigCanvasRef = useRef(null);
   const isDrawingSigRef = useRef(false);
@@ -6737,6 +7141,26 @@ function MainApp() {
     return fallbackStaffObj;
   };
 
+  const applySignatureProcessingFromSrc = (
+    srcUrl,
+    nextRemoveBg = sigRemoveWhiteBg,
+    nextOpts = {}
+  ) => {
+    if (!srcUrl) return;
+    const mergedOpts = {
+      sensitivity: sigCleanSensitivity,
+      removeLines: sigRemoveLines,
+      cropBox: sigCropBox,
+      forceReprocess: false,
+      ...nextOpts,
+    };
+    const img = new Image();
+    img.onload = () => {
+      setSigDraftDataUrl(processSignatureCanvasToPng(img, nextRemoveBg, mergedOpts));
+    };
+    img.src = srcUrl;
+  };
+
   const openSignatureManager = (preferredStaffObj = null) => {
     const initialId =
       preferredStaffObj && preferredStaffObj.id !== 'ADMIN'
@@ -6745,9 +7169,14 @@ function MainApp() {
         ? currentUser.id
         : targetStaff?.id || 101;
     const st = appData.staff?.[initialId];
+    const existingSig = st?.signatureDataUrl || '';
     setSigTargetStaffId(initialId);
-    setSigDraftDataUrl(st?.signatureDataUrl || '');
-    setSigRawImageSrc('');
+    setSigDraftDataUrl(existingSig);
+    setSigRawImageSrc(existingSig);
+    setSigRemoveWhiteBg(true);
+    setSigCleanSensitivity(58);
+    setSigRemoveLines(false);
+    setSigCropBox({ x0: 0, y0: 0, x1: 1, y1: 1 });
     setSigInputTab('UPLOAD');
     setSignatureModal(true);
   };
@@ -19361,9 +19790,11 @@ function MainApp() {
                       value={sigTargetStaffId}
                       onChange={(e) => {
                         const nextId = Number(e.target.value);
+                        const existingSig = appData.staff?.[nextId]?.signatureDataUrl || '';
                         setSigTargetStaffId(nextId);
-                        setSigDraftDataUrl(appData.staff?.[nextId]?.signatureDataUrl || '');
-                        setSigRawImageSrc('');
+                        setSigDraftDataUrl(existingSig);
+                        setSigRawImageSrc(existingSig);
+                        setSigCropBox({ x0: 0, y0: 0, x1: 1, y1: 1 });
                       }}
                       className="w-full p-2 rounded-xl border border-slate-300 font-bold text-blue-950"
                     >
@@ -19407,8 +19838,8 @@ function MainApp() {
 
                 {sigInputTab === 'UPLOAD' ? (
                   <div className="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <p className="text-[11px] text-slate-600">
-                      Ký bằng bút mực xanh/đen lên giấy trắng, chụp ảnh rõ nét và chọn tệp ảnh bên dưới. Hệ thống tự động <b>xóa nền giấy trắng</b> và thu gọn dung lượng để chèn đẹp vào file Word.
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      Ký bằng bút mực xanh/đen lên giấy trắng, chụp ảnh và chọn tệp bên dưới. Thuật toán thông minh tự động <b>khử sạch nền giấy trắng, nền xám tối hoặc bóng điện thoại</b> sang trong suốt 100%.
                     </p>
                     <input
                       type="file"
@@ -19420,35 +19851,206 @@ function MainApp() {
                         const reader = new FileReader();
                         reader.onload = () => {
                           const dataUrl = String(reader.result || '');
+                          const fullCrop = { x0: 0, y0: 0, x1: 1, y1: 1 };
                           setSigRawImageSrc(dataUrl);
-                          const img = new Image();
-                          img.onload = () => {
-                            setSigDraftDataUrl(processSignatureCanvasToPng(img, sigRemoveWhiteBg));
-                          };
-                          img.src = dataUrl;
+                          setSigCropBox(fullCrop);
+                          applySignatureProcessingFromSrc(dataUrl, sigRemoveWhiteBg, {
+                            cropBox: fullCrop,
+                            forceReprocess: true,
+                          });
                         };
                         reader.readAsDataURL(file);
                       }}
                       className="w-full p-2 rounded-xl border border-slate-300 bg-white"
                     />
-                    <label className="flex items-center gap-2 font-bold text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={sigRemoveWhiteBg}
-                        onChange={(e) => {
-                          const nextVal = e.target.checked;
-                          setSigRemoveWhiteBg(nextVal);
-                          if (sigRawImageSrc) {
-                            const img = new Image();
-                            img.onload = () => {
-                              setSigDraftDataUrl(processSignatureCanvasToPng(img, nextVal));
-                            };
-                            img.src = sigRawImageSrc;
+
+                    {/* Khung kéo chọn vùng cắt trên ảnh gốc (nếu ảnh chụp rộng dính mặt bàn / chữ in / góc điện thoại) */}
+                    {sigRawImageSrc && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-bold text-indigo-900">
+                            ✂ Kéo chuột trên ảnh gốc bên dưới để cắt gọn vùng chữ ký (nếu chụp rộng):
+                          </span>
+                          {(sigCropBox.x0 > 0.005 ||
+                            sigCropBox.y0 > 0.005 ||
+                            sigCropBox.x1 < 0.995 ||
+                            sigCropBox.y1 < 0.995) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const full = { x0: 0, y0: 0, x1: 1, y1: 1 };
+                                setSigCropBox(full);
+                                applySignatureProcessingFromSrc(sigRawImageSrc, sigRemoveWhiteBg, {
+                                  cropBox: full,
+                                  forceReprocess: true,
+                                });
+                              }}
+                              className="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold"
+                            >
+                              Bỏ cắt khung
+                            </button>
+                          )}
+                        </div>
+                        <div
+                          ref={sigCropImgWrapRef}
+                          onMouseDown={(e) => {
+                            const el = sigCropImgWrapRef.current;
+                            if (!el) return;
+                            const rect = el.getBoundingClientRect();
+                            const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                            const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+                            sigCropDragRef.current = { startX: x, startY: y, curBox: null };
+                          }}
+                          onMouseMove={(e) => {
+                            if (!sigCropDragRef.current || !sigCropImgWrapRef.current) return;
+                            const rect = sigCropImgWrapRef.current.getBoundingClientRect();
+                            const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                            const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+                            const { startX, startY } = sigCropDragRef.current;
+                            if (Math.abs(x - startX) > 0.03 && Math.abs(y - startY) > 0.03) {
+                              const nextBox = {
+                                x0: Math.min(startX, x),
+                                y0: Math.min(startY, y),
+                                x1: Math.max(startX, x),
+                                y1: Math.max(startY, y),
+                              };
+                              sigCropDragRef.current.curBox = nextBox;
+                              setSigCropBox(nextBox);
+                            }
+                          }}
+                          onMouseUp={() => {
+                            const draggedBox = sigCropDragRef.current?.curBox;
+                            sigCropDragRef.current = null;
+                            if (draggedBox && sigRawImageSrc) {
+                              applySignatureProcessingFromSrc(sigRawImageSrc, sigRemoveWhiteBg, {
+                                cropBox: draggedBox,
+                                forceReprocess: true,
+                              });
+                            }
+                          }}
+                          onMouseLeave={() => {
+                            const draggedBox = sigCropDragRef.current?.curBox;
+                            sigCropDragRef.current = null;
+                            if (draggedBox && sigRawImageSrc) {
+                              applySignatureProcessingFromSrc(sigRawImageSrc, sigRemoveWhiteBg, {
+                                cropBox: draggedBox,
+                                forceReprocess: true,
+                              });
+                            }
+                          }}
+                          className="relative w-full h-28 bg-slate-200/80 rounded-xl border border-slate-300 overflow-hidden select-none cursor-crosshair flex items-center justify-center"
+                        >
+                          <img
+                            src={sigRawImageSrc}
+                            alt="Ảnh gốc chữ ký"
+                            draggable={false}
+                            className="w-full h-full object-fill pointer-events-none opacity-90"
+                          />
+                          <div
+                            style={{
+                              left: `${sigCropBox.x0 * 100}%`,
+                              top: `${sigCropBox.y0 * 100}%`,
+                              width: `${(sigCropBox.x1 - sigCropBox.x0) * 100}%`,
+                              height: `${(sigCropBox.y1 - sigCropBox.y0) * 100}%`,
+                            }}
+                            className="absolute border-2 border-emerald-500 bg-emerald-400/10 pointer-events-none shadow-[0_0_0_9999px_rgba(15,23,42,0.38)]"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <label className="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={sigRemoveWhiteBg}
+                          onChange={(e) => {
+                            const nextVal = e.target.checked;
+                            setSigRemoveWhiteBg(nextVal);
+                            if (sigRawImageSrc) {
+                              applySignatureProcessingFromSrc(sigRawImageSrc, nextVal, {
+                                forceReprocess: true,
+                              });
+                            }
+                          }}
+                        />
+                        Tự động tẩy sạch nền giấy sang trong suốt
+                      </label>
+
+                      {sigRawImageSrc && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            applySignatureProcessingFromSrc(sigRawImageSrc, true, {
+                              forceReprocess: true,
+                            })
                           }
-                        }}
-                      />
-                      Tự động tách nền giấy trắng sang nền trong suốt
-                    </label>
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm"
+                        >
+                          ✨ Tẩy sạch nền ngay
+                        </button>
+                      )}
+                    </div>
+
+                    {sigRemoveWhiteBg && (
+                      <div className="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-bold text-slate-700">
+                            Độ mạnh tẩy nền (chỉnh khi ảnh quá tối hoặc nét bút nhạt): <b>{sigCleanSensitivity}%</b>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSigCleanSensitivity(58);
+                              if (sigRawImageSrc) {
+                                applySignatureProcessingFromSrc(sigRawImageSrc, true, {
+                                  sensitivity: 58,
+                                  forceReprocess: true,
+                                });
+                              }
+                            }}
+                            className="text-indigo-700 hover:underline font-bold"
+                          >
+                            Mặc định (58%)
+                          </button>
+                        </div>
+                        <input
+                          type="range"
+                          min={18}
+                          max={92}
+                          step={2}
+                          value={sigCleanSensitivity}
+                          onChange={(e) => {
+                            const nextSens = Number(e.target.value);
+                            setSigCleanSensitivity(nextSens);
+                            if (sigRawImageSrc) {
+                              applySignatureProcessingFromSrc(sigRawImageSrc, true, {
+                                sensitivity: nextSens,
+                                forceReprocess: true,
+                              });
+                            }
+                          }}
+                          className="w-full accent-indigo-700 cursor-pointer"
+                        />
+                        <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={sigRemoveLines}
+                            onChange={(e) => {
+                              const nextLines = e.target.checked;
+                              setSigRemoveLines(nextLines);
+                              if (sigRawImageSrc) {
+                                applySignatureProcessingFromSrc(sigRawImageSrc, true, {
+                                  removeLines: nextLines,
+                                  forceReprocess: true,
+                                });
+                              }
+                            }}
+                          />
+                          Khử thêm dòng kẻ ngang của giấy vở / ô ly
+                        </label>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -19558,19 +20160,58 @@ function MainApp() {
                   </div>
                 )}
 
-                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="font-bold text-slate-800">Xem trước chữ ký khi chèn vào Biểu mẫu Word:</div>
-                    <div className="text-[10.5px] text-slate-500">
-                      Chỉ tự động chèn vào đúng vị trí tên của bạn sau khi bạn bấm nút Ký nhận / Ký nộp / Ký duyệt.
+                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-bold text-slate-800">
+                      Xem trước kết quả tách nền (kiểm tra nền trong suốt &amp; khi in lên giấy trắng Word):
                     </div>
                   </div>
-                  <div className="h-14 w-36 bg-white rounded-xl border border-slate-300 flex items-center justify-center p-1 shrink-0">
-                    {sigDraftDataUrl ? (
-                      <img src={sigDraftDataUrl} alt="Xem trước chữ ký" className="max-h-12 max-w-full object-contain" />
-                    ) : (
-                      <span className="text-[10px] text-slate-400 italic">Chưa có chữ ký</span>
-                    )}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <div className="text-[10.5px] font-semibold text-slate-600 mb-1">
+                        1. Nền caro (kiểm tra trong suốt):
+                      </div>
+                      <div
+                        style={{
+                          backgroundImage:
+                            'linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%)',
+                          backgroundSize: '12px 12px',
+                          backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0',
+                          backgroundColor: '#f8fafc',
+                        }}
+                        className="h-16 w-full rounded-xl border border-slate-300 flex items-center justify-center p-1.5"
+                      >
+                        {sigDraftDataUrl ? (
+                          <img
+                            src={sigDraftDataUrl}
+                            alt="Xem trước nền trong suốt"
+                            className="max-h-13 max-w-full object-contain"
+                          />
+                        ) : (
+                          <span className="text-[10px] text-slate-500 italic bg-white/80 px-2 py-0.5 rounded">
+                            Chưa có chữ ký
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-[10.5px] font-semibold text-slate-600 mb-1">
+                        2. Nền giấy trắng (trên Biểu mẫu Word):
+                      </div>
+                      <div className="relative h-16 w-full bg-white rounded-xl border border-slate-300 flex items-center justify-center p-1.5">
+                        <div className="absolute bottom-2.5 left-5 right-5 border-b border-dashed border-slate-300 pointer-events-none" />
+                        {sigDraftDataUrl ? (
+                          <img
+                            src={sigDraftDataUrl}
+                            alt="Xem trước trên nền giấy Word"
+                            className="relative z-10 max-h-13 max-w-full object-contain"
+                          />
+                        ) : (
+                          <span className="text-[10px] text-slate-400 italic">Chưa có chữ ký</span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
