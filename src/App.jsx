@@ -252,6 +252,8 @@ const REGULATION_DRIVE_URL =
   'https://drive.google.com/drive/folders/1birIi5O6RPtUhmAvo2aBTVSSN0xBvgZE';
 const EVIDENCE_DRIVE_URL =
   'https://drive.google.com/drive/folders/1at7FXJO0-SDNmoABOIOgzRMogN-GEBLq';
+const YOUTUBE_GUIDE_PLAYLIST_URL =
+  'https://www.youtube.com/playlist?list=PLcf5r1fk3jl4';
 const DAILY_BACKUP_DRIVE_FOLDER_ID = '1Pn6fJIhW4QKnNVq8OHOPvsP3eX-t9xxf';
 const DAILY_BACKUP_DRIVE_URL =
   'https://drive.google.com/drive/folders/1Pn6fJIhW4QKnNVq8OHOPvsP3eX-t9xxf?usp=sharing';
@@ -272,7 +274,9 @@ const formatElectronicStamp = (info, signerObj = null, showPendingText = true) =
 
 const PARTY_REGISTRY_VERSION = 20261219;
 const VP_CATALOG_VERSION = 20261220;
-const PCCM_VERSION = 20261220;
+const PCCM_VERSION = 20261222;
+const PCCM_BASELINE_20261220 = 20261220;
+const PCCM_PATCH_20261222_IDS = new Set([44, 51, 67]);
 const VP_CATALOG_IDS = new Set([
   'VT04_TTVP',
   'VT12_THU_VIEN',
@@ -773,10 +777,10 @@ const RAW_INITIAL_STAFF_LIST = [
   { id: 43, name: 'Vũ Hữu Ích', birthYearExp: '1982/19', gender: 'Nam', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A5', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 11A2, 12A5, 12A7 | Chuyên đề Vật lí: 11A2, 12A5 | Hoạt động trải nghiệm, hướng nghiệp: 11A7 | Giáo dục địa phương: 11A4', teachingPeriods: 12, extraPeriods: '4+1.5', totalPeriods: 17.5, contractType: 'Biên chế', teachingLoad: 'Vật lí (11A2, 12A5, 12A7 - 6t) + Chuyên đề Vật lí (11A2, 12A5 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (11A7 - 3t) + Giáo dục địa phương (11A4 - 1t) + GVCN 12A5 (4t) + Hồ sơ CM & TS (1.5t) = 17.5t', specialTask: 'GVCN 12A5 (4 tiết), Hồ sơ CM & TS (1.5 tiết)' },
   { id: 42, name: 'Nguyễn Thị Bích', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '11A4', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A4, 10A9, 11A4 | Chuyên đề Vật lí: 10A4, 10A9, 11A4 | Giáo dục địa phương: 11A3', teachingPeriods: 10, extraPeriods: '4+1.5+1', totalPeriods: 16.5, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A4, 10A9, 11A4 - 6t) + Chuyên đề Vật lí (10A4, 10A9, 11A4 - 3t) + Giáo dục địa phương (11A3 - 1t) + GVCN 11A4 (4t) + Hồ sơ CM, TS (1.5t) + CLB (1t) = 16.5t', specialTask: 'GVCN 11A4 (4 tiết), Hồ sơ CM, TS (1.5 tiết), CLB (1 tiết)' },
   { id: 49, name: 'Nguyễn Thị Phượng', birthYearExp: '1986/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '12A9', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 11A3, 12A9, 12A10 | Chuyên đề Vật lí: 11A3, 12A9 | Hoạt động trải nghiệm, hướng nghiệp: 11A11 | Giáo dục địa phương: 11A5', teachingPeriods: 12, extraPeriods: '4', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Vật lí (11A3, 12A9, 12A10 - 6t) + Chuyên đề Vật lí (11A3, 12A9 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (11A11 - 3t) + Giáo dục địa phương (11A5 - 1t) + GVCN 12A9 (4t) = 16t', specialTask: 'GVCN 12A9 (4 tiết)' },
-  { id: 44, name: 'Đoàn Thị Mơ', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A7, 10A10, 11A10, 11A11 | Chuyên đề Vật lí: 10A7, 11A10 | Hoạt động trải nghiệm, hướng nghiệp: 11A1, 11A3 | Giáo dục địa phương: 11A7, 11A8, 11A11', teachingPeriods: 19, extraPeriods: '0', totalPeriods: 19, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A7, 10A10, 11A10, 11A11 - 8t) + Chuyên đề Vật lí (10A7, 11A10 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (11A1, 11A3 - 6t) + Giáo dục địa phương (11A7, 11A8, 11A11 - 3t) = 19t', specialTask: 'Giảng dạy Vật lí, Chuyên đề Vật lí, HĐTN-HN (11A1, 11A3) & Giáo dục địa phương (11A7, 11A8, 11A11)' },
+  { id: 44, name: 'Đoàn Thị Mơ', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A7, 10A10, 11A10, 11A11 | Chuyên đề Vật lí: 10A7, 11A10 | Hoạt động trải nghiệm, hướng nghiệp: 11A1, 11A3 | Giáo dục địa phương: 11A7, 11A11', teachingPeriods: 18, extraPeriods: '0', totalPeriods: 18, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A7, 10A10, 11A10, 11A11 - 8t) + Chuyên đề Vật lí (10A7, 11A10 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (11A1, 11A3 - 6t) + Giáo dục địa phương (11A7, 11A11 - 2t) = 18t', specialTask: 'Giảng dạy Vật lí, Chuyên đề Vật lí, HĐTN-HN (11A1, 11A3) & Giáo dục địa phương (11A7, 11A11)' },
   { id: 50, name: 'Nguyễn Lệ Thủy', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A1', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 11A1, 12A3, 12A6 | Chuyên đề Vật lí: 11A1, 12A3, 12A6 | Hoạt động trải nghiệm, hướng nghiệp: 11A9 | Giáo dục địa phương: 11A6', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (11A1, 12A3, 12A6 - 6t) + Chuyên đề Vật lí (11A1, 12A3, 12A6 - 3t) + Hoạt động trải nghiệm, hướng nghiệp (11A9 - 3t) + Giáo dục địa phương (11A6 - 1t) + GVCN 11A1 (4t) = 17t', specialTask: 'GVCN 11A1 (4 tiết)' },
   { id: 45, name: 'Trần Thị Ngân', birthYearExp: '1989/15', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '11A9', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A2, 11A7, 11A9 | Chuyên đề Vật lí: 10A2, 11A7, 11A9 | Hoạt động trải nghiệm, hướng nghiệp: 11A8 | Giáo dục địa phương: 11A9', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A2, 11A7, 11A9 - 6t) + Chuyên đề Vật lí (10A2, 11A7, 11A9 - 3t) + Hoạt động trải nghiệm, hướng nghiệp (11A8 - 3t) + Giáo dục địa phương (11A9 - 1t) + GVCN 11A9 (4t) = 17t', specialTask: 'GVCN 11A9 (4 tiết)' },
-  { id: 51, name: 'Trần Thị Xuyến', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '12A2', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A1, 12A2, 12A4 | Chuyên đề Vật lí: 10A1, 12A2, 12A4 | Hoạt động trải nghiệm, hướng nghiệp: 11A10 | Giáo dục địa phương: 11A10', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A1, 12A2, 12A4 - 6t) + Chuyên đề Vật lí (10A1, 12A2, 12A4 - 3t) + Hoạt động trải nghiệm, hướng nghiệp (11A10 - 3t) + Giáo dục địa phương (11A10 - 1t) + GVCN 12A2 (4t) = 17t', specialTask: 'GVCN 12A2 (4 tiết)' },
+  { id: 51, name: 'Trần Thị Xuyến', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, homeroom: '12A4', eduLevel: 'Đại học Vật lý', subject: 'Vật lí', teachingClasses: 'Vật lí: 10A1, 12A2, 12A4 | Chuyên đề Vật lí: 10A1, 12A2, 12A4 | Hoạt động trải nghiệm, hướng nghiệp: 11A10 | Giáo dục địa phương: 11A10', teachingPeriods: 13, extraPeriods: '4', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Vật lí (10A1, 12A2, 12A4 - 6t) + Chuyên đề Vật lí (10A1, 12A2, 12A4 - 3t) + Hoạt động trải nghiệm, hướng nghiệp (11A10 - 3t) + Giáo dục địa phương (11A10 - 1t) + GVCN 12A4 (4t) = 17t', specialTask: 'GVCN 12A4 (4 tiết)' },
   { id: 47, name: 'Đoàn Văn Ngư', birthYearExp: '1984/18', gender: 'Nam', role: 'Giáo viên (Bí thư Đoàn)', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT07_BI_THU', isParty: true, eduLevel: 'Đại học Kỹ thuật CN', subject: 'Công nghệ', teachingClasses: 'Công nghệ: 12A9, 12A10', teachingPeriods: 4, extraPeriods: '14.5', totalPeriods: 18.5, contractType: 'Biên chế', teachingLoad: 'Công nghệ (12A9, 12A10 - 4t) + Bí thư Đoàn trường (14.5t) = 18.5t', specialTask: 'Bí thư Đoàn trường (14.5 tiết)' },
   { id: 48, name: 'Đoàn Thị Phương', birthYearExp: '1990/14', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'VAT_LY_CN', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Kỹ thuật CN', subject: 'Công nghệ', teachingClasses: 'Công nghệ: 10A7, 10A8, 10A9, 10A10, 11A9, 11A10, 11A11, 12A8', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Công nghệ (10A7, 10A8, 10A9, 10A10, 11A9, 11A10, 11A11, 12A8 - 16t)', specialTask: 'Giảng dạy Công nghệ khối 10, 11, 12' },
 
@@ -823,7 +827,7 @@ const RAW_INITIAL_STAFF_LIST = [
   { id: 77, name: 'Lê Thị Xuân Thu', birthYearExp: '1980/23', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A3', eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: 'Lịch sử: 10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9 | Hoạt động trải nghiệm, hướng nghiệp: 11A5', teachingPeriods: 13.5, extraPeriods: '4', totalPeriods: 17.5, contractType: 'Biên chế', teachingLoad: 'Lịch sử (10A3, 10A4, 10A6, 10A7, 10A9, 12A3, 12A9 - 10.5t) + Hoạt động trải nghiệm, hướng nghiệp (11A5 - 3t) + GVCN 10A3 (4t) = 17.5t', specialTask: 'GVCN 10A3 (4 tiết)' },
   { id: 72, name: 'Lê Thị Mây', birthYearExp: '1985/18', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: 'Lịch sử: 11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10 | Giáo dục địa phương: 10A2, 10A3, 10A4, 10A6, 10A7, 10A8, 10A9, 10A10', teachingPeriods: 20, extraPeriods: '0', totalPeriods: 20, contractType: 'Biên chế', teachingLoad: 'Lịch sử (11A2, 11A4, 11A8, 11A9, 11A10, 12A2, 12A8, 12A10 - 12t) + Giáo dục địa phương (10A2, 10A3, 10A4, 10A6, 10A7, 10A8, 10A9, 10A10 - 8t) = 20t', specialTask: 'Giảng dạy Lịch sử & Giáo dục địa phương khối 10' },
   { id: 76, name: 'Trần Thị Phương Thảo', birthYearExp: '1991/13', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Lịch sử', subject: 'Lịch sử', teachingClasses: 'Lịch sử: 10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7 | Chuyên đề Lịch sử: 10A10', teachingPeriods: 13, extraPeriods: '0.5', totalPeriods: 13.5, contractType: 'Biên chế', teachingLoad: 'Lịch sử (10A1, 10A2, 10A5, 10A8, 10A10, 10A11, 12A5, 12A7 - 12t) + Chuyên đề Lịch sử (10A10 - 1t) + Rà soát hồ sơ (0.5t) = 13.5t', specialTask: 'Rà soát hồ sơ chuyên môn (0.5 tiết)' },
-  { id: 67, name: 'Trần Quang Phụng', birthYearExp: '1980/18', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '12A10', eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: 'Địa lí: 11A8, 12A10 | Chuyên đề Địa lí: 12A10 | Hoạt động trải nghiệm, hướng nghiệp: 10A6 | Giáo dục địa phương: 12A10', teachingPeriods: 9, extraPeriods: '1+4+2', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Địa lí (11A8, 12A10 - 4t) + Chuyên đề Địa lí (12A10 - 1t) + Hoạt động trải nghiệm, hướng nghiệp (10A6 - 3t) + Giáo dục địa phương (12A10 - 1t) + Tổ phó CM (1t) + GVCN 12A10 (4t) + Bồi dưỡng HSG (2t) = 16t', specialTask: 'Tổ phó CM (1 tiết), GVCN 12A10 (4 tiết), Bồi dưỡng HSG Địa lí (2 tiết)' },
+  { id: 67, name: 'Trần Quang Phụng', birthYearExp: '1980/18', gender: 'Nam', role: 'Tổ phó CM', code: 'VCQL 04/GD-THPT', dept: 'TO_HOP', group: 1, catalogId: 'VT05_TPCM', isDeputy: true, isParty: true, homeroom: '12A10', eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: 'Địa lí: 11A8, 12A10 | Chuyên đề Địa lí: 12A10 | Hoạt động trải nghiệm, hướng nghiệp: 10A6 | Giáo dục địa phương: 11A8, 12A10', teachingPeriods: 10, extraPeriods: '1+4+2', totalPeriods: 17, contractType: 'Biên chế', teachingLoad: 'Địa lí (11A8, 12A10 - 4t) + Chuyên đề Địa lí (12A10 - 1t) + Hoạt động trải nghiệm, hướng nghiệp (10A6 - 3t) + Giáo dục địa phương (11A8, 12A10 - 2t) + Tổ phó CM (1t) + GVCN 12A10 (4t) + Bồi dưỡng HSG (2t) = 17t', specialTask: 'Tổ phó CM (1 tiết), GVCN 12A10 (4 tiết), Bồi dưỡng HSG Địa lí (2 tiết)' },
   { id: 80, name: 'Nguyễn Thị Trang', birthYearExp: '1983/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: false, eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: 'Địa lí: 11A7, 11A11, 12A11 | Chuyên đề Địa lí: 11A11, 12A11 | Hoạt động trải nghiệm, hướng nghiệp: 10A8 | Giáo dục địa phương: 12A1, 12A2, 12A3, 12A4, 12A11', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Địa lí (11A7, 11A11, 12A11 - 6t) + Chuyên đề Địa lí (11A11, 12A11 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (10A8 - 3t) + Giáo dục địa phương (12A1, 12A2, 12A3, 12A4, 12A11 - 5t) = 16t', specialTask: 'Giảng dạy Địa lí, Chuyên đề Địa lí, HĐTN-HN (10A8) & Giáo dục địa phương khối 12' },
   { id: 73, name: 'Lưu Thị Nga', birthYearExp: '1985/19', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, eduLevel: 'Đại học Địa lý', subject: 'Địa lí', teachingClasses: 'Địa lí: 10A10, 10A11, 11A6 | Chuyên đề Địa lí: 10A10, 10A11 | Hoạt động trải nghiệm, hướng nghiệp: 10A7 | Giáo dục địa phương: 12A5, 12A6, 12A7, 12A8, 12A9', teachingPeriods: 16, extraPeriods: '0', totalPeriods: 16, contractType: 'Biên chế', teachingLoad: 'Địa lí (10A10, 10A11, 11A6 - 6t) + Chuyên đề Địa lí (10A10, 10A11 - 2t) + Hoạt động trải nghiệm, hướng nghiệp (10A7 - 3t) + Giáo dục địa phương (12A5, 12A6, 12A7, 12A8, 12A9 - 5t) = 16t', specialTask: 'Giảng dạy Địa lí, Chuyên đề Địa lí, HĐTN-HN (10A7) & Giáo dục địa phương khối 12' },
   { id: 71, name: 'Phạm Thị Loan', birthYearExp: '1981/21', gender: 'Nữ', role: 'Giáo viên', code: 'CMNV 01/GD-THPT', dept: 'TO_HOP', group: 2, catalogId: 'VT06_GV', isParty: true, homeroom: '10A8', eduLevel: 'Đại học GD công dân', subject: 'Giáo dục kinh tế và pháp luật', teachingClasses: 'Giáo dục kinh tế và pháp luật: 10A8, 11A9, 11A10, 12A8, 12A9', teachingPeriods: 10, extraPeriods: '4+0.5', totalPeriods: 14.5, contractType: 'Biên chế', teachingLoad: 'Giáo dục kinh tế và pháp luật (10A8, 11A9, 11A10, 12A8, 12A9 - 10t) + GVCN 10A8 (4t) + Hồ sơ CM (0.5t) = 14.5t', specialTask: 'GVCN 10A8 (4 tiết), Hồ sơ CM (0.5 tiết)' },
@@ -1698,8 +1702,9 @@ const normalizeAppData = (raw) => {
 
   const needPartyRegistryMigration =
     Number(raw.partyRegistryVersion || 0) < PARTY_REGISTRY_VERSION;
-  const needPccmMigration =
-    Number(raw.pccmVersion || 0) < PCCM_VERSION;
+  const rawPccmVer = Number(raw.pccmVersion || 0);
+  const needFullPccmMigration = rawPccmVer < PCCM_BASELINE_20261220;
+  const needPccmPatch20261222 = rawPccmVer < PCCM_VERSION;
 
   if (rawStaffKeys.length > 0) {
     rawStaffKeys.forEach((idKey) => {
@@ -1729,6 +1734,16 @@ const normalizeAppData = (raw) => {
 
       const resolvedVpCat = resolveVpCatalogIdForStaff(staffBase);
       const isVpStaff = Boolean(resolvedVpCat);
+      const sidNum = Number(staffBase.id);
+      const hasLegacyPccm20261222 =
+        (sidNum === 51 && (staffBase.homeroom === '12A2' || /GVCN\s*12A2/i.test(String(staffBase.teachingLoad || '')))) ||
+        (sidNum === 67 && !/Giáo dục địa phương:\s*11A8/i.test(String(staffBase.teachingClasses || ''))) ||
+        (sidNum === 44 && /Giáo dục địa phương:\s*11A7,\s*11A8/i.test(String(staffBase.teachingClasses || '')));
+      const needApplyBasePccm =
+        Boolean(baseMatch) &&
+        (needFullPccmMigration ||
+          (PCCM_PATCH_20261222_IDS.has(sidNum) && (needPccmPatch20261222 || hasLegacyPccm20261222)));
+
       if (resolvedVpCat) {
         staffBase.catalogId = resolvedVpCat;
         if (baseMatch && (needVpCatalogMigration || /sổ đầu bài/i.test(String(staffBase.specialTask || '')) || staffBase.code === 'HĐLĐ')) {
@@ -1742,10 +1757,11 @@ const normalizeAppData = (raw) => {
           staffBase.teachingPeriods = 0;
           staffBase.totalPeriods = 0;
         }
-      } else if (baseMatch && needPccmMigration) {
-        if (Number(staffBase.id) === 14 && /gv mới/i.test(String(staffBase.name || ''))) {
+      } else if (needApplyBasePccm) {
+        if (sidNum === 14 && /gv mới/i.test(String(staffBase.name || ''))) {
           staffBase.name = baseMatch.name;
         }
+        staffBase.homeroom = baseMatch.homeroom || '';
         staffBase.subject = baseMatch.subject;
         staffBase.teachingClasses = baseMatch.teachingClasses;
         staffBase.teachingPeriods = baseMatch.teachingPeriods;
@@ -1765,6 +1781,14 @@ const normalizeAppData = (raw) => {
             )
         );
 
+      const hasStalePatchedTaskText = (qTasks) => {
+        if (!Array.isArray(qTasks)) return false;
+        if (sidNum === 51 && qTasks.some((t) => /lớp\s*12A2/i.test(String(t?.name || '')))) return true;
+        if (sidNum === 67 && qTasks.some((t) => t?.code === 'TP1.01' && !/11A8,\s*12A10/i.test(String(t?.name || '')))) return true;
+        if (sidNum === 44 && qTasks.some((t) => /11A7,\s*11A8,\s*11A11/i.test(String(t?.name || '')))) return true;
+        return false;
+      };
+
       const needUpgradeTasks = (qTasks, freshTasks) => {
         if (!Array.isArray(qTasks) || qTasks.length === 0) return true;
         if (isVpStaff) {
@@ -1773,7 +1797,7 @@ const normalizeAppData = (raw) => {
           if (qTasks.length < freshTasks.length) return true;
           return false;
         }
-        if (baseMatch && needPccmMigration) return true;
+        if (needApplyBasePccm || hasStalePatchedTaskText(qTasks)) return true;
         if (baseMatch && qTasks.length < 16) return true;
         if (baseMatch && staffBase.catalogId === 'VT06_GV' && qTasks.length < 21) return true;
         if ([8, 11, 13].includes(staffBase.id) && qTasks.some((t) => String(t.code).startsWith('CNTT')))
@@ -2268,15 +2292,41 @@ const downloadStyledXlsxWorkbook = ({
   headerLeft = 'Trường THPT Nam Trực — Hệ thống Đánh giá KPI Viên chức',
   headerRight = 'Quy chế số 243/QĐ-THPTNT',
   footerLeft = 'Bản quyền: Ban CNTT - Trường THPT Nam Trực',
+  extraSheets = [],
 }) => {
   const xlsxFilename = String(filename || 'Bieu_mau.xlsx').replace(/\.xls$/i, '.xlsx');
-  const safeSheetName =
-    String(sheetName || 'Sheet1')
+  const sanitizeSheetTab = (rawName, fallback) =>
+    String(rawName || fallback)
       .replace(/[\\/?*[\]:]/g, '_')
-      .slice(0, 31) || 'Sheet1';
+      .slice(0, 31) || fallback;
+
+  const allSheetSpecs = [
+    {
+      sheetName: sanitizeSheetTab(sheetName, 'Sheet1'),
+      ws,
+      cellStyleByRef,
+      rowHeightBy1Based,
+      isLandscape,
+      headerLeft,
+      headerRight,
+      footerLeft,
+    },
+    ...(Array.isArray(extraSheets) ? extraSheets : []).map((es, idx) => ({
+      sheetName: sanitizeSheetTab(es.sheetName, `Sheet${idx + 2}`),
+      ws: es.ws,
+      cellStyleByRef: es.cellStyleByRef || {},
+      rowHeightBy1Based: es.rowHeightBy1Based || {},
+      isLandscape: es.isLandscape !== undefined ? es.isLandscape : isLandscape,
+      headerLeft: es.headerLeft || headerLeft,
+      headerRight: es.headerRight || headerRight,
+      footerLeft: es.footerLeft || footerLeft,
+    })),
+  ];
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+  allSheetSpecs.forEach((spec) => {
+    XLSX.utils.book_append_sheet(wb, spec.ws, spec.sheetName);
+  });
 
   const rawBuf = XLSX.write(wb, {
     bookType: 'xlsx',
@@ -2296,9 +2346,13 @@ const downloadStyledXlsxWorkbook = ({
     const start = lhOff + 30 + nLen + eLen;
     let dataBytes = rawBytes.subarray(start, start + entry.compSize);
 
+    const sheetMatch = entry.fileName.match(/^xl\/worksheets\/sheet(\d+)\.xml$/);
     if (entry.fileName === 'xl/styles.xml') {
       dataBytes = enc.encode(OOXML_STYLES_XML);
-    } else if (entry.fileName === 'xl/worksheets/sheet1.xml') {
+    } else if (sheetMatch) {
+      const spec = allSheetSpecs[Number(sheetMatch[1]) - 1] || allSheetSpecs[0];
+      const specRowHeights = spec.rowHeightBy1Based || {};
+      const specCellStyles = spec.cellStyleByRef || {};
       let xml = dec.decode(dataBytes);
 
       // 1. Gán độ cao dòng (customHeight) để các ô văn bản/link dài xuống dòng hiển thị thoáng đẹp ngay khi mở
@@ -2306,7 +2360,7 @@ const downloadStyledXlsxWorkbook = ({
         const rMatch = attrs.match(/\br="(\d+)"/);
         if (!rMatch) return full;
         const rNum = Number(rMatch[1]);
-        const ht = rowHeightBy1Based[rNum];
+        const ht = specRowHeights[rNum];
         if (!ht) return full;
         const cleanedAttrs = attrs
           .replace(/\s*\bht="[^"]*"/g, '')
@@ -2321,7 +2375,7 @@ const downloadStyledXlsxWorkbook = ({
         const rMatch = coreAttrs.match(/\br="([A-Z]+\d+)"/);
         if (!rMatch) return full;
         const ref = rMatch[1];
-        const sId = cellStyleByRef[ref];
+        const sId = specCellStyles[ref];
         if (sId === undefined) return full;
         const cleanedAttrs = coreAttrs.replace(/\s*\bs="\d+"/g, '');
         return `<c${cleanedAttrs} s="${sId}"${isSelfClosing ? '/' : ''}>`;
@@ -2343,10 +2397,10 @@ const downloadStyledXlsxWorkbook = ({
       const printXml =
         `<printOptions horizontalCentered="1"/>` +
         `<pageMargins left="0.35" right="0.35" top="0.55" bottom="0.55" header="0.22" footer="0.22"/>` +
-        `<pageSetup paperSize="9" orientation="${isLandscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>` +
+        `<pageSetup paperSize="9" orientation="${spec.isLandscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>` +
         `<headerFooter>` +
-        `<oddHeader>&amp;L&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(headerLeft)}&amp;R&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(headerRight)}</oddHeader>` +
-        `<oddFooter>&amp;L&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(footerLeft)}&amp;R&amp;&quot;Times New Roman,Italic&quot;&amp;9Trang &amp;P / &amp;N</oddFooter>` +
+        `<oddHeader>&amp;L&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(spec.headerLeft)}&amp;R&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(spec.headerRight)}</oddHeader>` +
+        `<oddFooter>&amp;L&amp;&quot;Times New Roman,Italic&quot;&amp;9${escXml(spec.footerLeft)}&amp;R&amp;&quot;Times New Roman,Italic&quot;&amp;9Trang &amp;P / &amp;N</oddFooter>` +
         `</headerFooter>`;
 
       if (xml.includes('<ignoredErrors')) {
@@ -9704,6 +9758,566 @@ function MainApp() {
     showToast(`Đã xuất Biên bản Excel A4 (${deptObj.name} — Quý ${qNum}) kèm thời gian & xác nhận Hiệu trưởng!`);
   };
 
+  const exportAdminFullStaffAndTasksAuditExcel = () => {
+    if (!currentUser || (currentUser.id !== 'ADMIN' && currentUser.id !== 101 && !isGlobalViewer)) {
+      showToast('Chức năng xuất toàn bộ hồ sơ nhân sự & nhiệm vụ năm học chỉ dành cho Quản trị viên và Hiệu trưởng.', 'error');
+      return;
+    }
+
+    const now = new Date();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const dd = pad2(now.getDate());
+    const mm = pad2(now.getMonth() + 1);
+    const yyyy = String(now.getFullYear());
+    const hh = pad2(now.getHours());
+    const mi = pad2(now.getMinutes());
+    const ss = pad2(now.getSeconds());
+    const exportDateTimeStr = `${hh}:${mi}:${ss} ngày ${dd}/${mm}/${yyyy}`;
+    const fileTimeTag = `${yyyy}${mm}${dd}_${hh}${mi}${ss}`;
+
+    const splitTopLevelClauses = (rawText) => {
+      const str = String(rawText || '').trim();
+      if (!str) return [];
+      const out = [];
+      let cur = '';
+      let depth = 0;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === '(') depth++;
+        else if (ch === ')' && depth > 0) depth--;
+        if ((ch === ',' || ch === ';') && depth === 0) {
+          if (cur.trim()) out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.trim()) out.push(cur.trim());
+      return out;
+    };
+
+    const staffList = allStaffArray;
+    const partyCount = staffList.filter((s) => s.isParty).length;
+    const homeroomCount = staffList.filter((s) => Boolean(s.homeroom)).length;
+    const hsgCount = staffList.filter((s) =>
+      /HSG|Học sinh giỏi|Đội tuyển|IELTS/i.test(`${s.teachingLoad || ''} ${s.specialTask || ''}`)
+    ).length;
+    const khktCount = staffList.filter((s) =>
+      /KHKT|Khoa học kỹ thuật|STEM|Khởi nghiệp/i.test(`${s.teachingLoad || ''} ${s.specialTask || ''}`)
+    ).length;
+
+    // =========================================================================
+    // SHEET 1: BẢNG TỔNG HỢP HỒ SƠ NHÂN SỰ, PCCM & TOÀN BỘ NHIỆM VỤ NĂM HỌC (25 CỘT)
+    // =========================================================================
+    const COL_CNT_S1 = 25;
+    const mkRowS1 = (fillMap = {}) =>
+      Array.from({ length: COL_CNT_S1 }, (_, idx) => (fillMap[idx] !== undefined ? fillMap[idx] : ''));
+
+    const s1StartRow = 8;
+    const s1EndRow = Math.max(s1StartRow, s1StartRow + staffList.length - 1);
+    const s1SummaryRow = s1EndRow + 1;
+
+    const aoaS1 = [
+      mkRowS1({
+        0: schoolConfig.deptEducation || DEFAULT_SCHOOL_CONFIG.deptEducation,
+        9: 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
+      }),
+      mkRowS1({
+        0: schoolConfig.schoolName || DEFAULT_SCHOOL_CONFIG.schoolName,
+        9: 'Độc lập - Tự do - Hạnh phúc',
+      }),
+      mkRowS1({
+        0: `Thời điểm xuất dữ liệu đối chiếu: ${exportDateTimeStr}   |   Người kết xuất: ${currentUser.name}   |   Năm học: ${activeYear}`,
+      }),
+      mkRowS1({
+        0: `BẢNG TỔNG HỢP ĐỐI CHIẾU TOÀN BỘ HỒ SƠ NHÂN SỰ, PHÂN CÔNG CHUYÊN MÔN & NHIỆM VỤ NĂM HỌC (${activeYear})`,
+      }),
+      mkRowS1({
+        0: `Tổng số: ${staffList.length} CBGVNV   |   Đảng viên: ${partyCount} đ/c   |   Chủ nhiệm (GVCN): ${homeroomCount} lớp   |   Bồi dưỡng HSG/IELTS: ${hsgCount} đ/c   |   Hướng dẫn KHKT/Khởi nghiệp: ${khktCount} đ/c   |   (Xem thêm Sheet 2 để tra cứu chi tiết toàn bộ đầu việc KPI của từng người)`,
+      }),
+      // Row 6 (5): Tiêu đề tầng 1 (4 khối nghiệp vụ rõ ràng)
+      [
+        'I. THÔNG TIN ĐỊNH DANH, ĐẢNG VIÊN, TỔ & VỊ TRÍ VIỆC LÀM',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        'II. PHÂN CÔNG GIẢNG DẠY MÔN HỌC & CÁC LỚP TRONG NĂM',
+        '',
+        '',
+        '',
+        '',
+        '',
+        'III. CHỦ NHIỆM, QUẢN LÝ, BỒI DƯỠNG HSG, KHKT & MỌI NHIỆM VỤ KIÊM NHIỆM',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        'IV. NGUYÊN VĂN PCCM & ĐỐI CHIẾU ĐẦU VIỆC KPI',
+        '',
+        '',
+      ],
+      // Row 7 (6): Tiêu đề tầng 2 (25 cột chi tiết)
+      [
+        'TT',
+        'Mã ID',
+        'Họ và tên',
+        'Giới tính',
+        'Ngày sinh / NS-Thâm niên',
+        'Trình độ & Hợp đồng',
+        'Đảng viên & SĐT liên hệ',
+        'Tổ chuyên môn / Bộ phận',
+        'Chức vụ & Mã VTVL',
+        'Môn chính',
+        'Dạy lớp Chính khóa',
+        'Dạy Chuyên đề / Giáo dục AI',
+        'Dạy HĐTN - Hướng nghiệp',
+        'Dạy Giáo dục địa phương (GDĐP)',
+        'Tiết thực dạy',
+        'Chủ nhiệm lớp (GVCN)',
+        'Chức vụ Quản lý / Đoàn thể',
+        'Bồi dưỡng HSG / IELTS / Ôn thi TN',
+        'Hướng dẫn KHKT / STEM / Khởi nghiệp',
+        'Kiêm nhiệm & Nhiệm vụ khác (CNTT, Giáo vụ, TVTL, CLB, Hồ sơ CM, Văn phòng...)',
+        'Tiết kiêm nhiệm',
+        'Tổng tiết quy đổi',
+        'Nguyên văn chuỗi Phân công & Quy tiết trên hệ thống',
+        'Người Giao việc / Đánh giá & Thẩm định',
+        'Danh mục VTVL & Đầu việc KPI (Q1/Q2/Q3)',
+      ],
+    ];
+
+    const rowHeightS1 = {
+      1: 19,
+      2: 21,
+      3: 19,
+      4: 26,
+      5: 22,
+      6: 22,
+      7: 30,
+    };
+
+    let sumTeachingPeriods = 0;
+    let sumExtraPeriods = 0;
+    let sumTotalPeriods = 0;
+
+    // =========================================================================
+    // SHEET 2: CHI TIẾT TỪNG ĐẦU VIỆC KPI ĐƯỢC GIAO CỦA TẤT CẢ NHÂN SỰ TRONG NĂM
+    // =========================================================================
+    const COL_CNT_S2 = 15;
+    const mkRowS2 = (fillMap = {}) =>
+      Array.from({ length: COL_CNT_S2 }, (_, idx) => (fillMap[idx] !== undefined ? fillMap[idx] : ''));
+
+    const aoaS2 = [
+      mkRowS2({
+        0: `${schoolConfig.schoolName || DEFAULT_SCHOOL_CONFIG.schoolName} — BẢNG ĐỐI CHIẾU CHI TIẾT TỪNG ĐẦU VIỆC KPI ĐÃ GÁN CHO TOÀN BỘ NHÂN SỰ (NĂM HỌC ${activeYear})`,
+      }),
+      mkRowS2({
+        0: `Thời điểm xuất: ${exportDateTimeStr}   |   Người xuất: ${currentUser.name}   |   Dùng bộ lọc (Filter) của Excel để lọc theo Tổ, Họ tên, Lớp dạy hoặc Mã SP cần kiểm tra chéo`,
+      }),
+      [
+        'TT',
+        'Mã ID',
+        'Họ và tên',
+        'Tổ chuyên môn / Bộ phận',
+        'Chức vụ',
+        'Môn chính',
+        'Lớp GVCN',
+        'Trục',
+        'Mã SP',
+        'Tên sản phẩm, công việc giao trên hệ thống (đã cá nhân hóa theo PCCM & kiêm nhiệm)',
+        'Chỉ tiêu Số lượng',
+        'Yêu cầu Chất lượng',
+        'Thời hạn',
+        'Minh chứng yêu cầu',
+        'Điểm giao (Q1 / Q2 / Q3)',
+      ],
+    ];
+    const rowHeightS2 = {
+      1: 25,
+      2: 20,
+      3: 26,
+    };
+    let s2TaskCounter = 0;
+
+    staffList.forEach((s, idx) => {
+      const rNum = s1StartRow + idx;
+      const deptObj = activeDepartments.find((d) => d.id === s.dept);
+      const catObj = activeCatalogs.find((c) => c.id === s.catalogId);
+      const directEval = getDirectEvaluatorForStaff(s);
+      const step3Rev = getStep3ReviewerForStaff(s);
+
+      // Phân tách các lớp giảng dạy theo nhóm chương trình
+      const rawTeach =
+        s.teachingClasses && s.teachingClasses !== 'Không' ? String(s.teachingClasses).trim() : '';
+      const teachSegs = rawTeach
+        ? rawTeach.split('|').map((x) => x.trim()).filter(Boolean)
+        : [];
+      const coreClasses = teachSegs
+        .filter((x) => !/^(Chuyên đề|Hoạt động trải nghiệm|HĐTN|Giáo dục địa phương|GDĐP|Giáo dục AI)/i.test(x))
+        .join(' | ');
+      const topicAiClasses = teachSegs
+        .filter((x) => /^(Chuyên đề|Giáo dục AI)/i.test(x))
+        .join(' | ');
+      const hdtnClasses = teachSegs
+        .filter((x) => /^(Hoạt động trải nghiệm|HĐTN)/i.test(x))
+        .join(' | ');
+      const gddpClasses = teachSegs
+        .filter((x) => /^(Giáo dục địa phương|GDĐP)/i.test(x))
+        .join(' | ');
+
+      // Phân tách mọi nhiệm vụ quản lý, kiêm nhiệm, mũi nhọn, giảm trừ
+      const specialClauses = splitTopLevelClauses(s.specialTask);
+      const loadExtraClauses = String(s.teachingLoad || '')
+        .replace(/\s*=\s*[\d.,]+\s*t.*$/i, '')
+        .split('+')
+        .map((x) => x.trim())
+        .filter(
+          (x) =>
+            x &&
+            !/^(Toán|Ngữ văn|Vật lí|Vật lý|Hóa học|Hoá học|Sinh học|Tiếng Anh|Lịch sử|Địa lí|Địa lý|Giáo dục kinh tế|Công nghệ|Giáo dục thể chất|Giáo dục quốc phòng|Tin học|Chuyên đề|Hoạt động trải nghiệm|Giáo dục địa phương|Làm việc)/i.test(
+              x
+            )
+        );
+
+      const allDutyItems = [];
+      const normDutyKey = (txt) =>
+        normalizeVnSpelling(txt)
+          .replace(/\(\s*([\d.,]+)\s*tiết(?:\s*\/\s*tuần)?\s*\)/gi, '($1t)')
+          .replace(/\s*\([\d.,]+t\)\s*/gi, '')
+          .trim();
+      const pushUniqueDuty = (arr, item) => {
+        const clean = String(item || '').trim();
+        if (!clean) return;
+        const key = normDutyKey(clean);
+        if (!key) return;
+        const dupIdx = arr.findIndex((ex) => {
+          const exKey = normDutyKey(ex);
+          return exKey === key || exKey.includes(key) || key.includes(exKey);
+        });
+        if (dupIdx === -1) {
+          arr.push(clean);
+        } else if (clean.length > arr[dupIdx].length) {
+          arr[dupIdx] = clean;
+        }
+      };
+      specialClauses.forEach((c) => pushUniqueDuty(allDutyItems, c));
+      loadExtraClauses.forEach((c) => pushUniqueDuty(allDutyItems, c));
+
+      const mgmtItems = [];
+      const hsgExamItems = [];
+      const khktStemItems = [];
+      const otherDutyItems = [];
+
+      allDutyItems.forEach((clause) => {
+        if (/^GVCN\b/i.test(clause)) {
+          return; // Đã hiển thị riêng ở cột Chủ nhiệm lớp (GVCN)
+        }
+        if (/^Giảng dạy\b/i.test(clause)) {
+          // Nếu trong câu mô tả có gắn kèm Ôn thi tốt nghiệp thì trích riêng sang cột HSG/Ôn thi TN
+          const examMatch = clause.match(/Ôn thi[^,;&]*/i);
+          if (examMatch) {
+            pushUniqueDuty(hsgExamItems, clause.slice(clause.indexOf(examMatch[0])).trim());
+          }
+          return;
+        }
+        if (/Hiệu trưởng|Phó Hiệu trưởng|TTCM|Tổ trưởng|Tổ phó|TPCM|Bí thư|Phó BT|Chủ tịch|Công đoàn/i.test(clause)) {
+          pushUniqueDuty(mgmtItems, clause);
+        } else if (/HSG|Học sinh giỏi|Đội tuyển|IELTS|Ôn thi/i.test(clause)) {
+          pushUniqueDuty(hsgExamItems, clause);
+        } else if (/KHKT|Khoa học kỹ thuật|STEM|Khởi nghiệp/i.test(clause)) {
+          pushUniqueDuty(khktStemItems, clause);
+        } else {
+          pushUniqueDuty(otherDutyItems, clause);
+        }
+      });
+
+      if (s.dept === 'VAN_PHONG' && otherDutyItems.length === 0 && s.specialTask) {
+        pushUniqueDuty(otherDutyItems, s.specialTask);
+      }
+
+      const tPeriods = Number(s.teachingPeriods) || 0;
+      const ePeriods = round2(sumExtraPeriodsExpr(s.extraPeriods));
+      const totPeriods = Number(s.totalPeriods) || round2(tPeriods + ePeriods);
+      sumTeachingPeriods += tPeriods;
+      sumExtraPeriods += ePeriods;
+      sumTotalPeriods += totPeriods;
+
+      const q1Tasks = s.quarters?.Q1?.tasks || [];
+      const q2Tasks = s.quarters?.Q2?.tasks || [];
+      const q3Tasks = s.quarters?.Q3?.tasks || [];
+      const q1Pts = round2(q1Tasks.reduce((acc, t) => acc + (Number(t.assignedPoints) || 0), 0));
+      const q2Pts = round2(q2Tasks.reduce((acc, t) => acc + (Number(t.assignedPoints) || 0), 0));
+      const q3Pts = round2(q3Tasks.reduce((acc, t) => acc + (Number(t.assignedPoints) || 0), 0));
+
+      const dobExpTxt = [
+        s.dob || '',
+        s.birthYearExp ? `(NS/TN: ${s.birthYearExp})` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const eduContractTxt = [s.eduLevel || '', s.contractType || ''].filter(Boolean).join('\n');
+      const partyPhoneTxt = [
+        s.isParty
+          ? `Đảng viên${s.partyOfficialDate ? ` (CT: ${s.partyOfficialDate})` : ''}`
+          : 'Quần chúng',
+        s.phone ? `SĐT: ${s.phone}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const evalChainTxt = s.isPrincipal
+        ? 'Cấp trên trực tiếp: Sở GD&ĐT Ninh Bình'
+        : `ĐG trực tiếp: ${directEval?.name || '—'}\nThẩm định B3: ${step3Rev?.name || '—'}`;
+
+      const kpiSummaryTxt = `${s.catalogId} (${catObj?.title || s.role})\nQ1: ${q1Tasks.length} việc (${fmtVN(q1Pts)}đ) | Q2: ${q2Tasks.length} việc (${fmtVN(q2Pts)}đ) | Q3: ${q3Tasks.length} việc (${fmtVN(q3Pts)}đ)`;
+
+      rowHeightS1[rNum] = 36;
+      aoaS1.push([
+        idx + 1,
+        s.id,
+        s.name,
+        s.gender || '',
+        dobExpTxt,
+        eduContractTxt,
+        partyPhoneTxt,
+        deptObj?.name || s.dept,
+        `${s.role || ''}\n(${s.code || ''})`,
+        s.subject && s.subject !== 'Không' ? s.subject : 'Văn phòng / Không dạy',
+        coreClasses || '—',
+        topicAiClasses || '—',
+        hdtnClasses || '—',
+        gddpClasses || '—',
+        { t: 'n', v: tPeriods },
+        s.homeroom ? `GVCN ${s.homeroom} (4t)` : '—',
+        mgmtItems.join('; ') || '—',
+        hsgExamItems.join('; ') || '—',
+        khktStemItems.join('; ') || '—',
+        otherDutyItems.join('; ') || '—',
+        { t: 'n', v: ePeriods },
+        { t: 'n', v: totPeriods },
+        s.teachingLoad || '',
+        evalChainTxt,
+        kpiSummaryTxt,
+      ]);
+
+      // Đổ toàn bộ đầu việc KPI của nhân sự này sang Sheet 2 để đối chiếu chi tiết
+      const refTasks = q1Tasks.length > 0 ? q1Tasks : q2Tasks.length > 0 ? q2Tasks : q3Tasks;
+      refTasks.forEach((t, tIdx) => {
+        s2TaskCounter += 1;
+        const p1 = Number(q1Tasks[tIdx]?.assignedPoints ?? t.assignedPoints) || 0;
+        const p2 = Number(q2Tasks[tIdx]?.assignedPoints ?? t.assignedPoints) || 0;
+        const p3 = Number(q3Tasks[tIdx]?.assignedPoints ?? t.assignedPoints) || 0;
+        const s2Row1Based = 3 + s2TaskCounter;
+        rowHeightS2[s2Row1Based] = 28;
+        aoaS2.push([
+          s2TaskCounter,
+          s.id,
+          s.name,
+          deptObj?.name || s.dept,
+          s.role || '',
+          s.subject && s.subject !== 'Không' ? s.subject : 'Văn phòng',
+          s.homeroom || '—',
+          t.axis || '',
+          t.code || '',
+          t.name || '',
+          t.quantity || '',
+          t.quality || '',
+          t.deadline || '',
+          t.evidence || '',
+          `${fmtVN(p1)} / ${fmtVN(p2)} / ${fmtVN(p3)}`,
+        ]);
+      });
+    });
+
+    // Dòng tổng cộng toàn trường ở cuối Sheet 1
+    rowHeightS1[s1SummaryRow] = 26;
+    aoaS1.push(
+      mkRowS1({
+        0: `TỔNG HỢP TOÀN TRƯỜNG (${staffList.length} NHÂN SỰ)`,
+        6: `${partyCount} Đảng viên`,
+        14: { t: 'n', v: round2(sumTeachingPeriods), f: `ROUND(SUM(O${s1StartRow}:O${s1EndRow}),2)` },
+        15: `${homeroomCount} lớp CN`,
+        17: `${hsgCount} đ/c HSG/IELTS`,
+        18: `${khktCount} đ/c KHKT/KN`,
+        20: { t: 'n', v: round2(sumExtraPeriods), f: `ROUND(SUM(U${s1StartRow}:U${s1EndRow}),2)` },
+        21: { t: 'n', v: round2(sumTotalPeriods), f: `ROUND(SUM(V${s1StartRow}:V${s1EndRow}),2)` },
+        24: `${s2TaskCounter} đầu việc KPI`,
+      })
+    );
+
+    const wsS1 = XLSX.utils.aoa_to_sheet(aoaS1);
+    wsS1['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+      { s: { r: 0, c: 9 }, e: { r: 0, c: 24 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
+      { s: { r: 1, c: 9 }, e: { r: 1, c: 24 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 24 } },
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 24 } },
+      { s: { r: 4, c: 0 }, e: { r: 4, c: 24 } },
+      // Nhóm tiêu đề tầng 1
+      { s: { r: 5, c: 0 }, e: { r: 5, c: 8 } },
+      { s: { r: 5, c: 9 }, e: { r: 5, c: 14 } },
+      { s: { r: 5, c: 15 }, e: { r: 5, c: 21 } },
+      { s: { r: 5, c: 22 }, e: { r: 5, c: 24 } },
+      // Dòng Tổng hợp cuối bảng
+      { s: { r: s1SummaryRow - 1, c: 0 }, e: { r: s1SummaryRow - 1, c: 5 } },
+      { s: { r: s1SummaryRow - 1, c: 7 }, e: { r: s1SummaryRow - 1, c: 13 } },
+      { s: { r: s1SummaryRow - 1, c: 22 }, e: { r: s1SummaryRow - 1, c: 23 } },
+    ];
+
+    wsS1['!cols'] = [
+      { wch: 4.5 },  // TT
+      { wch: 6 },    // Mã ID
+      { wch: 20 },   // Họ và tên
+      { wch: 6.5 },  // Giới tính
+      { wch: 15 },   // Ngày sinh / NS-TN
+      { wch: 18 },   // Trình độ & HĐ
+      { wch: 18 },   // Đảng viên & SĐT
+      { wch: 19 },   // Tổ
+      { wch: 18 },   // Chức vụ & Mã VTVL
+      { wch: 14 },   // Môn chính
+      { wch: 24 },   // Lớp chính khóa
+      { wch: 24 },   // Chuyên đề / AI
+      { wch: 18 },   // HĐTN-HN
+      { wch: 18 },   // GDĐP
+      { wch: 9 },    // Tiết thực dạy
+      { wch: 13 },   // GVCN
+      { wch: 19 },   // Quản lý / Đoàn thể
+      { wch: 21 },   // HSG / IELTS / Ôn thi
+      { wch: 18 },   // KHKT / STEM / KN
+      { wch: 26 },   // Kiêm nhiệm khác
+      { wch: 9.5 },  // Tiết kiêm nhiệm
+      { wch: 9.5 },  // Tổng tiết quy đổi
+      { wch: 36 },   // Nguyên văn PCCM
+      { wch: 22 },   // Cấp giao & ĐG
+      { wch: 28 },   // Tổng hợp Đầu việc KPI
+    ];
+
+    const stylesS1 = {};
+    const setRangeS1 = (r0, cStart, cEnd, sId) => {
+      for (let c = cStart; c <= cEnd; c++) {
+        stylesS1[XLSX.utils.encode_cell({ r: r0, c })] = sId;
+      }
+    };
+
+    setRangeS1(0, 0, 8, XLSX_STYLE_IDS.HDR_PLAIN_CENTER);
+    setRangeS1(0, 9, 24, XLSX_STYLE_IDS.HDR_BOLD_CENTER);
+    setRangeS1(1, 0, 24, XLSX_STYLE_IDS.HDR_BOLD_UL_CENTER);
+    setRangeS1(2, 0, 24, XLSX_STYLE_IDS.ITALIC_RIGHT);
+    setRangeS1(3, 0, 24, XLSX_STYLE_IDS.MAIN_TITLE);
+    setRangeS1(4, 0, 24, XLSX_STYLE_IDS.INFO_BOLD_LEFT);
+
+    for (const hr of [5, 6]) {
+      setRangeS1(hr, 0, 8, XLSX_STYLE_IDS.TH_SLATE);
+      setRangeS1(hr, 9, 14, XLSX_STYLE_IDS.TH_SELF);
+      setRangeS1(hr, 15, 21, XLSX_STYLE_IDS.TH_EVAL);
+      setRangeS1(hr, 22, 24, XLSX_STYLE_IDS.TH_SLATE);
+    }
+
+    const centerColsS1 = new Set([0, 1, 3, 15]);
+    const numColsS1 = new Set([14, 20, 21]);
+    for (let r0 = s1StartRow - 1; r0 <= s1EndRow - 1; r0++) {
+      for (let c = 0; c < COL_CNT_S1; c++) {
+        const ref = XLSX.utils.encode_cell({ r: r0, c });
+        if (numColsS1.has(c)) {
+          stylesS1[ref] = XLSX_STYLE_IDS.TD_BOLD_CENTER_NUM;
+        } else if (centerColsS1.has(c)) {
+          stylesS1[ref] = XLSX_STYLE_IDS.TD_CENTER;
+        } else {
+          stylesS1[ref] = XLSX_STYLE_IDS.TD_LEFT;
+        }
+      }
+    }
+
+    setRangeS1(s1SummaryRow - 1, 0, 5, XLSX_STYLE_IDS.TOTAL_ROW_RIGHT);
+    setRangeS1(s1SummaryRow - 1, 6, 24, XLSX_STYLE_IDS.RANK_ROW_CELL);
+    stylesS1[XLSX.utils.encode_cell({ r: s1SummaryRow - 1, c: 14 })] = XLSX_STYLE_IDS.TOTAL_ROW_NUM;
+    stylesS1[XLSX.utils.encode_cell({ r: s1SummaryRow - 1, c: 20 })] = XLSX_STYLE_IDS.TOTAL_ROW_NUM;
+    stylesS1[XLSX.utils.encode_cell({ r: s1SummaryRow - 1, c: 21 })] = XLSX_STYLE_IDS.TOTAL_ROW_NUM;
+
+    // Định dạng Sheet 2 (Chi tiết toàn bộ đầu việc KPI)
+    const wsS2 = XLSX.utils.aoa_to_sheet(aoaS2);
+    wsS2['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 14 } },
+    ];
+    wsS2['!cols'] = [
+      { wch: 6 },   // TT
+      { wch: 6 },   // Mã ID
+      { wch: 19 },  // Họ và tên
+      { wch: 19 },  // Tổ
+      { wch: 15 },  // Chức vụ
+      { wch: 13 },  // Môn chính
+      { wch: 9 },   // Lớp GVCN
+      { wch: 6 },   // Trục
+      { wch: 10 },  // Mã SP
+      { wch: 44 },  // Tên sản phẩm công việc
+      { wch: 18 },  // Số lượng
+      { wch: 22 },  // Chất lượng
+      { wch: 13 },  // Thời hạn
+      { wch: 22 },  // Minh chứng
+      { wch: 14 },  // Điểm giao Q1/Q2/Q3
+    ];
+
+    const stylesS2 = {};
+    const setRangeS2 = (r0, cStart, cEnd, sId) => {
+      for (let c = cStart; c <= cEnd; c++) {
+        stylesS2[XLSX.utils.encode_cell({ r: r0, c })] = sId;
+      }
+    };
+    setRangeS2(0, 0, 14, XLSX_STYLE_IDS.MAIN_TITLE);
+    setRangeS2(1, 0, 14, XLSX_STYLE_IDS.ITALIC_CENTER);
+    setRangeS2(2, 0, 14, XLSX_STYLE_IDS.TH_SLATE);
+
+    const centerColsS2 = new Set([0, 1, 6, 7, 8, 12, 14]);
+    for (let r0 = 3; r0 < aoaS2.length; r0++) {
+      for (let c = 0; c < COL_CNT_S2; c++) {
+        stylesS2[XLSX.utils.encode_cell({ r: r0, c })] = centerColsS2.has(c)
+          ? XLSX_STYLE_IDS.TD_CENTER
+          : XLSX_STYLE_IDS.TD_LEFT;
+      }
+    }
+
+    downloadStyledXlsxWorkbook({
+      filename: `Ho_so_Toan_bo_Nhan_su_va_Nhiem_vu_Nam_hoc_${activeYear.replace(/\s+/g, '')}_${fileTimeTag}.xlsx`,
+      sheetName: '1_Ho_so_Nhan_su_PCCM',
+      ws: wsS1,
+      cellStyleByRef: stylesS1,
+      rowHeightBy1Based: rowHeightS1,
+      isLandscape: true,
+      headerLeft: `${schoolConfig.schoolName || 'TRƯỜNG THPT NAM TRỰC'} — Hồ sơ Nhân sự & Toàn bộ Nhiệm vụ Năm học (${activeYear})`,
+      headerRight: `Xuất đối chiếu lúc: ${exportDateTimeStr}`,
+      footerLeft: `Hệ thống KPI THPT Nam Trực — Người xuất: ${currentUser.name}`,
+      extraSheets: [
+        {
+          sheetName: '2_Chi_tiet_Dau_viec_KPI',
+          ws: wsS2,
+          cellStyleByRef: stylesS2,
+          rowHeightBy1Based: rowHeightS2,
+          isLandscape: true,
+          headerLeft: `${schoolConfig.schoolName || 'TRƯỜNG THPT NAM TRỰC'} — Chi tiết toàn bộ Đầu việc KPI đã gán (${activeYear})`,
+          headerRight: `Xuất đối chiếu lúc: ${exportDateTimeStr}`,
+        },
+      ],
+    });
+
+    appendLog(
+      currentUser,
+      `Xuất ngược toàn bộ Hồ sơ ${staffList.length} nhân sự & ${s2TaskCounter} đầu việc/nhiệm vụ năm học ra Excel (.xlsx)`
+    );
+    showToast(
+      `Đã xuất tệp Excel đối chiếu toàn bộ ${staffList.length} nhân sự & ${s2TaskCounter} nhiệm vụ năm học (2 Sheet chi tiết)!`
+    );
+  };
+
   const exportBM07Excel = (staffObj) => {
     if (!canExportPersonalForm(staffObj)) {
       showToast('Bạn không có thẩm quyền xuất Biểu mẫu 07 của cá nhân này.', 'error');
@@ -12269,6 +12883,35 @@ function MainApp() {
         {/* ================================================================== */}
         {activeTab === 'kpi' && targetStaff && (
           <div className="space-y-4">
+            {/* Thanh ghim cố định Đường dẫn Video YouTube Hướng dẫn Sử dụng theo từng vai trò */}
+            <div className="bg-gradient-to-r from-rose-50 via-amber-50 to-sky-50 px-4 py-2.5 rounded-2xl shadow-sm border-2 border-rose-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-slate-800">
+                <span className="px-2.5 py-1 rounded-full bg-rose-600 text-white font-extrabold text-[11px] flex items-center gap-1 shadow-sm">
+                  ▶ ĐÃ GHIM HƯỚNG DẪN
+                </span>
+                <span className="font-bold text-slate-900">
+                  Danh sách Video Hướng dẫn thực hiện KPI Quý trên YouTube (đầy đủ các bước cho BGH, Tổ trưởng, Giáo viên &amp; Nhân viên):
+                </span>
+                <a
+                  href={YOUTUBE_GUIDE_PLAYLIST_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono font-bold text-rose-700 hover:text-rose-900 underline break-all"
+                >
+                  {YOUTUBE_GUIDE_PLAYLIST_URL}
+                </a>
+              </div>
+              <a
+                href={YOUTUBE_GUIDE_PLAYLIST_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold flex items-center gap-1.5 shadow-sm transition shrink-0"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span>Xem Video Hướng dẫn (YouTube)</span>
+              </a>
+            </div>
+
             {/* Thanh chọn Tổ, Hồ sơ Cá nhân & Kỳ đánh giá Quý */}
             <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -12379,6 +13022,15 @@ function MainApp() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={YOUTUBE_GUIDE_PLAYLIST_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-center gap-1"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-rose-700" />
+                    Video HD YouTube
+                  </a>
                   <a
                     href={EVIDENCE_DRIVE_URL}
                     target="_blank"
@@ -15067,18 +15719,29 @@ function MainApp() {
                       Tách biệt Phần lõi Quy chế &amp; Dữ liệu đầu vào: Khai báo Năm học, Tổ, Vị trí việc làm, Nhập PCCM &amp; Kiêm nhiệm tự động gán đầu việc
                     </p>
                   </div>
-                  <label className="flex items-center gap-2 text-xs font-bold bg-amber-50 px-3 py-2 rounded-xl border border-amber-300">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(appData.schoolExcellent25)}
-                      onChange={(e) => {
-                        setIsDirty(true);
-                        setAppData((prev) => ({ ...prev, schoolExcellent25: e.target.checked }));
-                        appendLog(currentUser, `Đổi cấu hình trần HTXS sang ${e.target.checked ? '25%' : '20%'}`);
-                      }}
-                    />
-                    Trường đạt HTXSNV (Áp dụng trần 25% = [N ÷ 5])
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={exportAdminFullStaffAndTasksAuditExcel}
+                      title="Xuất ngược toàn bộ hồ sơ 85 nhân sự kèm chức vụ, tổ, môn dạy, các lớp dạy, GVCN, HSG, KHKT, kiêm nhiệm & chi tiết đầu việc năm học ra Excel để đối chiếu thực tế"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition"
+                    >
+                      <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                      <span>Xuất toàn bộ Hồ sơ Nhân sự &amp; Nhiệm vụ Năm học (.xlsx)</span>
+                    </button>
+                    <label className="flex items-center gap-2 text-xs font-bold bg-amber-50 px-3 py-2 rounded-xl border border-amber-300">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(appData.schoolExcellent25)}
+                        onChange={(e) => {
+                          setIsDirty(true);
+                          setAppData((prev) => ({ ...prev, schoolExcellent25: e.target.checked }));
+                          appendLog(currentUser, `Đổi cấu hình trần HTXS sang ${e.target.checked ? '25%' : '20%'}`);
+                        }}
+                      />
+                      Trường đạt HTXSNV (Áp dụng trần 25% = [N ÷ 5])
+                    </label>
+                  </div>
                 </div>
 
                 {/* THANH CHUYỂN ĐỔI 05 MÔ-ĐUN CON CỦA QUẢN TRỊ ĐẦU VÀO */}
@@ -15123,6 +15786,14 @@ function MainApp() {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={exportAdminFullStaffAndTasksAuditExcel}
+                          className="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold flex items-center gap-1.5 shadow-sm"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                          Xuất đối chiếu Toàn bộ Nhân sự &amp; Nhiệm vụ (.xlsx)
+                        </button>
                         <button
                           type="button"
                           onClick={exportPccmTemplateExcel}
@@ -16159,6 +16830,16 @@ function MainApp() {
                           }`}
                     </h3>
                     <div className="flex flex-wrap gap-2">
+                      {isGlobalViewer && (
+                        <button
+                          type="button"
+                          onClick={exportAdminFullStaffAndTasksAuditExcel}
+                          className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                          <span>Xuất toàn bộ Nhân sự &amp; Nhiệm vụ (.xlsx)</span>
+                        </button>
+                      )}
                       <select
                         value={staffFilterDept}
                         disabled={visibleDepartments.length <= 1}
