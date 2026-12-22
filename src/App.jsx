@@ -9263,6 +9263,447 @@ function MainApp() {
     downloadExcelHtml(`Tong_hop_KPI_Quy_${qNum}_${deptObj.id}.xls`, `TongHop_${qKey}`, html);
   };
 
+  const exportDeptManageMinutesExcel = (deptId, qKey) => {
+    const canExportThisDept =
+      currentUser &&
+      (currentUser.id === 'ADMIN' ||
+        currentUser.id === 101 ||
+        Boolean(currentUser.isVicePrincipal) ||
+        (currentUser.isHead && currentUser.dept === deptId) ||
+        canExportOrgForms(deptId));
+    if (!canExportThisDept) {
+      showToast('Chỉ Tổ trưởng và Lãnh đạo nhà trường mới có thẩm quyền xuất biên bản Quản lý Tổ.', 'error');
+      return;
+    }
+
+    const deptObj = activeDepartments.find((d) => d.id === deptId) || activeDepartments[0];
+    const members = allStaffArray.filter((s) => s.dept === deptObj.id && !s.isPrincipal);
+    const headStaff = allStaffArray.find((s) => s.id === deptObj.headId) || null;
+    const phtStaff = allStaffArray.find((s) => s.id === deptObj.phtId) || null;
+    const principalName = principalUser?.name || schoolConfig.principalName || 'Đào Văn Duẩn';
+    const qNum = String(qKey || 'Q1').replace('Q', '');
+
+    // Thời điểm kết xuất chính xác đến từng giây
+    const now = new Date();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const dd = pad2(now.getDate());
+    const mm = pad2(now.getMonth() + 1);
+    const yyyy = String(now.getFullYear());
+    const hh = pad2(now.getHours());
+    const mi = pad2(now.getMinutes());
+    const ss = pad2(now.getSeconds());
+    const exportDateTimeStr = `${hh}:${mi}:${ss} ngày ${dd}/${mm}/${yyyy}`;
+    const fileTimeTag = `${yyyy}${mm}${dd}_${hh}${mi}${ss}`;
+
+    // Thống kê tổng hợp toàn Tổ
+    const qAssigned = members.filter((m) => m.quarters?.[qKey]?.approvals?.assignSigned).length;
+    const qReceived = members.filter((m) => m.quarters?.[qKey]?.approvals?.receiveSigned).length;
+    const qSelf = members.filter((m) => m.quarters?.[qKey]?.approvals?.step1).length;
+    const qEval = members.filter((m) => m.quarters?.[qKey]?.approvals?.step2).length;
+    const qStep3 = members.filter((m) => m.quarters?.[qKey]?.approvals?.step3).length;
+    const qStep4 = members.filter((m) => m.quarters?.[qKey]?.approvals?.step4).length;
+
+    let totalTasksAll = 0;
+    let totalEvTasks = 0;
+    let totalEvFiles = 0;
+    let sumSelfPts = 0;
+    let sumEvalPts = 0;
+    let latestStep4At = '';
+
+    members.forEach((m) => {
+      const q = m.quarters?.[qKey] || { tasks: [], approvals: {} };
+      const tasks = q.tasks || [];
+      totalTasksAll += tasks.length;
+      totalEvTasks += tasks.filter(
+        (t) => Boolean(t.evidenceNote?.trim()) || (Array.isArray(t.evidenceFiles) && t.evidenceFiles.length > 0)
+      ).length;
+      totalEvFiles += tasks.reduce(
+        (s2, t) => s2 + (Array.isArray(t.evidenceFiles) ? t.evidenceFiles.length : 0),
+        0
+      );
+      sumSelfPts += calcQuarterTotal(tasks, 'self');
+      sumEvalPts += calcQuarterTotal(tasks, 'eval');
+      if (q.approvals?.step4?.at) latestStep4At = q.approvals.step4.at;
+    });
+
+    const avgSelfPts = members.length > 0 ? round2(sumSelfPts / members.length) : 0;
+    const avgEvalPts = members.length > 0 ? round2(sumEvalPts / members.length) : 0;
+
+    const mkRow11 = (fillMap = {}) =>
+      Array.from({ length: 11 }, (_, idx) => (fillMap[idx] !== undefined ? fillMap[idx] : ''));
+
+    // Dòng 1..9: Đầu trang Biên bản hành chính A4; Dòng 10..11: Tiêu đề bảng 2 tầng; Dòng 12+: Dữ liệu chi tiết tổ viên
+    const startRow = 12;
+    const safeRowCount = Math.max(1, members.length);
+    const endRow = startRow + safeRowCount - 1;
+    const summaryRow = endRow + 1;
+
+    const aoa = [
+      // Row 1 (0): Cơ quan chủ quản & Quốc hiệu
+      mkRow11({
+        0: schoolConfig.deptEducation || DEFAULT_SCHOOL_CONFIG.deptEducation,
+        4: 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
+      }),
+      // Row 2 (1): Tên Trường & Tiêu ngữ
+      mkRow11({
+        0: schoolConfig.schoolName || DEFAULT_SCHOOL_CONFIG.schoolName,
+        4: 'Độc lập - Tự do - Hạnh phúc',
+      }),
+      // Row 3 (2): Ngày giờ xuất biên bản & Căn cứ Quy chế
+      mkRow11({
+        0: `Ngày giờ xuất biên bản: ${exportDateTimeStr}   |   Căn cứ: ${schoolConfig.regulationRef || 'Quy chế số 243/QĐ-THPTNT'}`,
+      }),
+      // Row 4 (3): Tiêu đề chính Biên bản A4
+      mkRow11({
+        0: 'BIÊN BẢN TỔNG HỢP TÌNH HÌNH GIAO NHẬN NHIỆM VỤ VÀ ĐÁNH GIÁ KPI CỦA TỔ',
+      }),
+      // Row 5 (4): Tên Tổ & Kỳ Quý
+      mkRow11({
+        0: `Đơn vị: ${deptObj.name.toUpperCase()} — KỲ ĐÁNH GIÁ: QUÝ ${qNum} (NĂM HỌC ${activeYear})`,
+      }),
+      // Row 6 (5): Lời mở đầu biên bản kèm thời điểm xuất
+      mkRow11({
+        0: `Hôm nay, vào lúc ${hh} giờ ${mi} phút ${ss} giây, ngày ${dd} tháng ${mm} năm ${yyyy}, Hệ thống Đánh giá KPI Viên chức Trường THPT Nam Trực trích xuất biên bản tổng hợp tình hình giao nhận nhiệm vụ và đánh giá KPI Quý ${qNum} của ${deptObj.name}:`,
+      }),
+      // Row 7 (6): Nhân sự phụ trách & Người xuất
+      mkRow11({
+        0: `1. Phụ trách đơn vị: Tổ trưởng: ${headStaff?.name || '................'}   |   Lãnh đạo BGH phụ trách: ${phtStaff?.name || principalName}   |   Người xuất biên bản: ${currentUser.name}`,
+      }),
+      // Row 8 (7): Thống kê tiến độ toàn Tổ
+      mkRow11({
+        0: `2. Tổng hợp tiến độ (${members.length} tổ viên): Đã ký Giao việc: ${qAssigned}/${members.length} | Đã ký Nhận việc: ${qReceived}/${members.length} | Đã Tự ĐG (B1): ${qSelf}/${members.length} | Đã Tổ ĐG (B2): ${qEval}/${members.length} | Đã Thẩm định (B3): ${qStep3}/${members.length} | Minh chứng: ${totalEvTasks}/${totalTasksAll} việc (${totalEvFiles} tệp)`,
+      }),
+      // Row 9 (8): Dẫn nhập bảng chi tiết
+      mkRow11({
+        0: '3. Bảng chi tiết tình hình giao nhận nhiệm vụ, minh chứng và điểm đánh giá KPI của từng tổ viên:',
+      }),
+      // Row 10 (9): Tiêu đề bảng tầng 1
+      [
+        'TT',
+        'Họ và tên tổ viên',
+        'Chức vụ',
+        'Giao / Nhận việc (BM02)',
+        '',
+        'Viên chức Tự ĐG (B1)',
+        '',
+        'Tổ & BGH Đánh giá (B2-B3)',
+        '',
+        'Minh chứng',
+        'Xếp loại Quý',
+      ],
+      // Row 11 (10): Tiêu đề bảng tầng 2
+      [
+        '',
+        '',
+        '',
+        'Ký giao',
+        'Ký nhận',
+        'Điểm B1',
+        'Trạng thái B1',
+        'Điểm B2',
+        'Ký B2 / Thẩm định',
+        '',
+        '',
+      ],
+    ];
+
+    const rowHeightBy1Based = {
+      1: 19,
+      2: 21,
+      3: 19,
+      4: 28,
+      5: 21,
+      6: 30,
+      7: 21,
+      8: 28,
+      9: 20,
+      10: 22,
+      11: 22,
+    };
+
+    if (members.length === 0) {
+      rowHeightBy1Based[startRow] = 24;
+      aoa.push(
+        mkRow11({
+          0: 1,
+          1: '(Chưa có nhân sự trong tổ)',
+          5: 0,
+          7: 0,
+          10: 'Chưa ĐG',
+        })
+      );
+    } else {
+      members.forEach((m, idx) => {
+        const rNum = startRow + idx;
+        const q = m.quarters?.[qKey] || { tasks: [], approvals: {} };
+        const tasks = q.tasks || [];
+        const evTaskCnt = tasks.filter(
+          (t) => Boolean(t.evidenceNote?.trim()) || (Array.isArray(t.evidenceFiles) && t.evidenceFiles.length > 0)
+        ).length;
+        const evFileCnt = tasks.reduce(
+          (s, t) => s + (Array.isArray(t.evidenceFiles) ? t.evidenceFiles.length : 0),
+          0
+        );
+        const selfPts = round2(calcQuarterTotal(tasks, 'self'));
+        const evalPts = round2(calcQuarterTotal(tasks, 'eval'));
+        const effPts = evalPts > 0 ? evalPts : selfPts;
+        const hasAnyEval = Boolean(q.approvals?.step2 || q.approvals?.step1 || evalPts > 0 || selfPts > 0);
+        const rankText = !hasAnyEval ? 'Chưa ĐG' : getQuarterRankShort(effPts);
+        const rankFmla = `IF(AND(F${rNum}=0,H${rNum}=0),"Chưa ĐG",IF(IF(H${rNum}>0,H${rNum},F${rNum})>=63,"HTXS",IF(IF(H${rNum}>0,H${rNum},F${rNum})>=49,"HTT",IF(IF(H${rNum}>0,H${rNum},F${rNum})>=35,"HT","KHT"))))`;
+
+        const assignTxt = q.approvals?.assignSigned
+          ? `✓ Đã giao\n${q.approvals.assignSigned.at || ''}`
+          : 'Chưa giao';
+        const receiveTxt = q.approvals?.receiveSigned
+          ? `✓ Đã nhận\n${q.approvals.receiveSigned.at || ''}`
+          : 'Chưa nhận';
+        const step1Txt = q.approvals?.step1
+          ? `✓ Đã ký\n${q.approvals.step1.at || ''}`
+          : 'Chưa ký';
+        const step23Txt = q.approvals?.step4
+          ? `✓ Khóa sổ B4\n${q.approvals.step4.at || ''}`
+          : q.approvals?.step3
+          ? `✓ Đã TĐ B3\n${q.approvals.step3.at || ''}`
+          : q.approvals?.step2
+          ? `✓ Đã ký B2\n${q.approvals.step2.at || ''}`
+          : 'Chưa ký B2';
+
+        rowHeightBy1Based[rNum] = 30;
+        aoa.push([
+          idx + 1,
+          m.homeroom ? `${m.name} (GVCN ${m.homeroom})` : m.name,
+          m.role || '',
+          assignTxt,
+          receiveTxt,
+          { t: 'n', v: selfPts },
+          step1Txt,
+          { t: 'n', v: evalPts },
+          step23Txt,
+          `${evTaskCnt}/${tasks.length} việc\n(${evFileCnt} tệp)`,
+          { t: 's', v: rankText, f: rankFmla },
+        ]);
+      });
+    }
+
+    // Dòng tổng hợp & điểm trung bình toàn Tổ
+    rowHeightBy1Based[summaryRow] = 26;
+    aoa.push([
+      'TỔNG HỢP / ĐIỂM TB TOÀN TỔ',
+      '',
+      '',
+      `Giao: ${qAssigned}/${members.length}`,
+      `Nhận: ${qReceived}/${members.length}`,
+      members.length > 0
+        ? { t: 'n', v: avgSelfPts, f: `ROUND(AVERAGE(F${startRow}:F${endRow}),2)` }
+        : { t: 'n', v: 0 },
+      `Ký B1: ${qSelf}/${members.length}`,
+      members.length > 0
+        ? { t: 'n', v: avgEvalPts, f: `ROUND(AVERAGE(H${startRow}:H${endRow}),2)` }
+        : { t: 'n', v: 0 },
+      `Ký B2: ${qEval}/${members.length}`,
+      `${totalEvFiles} tệp MC`,
+      `TĐ B3: ${qStep3}/${members.length}`,
+    ]);
+
+    // Phần kết biên bản & Khối chữ ký (Tổ trưởng — PHT phụ trách/Người lập — Xác nhận của Hiệu trưởng)
+    const closingRow = summaryRow + 1;
+    const spacerRow = summaryRow + 2;
+    const dateRow = summaryRow + 3;
+    const sigTitleRow = summaryRow + 4;
+    const sigHintRow = summaryRow + 5;
+    const sigStampRow = summaryRow + 6;
+    const sigNameRow = summaryRow + 7;
+
+    rowHeightBy1Based[closingRow] = 28;
+    rowHeightBy1Based[spacerRow] = 8;
+    rowHeightBy1Based[dateRow] = 20;
+    rowHeightBy1Based[sigTitleRow] = 22;
+    rowHeightBy1Based[sigHintRow] = 18;
+    rowHeightBy1Based[sigStampRow] = 48;
+    rowHeightBy1Based[sigNameRow] = 24;
+
+    const hasDistinctPht = Boolean(phtStaff && !phtStaff.isPrincipal && phtStaff.id !== 101);
+    const headStampTxt =
+      members.length > 0 && qEval === members.length
+        ? `✓ Đã ký đánh giá đủ ${qEval}/${members.length} tổ viên`
+        : members.length > 0 && qAssigned === members.length
+        ? `✓ Đã ký giao việc đủ ${qAssigned}/${members.length} tổ viên`
+        : '';
+    const midStampTxt =
+      hasDistinctPht && members.length > 0 && qStep3 === members.length
+        ? `✓ Đã ký thẩm định đủ ${qStep3}/${members.length} tổ viên`
+        : !hasDistinctPht
+        ? `✓ Kết xuất lúc ${exportDateTimeStr}`
+        : '';
+    const principalStampTxt =
+      members.length > 0 && qStep4 === members.length
+        ? `✓ Đã phê duyệt & khóa sổ điện tử (${principalName}${latestStep4At ? ` — ${latestStep4At}` : ''})`
+        : '';
+
+    aoa.push(
+      mkRow11({
+        0: `Biên bản kết thúc và được xuất tự động từ Hệ thống KPI Trường THPT Nam Trực vào lúc ${exportDateTimeStr} làm căn cứ theo dõi, đôn đốc và lưu hồ sơ quản lý đánh giá Quý ${qNum} (${activeYear}).`,
+      }),
+      mkRow11(),
+      mkRow11({
+        6: `Nam Trực, ngày ${dd} tháng ${mm} năm ${yyyy}`,
+      }),
+      mkRow11({
+        0: 'TỔ TRƯỞNG',
+        3: hasDistinctPht ? 'PHÓ HIỆU TRƯỞNG PHỤ TRÁCH' : 'NGƯỜI KẾT XUẤT BIÊN BẢN',
+        6: 'XÁC NHẬN CỦA HIỆU TRƯỞNG',
+      }),
+      mkRow11({
+        0: '(Ký, ghi rõ họ tên)',
+        3: '(Ký, ghi rõ họ tên)',
+        6: '(Ký, đóng dấu, ghi rõ họ tên)',
+      }),
+      mkRow11({
+        0: headStampTxt,
+        3: midStampTxt,
+        6: principalStampTxt,
+      }),
+      mkRow11({
+        0: headStaff?.name || '',
+        3: hasDistinctPht ? phtStaff.name : currentUser.name,
+        6: principalName,
+      })
+    );
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!merges'] = [
+      // Đầu trang hành chính A4
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
+      { s: { r: 0, c: 4 }, e: { r: 0, c: 10 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } },
+      { s: { r: 1, c: 4 }, e: { r: 1, c: 10 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 10 } },
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 10 } },
+      { s: { r: 4, c: 0 }, e: { r: 4, c: 10 } },
+      { s: { r: 5, c: 0 }, e: { r: 5, c: 10 } },
+      { s: { r: 6, c: 0 }, e: { r: 6, c: 10 } },
+      { s: { r: 7, c: 0 }, e: { r: 7, c: 10 } },
+      { s: { r: 8, c: 0 }, e: { r: 8, c: 10 } },
+      // Tiêu đề bảng 2 tầng
+      { s: { r: 9, c: 0 }, e: { r: 10, c: 0 } },
+      { s: { r: 9, c: 1 }, e: { r: 10, c: 1 } },
+      { s: { r: 9, c: 2 }, e: { r: 10, c: 2 } },
+      { s: { r: 9, c: 3 }, e: { r: 9, c: 4 } },
+      { s: { r: 9, c: 5 }, e: { r: 9, c: 6 } },
+      { s: { r: 9, c: 7 }, e: { r: 9, c: 8 } },
+      { s: { r: 9, c: 9 }, e: { r: 10, c: 9 } },
+      { s: { r: 9, c: 10 }, e: { r: 10, c: 10 } },
+      // Dòng Tổng hợp cuối bảng
+      { s: { r: summaryRow - 1, c: 0 }, e: { r: summaryRow - 1, c: 2 } },
+      // Chân biên bản & Khối chữ ký xác nhận của Hiệu trưởng
+      { s: { r: closingRow - 1, c: 0 }, e: { r: closingRow - 1, c: 10 } },
+      { s: { r: dateRow - 1, c: 6 }, e: { r: dateRow - 1, c: 10 } },
+      { s: { r: sigTitleRow - 1, c: 0 }, e: { r: sigTitleRow - 1, c: 2 } },
+      { s: { r: sigTitleRow - 1, c: 3 }, e: { r: sigTitleRow - 1, c: 5 } },
+      { s: { r: sigTitleRow - 1, c: 6 }, e: { r: sigTitleRow - 1, c: 10 } },
+      { s: { r: sigHintRow - 1, c: 0 }, e: { r: sigHintRow - 1, c: 2 } },
+      { s: { r: sigHintRow - 1, c: 3 }, e: { r: sigHintRow - 1, c: 5 } },
+      { s: { r: sigHintRow - 1, c: 6 }, e: { r: sigHintRow - 1, c: 10 } },
+      { s: { r: sigStampRow - 1, c: 0 }, e: { r: sigStampRow - 1, c: 2 } },
+      { s: { r: sigStampRow - 1, c: 3 }, e: { r: sigStampRow - 1, c: 5 } },
+      { s: { r: sigStampRow - 1, c: 6 }, e: { r: sigStampRow - 1, c: 10 } },
+      { s: { r: sigNameRow - 1, c: 0 }, e: { r: sigNameRow - 1, c: 2 } },
+      { s: { r: sigNameRow - 1, c: 3 }, e: { r: sigNameRow - 1, c: 5 } },
+      { s: { r: sigNameRow - 1, c: 6 }, e: { r: sigNameRow - 1, c: 10 } },
+    ];
+
+    ws['!cols'] = [
+      { wch: 4.5 },
+      { wch: 21 },
+      { wch: 13.5 },
+      { wch: 13 },
+      { wch: 13 },
+      { wch: 8.5 },
+      { wch: 13 },
+      { wch: 8.5 },
+      { wch: 13.5 },
+      { wch: 12 },
+      { wch: 8.5 },
+    ];
+
+    const cellStyleByRef = {};
+    const setRowRangeStyle = (r0, cStart, cEnd, sId) => {
+      for (let c = cStart; c <= cEnd; c++) {
+        cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c })] = sId;
+      }
+    };
+
+    // Định dạng Đầu trang Biên bản A4
+    setRowRangeStyle(0, 0, 3, XLSX_STYLE_IDS.HDR_PLAIN_CENTER);
+    setRowRangeStyle(0, 4, 10, XLSX_STYLE_IDS.HDR_BOLD_CENTER);
+    setRowRangeStyle(1, 0, 10, XLSX_STYLE_IDS.HDR_BOLD_UL_CENTER);
+    setRowRangeStyle(2, 0, 10, XLSX_STYLE_IDS.ITALIC_RIGHT);
+    setRowRangeStyle(3, 0, 10, XLSX_STYLE_IDS.MAIN_TITLE);
+    setRowRangeStyle(4, 0, 10, XLSX_STYLE_IDS.HDR_BOLD_CENTER);
+    setRowRangeStyle(5, 0, 10, XLSX_STYLE_IDS.ITALIC_LEFT);
+    setRowRangeStyle(6, 0, 10, XLSX_STYLE_IDS.INFO_BOLD_LEFT);
+    setRowRangeStyle(7, 0, 10, XLSX_STYLE_IDS.INFO_BOLD_LEFT);
+    setRowRangeStyle(8, 0, 10, XLSX_STYLE_IDS.INFO_BOLD_LEFT);
+
+    // Tiêu đề bảng 2 tầng
+    for (const hr of [9, 10]) {
+      setRowRangeStyle(hr, 0, 4, XLSX_STYLE_IDS.TH_SLATE);
+      setRowRangeStyle(hr, 5, 6, XLSX_STYLE_IDS.TH_SELF);
+      setRowRangeStyle(hr, 7, 8, XLSX_STYLE_IDS.TH_EVAL);
+      cellStyleByRef[XLSX.utils.encode_cell({ r: hr, c: 9 })] = XLSX_STYLE_IDS.TH_SLATE;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: hr, c: 10 })] = XLSX_STYLE_IDS.TH_EVAL;
+    }
+
+    // Dòng chi tiết từng tổ viên
+    for (let r0 = startRow - 1; r0 <= endRow - 1; r0++) {
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 0 })] = XLSX_STYLE_IDS.TD_CENTER;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 1 })] = XLSX_STYLE_IDS.TD_LEFT;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 2 })] = XLSX_STYLE_IDS.TD_LEFT;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 3 })] = XLSX_STYLE_IDS.TD_CENTER;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 4 })] = XLSX_STYLE_IDS.TD_CENTER;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 5 })] = XLSX_STYLE_IDS.TD_BOLD_CENTER_NUM;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 6 })] = XLSX_STYLE_IDS.TD_CENTER;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 7 })] = XLSX_STYLE_IDS.TD_BOLD_CENTER_NUM;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 8 })] = XLSX_STYLE_IDS.TD_CENTER;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 9 })] = XLSX_STYLE_IDS.TD_CENTER;
+      cellStyleByRef[XLSX.utils.encode_cell({ r: r0, c: 10 })] = XLSX_STYLE_IDS.TD_CENTER;
+    }
+
+    // Dòng tổng hợp
+    setRowRangeStyle(summaryRow - 1, 0, 2, XLSX_STYLE_IDS.TOTAL_ROW_RIGHT);
+    cellStyleByRef[XLSX.utils.encode_cell({ r: summaryRow - 1, c: 3 })] = XLSX_STYLE_IDS.RANK_ROW_CELL;
+    cellStyleByRef[XLSX.utils.encode_cell({ r: summaryRow - 1, c: 4 })] = XLSX_STYLE_IDS.RANK_ROW_CELL;
+    cellStyleByRef[XLSX.utils.encode_cell({ r: summaryRow - 1, c: 5 })] = XLSX_STYLE_IDS.TOTAL_ROW_NUM;
+    cellStyleByRef[XLSX.utils.encode_cell({ r: summaryRow - 1, c: 6 })] = XLSX_STYLE_IDS.RANK_ROW_CELL;
+    cellStyleByRef[XLSX.utils.encode_cell({ r: summaryRow - 1, c: 7 })] = XLSX_STYLE_IDS.TOTAL_ROW_NUM;
+    cellStyleByRef[XLSX.utils.encode_cell({ r: summaryRow - 1, c: 8 })] = XLSX_STYLE_IDS.RANK_ROW_CELL;
+    cellStyleByRef[XLSX.utils.encode_cell({ r: summaryRow - 1, c: 9 })] = XLSX_STYLE_IDS.RANK_ROW_CELL;
+    cellStyleByRef[XLSX.utils.encode_cell({ r: summaryRow - 1, c: 10 })] = XLSX_STYLE_IDS.RANK_ROW_CELL;
+
+    // Chân biên bản & Khối chữ ký xác nhận của Hiệu trưởng
+    setRowRangeStyle(closingRow - 1, 0, 10, XLSX_STYLE_IDS.ITALIC_LEFT);
+    setRowRangeStyle(dateRow - 1, 6, 10, XLSX_STYLE_IDS.ITALIC_CENTER);
+    setRowRangeStyle(sigTitleRow - 1, 0, 10, XLSX_STYLE_IDS.HDR_BOLD_CENTER);
+    setRowRangeStyle(sigHintRow - 1, 0, 10, XLSX_STYLE_IDS.ITALIC_CENTER);
+    setRowRangeStyle(sigStampRow - 1, 0, 10, XLSX_STYLE_IDS.STAMP_EMERALD_CENTER);
+    setRowRangeStyle(sigNameRow - 1, 0, 10, XLSX_STYLE_IDS.HDR_BOLD_CENTER);
+
+    downloadStyledXlsxWorkbook({
+      filename: `Bien_ban_Quan_ly_To_${deptObj.id}_${qKey}_${fileTimeTag}.xlsx`,
+      sheetName: `BienBan_${qKey}`,
+      ws,
+      cellStyleByRef,
+      rowHeightBy1Based,
+      isLandscape: false,
+      headerLeft: `${schoolConfig.schoolName || 'TRƯỜNG THPT NAM TRỰC'} — Biên bản Quản lý Tổ (${deptObj.name})`,
+      headerRight: `Xuất lúc: ${exportDateTimeStr}`,
+      footerLeft: `Hệ thống KPI THPT Nam Trực — Người xuất: ${currentUser.name} (${exportDateTimeStr})`,
+    });
+
+    appendLog(currentUser, `Xuất Biên bản Excel A4 Quản lý Tổ (${deptObj.name} - ${qKey}) lúc ${exportDateTimeStr}`);
+    showToast(`Đã xuất Biên bản Excel A4 (${deptObj.name} — Quý ${qNum}) kèm thời gian & xác nhận Hiệu trưởng!`);
+  };
+
   const exportBM07Excel = (staffObj) => {
     if (!canExportPersonalForm(staffObj)) {
       showToast('Bạn không có thẩm quyền xuất Biểu mẫu 07 của cá nhân này.', 'error');
@@ -14472,6 +14913,14 @@ function MainApp() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                       <button
                         type="button"
+                        onClick={() => exportDeptManageMinutesExcel(activeExportOrgId, selectedQuarter)}
+                        className="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-left text-xs font-bold text-emerald-900 flex items-center gap-2"
+                      >
+                        <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <span>Biên bản Quản lý Tổ {selectedQuarter} A4 (.xlsx)</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => exportQuarterlyOrgSummaryWord(activeExportOrgId, selectedQuarter)}
                         className="p-3 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-left text-xs font-bold"
                       >
@@ -16066,6 +16515,15 @@ function MainApp() {
                         Quý {qk.replace('Q', '')}
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      onClick={() => exportDeptManageMinutesExcel(deptObj.id, selectedQuarter)}
+                      title="Xuất biên bản A4 tình hình giao nhận & đánh giá KPI của Tổ kèm ngày giờ xuất và chữ ký xác nhận Hiệu trưởng"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition"
+                    >
+                      <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                      <span>Xuất Biên bản Excel A4 (.xlsx)</span>
+                    </button>
                   </div>
                 </div>
 
