@@ -267,7 +267,7 @@ const formatElectronicStamp = (info, signerObj = null, showPendingText = true) =
   }
   const sigImgHtml =
     signerObj && signerObj.signatureDataUrl
-      ? `<div style="margin:2pt 0;"><img src="${signerObj.signatureDataUrl}" width="126" height="50" style="width:126px; height:50px; max-height:50px; object-fit:contain; display:block; margin:0 auto;" alt="Chữ ký ${signerObj.name || ''}" /></div>`
+      ? `<div style="margin:2pt 0; background-color:#ffffff;"><img src="${signerObj.signatureDataUrl}" width="126" height="50" style="width:126px; height:50px; max-height:50px; object-fit:contain; display:block; margin:0 auto; background-color:#ffffff;" alt="Chữ ký ${signerObj.name || ''}" /></div>`
       : '<div style="height:10pt;"></div>';
   return `${sigImgHtml}<div style="color:#065f46; font-size:9.5pt; font-weight:bold;">✓ Đã ký xác nhận điện tử</div><div style="font-size:8.5pt; color:#334155;">${info.by} — ${info.at || ''}</div>`;
 };
@@ -581,7 +581,7 @@ const percentileFromHist256 = (hist, totalCount, pct) => {
   return 255;
 };
 
-const finalizeCroppedSignatureCanvas = (workCanvas, alphaCutoff = 26, maxOutW = 260, maxOutH = 104) => {
+const finalizeCroppedSignatureCanvas = (workCanvas, alphaCutoff = 26, maxOutW = 320, maxOutH = 128) => {
   const w = workCanvas.width;
   const h = workCanvas.height;
   const ctx = workCanvas.getContext('2d');
@@ -602,7 +602,7 @@ const finalizeCroppedSignatureCanvas = (workCanvas, alphaCutoff = 26, maxOutW = 
     }
   }
   const hasInk = maxX >= minX && maxY >= minY;
-  const pad = Math.max(6, Math.round(Math.min(w, h) * 0.03));
+  const pad = Math.max(6, Math.round(Math.min(w, h) * 0.035));
   const cx0 = hasInk ? Math.max(0, minX - pad) : 0;
   const cy0 = hasInk ? Math.max(0, minY - pad) : 0;
   const cw = hasInk ? Math.max(1, Math.min(w, maxX + pad + 1) - cx0) : w;
@@ -617,10 +617,36 @@ const finalizeCroppedSignatureCanvas = (workCanvas, alphaCutoff = 26, maxOutW = 
   const outCtx = outCv.getContext('2d');
   outCtx.imageSmoothingEnabled = true;
   outCtx.imageSmoothingQuality = 'high';
-  outCtx.clearRect(0, 0, outW, outH);
+  // QUAN TRỌNG: Phủ nền trắng tinh #FFFFFF cố định và xuất chuẩn 24-bit RGB JPEG (không kênh Alpha)
+  // để mọi phiên bản Microsoft Word (2007/2010/2013/2016/2019/365) & WPS Office tuyệt đối không bao giờ biến kênh Alpha=0 (RGB 0,0,0) thành nền đen!
+  outCtx.fillStyle = '#ffffff';
+  outCtx.fillRect(0, 0, outW, outH);
   outCtx.drawImage(workCanvas, cx0, cy0, cw, ch, 0, 0, outW, outH);
-  return outCv.toDataURL('image/png');
+  return outCv.toDataURL('image/jpeg', 0.96);
 };
+
+const flattenTransparentPngToWhiteJpeg = (pngDataUrl) =>
+  new Promise((resolve) => {
+    if (!pngDataUrl || !String(pngDataUrl).startsWith('data:image/png')) {
+      resolve(pngDataUrl || '');
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const w = Math.max(1, img.naturalWidth || img.width || 260);
+      const h = Math.max(1, img.naturalHeight || img.height || 104);
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(cv.toDataURL('image/jpeg', 0.96));
+    };
+    img.onerror = () => resolve(pngDataUrl);
+    img.src = pngDataUrl;
+  });
 
 const processSignatureCanvasToPng = (sourceCanvasOrImg, removeWhiteBg = true, opts = {}) => {
   const {
@@ -630,8 +656,8 @@ const processSignatureCanvasToPng = (sourceCanvasOrImg, removeWhiteBg = true, op
     forceReprocess = false,
   } = opts || {};
 
-  const FINAL_MAX_W = 260;
-  const FINAL_MAX_H = 104;
+  const FINAL_MAX_W = 320;
+  const FINAL_MAX_H = 128;
   const WORK_MAX_W = removeWhiteBg ? 760 : 420;
   const WORK_MAX_H = removeWhiteBg ? 460 : 180;
 
@@ -699,21 +725,29 @@ const processSignatureCanvasToPng = (sourceCanvasOrImg, removeWhiteBg = true, op
   }
 
   if (opaqueCount === 0) {
-    return canvas.toDataURL('image/png');
+    const emptyCv = document.createElement('canvas');
+    emptyCv.width = w;
+    emptyCv.height = h;
+    const eCtx = emptyCv.getContext('2d');
+    eCtx.fillStyle = '#ffffff';
+    eCtx.fillRect(0, 0, w, h);
+    return emptyCv.toDataURL('image/jpeg', 0.96);
   }
 
   const opaqueRatio = opaqueCount / n;
   const medLum = percentileFromHist256(histLum, opaqueCount, 50);
   const p85Lum = percentileFromHist256(histLum, opaqueCount, 85);
 
-  // Nếu ảnh tải lên vốn đã là chữ ký PNG nền trong suốt sạch sẽ thì chỉ cắt sát viền, không làm mảnh nét bút
-  if (!forceReprocess && opaqueRatio < 0.35 && medLum < 145 && p85Lum < 195) {
+  // Nếu ảnh tải lên vốn đã là PNG nền trong suốt (ví dụ tải từ vnEdu / SmartCA / remove.bg):
+  // hòa trộn sẵn phần trong suốt lên giấy trắng #FFFFFF để không bao giờ bị ăn rỗng nét bút hoặc bị nền đen trong Word
+  const isAlreadyTransparentInput = opaqueRatio < 0.38 && medLum < 155 && p85Lum < 205;
+  if (!forceReprocess && isAlreadyTransparentInput) {
     return finalizeCroppedSignatureCanvas(canvas, 20, FINAL_MAX_W, FINAL_MAX_H);
   }
 
-  const p70R = percentileFromHist256(histR, opaqueCount, 70);
-  const p70G = percentileFromHist256(histG, opaqueCount, 70);
-  const p70B = percentileFromHist256(histB, opaqueCount, 70);
+  const p70R = isAlreadyTransparentInput ? 255 : percentileFromHist256(histR, opaqueCount, 70);
+  const p70G = isAlreadyTransparentInput ? 255 : percentileFromHist256(histG, opaqueCount, 70);
+  const p70B = isAlreadyTransparentInput ? 255 : percentileFromHist256(histB, opaqueCount, 70);
 
   const baseR = new Float32Array(n);
   const baseG = new Float32Array(n);
@@ -723,8 +757,13 @@ const processSignatureCanvasToPng = (sourceCanvasOrImg, removeWhiteBg = true, op
   for (let p = 0; p < n; p++) {
     const i = p * 4;
     const a = d[i + 3];
-    origAlpha[p] = a / 255;
-    if (a > 140) {
+    const aNorm = a / 255;
+    origAlpha[p] = isAlreadyTransparentInput ? 1 : aNorm;
+    if (isAlreadyTransparentInput) {
+      baseR[p] = d[i] * aNorm + 255 * (1 - aNorm);
+      baseG[p] = d[i + 1] * aNorm + 255 * (1 - aNorm);
+      baseB[p] = d[i + 2] * aNorm + 255 * (1 - aNorm);
+    } else if (a > 140) {
       baseR[p] = d[i];
       baseG[p] = d[i + 1];
       baseB[p] = d[i + 2];
@@ -7140,6 +7179,42 @@ function MainApp() {
     }
     return fallbackStaffObj;
   };
+
+  // Tự động chuẩn hóa mọi chữ ký PNG kênh Alpha cũ (dễ bị Word 2010/2013/2016/WPS biến thành nền đen) sang ảnh RGB 24-bit nền trắng #FFFFFF
+  const convertingPngSigsRef = useRef(false);
+  useEffect(() => {
+    if (convertingPngSigsRef.current) return;
+    const staffEntries = Object.values(appData.staff || {}).filter(
+      (s) => s && typeof s.signatureDataUrl === 'string' && s.signatureDataUrl.startsWith('data:image/png')
+    );
+    if (staffEntries.length === 0) return;
+    convertingPngSigsRef.current = true;
+    Promise.all(
+      staffEntries.map(async (s) => ({
+        id: s.id,
+        nextUrl: await flattenTransparentPngToWhiteJpeg(s.signatureDataUrl),
+      }))
+    )
+      .then((converted) => {
+        setAppData((prev) => {
+          const nextStaff = { ...prev.staff };
+          let anyChanged = false;
+          converted.forEach(({ id, nextUrl }) => {
+            if (nextStaff[id] && nextUrl && nextUrl !== nextStaff[id].signatureDataUrl) {
+              nextStaff[id] = {
+                ...nextStaff[id],
+                signatureDataUrl: nextUrl,
+              };
+              anyChanged = true;
+            }
+          });
+          return anyChanged ? { ...prev, staff: nextStaff } : prev;
+        });
+      })
+      .finally(() => {
+        convertingPngSigsRef.current = false;
+      });
+  }, [appData.staff]);
 
   const applySignatureProcessingFromSrc = (
     srcUrl,
@@ -14099,7 +14174,8 @@ function MainApp() {
                                     <img
                                       src={resolvedSigner.signatureDataUrl}
                                       alt="Chữ ký"
-                                      className="h-8 w-16 object-contain bg-white/90 rounded border border-emerald-200 px-1 shrink-0"
+                                      style={{ mixBlendMode: 'multiply' }}
+                                      className="h-8 w-16 object-contain bg-white rounded border border-emerald-200 px-1 shrink-0"
                                     />
                                   )}
                                 </div>
@@ -17418,7 +17494,8 @@ function MainApp() {
                                       <img
                                         src={s.signatureDataUrl}
                                         alt={`Chữ ký ${s.name}`}
-                                        className="h-8 w-20 object-contain bg-slate-50 rounded border border-slate-200 px-1"
+                                        style={{ mixBlendMode: 'multiply' }}
+                                        className="h-8 w-20 object-contain bg-white rounded border border-slate-200 px-1"
                                       />
                                       {canEditSig && (
                                         <button
@@ -19764,9 +19841,9 @@ function MainApp() {
       {signatureModal && (() => {
         const sigStaff = appData.staff?.[sigTargetStaffId] || allStaffArray[0];
         return (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
-              <div className="p-4 bg-indigo-950 text-white flex items-center justify-between">
+          <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-3 sm:p-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
+              <div className="p-3.5 sm:p-4 bg-indigo-950 text-white flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2 text-xs font-extrabold uppercase">
                   <PenTool className="w-4 h-4 text-amber-300" />
                   Cập nhật Chữ ký Ảnh cá nhân — Tự động chèn vào Biểu mẫu
@@ -19780,7 +19857,7 @@ function MainApp() {
                 </button>
               </div>
 
-              <div className="p-5 space-y-3.5 text-xs">
+              <div className="p-4 sm:p-5 space-y-3 text-xs overflow-y-auto">
                 {currentUser.id === 'ADMIN' ? (
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
@@ -20163,28 +20240,20 @@ function MainApp() {
                 <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-bold text-slate-800">
-                      Xem trước kết quả tách nền (kiểm tra nền trong suốt &amp; khi in lên giấy trắng Word):
+                      Xem trước chữ ký sau khi tẩy trắng nền (chuẩn 24-bit RGB chống nền đen tuyệt đối trong Word):
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
                       <div className="text-[10.5px] font-semibold text-slate-600 mb-1">
-                        1. Nền caro (kiểm tra trong suốt):
+                        1. Kiểm tra trên thẻ màu (đã sạch nền xám):
                       </div>
-                      <div
-                        style={{
-                          backgroundImage:
-                            'linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%)',
-                          backgroundSize: '12px 12px',
-                          backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0',
-                          backgroundColor: '#f8fafc',
-                        }}
-                        className="h-16 w-full rounded-xl border border-slate-300 flex items-center justify-center p-1.5"
-                      >
+                      <div className="h-16 w-full bg-emerald-50 rounded-xl border border-emerald-300 flex items-center justify-center p-1.5">
                         {sigDraftDataUrl ? (
                           <img
                             src={sigDraftDataUrl}
-                            alt="Xem trước nền trong suốt"
+                            alt="Xem trước hòa trộn trên thẻ màu"
+                            style={{ mixBlendMode: 'multiply' }}
                             className="max-h-13 max-w-full object-contain"
                           />
                         ) : (
@@ -20197,7 +20266,7 @@ function MainApp() {
 
                     <div>
                       <div className="text-[10.5px] font-semibold text-slate-600 mb-1">
-                        2. Nền giấy trắng (trên Biểu mẫu Word):
+                        2. Hiển thị thực tế trong Biểu mẫu Word (.doc):
                       </div>
                       <div className="relative h-16 w-full bg-white rounded-xl border border-slate-300 flex items-center justify-center p-1.5">
                         <div className="absolute bottom-2.5 left-5 right-5 border-b border-dashed border-slate-300 pointer-events-none" />
@@ -20205,7 +20274,7 @@ function MainApp() {
                           <img
                             src={sigDraftDataUrl}
                             alt="Xem trước trên nền giấy Word"
-                            className="relative z-10 max-h-13 max-w-full object-contain"
+                            className="relative z-10 max-h-13 max-w-full object-contain bg-white"
                           />
                         ) : (
                           <span className="text-[10px] text-slate-400 italic">Chưa có chữ ký</span>
